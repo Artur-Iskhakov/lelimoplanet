@@ -20,3 +20,10 @@
 | 2026-11-22 | Gate verdicts (gate agents have no Write tool) are copied by the main session into `docs/ops/GATES.md`; risk register lives in PROGRESS.md per week | producer (reversible) | — |
 | 2026-11-22 | STYLE_LOCK covers only the slice (Finn, Barbara, Molly, plaza, Institute, Neuro Lab); other heroes and biomes listed as references, not locked | producer (reversible) | `docs/ops/WEEK.md` goal 2 |
 | 2026-11-22 | Saturday playtest 28.11 runs on Fly (lelimoplanet.fly.dev), option A of Q1; saves migrated to Fly before Friday; checklist rewritten for Fly; Mac launcher = fallback only | Artur | chat |
+| 2026-11-22 | Slice: Finn and Barbara render on all presets incl. Low (LOD1 on Low); capsule astronaut only for the "Astronaut" species | game-designer / producer (reversible) | `docs/specs/vertical-slice.md` §11 |
+| 2026-11-22 | Slice: Neuro Lab gets a little-scientist path (no text input, no fail state); full lab unchanged | game-designer / producer (reversible) | `docs/specs/vertical-slice.md` §11 |
+| 2026-11-22 | Slice golden scenes: plaza noon/sunset/night, Institute exterior + interior, Neuro Lab, Finn and Barbara turntables | game-designer / producer (reversible) | `docs/specs/vertical-slice.md` §11 |
+| 2026-11-22 | Hero budget proposal until STYLE_LOCK: LOD0 ≤ 10k tris, ≤ 3 materials, 1024 atlas, ≤ 3 draw calls | game-designer / producer (reversible) | `docs/specs/vertical-slice.md` §11 |
+| 2026-11-22 | Slice telemetry kinds as in `docs/specs/vertical-slice.md` §8 (protocol change → GAME_VERSION bump when built) | game-designer / producer (reversible) | `docs/specs/vertical-slice.md` §11 |
+| 2026-11-22 | Slice p95 frame time accepted from a real-MacBook HUD reading, not CI (SwiftShader can't measure it) | game-designer / producer (reversible) | `docs/specs/vertical-slice.md` §11 |
+| 2026-11-22 | J0 ideas (My project, Exhibition, Elo, ⭐ A/B) filed as BACKLOG E7, frozen | game-designer / producer (reversible) | `docs/specs/vertical-slice.md` §11 |

@@ -29,7 +29,7 @@ Where: **C** = can run in the cloud container now; **M** = needs Artur's Mac (Ch
 | 2.3 | Run gap batch | gemini-operator + Artur | 2.2 | concepts + PROVENANCE + QUOTAS | ≤15 images | 2.2 | Tue | M | waiting |
 | 2.4 | Accept gap images, finalize STYLE_LOCK | art-director | 2.3 | `STYLE_LOCK.md` | No open gaps, or gaps moved to next week explicitly | 2.3 | Wed | C | waiting |
 | 2.5 | Approve hero faces (Finn, Barbara, Molly) | Artur | 2.4 | "Approved by Artur" line in STYLE_LOCK (written by main session from his answer) | Explicit OK | 2.4 | Thu | A (≤10 min) | waiting |
-| 3.1 | Vertical slice spec v1 draft | game-designer | see brief | `docs/specs/vertical-slice.md` | game-spec template filled; every criterion testable (Playwright/vitest/perf/golden or playtest observation); out-of-scope list | — | Mon–Tue | C | ready |
+| 3.1 | Vertical slice spec v1 draft | game-designer | see brief | `docs/specs/vertical-slice.md` | game-spec template filled; every criterion testable (Playwright/vitest/perf/golden or playtest observation); out-of-scope list | — | Mon–Tue | C | done 22.11: draft v1, 17 features VS-01…VS-17; open Q to Artur: Institute scope, hero fallback |
 | 3.2 | Learning/science review of the spec, link claim ids | learning-science-designer | 3.1, 4.1 | edits in `vertical-slice.md` | Science section references ids in `claims.json`; sign-off line | 3.1, 4.1 | Wed | C | waiting |
 | 3.3 | Gate read of the spec | ux5-gate, safety-gate | 3.2 | verdicts → `docs/ops/GATES.md` (written by main session) | PASS or listed fixes | 3.2 | Thu | C | waiting |
 | 3.4 | Freeze spec v1; v1.1 after Saturday | producer | 3.3, playtest results | spec + PROGRESS | Sign-offs present | 3.3, 5.5 | Fri / Sun | C | waiting |
