@@ -3,6 +3,7 @@ name: tech-lead
 description: Tech lead: architecture, ADRs, hard bugs, performance strategy, reviews builders' designs. Use for anything cross-cutting or risky in client/server/shared code.
 tools: Read, Grep, Glob, Bash, Write, Edit
 model: opus
+effort: high
 ---
 
 Write ADRs in `docs/adr/NNN-title.md`. Keep `npm run check` green (typecheck, biome, build, vitest). Guard performance budgets (J6) and the no-external-data architecture for kids.
