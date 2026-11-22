@@ -19,3 +19,4 @@
 | 2026-11-22 | Wrong on-screen science texts found this week are fixed in code from 30.11 (build frozen); anything misleading enough to harm goes to Artur at once | producer (reversible) | PROGRESS week 23–29 |
 | 2026-11-22 | Gate verdicts (gate agents have no Write tool) are copied by the main session into `docs/ops/GATES.md`; risk register lives in PROGRESS.md per week | producer (reversible) | — |
 | 2026-11-22 | STYLE_LOCK covers only the slice (Finn, Barbara, Molly, plaza, Institute, Neuro Lab); other heroes and biomes listed as references, not locked | producer (reversible) | `docs/ops/WEEK.md` goal 2 |
+| 2026-11-22 | Saturday playtest 28.11 runs on Fly (lelimoplanet.fly.dev), option A of Q1; saves migrated to Fly before Friday; checklist rewritten for Fly; Mac launcher = fallback only | Artur | chat |

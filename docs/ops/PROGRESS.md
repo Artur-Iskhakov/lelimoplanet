@@ -36,7 +36,7 @@ Where: **C** = can run in the cloud container now; **M** = needs Artur's Mac (Ch
 | 4.1 | Inventory Neuro Lab on-screen claims, seed registry | learning-science-designer | see brief | `science/claims.json` | Every factual statement in the Neuro Lab page has an entry (id, label, source, `where`); RU parity checked | — | Sun–Tue | C | ready |
 | 4.2 | Science red team on registry + on-screen texts | science-gate | 4.1 | verdict → `GATES.md` (main session writes) | PASS / FAIL per claim with evidence | 4.1 | Wed | C | waiting |
 | 4.3 | Fix registry, re-gate; list text fixes for code | learning-science-designer → science-gate | 4.2 | `claims.json`; "Text fixes after Saturday" list below | science-gate PASS on the registry | 4.2 | Thu | C | waiting |
-| 5.1 | Checklist for the Fly flow + observation sheet | playtest-researcher | `PLAYTEST_SATURDAY.md`, `DEPLOY.md`, Q1 answer | `docs/PLAYTEST_SATURDAY.md` | URL, how to get `stats 1` / `feedback` / `times` on Fly, the same items 1–23, success criteria unchanged, no child personal data | Q1 | Thu | C | waiting for Q1 |
+| 5.1 | Checklist for the Fly flow + observation sheet | playtest-researcher | `PLAYTEST_SATURDAY.md`, `DEPLOY.md`, Q1 answer | `docs/PLAYTEST_SATURDAY.md` | URL, how to get `stats 1` / `feedback` / `times` on Fly, the same items 1–23, success criteria unchanged, no child personal data | Q1 | Thu | C | ready (Q1 = A: Fly) |
 | 5.2 | Release gate (no code change: confirm build) | qa-skeptic | main | `GATES.md` (via main session) | `npm run check` green on main; Fly ops `status` shows the deployed release; Neuro Lab e2e green if Chromium installs | — | Fri | C | waiting |
 | 5.3 | Merge freeze to `main` Fri 27.11 20:00 – Sat 28.11 20:00 Warsaw | producer | — | — | No merges in the window | — | Fri | C | planned |
 | 5.4 | Saturday playtest | Artur + kids | 5.1 | Artur sends `stats 1`, `feedback`, `times` + notes | Checklist run | 5.1, 5.2 | Sat | A (60–70 min) | waiting |
@@ -53,7 +53,7 @@ Q1 answer + save migration if needed ~15 min; one Gemini window on the Mac (1.3 
 ### Risk register (week)
 | # | Risk | Prob. | Impact | Mitigation | Owner |
 |---|---|---|---|---|---|
-| R1 | Saturday setup mismatch: checklist describes the Mac launcher, game now on Fly; unknown if saves were migrated and if `ANTHROPIC_API_KEY` is set (item 22) | High | High (kids lose progress, item 22 not testable) | Q1 to Artur; task 5.1 rewrites the checklist; fallback = Mac launcher | producer |
+| R1 | Saturday setup mismatch: checklist describes the Mac launcher, game now on Fly; unknown if saves were migrated and if `ANTHROPIC_API_KEY` is set (item 22) | High | High (kids lose progress, item 22 not testable) | Q1 answered A (Fly, 22.11); open: saves migrated? `ANTHROPIC_API_KEY` on Fly? Task 5.1 rewrites the checklist; fallback = Mac launcher | producer |
 | R2 | Science errors found while the build is frozen stay visible on Saturday | Med | Med | Registry records them; code fixes from 30.11; anything misleading enough to harm escalated to Artur at once | science-gate |
 | R3 | Agents check agents (no human science reviewer) | High | Med | Keep MODEL labels, no accuracy claims; registry marks claims that need a human reviewer | learning-science-designer |
 | R4 | Gemini needs Artur's Mac and quota (~50 images/window observed) | Med | Med | One window, cap 30 images, P0 only; gaps can slip to next week | producer |
