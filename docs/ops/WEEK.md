@@ -1,4 +1,4 @@
-# Week 2026-11-23 … 2026-11-29 (draft by producer, needs Artur's OK)
+# Week 2026-11-23 … 2026-11-29 (approved by Artur 2026-11-22)
 
 Goal: start the vertical slice without disturbing the Saturday playtest build.
 
