@@ -59,6 +59,26 @@ saveCfg();
 if (process.env.LEO_PASSWORD) cfg.password = process.env.LEO_PASSWORD;
 
 // ---------- storage ----------
+// one-time restore: a copy of leo.db put at <data>/restore.db (e.g. the Mac's saves uploaded to the Fly volume) replaces
+// the current save on the next start; the current save is kept in backups/ first. Anything that is not SQLite is refused.
+{
+  const restore = path.join(DATA_DIR, 'restore.db'), live = path.join(DATA_DIR, 'leo.db');
+  if (fs.existsSync(restore)) {
+    const head = Buffer.alloc(16);
+    const fd = fs.openSync(restore, 'r'); fs.readSync(fd, head, 0, 16, 0); fs.closeSync(fd);
+    if (head.toString('latin1') !== 'SQLite format 3\0') {
+      fs.renameSync(restore, restore + '.rejected');
+      log.error('[restore] restore.db is not a SQLite database, left as restore.db.rejected');
+    } else {
+      fs.mkdirSync(path.join(DATA_DIR, 'backups'), { recursive: true });
+      const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+      if (fs.existsSync(live)) fs.renameSync(live, path.join(DATA_DIR, 'backups', `before-restore-${stamp}.db`));
+      for (const ext of ['-wal', '-shm', '-journal']) if (fs.existsSync(live + ext)) fs.renameSync(live + ext, path.join(DATA_DIR, 'backups', `before-restore-${stamp}.db${ext}`));
+      fs.renameSync(restore, live);
+      log.info('[restore] restore.db is now the live save (the old one is in backups/)');
+    }
+  }
+}
 let database: Database;
 try { database = await Database.open(DATA_DIR); }
 catch (e) { log.error('Cannot open the saved game:', e); process.exit(1); }

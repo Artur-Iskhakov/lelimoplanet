@@ -36,17 +36,23 @@
    Скопируй вывод целиком и вставь в GitHub → репозиторий → Settings → Secrets and variables → Actions → **New repository secret**, имя `FLY_API_TOKEN`.
 6. GitHub → Actions → **Deploy** → **Run workflow** (галочку `force` можно не ставить). Через 3–5 минут игра откроется на https://lelimoplanet.fly.dev.
 
-### 2. Перенос сохранений с Мака (один раз, делает Claude по команде)
-Текущая `data/leo.db` с Мака загружается на volume, после чего машина перезапускается.
+### 2. Перенос сохранений с Мака (один раз)
+Сервер при старте проверяет файл `/data/restore.db`. Если это база SQLite, она становится живым сохранением, а прежнее сохранение уходит в `/data/backups/before-restore-…db`. Файл, который не является базой, сервер переименовывает в `restore.db.rejected` и не трогает текущее сохранение.
+1. На Маке закрой окно Terminal с игрой (Ctrl+C). Сервер сохранит всё и закроет базу.
+2. В Terminal:
+   ```sh
+   cd ~/Documents/GitHub/leo-planet-3d
+   fly ssh sftp shell -a lelimoplanet
+   put data/leo.db /data/restore.db
+   ```
+   Затем выйди из sftp (Ctrl+D).
+3. GitHub → Actions → **Fly ops** → Run workflow → `restart`. Можно и с Мака: `fly apps restart lelimoplanet`.
 
 ### 3. Домен lelimoplanet.com
 1. Купить в Cloudflare Registrar, auto-renew включён.
-2. `fly certs add lelimoplanet.com -a lelimoplanet` и `fly certs add www.lelimoplanet.com -a lelimoplanet`.
-3. В Cloudflare DNS (Proxy status: **DNS only**, серое облако):
-   - `A  @  <IPv4 из fly ips list>` (если Fly дал общий IPv4, используй его, иначе `fly ips allocate-v4 --shared`)
-   - `AAAA  @  <IPv6 из fly ips list>`
-   - `CNAME  www  lelimoplanet.fly.dev`
-4. `fly certs check lelimoplanet.com` должен показать, что сертификат выдан.
+2. Actions → **Fly ops** → `domain`. Workflow выпустит сертификаты для `lelimoplanet.com` и `www`, выделит общий IPv4 (бесплатно) и IPv6 и выведет в лог готовые DNS-записи.
+3. Внести эти записи в Cloudflare DNS (Proxy status: **DNS only**, серое облако): `A @`, `AAAA @`, `CNAME www → lelimoplanet.fly.dev`.
+4. Через 5–30 минут снова запустить `domain`: сертификаты должны быть в статусе Issued.
 5. В `deploy.yml` поменять `URL` на `https://lelimoplanet.com`.
 
 ### 4. Бэкап в Cloudflare R2
@@ -63,6 +69,7 @@ GitHub → Settings → Branches → Add rule для `main`: Require a pull requ
 
 | Задача | Команда |
 |---|---|
+| Статус, домен, перезапуск, логи без Terminal | Actions → **Fly ops** → нужная операция |
 | Кто онлайн, команды хоста | `fly ssh console -a lelimoplanet -C "node admin.mjs players"` (любая команда из README вместо `players`) |
 | Логи | `fly logs -a lelimoplanet` |
 | Статус | `fly status -a lelimoplanet`, https://lelimoplanet.com/health |
