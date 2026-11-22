@@ -3,13 +3,17 @@
 //  - Cloudflare quick tunnel (default): CF-Connecting-IP (Cloudflare overwrites it, so it can't be faked);
 //  - Tailscale Funnel (LEO_PROXY=tailscale, set by the start script): the LAST X-Forwarded-For entry is the one
 //    tailscaled added (it drops what the visitor sent), and a CF-Connecting-IP sent by a visitor is ignored.
+//  - Fly.io (LEO_PROXY=fly, set in fly.toml): Fly's edge proxy sets Fly-Client-IP itself; a CF-Connecting-IP
+//    sent by a visitor is ignored (the domain is DNS-only, Cloudflare does not proxy it).
 import type { IncomingMessage } from 'node:http';
 
 const one = (h: string | string[] | undefined) => (Array.isArray(h) ? h[h.length - 1] : h);
 
 export function clientIp(req: IncomingMessage): string {
   let v: string | undefined;
-  if (process.env.LEO_PROXY === 'tailscale') v = one(req.headers['x-forwarded-for'])?.split(',').pop()?.trim();
+  const proxy = process.env.LEO_PROXY;
+  if (proxy === 'tailscale') v = one(req.headers['x-forwarded-for'])?.split(',').pop()?.trim();
+  else if (proxy === 'fly') v = one(req.headers['fly-client-ip']);
   else v = one(req.headers['cf-connecting-ip']);
   return (v && v.length < 64 ? v : req.socket.remoteAddress) || 'unknown';
 }
@@ -17,7 +21,7 @@ export function clientIp(req: IncomingMessage): string {
 /** True when the request came through a tunnel (never treat it as this Mac). */
 export function viaTunnel(req: IncomingMessage): boolean {
   const h = req.headers;
-  return !!(h['cf-connecting-ip'] || h['cf-ray'] || h['x-forwarded-for'] || h['x-forwarded-host'] || h['tailscale-funnel-request'] || h.forwarded);
+  return !!(h['cf-connecting-ip'] || h['cf-ray'] || h['x-forwarded-for'] || h['x-forwarded-host'] || h['tailscale-funnel-request'] || h['fly-client-ip'] || h['fly-forwarded-port'] || h.forwarded);
 }
 
 interface Bucket { times: number[]; blockedUntil: number }

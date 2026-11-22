@@ -1,0 +1,59 @@
+# Nightly off-site backup to Cloudflare R2 (a different provider than GitHub and Fly). Runbook: docs/DEPLOY.md
+#  - code: a git bundle of the whole repository (all branches, full history) — restorable with `git clone x.bundle`
+#  - game: the newest SQLite snapshot from the Fly volume (/data/backups, written hourly by the server)
+# Retention (30 days) is an R2 lifecycle rule on the bucket.
+name: Backup
+on:
+  schedule:
+    - cron: '17 2 * * *' # every night, ~03:17 Warsaw
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      APP: lelimoplanet
+      FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+      AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      AWS_DEFAULT_REGION: auto
+      AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+      AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+      R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+      R2_BUCKET: ${{ secrets.R2_BUCKET }}
+    steps:
+      - name: Is R2 set up yet?
+        id: ready
+        run: |
+          if [ -z "$AWS_ACCESS_KEY_ID" ] || [ -z "$R2_BUCKET" ] || [ -z "$R2_ACCOUNT_ID" ]; then echo "::notice::R2 secrets are not set yet, skipping (see docs/DEPLOY.md)"; echo "ok=false" >> "$GITHUB_OUTPUT"
+          else echo "ok=true" >> "$GITHUB_OUTPUT"; echo "R2=https://$R2_ACCOUNT_ID.r2.cloudflarestorage.com" >> "$GITHUB_ENV"; fi
+
+      - uses: actions/checkout@v4
+        if: steps.ready.outputs.ok == 'true'
+        with:
+          fetch-depth: 0
+
+      - name: Back up the code
+        if: steps.ready.outputs.ok == 'true'
+        run: |
+          git fetch origin '+refs/heads/*:refs/remotes/origin/*' --tags
+          f="lelimoplanet-$(date -u +%F).bundle"
+          git bundle create "$f" --all && git bundle verify "$f"
+          aws s3 cp "$f" "s3://$R2_BUCKET/code/$f" --endpoint-url "$R2" --only-show-errors
+          echo "code: $f ($(du -h "$f" | cut -f1))" >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: superfly/flyctl-actions/setup-flyctl@master
+        if: steps.ready.outputs.ok == 'true' && env.FLY_API_TOKEN != ''
+
+      - name: Back up the game database
+        if: steps.ready.outputs.ok == 'true' && env.FLY_API_TOKEN != ''
+        run: |
+          src=$(flyctl ssh console -a "$APP" -C "sh -c 'ls -1 /data/backups/leo-*.db | sort | tail -n 1'" | tr -d '\r' | tail -n 1)
+          case "$src" in /data/backups/leo-*.db) ;; *) echo "::error::no snapshot found on the volume: '$src'"; exit 1;; esac
+          flyctl ssh console -a "$APP" -C "base64 -w0 $src" | tr -d '\r\n' | base64 -d > leo.db
+          test "$(sqlite3 leo.db 'PRAGMA integrity_check;')" = ok
+          f="leo-$(date -u +%F).db"
+          aws s3 cp leo.db "s3://$R2_BUCKET/game/$f" --endpoint-url "$R2" --only-show-errors
+          echo "game: $f from $src ($(du -h leo.db | cut -f1))" >> "$GITHUB_STEP_SUMMARY"
