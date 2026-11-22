@@ -35,3 +35,8 @@ A 3D browser game with learning built in: a shared multiplayer world (Levi Coins
 - Ops files: `docs/ops/WEEK.md` (plan of the week, Artur approves), `PROGRESS.md`, `DECISIONS.md`, `QUOTAS.md`. Gemini queue: `art/queue.yaml`; every generated asset goes to `docs/art/concepts/PROVENANCE.md`.
 - Art direction: `docs/art/ART_DIRECTION.md` (style A + clean detail, morphology-specific **sealed** suits, 7 heroes, science realism: fiction must be justified by a stated physical/chemical/biological change).
 - Science claims registry: `science/claims.json` (REAL / MODEL / FICTION / GAME_RULE + source). No source, no merge.
+
+## Model routing (decided 2026-11-23)
+- Main session = orchestrator (producer role): `/model opus`, effort `medium` (the Opus 5.5 default). Type `ultrathink` only for a hard plan or a hard bug. Fable: not used.
+- Subagents run on the model in their frontmatter, never on the main one: Opus only for tech-lead and the veto gates (science, safety); Sonnet for builders, designers, art, review; Haiku for qa-skeptic and ux5-gate (run tests, check lists).
+- Token hygiene: one feature per session, then a new session (no endless threads); verbose output (tests, logs, builds) goes to a subagent that returns a short summary; no agent teams; max 2 builders in parallel; keep this file short — procedures live in `.claude/skills/`.

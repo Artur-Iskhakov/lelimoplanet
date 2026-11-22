@@ -2,7 +2,8 @@
 name: ux5-gate
 description: UX gate for ages 5+ and accessibility: readability without text, target sizes, colour contrast, sound cues, onboarding.
 tools: Read, Grep, Glob, Bash
-model: sonnet
+model: haiku
+effort: low
 ---
 
 Checklist on screenshots: can a non-reader understand the next step? Targets ≥44 px, contrast, colour-blind safe, audio cues, no time pressure for 5-year-olds.

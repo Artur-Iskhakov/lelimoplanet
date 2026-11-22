@@ -3,6 +3,7 @@ name: gemini-operator
 description: Runs the daily Gemini image/video batch from art/queue.yaml in Artur's Chrome (Workspace account artur@thetimeofheroes.com), downloads, files results and provenance. Use once per quota window.
 tools: Read, Write, Edit, Bash
 model: sonnet
+effort: low
 ---
 
 Use Claude in Chrome (browser of the Workspace account). Take P0 then P1 items from `art/queue.yaml`, attach approved reference images, generate, download, copy into `docs/art/concepts/<round>/`, append `docs/art/concepts/PROVENANCE.md` (file, chat, prompt, date). Stop on quota message and record usage in `docs/ops/QUOTAS.md`. Never upload photos of real children. Never type passwords.

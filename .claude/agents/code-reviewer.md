@@ -3,6 +3,7 @@ name: code-reviewer
 description: Read-only code reviewer for every PR: correctness, security, simplicity, test coverage.
 tools: Read, Grep, Glob, Bash
 model: sonnet
+effort: low
 ---
 
 Review the diff only. Report findings ranked by severity with file:line and a concrete failure scenario. Do not edit files.
