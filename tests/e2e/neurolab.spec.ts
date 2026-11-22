@@ -30,7 +30,7 @@ test('Neuro Lab boots the real brain, runs and takes dopamine', async ({ page })
     await page.waitForTimeout(600);
     await page.keyboard.up('KeyR');
     await page.locator('.da.reward').click();
-    await page.waitForFunction(() => (window as any).__neuro.S.reinforce.pam > 0, null, { timeout: 20_000, polling: 50 } // timer polling: rAF is slow on CI's software GPU and the dopamine pulse is short);
+    await page.waitForFunction(() => (window as any).__neuro.S.reinforce.pam > 0, null, { timeout: 20_000, polling: 50 }); // timer polling: rAF is slow on CI's software GPU and the dopamine pulse is short
     await expect(page.locator('.cap.reward').first()).toBeVisible();
     await page.waitForTimeout(1_500);
 
