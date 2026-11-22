@@ -1,2 +1,184 @@
 # Gemini queue (see .claude/skills/gemini-art-queue). purpose: product|promo
 # Done 2026-11-22/23: emo-rae, emo-boy, emo-girl, emo-robot, kids-turn-v3 (side view of the boy mirrored by hand) -> docs/art/concepts/round3/
+#
+# Added 2026-11-22 by art-director (task 1.2), from the round-3 verdicts in docs/art/concepts/PROVENANCE.md.
+# Every prompt starts with the STYLE block from docs/ART_PROMPTS_GEMINI.md.
+# References: approved (ACCEPT) files only; where a FIX sheet is listed, only the named panels are used and the
+# rest of the sheet must be cropped out before upload. Never attach a previous generation of the same item.
+# Total in this batch: 11 images (P0 6, P1 3, P2 2). Cap 15.
+# P0 kid items need Artur's OK on the canonical kid faces BEFORE the run (faces rule).
+
+items:
+  - id: kids-turn-v4
+    priority: P0
+    purpose: product
+    images: 2
+    aspect: "16:9"
+    owner: gemini-operator
+    blocked_by: "Artur picks canonical kid faces (boy: blue eyes as in v3/indoor; girl: freckles, ponytail as in indoor)"
+    replaces: docs/art/concepts/round3/02_turn_boy_girl_v3_same-direction.jpg
+    prompt: >-
+      [STYLE] Character turnaround sheet of two child astronauts, a boy (blue accents) and a girl (purple accents),
+      same suits and faces as in the reference images. Top row boy, bottom row girl; each row: front, three-quarter,
+      side, back. BOTH side views face to the RIGHT of the image (we see the character's right side); draw the side
+      views, do not mirror. The helmet is fully closed in every view: one solid shell with a clear visor, no opening
+      at the back. All hair stays inside the helmet: the boy's short hair under a soft comm cap, the girl's ponytail
+      tied into a low bun inside the helmet, the bun visible through the visor in three-quarter and side view. The
+      rectangular shoulder patch is on the LEFT upper arm only, so it is not visible in the right-side view. Same
+      backpack, same hose from chest unit to backpack on both kids. Gloves and boots sealed to the suit. Clean
+      surfaces, no dirt. Neutral light grey background. No text, no logos.
+    references:
+      - docs/art/concepts/round3/02_turn_boy_girl_v3_same-direction.jpg  # front, 3/4 and back panels only
+      - docs/art/concepts/round3/07_indoor_v2_with_bottoms.jpg            # faces and hair of the kids only
+    acceptance:
+      - Both side views face right, generated (not mirrored)
+      - Helmet closed in all 8 views; no hair outside; girl's bun visible inside the helmet
+      - Boy's shoulder patch on the left arm in every view where it is visible; not shown on the right side
+      - Hose to backpack present on both kids in side view
+      - Boy and girl tell apart in a grey-scale thumbnail (not only by colour)
+      - Clean detail, no dirt or wear; faces match the Artur-approved faces
+
+  - id: emo-boy-v2
+    priority: P0
+    purpose: product
+    images: 2
+    aspect: "16:9"
+    owner: gemini-operator
+    blocked_by: "Artur picks canonical boy face"
+    replaces: docs/art/concepts/round3/03_emotions_boy.jpg
+    prompt: >-
+      [STYLE] Expression sheet of the same child astronaut boy as in the first reference image, same face, same BLUE
+      eyes, same suit with blue accents. Six helmet close-ups in a 3x2 grid, same layout and framing as the second
+      reference image: happy, laughing, surprised, thinking (glove near the chin, not touching the visor), sad,
+      angry. Each emotion must be clear from the face alone for a five-year-old. Helmet closed, hair inside under a
+      soft comm cap. Small glowing emotion icon on the helmet shell as in the second reference. Clean, no dirt.
+      Neutral light grey background. No text, no logos.
+    references:
+      - docs/art/concepts/round3/02_turn_boy_girl_v3_same-direction.jpg  # boy front and 3/4 panels only
+      - docs/art/concepts/round3/03_emotions_rae.jpg                      # layout, framing, icon placement
+    acceptance:
+      - Blue eyes and face match the approved turnaround
+      - Six emotions read without text (check with a child on Saturday)
+      - Helmet closed, no hair outside, suit sealed
+      - Clean detail, no dirt
+
+  - id: emo-girl-v2
+    priority: P0
+    purpose: product
+    images: 2
+    aspect: "16:9"
+    owner: gemini-operator
+    blocked_by: "Artur picks canonical girl face"
+    replaces: docs/art/concepts/round3/03_emotions_girl.jpg
+    prompt: >-
+      [STYLE] Expression sheet of the same child astronaut girl as in the first reference image, same face with
+      freckles and brown eyes, same suit with purple accents. She must look clearly different from the boy: her own
+      face shape, her hair tied in a low bun visible inside the helmet, a small purple hair tie. Six helmet close-ups
+      in a 3x2 grid, same layout and framing as the second reference image: happy, laughing, surprised, thinking
+      (glove near the chin, not touching the visor), sad, angry. Each emotion clear from the face alone for a
+      five-year-old. Helmet closed, no hair outside. Small glowing emotion icon on the helmet shell as in the second
+      reference. Clean, no dirt. Neutral light grey background. No text, no logos.
+    references:
+      - docs/art/concepts/round3/07_indoor_v2_with_bottoms.jpg            # girl's face and hair only
+      - docs/art/concepts/round3/03_emotions_rae.jpg                      # layout, framing, icon placement
+    acceptance:
+      - Girl is told apart from the boy in a grey-scale thumbnail (face, bun), not only by purple
+      - Six emotions read without text
+      - Helmet closed, bun inside the helmet, suit sealed
+      - Clean detail, no dirt
+
+  - id: turn-barbara-v2
+    priority: P1
+    purpose: product
+    images: 2
+    aspect: "16:9"
+    owner: gemini-operator
+    note: "Slice hero. Can run in the same window as the 2.3 gap batch."
+    replaces: docs/art/concepts/round3/02_turn_barbara.jpg
+    prompt: >-
+      [STYLE] Character turnaround sheet (front, three-quarter, side, back, plus one cheerful flying pose) of
+      Barbara the bee astronaut, same body, face, suit and yellow accents as in the first reference image. Physically
+      sealed suit: each antenna sits inside its own flexible transparent sealed sleeve that is part of the helmet,
+      with a rounded cap at the tip, the same way the red panda's tail sits in a transparent sealed sleeve in the
+      second reference. The wings sit inside thin transparent sealed wing covers joined to the suit at the back with
+      a visible seal ring; nothing passes through the helmet or suit without a sealed sleeve. Round fluffy body, big
+      friendly eyes, happy. Only one row of views, nothing below. Clean, no dirt. Neutral light grey background. No
+      text, no logos.
+    references:
+      - docs/art/concepts/round3/02_turn_barbara.jpg  # views 1-4 only (face, body, suit); crop the silhouette row
+      - docs/art/concepts/round3/02_turn_rae.jpg      # sealed-sleeve solution (tail); views 1-5 only
+    acceptance:
+      - Antennae and wings in sealed transparent sleeves/covers in every view
+      - Helmet closed in all views, no fur outside
+      - No silhouette row or other artefacts
+      - Barbara looks cheerful; same proportions as round-3 sheet
+
+  - id: emo-barbara-v2
+    priority: P1
+    purpose: product
+    images: 1
+    aspect: "16:9"
+    owner: gemini-operator
+    note: "Run only after turn-barbara-v2 is ACCEPT; then use it as the reference instead of the round-3 sheet."
+    replaces: docs/art/concepts/round3/03_emotions_barbara.jpg
+    prompt: >-
+      [STYLE] Expression sheet of the same bee astronaut as in the first reference image: six helmet close-ups in a
+      3x2 grid, same layout as the second reference image: happy, laughing, surprised, thinking, sad, angry.
+      Antennae in sealed transparent sleeves and wings in sealed covers exactly as in the first reference. Each
+      emotion clear from the face alone for a five-year-old. Clean, no dirt. Neutral light grey background. No
+      text, no logos.
+    references:
+      - "turn-barbara-v2 result (after ACCEPT)"
+      - docs/art/concepts/round3/03_emotions_rae.jpg  # layout and framing
+    acceptance:
+      - Antennae and wings sealed in all six frames
+      - Six emotions read without text
+      - Clean detail, no dirt
+
+  - id: turn-fernando-v2
+    priority: P2
+    purpose: product
+    images: 1
+    aspect: "16:9"
+    owner: gemini-operator
+    note: "Fernando is outside the vertical slice; run only if quota is left."
+    replaces: docs/art/concepts/round3/02_turn_fernando.jpg
+    prompt: >-
+      [STYLE] Character turnaround sheet (front, three-quarter, side, back, one playful pose) of Fernando the
+      flamingo astronaut, same neck tube, beak helmet, suit and coral accents as in the first reference image. The
+      tail feathers are fully inside the suit: a rounded sealed tail cover on the back of the suit, the same idea as
+      the red panda's sealed tail sleeve in the second reference. No feathers outside the suit or helmet in any view.
+      Clean, no dirt. Neutral light grey background. No text, no logos.
+    references:
+      - docs/art/concepts/round3/02_turn_fernando.jpg  # neck tube, helmet, legs, colours
+      - docs/art/concepts/round3/02_turn_rae.jpg       # sealed-sleeve solution; views 1-5 only
+    acceptance:
+      - No feathers outside the suit in any view
+      - Neck tube and beak helmet unchanged
+      - Clean detail, no dirt
+
+  - id: lineup-v4
+    priority: P2
+    purpose: product
+    images: 1
+    aspect: "16:9"
+    owner: gemini-operator
+    note: "Run after kids-turn-v4 and turn-barbara-v2 are ACCEPT; replaces the rejected lineup v3."
+    replaces: docs/art/concepts/round3/02_lineup_v3_7heroes.jpg
+    prompt: >-
+      [STYLE] Lineup of seven heroes side by side in sealed space suits, front three-quarter view, to compare
+      heights and silhouettes: Finn the frog (slim, sporty, mid-jump, helmet closed), Fernando the flamingo
+      (tallest), Barbara the bee, Rae the red panda, the boy, the girl, and the robot (no suit). Every helmet closed;
+      no hair, fur, antennae, tails or feathers outside a sealed sleeve. Same designs as the reference images.
+      Second row: the seven silhouettes as flat black shapes. Clean, no dirt. Neutral light grey background. No
+      text, no logos.
+    references:
+      - "kids-turn-v4 result (after ACCEPT)"
+      - "turn-barbara-v2 result (after ACCEPT)"
+      - docs/art/concepts/round3/02_turn_finn.jpg   # views 1-4 only
+      - docs/art/concepts/round3/02_turn_rae.jpg    # views 1-5 only
+      - docs/art/concepts/round3/02_turn_robot.jpg
+    acceptance:
+      - All helmets closed, everything sealed
+      - Each hero recognisable from the black silhouette at 64 px (rule 4)
+      - Clean detail, no dirt
