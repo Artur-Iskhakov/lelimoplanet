@@ -22,7 +22,7 @@ One Saturday session through the slice, about 10–15 minutes, repeatable:
 |---|---|---|---|
 | 0–1 | Login | Taps a big picture of Finn or Barbara (voice says the name) | Their own hero appears and waves |
 | 1–2 | Plaza | Walks toward the spinning golden star (beacon + objective marker already exist) | The Institute is the tallest, most unusual silhouette; it glows |
-| 2–4 | Institute | Presses E (key picture + voice), sees Molly's lab and the 8 lab doors as pictures, picks 🧠 Neuroscience | The giant fly exhibit and Molly at her microscope (scope: open question Q1) |
+| 2–4 | Institute | Presses E (key picture + voice), sees Molly's lab and the 8 lab doors as pictures, picks 🧠 Neuroscience | The giant fly exhibit and Molly at her microscope (scope: Q1 = b, decided 2026-11-22) |
 | 4–6 | Neuro Lab | **Spark** (no failure): wave a shadow, the fly jumps, the brain flashes | "Wow" moment: 138,639 real neurons flash |
 | 6–11 | Neuro Lab | Teach the fly: Blue smell + 🍬 dopamine, watch memory lines fade | The fly does something because of *you* (intrinsic integration, J0 §2) |
 | 11–13 | Neuro Lab | T-maze test: the fly picks Blue; a learning curve grows | Visible result; "teach it the opposite" invites a repeat |
@@ -80,10 +80,10 @@ Global budgets (from `.claude/skills/perf-budget`, main preset, modern laptop): 
 - [ ] Plaza stress scene (6 players incl. Finn and Barbara, bots on, Medium): draw calls ≤ 400, triangles ≤ 1M, textures ≤ 384 MB. [PW]+[PB]. Low preset loads with no errors. [PW].
 - [ ] p95 frame ≤ 20 ms on the family MacBook (HUD reading). [SAT].
 
-### 5.2 Molly Institute (scope depends on open question Q1)
+### 5.2 Molly Institute (scope: Q1 = b — 3D interior view on entry, no player avatar inside, 8-lab hub on top)
 - [ ] Exterior per STYLE_LOCK §Institute: the most distinctive building on the plaza, unique wing silhouettes (`ART_DIRECTION.md` §1), golden Molly Star kept as the beacon; the sign works as an icon, not only text. [GS].
 - [ ] Interaction unchanged: E within `RANGE.lab` of the entrance opens the Institute; collision updated in `shared/world.ts` solids. [VT] server range test; [PW] prompt appears.
-- [ ] Interior (if Q1 = a or b) per STYLE_LOCK §Molly Lab: a real working lab, `ART_DIRECTION.md` §3 equipment list present; **no** glowing rainbow liquid (PROVENANCE round 3 note on `04_molly_lab_combined.jpg`). [GS].
+- [ ] Interior (Q1 = b: entry view, no avatar inside) per STYLE_LOCK §Molly Lab: a real working lab, `ART_DIRECTION.md` §3 equipment list present; **no** glowing rainbow liquid (PROVENANCE round 3 note on `04_molly_lab_combined.jpg`). [GS].
 - [ ] Giant fly exhibit per S8 checklist and `round3/04_fly_exhibit_v2.jpg` (ACCEPT; haltere size to be confirmed by science-gate), with a real-size 2.5 mm scale card (R5). [GS] + science-gate.
 - [ ] Molly matches the approved face (week task 2.5, Artur) and wears indoor crew clothes with a lab coat. [GS].
 - [ ] If heroes appear indoors: no suits, crew clothes with bottoms (`ART_DIRECTION.md` §2). [GS].
@@ -132,8 +132,8 @@ Global budgets (from `.claude/skills/perf-budget`, main preset, modern laptop): 
 | Perf measurement | `tests/e2e/perf.spec.ts` (300 buildings, draw-call ceiling 700, `LEO_PERF=1` only) | Perf HUD (no `renderer.info` use in `client/`), slice stress scene, budgets 400 / 1M / 384 MB as assertions, texture-memory readout |
 | Golden screenshots | Ad-hoc shots: `tests/e2e/*-shot.spec.ts` (write PNGs only with `LEO_SHOTS`), `docs/institute-shots/`, `docs/neurolab-shots/`; `LEO_FREEZE_PHASE` in `server/room.ts` for stable light | `tests/golden/` folder, compare step, thresholds |
 | Asset pipeline | Meshopt decoder in the loader (`client/src/modelLib.ts`, per J6 §2.5); CC0 models in `client/public/models/` | `gltf-transform` script (not in `package.json`), KTX2, per-asset budget check in `npm run check` |
-| Molly Institute | Holo-desk with Molly hologram sprite, spinning Molly Star and canvas sign: `worldView.ts` `buildLab()`; E prompt `client/src/main.ts`; server safe study `server/world/learning.ts`; 8-lab hub and lab pages `client/src/ui/app.tsx`, data `shared/learning/labs.ts`; tests `tests/e2e/institute-shot.spec.ts`, `tests/shared/labs.test.ts` | A building (exterior), interior (per Q1), 3D Molly (per Q1), fly exhibit, picture-first first visit (today `LevelPick` text first), voice on lab cards |
-| Molly | 2D only: `client/public/assets/molly/molly-avatar-256.png`, `molly-portrait.jpg`, star sprites | 3D model or final 2D per Q1; indoor crew clothes; face approval (task 2.5) |
+| Molly Institute | Holo-desk with Molly hologram sprite, spinning Molly Star and canvas sign: `worldView.ts` `buildLab()`; E prompt `client/src/main.ts`; server safe study `server/world/learning.ts`; 8-lab hub and lab pages `client/src/ui/app.tsx`, data `shared/learning/labs.ts`; tests `tests/e2e/institute-shot.spec.ts`, `tests/shared/labs.test.ts` | A building (exterior), interior view (Q1 = b), 3D Molly at the microscope (Q1 = b), fly exhibit, picture-first first visit (today `LevelPick` text first), voice on lab cards |
+| Molly | 2D only: `client/public/assets/molly/molly-avatar-256.png`, `molly-portrait.jpg`, star sprites | 3D at her microscope (Q1 = b); indoor crew clothes; face approval (task 2.5) |
 | Neuro Lab | Full v1: `client/neurolab.html`, `client/src/neuro/*` (L1 `engine.ts`, L2 `mushroom.ts`, worker, `world.ts`, `experiments.ts`, `goals.ts`, `brainView.ts`, `flyView.ts`, `mbView.ts`, `ui.tsx`, `i18n.ts`), achievements → stars `shared/neuro.ts` + `server/world/neuro.ts`; `?quality=low|high`, `?mock=1`; adaptive quality in `client/src/neuro/main.ts`; tests `tests/neuro/*`, `tests/e2e/neurolab.spec.ts`, `tests/e2e/neurostars.spec.ts` | Claim ids on screen (`science/claims.json` is `[]` today), halteres/aristae/claws on the arena fly, little-scientist path (text box and 2.5 s window are default today), golden shot, STYLE_LOCK pass |
 | Finn | `shared/species.ts` index 1 → `client/public/models/astro_frog.glb` (Quaternius Ultimate Space Kit, CC0), loaded by `Avatar.setSpecies()` in `client/src/models.ts`, Medium/High only | Own model per lock (sealed suit, slim frog), LODs, Low preset, emotions, budget check |
 | Barbara | `shared/species.ts` index 3 → `astro_bee.glb` (same kit, same limits) | Accepted concept (sealed antennae/wings), then the same as Finn |
@@ -153,8 +153,8 @@ Lanes: **E** = engine/code builder, **A** = tech-artist (Blender MCP or procedur
 | VS-04 | **Light and sky per lock.** Outdoor CC0 HDRI for the world, tone-mapping A/B, ring planet tilt 20° and fixed azimuth | VS-01, VS-02, STYLE_LOCK | [PW] env source and ring transform; [GS] 3 plaza goldens ACCEPT; [PW]+[PB] no budget regression |
 | VS-05 | **Plaza rebuild.** Floor, pylons, landing pod, Levi Shop exterior, safe-zone edge, clean-detail props, silhouette caps | VS-03, VS-04 | [GS] noon/sunset/night + 64 px silhouettes ACCEPT; [PW] star visible from every spawn; [PW]+[PB] budgets; PROVENANCE rows |
 | VS-06 | **Institute exterior.** Building replaces the holo-desk, Molly Star beacon kept, entrance, collision in `shared/world.ts` | VS-03, VS-04 | [VT] study range and collision tests; [PW] E prompt with key picture at the entrance; [GS] ACCEPT |
-| VS-07 | **Institute interior** (scope per Q1): atrium + Neuroscience wing, lab equipment, fly exhibit with scale card; the Preact hub opens on top | VS-06, Q1, science-gate on exhibit | [GS] ACCEPT + science-gate on S8/S10; [PW]+[PB] budgets; [PW] hub still fits 1280×720 |
-| VS-08 | **Molly** (per Q1): 3D at her microscope, or final 2D | Q1, task 2.5 face approval | [GS] ACCEPT; [VT] budget; Molly face matches approved sheet (art-director) |
+| VS-07 | **Institute interior** (Q1 = b, entry view, no player avatar inside): atrium + Neuroscience wing, lab equipment, fly exhibit with scale card; the Preact hub opens on top | VS-06, science-gate on exhibit | [GS] ACCEPT + science-gate on S8/S10; [PW]+[PB] budgets; [PW] hub still fits 1280×720 |
+| VS-08 | **Molly**: 3D at her microscope (Q1 = b) | task 2.5 face approval | [GS] ACCEPT; [VT] budget; Molly face matches approved sheet (art-director) |
 | VS-09 | **Finn final model** from views 1–4, rigged on CC0 animations (Quaternius UAL), LOD0/LOD1, all presets | VS-03, STYLE_LOCK §Finn | §5.4 boxes [GS] [VT] [PW] |
 | VS-10 | **Barbara final model** | Barbara FIX resolved (queue 1.3/1.4 ACCEPT), VS-09 rig reused | §5.5 boxes |
 | VS-11 | **Hero emotions** on game events (coin = happy, meteor = surprised, Lab task = thinking, KO = sad, high five = laughing; angry only on demand, see risk 7) | Artur's emotion-display decision, VS-09 | [VT] event → emotion map; [PW] emotion switches on a test event; [SAT] little one names ≥ 4 of 6 |
@@ -184,7 +184,7 @@ Saturday questions the data answers: did the little one reach the Institute (`in
 
 ## 9. Risks / safety notes
 1. **Scope creep to 7 heroes and 8 labs.** Only Finn, Barbara, Molly and the Neuroscience wing are in. Everything else stays as it is (week risk R5).
-2. **Hero modelling quality.** Claude-driven Blender output may not reach "final" (J6 §5). Mitigation: time-box and a fallback; see open question Q2.
+2. **Hero modelling quality.** Claude-driven Blender output may not reach "final" (J6 §5). Mitigation (Q2 = a, decided 2026-11-22): 2 tech-artist sessions per hero; without art-director ACCEPT, the improved CC0 Quaternius base (sealed covers, proportions, atlas) is the slice final.
 3. **Barbara is blocked** until the sealed-cover concept is ACCEPTed; Finn goes first.
 4. **Golden flakiness in SwiftShader** (bloom, particles, wind). Mitigation: frozen phase, seeded effects, thresholds, `?mock=1` brain.
 5. **Real frame time is not measurable in CI.** CI checks draw calls, triangles and texture memory; p95 is a Saturday HUD reading.
@@ -196,7 +196,9 @@ Saturday questions the data answers: did the little one reach the Institute (`in
 11. **Science errors by agents checking agents** (week risk R3). Keep MODEL labels; no accuracy claims.
 12. **33 MB Neuro Lab download.** Unchanged; loading screen with pictures.
 
-## 10. Open decisions already with Artur (referenced, not decided here)
+## 10. Decisions by Artur and open ones
+- **Q1 Institute scope = (b)** (Artur, 2026-11-22): 3D interior view on entry (lab, fly exhibit, 3D Molly at the microscope), no player avatar inside, so no second set of hero models; the current 8-lab hub opens on top. Walkable interior (a) is for production.
+- **Q2 hero fallback = (a)** (Artur, 2026-11-22): time-box 2 sessions per hero; without ACCEPT the improved CC0 Quaternius base is the slice final. A volunteer artist may be sought in parallel.
 - **Canonical kid faces** (boy and girl; PROVENANCE round 3). Does not block the slice: the kids are not in it.
 - **Emotion display**: icon on the helmet shell (Rae, kids, robot sheets) vs eye glyphs on the visor (Finn sheet). Blocks **VS-11** only; VS-09/10 keep a neutral face slot that works for either.
 
@@ -217,7 +219,7 @@ Saturday questions the data answers: did the little one reach the Institute (`in
 | Neuro Lab Lite, portals, Show HN | `DECISIONS.md` 2026-11-22 (after public beta) |
 | Fernando, Rae, boy, girl, robot as final heroes; hero powers | `BACKLOG.md` F1 and J6 (art), concepts in PROVENANCE |
 | Content of the other 7 labs; new topics; Molly Arcade changes | `BACKLOG.md` section A |
-| "My project", Exhibition, Elo adaptivity, ⭐ A/B | `docs/research/J0_core_loop_motivation.md` (not yet in BACKLOG; producer to file) |
+| "My project", Exhibition, Elo adaptivity, ⭐ A/B | `docs/research/J0_core_loop_motivation.md` → `BACKLOG.md` E7 |
 | Volcano, Ice Caves, Libi, Nova visuals; terrain, grass, water | `BACKLOG.md` J6 |
 | WebGPU, school Chromebook tier, CDN | `BACKLOG.md` J6, J7 |
 | Touch controls | `BACKLOG.md` I7 |

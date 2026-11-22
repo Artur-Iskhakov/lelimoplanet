@@ -27,3 +27,5 @@
 | 2026-11-22 | Slice telemetry kinds as in `docs/specs/vertical-slice.md` §8 (protocol change → GAME_VERSION bump when built) | game-designer / producer (reversible) | `docs/specs/vertical-slice.md` §11 |
 | 2026-11-22 | Slice p95 frame time accepted from a real-MacBook HUD reading, not CI (SwiftShader can't measure it) | game-designer / producer (reversible) | `docs/specs/vertical-slice.md` §11 |
 | 2026-11-22 | J0 ideas (My project, Exhibition, Elo, ⭐ A/B) filed as BACKLOG E7, frozen | game-designer / producer (reversible) | `docs/specs/vertical-slice.md` §11 |
+| 2026-11-22 | Slice Institute scope = (b): 3D interior view on entry (lab, fly exhibit, 3D Molly at microscope), no player avatar inside, 8-lab hub on top; walkable interior later | Artur | chat; spec §10 |
+| 2026-11-22 | Hero fallback = (a): 2 tech-artist sessions per hero; without art-director ACCEPT the improved CC0 Quaternius base (sealed covers, proportions, atlas) is the slice final | Artur | chat; spec §10 |
