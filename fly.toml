@@ -1,6 +1,6 @@
 # Fly.io config for the public Leo Planet server (https://lelimoplanet.com). Runbook: docs/DEPLOY.md
 app = "lelimoplanet"
-primary_region = "ams"
+primary_region = "fra"
 kill_signal = "SIGINT"   # the server saves everything on SIGINT
 kill_timeout = "30s"
 

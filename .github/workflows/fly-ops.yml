@@ -1,0 +1,65 @@
+# Hand-run Fly.io operations (Actions → Fly ops → Run workflow). Everything prints to the job log.
+#  status  – app, machine, volume, IPs, certificates, last releases
+#  domain  – certificates for lelimoplanet.com + www, makes sure the app has IPv4 (shared, free) and IPv6, prints the DNS records
+#  restart – restarts the game server (players are kicked; saves are written first)
+#  logs    – the last server log lines
+name: Fly ops
+on:
+  workflow_dispatch:
+    inputs:
+      op:
+        description: What to do
+        type: choice
+        options: [status, domain, restart, logs]
+        default: status
+permissions:
+  contents: read
+concurrency:
+  group: fly-ops
+  cancel-in-progress: false
+jobs:
+  ops:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: production
+    env:
+      APP: lelimoplanet
+      DOMAIN: lelimoplanet.com
+      FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+    steps:
+      - name: Is Fly set up yet?
+        run: '[ -n "$FLY_API_TOKEN" ] || { echo "::error::FLY_API_TOKEN is not set (see docs/DEPLOY.md)"; exit 1; }'
+      - uses: superfly/flyctl-actions/setup-flyctl@master
+
+      - name: status
+        if: inputs.op == 'status'
+        run: |
+          set -x
+          flyctl status -a "$APP" || true
+          flyctl volumes list -a "$APP" || true
+          flyctl ips list -a "$APP" || true
+          flyctl certs list -a "$APP" || true
+          flyctl releases -a "$APP" --image 2>/dev/null | head -8 || true
+
+      - name: domain
+        if: inputs.op == 'domain'
+        run: |
+          ips=$(flyctl ips list -a "$APP" --json)
+          echo "$ips" | jq -e '[.[] | select(.Type == "v6")] | length > 0' >/dev/null || flyctl ips allocate-v6 -a "$APP"
+          echo "$ips" | jq -e '[.[] | select(.Type == "v4" or .Type == "shared_v4")] | length > 0' >/dev/null || flyctl ips allocate-v4 --shared -a "$APP"
+          for h in "$DOMAIN" "www.$DOMAIN"; do flyctl certs show "$h" -a "$APP" >/dev/null 2>&1 || flyctl certs add "$h" -a "$APP"; done
+          echo "===== IPs ====="; flyctl ips list -a "$APP"
+          echo "===== DNS records to set in Cloudflare (Proxy status: DNS only) ====="
+          flyctl ips list -a "$APP" --json | jq -r '.[] | select(.Type == "v4" or .Type == "shared_v4") | "A     @    \(.Address)"'
+          flyctl ips list -a "$APP" --json | jq -r '.[] | select(.Type == "v6") | "AAAA  @    \(.Address)"'
+          echo "CNAME www  $APP.fly.dev"
+          echo "===== certificates ====="
+          for h in "$DOMAIN" "www.$DOMAIN"; do flyctl certs show "$h" -a "$APP" || true; done
+
+      - name: restart
+        if: inputs.op == 'restart'
+        run: flyctl apps restart "$APP"
+
+      - name: logs
+        if: inputs.op == 'logs'
+        run: timeout 20 flyctl logs -a "$APP" --no-tail | tail -n 300 || true
