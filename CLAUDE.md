@@ -37,6 +37,6 @@ A 3D browser game with learning built in: a shared multiplayer world (Levi Coins
 - Science claims registry: `science/claims.json` (REAL / MODEL / FICTION / GAME_RULE + source). No source, no merge.
 
 ## Model routing (decided 2026-11-23)
-- Main session = orchestrator (producer role): `/model opus`, effort `medium` (the Opus 5.5 default). Type `ultrathink` only for a hard plan or a hard bug. Fable: not used.
+- Main session = orchestrator (producer role): Opus, effort `medium`, set in `.claude/settings.json` (override per session with `/model`, `/effort`). Type `ultrathink` only for a hard plan or a hard bug. Fable: not used.
 - Subagents run on the model in their frontmatter, never on the main one: Opus only for tech-lead and the veto gates (science, safety); Sonnet for builders, designers, art, review; Haiku for qa-skeptic and ux5-gate (run tests, check lists).
 - Token hygiene: one feature per session, then a new session (no endless threads); verbose output (tests, logs, builds) goes to a subagent that returns a short summary; no agent teams; max 2 builders in parallel; keep this file short — procedures live in `.claude/skills/`.
