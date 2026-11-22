@@ -7,7 +7,7 @@
 | Что | Где | Детали |
 |---|---|---|
 | Код | GitHub `Artur-Iskhakov/lelimoplanet` (private) | `main` меняется только через PR с зелёным CI |
-| Сервер | Fly.io, приложение `lelimoplanet`, регион `ams` | 1 машина (shared-cpu-1x, 512 МБ), всегда включена. Вторую машину не добавлять: комнаты живут в памяти |
+| Сервер | Fly.io, приложение `lelimoplanet`, регион `fra` | 1 машина (shared-cpu-1x, 512 МБ), всегда включена. Вторую машину не добавлять: комнаты живут в памяти |
 | Сохранения | Fly volume `leo_data` → `/data` | `leo.db` + снапшоты в `/data/backups` (24 часовых + 14 дневных, пишет сам сервер) |
 | Бэкап вне Fly и GitHub | Cloudflare R2 | Каждую ночь: git bundle всего репозитория + свежий снапшот базы. Хранится 30 дней (lifecycle rule) |
 | Домен | Cloudflare (DNS only, серое облако) | HTTPS-сертификат выпускает Fly |
@@ -23,7 +23,7 @@
 3. В Terminal, в любой папке:
    ```sh
    fly apps create lelimoplanet
-   fly volumes create leo_data -a lelimoplanet --region ams --size 1 --yes
+   fly volumes create leo_data -a lelimoplanet --region fra --size 1 --yes
    ```
 4. Ключ Anthropic для целей Neuro Lab (необязательно, без него функция просто выключена). Создай **отдельный** ключ в console.anthropic.com с месячным лимитом трат, потом:
    ```sh
