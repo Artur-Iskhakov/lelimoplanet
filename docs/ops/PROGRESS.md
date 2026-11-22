@@ -34,7 +34,7 @@ Where: **C** = can run in the cloud container now; **M** = needs Artur's Mac (Ch
 | 3.3 | Gate read of the spec | ux5-gate, safety-gate | 3.2 | verdicts → `docs/ops/GATES.md` (written by main session) | PASS or listed fixes | 3.2 | Thu | C | waiting |
 | 3.4 | Freeze spec v1; v1.1 after Saturday | producer | 3.3, playtest results | spec + PROGRESS | Sign-offs present | 3.3, 5.5 | Fri / Sun | C | waiting |
 | 4.1 | Inventory Neuro Lab on-screen claims, seed registry | learning-science-designer | see brief | `science/claims.json` | Every factual statement in the Neuro Lab page has an entry (id, label, source, `where`); RU parity checked | — | Sun–Tue | C | done 22.11: 55 entries (42 REAL, 8 MODEL, 4 GAME_RULE, 1 FICTION), 14 need human review; JSON valid; nature.com / PMC full texts not reachable (abstracts only) |
-| 4.2 | Science red team on registry + on-screen texts | science-gate | 4.1 | verdict → `GATES.md` (main session writes) | PASS / FAIL per claim with evidence | 4.1 | Wed | C | waiting |
+| 4.2 | Science red team on registry + on-screen texts | science-gate | 4.1 | verdict → `GATES.md` (main session writes) | PASS / FAIL per claim with evidence | 4.1 | Wed | C | done 22.11: PASS WITH FIXES, no veto (`GATES.md`) |
 | 4.3 | Fix registry, re-gate; list text fixes for code | learning-science-designer → science-gate | 4.2 | `claims.json`; "Text fixes after Saturday" list below | science-gate PASS on the registry | 4.2 | Thu | C | waiting |
 | 5.1 | Checklist for the Fly flow + observation sheet | playtest-researcher | `PLAYTEST_SATURDAY.md`, `DEPLOY.md`, Q1 answer | `docs/PLAYTEST_SATURDAY.md` | URL, how to get `stats 1` / `feedback` / `times` on Fly, the same items 1–23, success criteria unchanged, no child personal data | Q1 | Thu | C | done 22.11 (Fly flow, Friday prep list, Mac fallback; results template in `docs/playtests/`) |
 | 5.2 | Release gate (no code change: confirm build) | qa-skeptic | main | `GATES.md` (via main session) | `npm run check` green on main; Fly ops `status` shows the deployed release; Neuro Lab e2e green if Chromium installs | — | Fri | C | waiting |
@@ -45,20 +45,7 @@ Where: **C** = can run in the cloud container now; **M** = needs Artur's Mac (Ch
 Parallel limit: at most 2 agent sessions at a time (Claude usage is the budget). No builders this week.
 
 ### Text fixes after Saturday (from science-gate, applied in code from 2026-11-30)
-Candidates from 4.1 (learning-science-designer), **not yet gated** — science-gate 4.2 confirms or rejects each:
-1. `client/src/neuro/i18n.ts#NARR['viz.aplOff']` "thousands of Kenyon cells" → model shows ~830 of 5,177 with APL off (`APL_OFF_SPARSITY=0.16`); rewrite to "about 3 times more (~800 instead of ~260)". Most visible.
-2. `i18n.ts#NARR['viz.place.odor']` "53 kinds of smell detectors" → "about 50" (53 = model input list).
-3. `shared/neuro.ts#NEURO_LABEL.tmaze` "the fly learned (PI ≥ 0.5)" → "chose the trained smell (PI ≥ 0.5)" (6 trials, chance spread ≈0.41).
-4. `i18n.ts#FACTS[6]` "the fastest wire" → "one of the thickest, fastest wires".
-5. `client/src/neuro/ui.tsx#CREDITS[7]` add Teal to made-up smells.
-6. `FACTS[2]` 50M synapses vs 15.1M connections: add one bridging sentence.
-7. 138,639 vs 139,255 neurons: verify against FlyWire v783 data; optionally "138,639 in the model (FlyWire counts 139,255)".
-8. `CREDITS[8]` "NeuroMechFly v2 … is the plan" conflicts with 22.11 backlog decision (product question).
-9. `odors.ts#ODORS.banana` profile/innate +0.2 unsourced: justify or remove.
-10. `shared/learning/neuro.ts#LESSON[1].realLife` "invented the T-maze" → "made the T-maze test that labs still use".
-11. `main.ts` rasterGroups "Shadow (LC4)" also contains LPLC2.
-12. PPL1 = 16 / MB counts from data file, not paper-checked.
-RU parity: `viz.place.water` lost "thirsty"; `opto.why.pn` has no RU; `CREDITS[*].who` EN-only; `aplExplainOn`/`viz.aplOn` lost "about"; `NEURO_LABEL.reflex` RU "Giant Fiber" vs "гигантское волокно"; "муха" vs "мушка" inconsistency; `odor.vinegarTooStrong` EN "A new" → "Another".
+**Final list (science-gate 22.11):** `science/reviews/2026-11-22-science-gate-claims.md` §3 — 11 on-screen fixes + RU parity + E1–E6. Open product choices for Artur: `CREDITS[8]` NeuroMechFly line; "a model of a real fruit-fly brain" framing.
 
 ### Artur's time this week (estimate)
 Q1 answer + save migration if needed ~15 min; one Gemini window on the Mac (1.3 + 2.3) ~15 min, only if needed; face approval ~10 min; playtest 60–70 min. Total ~100–110 min, over the 90 min target because of the playtest. Lever: skip the Gemini window if 1.1 is all ACCEPT and move style-lock gaps to next week.
