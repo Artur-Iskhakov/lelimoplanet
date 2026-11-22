@@ -6,7 +6,7 @@
     "source_url": "https://doi.org/10.1038/s41586-024-07558-y",
     "source_title": "Dorkenwald S. et al. (2024) Neuronal wiring diagram of an adult brain. Nature 634:124-138 (FlyWire Consortium; data release v783, CC-BY 4.0)",
     "checked_at": "2026-11-22",
-    "simplification": "'Real brain' means real WIRING from one adult female fly; the brain activity on screen is a computer model, not a recording. Synapses were found by AI and checked by people. RU parity OK ('настоящий мозг мушки', 'Схема настоящая').",
+    "simplification": "'Real brain' means real WIRING from one adult female fly; the brain activity on screen is a computer model, not a recording. Synapses were found by AI and checked by people. The brain was fixed (preserved) tissue, not a living fly. RU MISMATCH (science-gate 2026-11-22, E1): RU creditsIntro says «из скана мозга живой мушки» ('living fly'). Scheduled text fix E1 (fix from 2026-11-30): «из скана мозга настоящей мушки». Other RU lines OK ('настоящий мозг мушки', 'Схема настоящая'). RU: credits explanation sentences (CREDITS[*].who) are English-only in RU mode until the RU parity fix (from 2026-11-30). Framing proposal R3 (subtitle 'a model of a real fruit-fly brain') awaits Artur (review §4).",
     "fiction_justification": null,
     "where": ["client/src/neuro/i18n.ts#subtitle", "client/src/neuro/i18n.ts#loadTitle", "client/src/neuro/i18n.ts#NARR.viz.welcome", "client/src/neuro/i18n.ts#creditsIntro", "client/src/neuro/i18n.ts#real", "client/src/neuro/i18n.ts#realTip", "client/src/neuro/ui.tsx#CREDITS[0]"],
     "needs_human_review": false
@@ -15,22 +15,22 @@
     "id": "neuro-flywire-neuron-count",
     "claim": "The brain has 138,639 neurons.",
     "label": "REAL",
-    "source_url": "https://doi.org/10.1038/s41586-024-07558-y",
-    "source_title": "Dorkenwald S. et al. (2024) Neuronal wiring diagram of an adult brain. Nature 634:124 (reports 139,255 neurons); count 138,639 = neurons in the FlyWire v783 package used by the Shiu et al. 2024 model (docs/FLY_MODE.md, docs/NEURO_LAB_SPEC.md)",
+    "source_url": "https://github.com/philshiu/Drosophila_brain_model",
+    "source_title": "Data release: FlyWire v783 as packaged by Shiu et al. 2024 (github.com/philshiu/Drosophila_brain_model, commit 91bdd1e, file Completeness_783.csv: 138,639 neurons; FlyWire data Zenodo doi 10.5281/zenodo.10676866, CC-BY 4.0; see client/public/neuro/ATTRIBUTION.md). Context: Dorkenwald S. et al. (2024) Neuronal wiring diagram of an adult brain. Nature 634:124 (doi 10.1038/s41586-024-07558-y) reports 139,255 neurons",
     "checked_at": "2026-11-22",
-    "simplification": "The paper says 139,255 neurons; the game loads 138,639 (the neurons in the model's v783 data file). Both are 'about 140,000'. The exact 138,639 could not be confirmed from a paper or FlyWire page this session (nature.com and PMC blocked; web search found no source with this number).",
+    "simplification": "The paper says 139,255 neurons; the game loads 138,639 = the neurons in Completeness_783.csv of the Shiu model repo (repo file client/public/neuro/neurons.json has N=138639, read by science-gate). Both are 'about 140,000'. Why 616 are missing (filter, version or proofreading) is open for a scientist (review §5.1). Scheduled lesson text fix 7 / E3 (fix from 2026-11-30): LESSON[0].concept starts 'A fruit fly has a tiny brain with about 140,000 nerve cells (neurons).'; LESSON[0].realLife: 'Scientists mapped about 139,000 neurons of one fly brain (FlyWire, 2024). Our lab loads 138,639 of them. ...'. 138,639 stays on the loading screen and brain panel.",
     "fiction_justification": null,
-    "where": ["client/src/neuro/i18n.ts#loadNeurons", "client/src/neuro/i18n.ts#brainSub", "shared/learning/neuro.ts#LESSON[0].concept", "shared/learning/neuro.ts#LESSON[0].realLife"],
+    "where": ["client/src/neuro/i18n.ts#loadNeurons", "client/src/neuro/i18n.ts#brainSub", "shared/learning/neuro.ts#FLY.neurons", "shared/learning/neuro.ts#LESSON[0].concept", "shared/learning/neuro.ts#LESSON[0].realLife"],
     "needs_human_review": true
   },
   {
     "id": "neuro-flywire-connection-count",
     "claim": "The brain has 15.1 million connections (loading screen: 'Downloading 15 million connections').",
     "label": "REAL",
-    "source_url": "https://doi.org/10.1038/s41586-024-07558-y",
-    "source_title": "Dorkenwald S. et al. (2024) Neuronal wiring diagram of an adult brain. Nature 634:124; FlyWire v783 connectivity (Zenodo 10676866) as packaged for Shiu et al. 2024: 15,091,983 connected neuron pairs (docs/FLY_MODE.md)",
+    "source_url": "https://github.com/philshiu/Drosophila_brain_model",
+    "source_title": "Data file: FlyWire v783 connectivity as packaged by Shiu et al. 2024 (github.com/philshiu/Drosophila_brain_model, commit 91bdd1e), shipped as client/public/neuro/connectome.json: 15,091,983 edges (see client/public/neuro/ATTRIBUTION.md). FlyWire data: Zenodo doi 10.5281/zenodo.10676866. Context: Dorkenwald S. et al. (2024) Nature 634:124 (doi 10.1038/s41586-024-07558-y)",
     "checked_at": "2026-11-22",
-    "simplification": "Here a 'connection' = a pair of neurons joined by one or more synapses. Press releases call the 54.5 million SYNAPSES 'connections', and the 'Did you know?' card says '50 million synapses', so kids see two different numbers. Exact pair count comes from the data file, not the paper text. RU parity OK.",
+    "simplification": "Definition: here a 'connection' = a pair of neurons joined by 1 or more synapses in the Shiu v783 file; 15,091,983 is the edge count of the shipped file, not a number from the paper text. FlyWire papers count a connection as a neuron pair with 5 or more synapses, which gives a much smaller number (about 3 million; science-gate estimate from connection probability 0.000161, not a quoted figure). The '50 million synapses' vs '15 million connections' gap is explained on screen by text fix 6 (FACTS[2], fix from 2026-11-30). Threshold question for a scientist: review §5.2.",
     "fiction_justification": null,
     "where": ["client/src/neuro/i18n.ts#loadDownload", "client/src/neuro/i18n.ts#brainSub"],
     "needs_human_review": true
@@ -66,10 +66,10 @@
     "source_url": "https://doi.org/10.1038/s41586-024-07558-y",
     "source_title": "Dorkenwald S. et al. (2024) Nature 634:124 (about 5 x 10^7 chemical synapses; 54.5 million between proofread neurons); University of Cambridge news 2024-10-02 (287 researchers in 76+ labs plus public volunteers, about 33 person-years of proofreading)",
     "checked_at": "2026-11-22",
-    "simplification": "54.5 million rounded down to 50 million. Number confusion: the same page shows '15.1 million connections' (neuron pairs). Both are right but a child will think they contradict. Suggest saying how they relate (many synapses join the same two neurons). RU parity OK.",
+    "simplification": "54.5 million rounded down to 50 million (abstract: about 5 x 10^7). The same page shows '15.1 million connections' (neuron pairs), which a child may read as a contradiction. Scheduled text fix 6 (fix from 2026-11-30) adds the bridge: EN 'Hundreds of people, and AI, worked for years to trace the 50 million synapses in this brain. Two neurons are often joined by many synapses, so that makes about 15 million connections.' RU «Сотни людей вместе с ИИ годами прослеживали 50 миллионов синапсов этого мозга. Два нейрона часто соединены многими синапсами, поэтому связей получается около 15 миллионов.» Science checked by science-gate 2026-11-22; no human review needed once fix 6 ships.",
     "fiction_justification": null,
     "where": ["client/src/neuro/i18n.ts#FACTS.en[2]", "client/src/neuro/i18n.ts#FACTS.ru[2]"],
-    "needs_human_review": true
+    "needs_human_review": false
   },
   {
     "id": "neuro-fact-human-86-billion",
@@ -90,7 +90,7 @@
     "source_url": "https://doi.org/10.1126/science.8303280",
     "source_title": "de Belle J.S. & Heisenberg M. (1994) Associative odor learning in Drosophila abolished by chemical ablation of mushroom bodies. Science 263:692-695",
     "checked_at": "2026-11-22",
-    "simplification": "'Learning centre' is a kid name: the mushroom body is the main place for smell memories; flies also learn in other brain parts (e.g. visual and place learning). RU parity OK.",
+    "simplification": "'Learning centre' is a kid name: the mushroom body is the main place for smell memories; flies also learn in other brain parts (e.g. visual and place learning). RU parity OK for the i18n lines; credits explanation (CREDITS[5].who) is English-only in RU mode until the RU parity fix (from 2026-11-30).",
     "fiction_justification": null,
     "where": ["client/src/neuro/i18n.ts#FACTS.en[3]", "client/src/neuro/i18n.ts#FACTS.ru[3]", "client/src/neuro/i18n.ts#mbTitle", "client/src/neuro/i18n.ts#mbSub", "client/src/neuro/i18n.ts#regMb", "client/src/neuro/ui.tsx#CREDITS[5]"],
     "needs_human_review": false
@@ -126,7 +126,7 @@
     "source_url": "https://doi.org/10.1038/nn.3741",
     "source_title": "von Reyn C.R. et al. (2014) A spike-timing mechanism for action selection. Nat Neurosci 17:962-970; Tanouye M.A. & Wyman R.J. (1980) Motor outputs of giant nerve fiber in Drosophila. J Neurophysiol 44:405 (doi 10.1152/jn.1980.44.2.405)",
     "checked_at": "2026-11-22",
-    "simplification": "The Giant Fiber has one of the thickest axons in the fly, but 'THE fastest wire' is a superlative no source checked here states. 'A few thousandths of a second' is the time from a Giant Fiber spike to the leg kick (GF short-mode takeoffs are on average about 8 ms faster than other takeoffs); the whole reaction to a shadow takes much longer, and the game's own jump timer shows tenths of a second.",
+    "simplification": "The Giant Fiber axon (about 7-8 µm, per science-gate) is among the largest in the fly, but no source says 'THE fastest wire'. 'A few thousandths of a second' is the time from a Giant Fiber spike to the leg kick (GF short-mode takeoffs are on average about 8 ms faster than other takeoffs, von Reyn 2014); the whole reaction to a shadow takes much longer, and the game's own jump timer shows tenths of a second. Scheduled text fix 4 (fix from 2026-11-30): EN 'The Giant Fiber is one of the thickest, fastest wires in the fly. Once it fires, the jump starts in a few thousandths of a second.' RU «Гигантское волокно — один из самых толстых и быстрых проводов мушки. Когда оно срабатывает, прыжок начинается за несколько тысячных секунды.» Open for a scientist: review §5.8.",
     "fiction_justification": null,
     "where": ["client/src/neuro/i18n.ts#FACTS.en[6]", "client/src/neuro/i18n.ts#FACTS.ru[6]"],
     "needs_human_review": true
@@ -150,7 +150,7 @@
     "source_url": "https://doi.org/10.7554/eLife.04580",
     "source_title": "Aso Y. et al. (2014) Mushroom body output neurons encode valence and guide memory-based action selection in Drosophila. eLife 3:e04580; Li F. et al. (2020) The connectome of the adult Drosophila mushroom body provides insights into function. eLife 9:e62576",
     "checked_at": "2026-11-22",
-    "simplification": "Kenyon cells are labelled 'Memory cells': the memory is stored in the KC->MBON synapses, not in the Kenyon cells themselves. Valence is coded by the whole group of MBONs, not by one 'decision' cell; some MBONs are neither 'towards' nor 'away'. RU parity OK.",
+    "simplification": "Kenyon cells are labelled 'Memory cells': the memory is stored in the KC->MBON synapses, not in the Kenyon cells themselves. Valence is coded by the whole group of MBONs, not by one 'decision' cell; some MBONs are neither 'towards' nor 'away'. MBON valence split from dopamine input: review §5.6. RU parity OK for the i18n lines; credits explanation (CREDITS[5].who) is English-only in RU mode until the RU parity fix (from 2026-11-30).",
     "fiction_justification": null,
     "where": ["client/src/neuro/i18n.ts#mbSmell", "client/src/neuro/i18n.ts#mbGlom", "client/src/neuro/i18n.ts#mbPN", "client/src/neuro/i18n.ts#mbKC", "client/src/neuro/i18n.ts#mbKCsci", "client/src/neuro/i18n.ts#mbMBON", "client/src/neuro/i18n.ts#mbGo", "client/src/neuro/i18n.ts#mbAway", "client/src/neuro/i18n.ts#grpKC", "client/src/neuro/i18n.ts#grpMBON", "client/src/neuro/i18n.ts#grpPN", "client/src/neuro/ui.tsx#CREDITS[5]"],
     "needs_human_review": false
@@ -160,12 +160,12 @@
     "claim": "When dopamine arrives, the Kenyon cell -> MBON synapses that were just active get weaker. That is a memory being written.",
     "label": "REAL",
     "source_url": "https://doi.org/10.1016/j.neuron.2015.11.003",
-    "source_title": "Hige T., Aso Y., Modi M.N., Rubin G.M. & Turner G.C. (2015) Heterosynaptic plasticity underlies aversive olfactory learning in Drosophila. Neuron 88:985-998",
+    "source_title": "Hige T., Aso Y., Modi M.N., Rubin G.M. & Turner G.C. (2015) Heterosynaptic plasticity underlies aversive olfactory learning in Drosophila. Neuron 88:985-998; reward side: Owald D. et al. (2015) Activity of defined mushroom body output neurons underlies learned olfactory behavior in Drosophila. Neuron 86:417-427 (doi 10.1016/j.neuron.2015.03.025); Cohn R., Morantte I. & Ruta V. (2015) Coordinated and compartmentalized neuromodulation shapes sensory processing in Drosophila. Cell 163:1742-1755 (doi 10.1016/j.cell.2015.11.019)",
     "checked_at": "2026-11-22",
-    "simplification": "Hige et al. showed the weakening for punishment-type dopamine in one compartment; the game uses the same rule for all compartments and for reward. 'Bright line = strong synapse' is a drawing choice. RU parity OK.",
+    "simplification": "Hige et al. (2015) showed odour-specific, timing-dependent weakening in several compartments, mainly with punishment-type dopamine. Reward side: Owald et al. (2015) found that reward and punishment training shift the trained smell's drive to the avoidance-type MBONs M4/6 in opposite directions (reward = less drive; a measure of MBON responses, not a direct synapse recording); Cohn et al. (2015) showed dopamine can weaken or strengthen KC->MBON transmission depending on the compartment. The game uses the same weakening rule for all compartments and for reward. 'Bright line = strong synapse' is a drawing choice. Owald and Cohn checked from abstracts and citing papers only (full texts blocked 2026-11-22); whether one depression rule for reward is fair: review §5.5. RU parity OK for the i18n lines; credits explanation (CREDITS[5].who) is English-only in RU mode until the RU parity fix (from 2026-11-30).",
     "fiction_justification": null,
     "where": ["client/src/neuro/i18n.ts#NARR.viz.memory", "client/src/neuro/i18n.ts#mbLines", "client/src/neuro/i18n.ts#mbLinesShort", "client/src/neuro/i18n.ts#mbMemory", "client/src/neuro/ui.tsx#CREDITS[5]"],
-    "needs_human_review": false
+    "needs_human_review": true
   },
   {
     "id": "neuro-pam-reward-ppl1-punish",
@@ -186,7 +186,7 @@
     "source_url": "https://doi.org/10.1016/j.cub.2015.01.036",
     "source_title": "Huetteroth W. et al. (2015) Sweet taste and nutrient value subdivide rewarding dopaminergic neurons in Drosophila. Curr Biol 25:751-758; Liu C. et al. (2012) Nature 488:512",
     "checked_at": "2026-11-22",
-    "simplification": "In real flies the reward is stronger when the fly is hungry and depends on sweet taste plus nutritional value. RU parity OK ('Сахар для мухи награда'; note RU uses 'муха' here and 'мушка' elsewhere).",
+    "simplification": "In real flies the reward is stronger when the fly is hungry and depends on sweet taste plus nutritional value. RU parity OK in meaning ('Сахар для мухи награда'), but RU uses 'муха' here and 'мушка' elsewhere; scheduled RU parity fix (from 2026-11-30): use «мушка» everywhere (goal blurbs, NEURO_LABEL.tmaze, achievements).",
     "fiction_justification": null,
     "where": ["client/src/neuro/experiments.ts#GOALS.findFood.blurb", "client/src/neuro/experiments.ts#NARRATION_EN.goal.findFood.start", "client/src/neuro/i18n.ts#NARR.ru.goal.findFood.start", "client/src/neuro/experiments.ts#NARRATION_EN.coach.reward"],
     "needs_human_review": false
@@ -222,10 +222,10 @@
     "source_url": "https://doi.org/10.1038/nature09011",
     "source_title": "Cameron P., Hiroi M., Ngai J. & Scott K. (2010) The molecular basis for water taste in Drosophila. Nature 465:91-95",
     "checked_at": "2026-11-22",
-    "simplification": "Flies have water taste cells and drink more when thirsty. RU MISMATCH: RU says 'Мушки любят пить' (flies like to drink) and drops the condition 'thirsty'.",
+    "simplification": "Flies have water taste cells (ppk28) and drink more when thirsty. RU MISMATCH until fixed: RU says 'Мушки любят пить' (flies like to drink) and drops the condition 'thirsty'. Scheduled RU parity fix (fix from 2026-11-30): «Капля воды. Мушки пьют, когда хотят пить.» Science checked by science-gate 2026-11-22.",
     "fiction_justification": null,
     "where": ["client/src/neuro/i18n.ts#NARR.en.viz.place.water", "client/src/neuro/i18n.ts#NARR.ru.viz.place.water", "client/src/neuro/circuits.ts#SENSORS.water"],
-    "needs_human_review": true
+    "needs_human_review": false
   },
   {
     "id": "neuro-loom-shadow-detectors",
@@ -234,7 +234,7 @@
     "source_url": "https://doi.org/10.1016/j.neuron.2017.05.036",
     "source_title": "von Reyn C.R. et al. (2017) Feature integration drives probabilistic behavior in the Drosophila escape response. Neuron 94:1190-1204; Klapoetke N.C. et al. (2017) Ultra-selective looming detection from radial motion opponency. Nature 551:237 (doi 10.1038/nature24626)",
     "checked_at": "2026-11-22",
-    "simplification": "LC4 and LPLC2 sit in the optic lobe (brain right behind the eye), not in the eye itself. The cell-group chart label says 'Shadow (LC4)' but the group also contains LPLC2. RU parity OK.",
+    "simplification": "LC4 and LPLC2 sit in the optic lobe (brain right behind the eye), not in the eye itself. The cell-group chart label says 'Shadow (LC4)' but the group also contains LPLC2. Scheduled raster label fix 11 (fix from 2026-11-30): EN 'Shadow (LC4, LPLC2)', RU «Тень (LC4, LPLC2)». Optional E5: viz.place.threat '...The shadow detectors behind the eyes see it.' / «...детекторы тени за глазами». RU parity OK.",
     "fiction_justification": null,
     "where": ["client/src/neuro/i18n.ts#NARR.viz.place.threat", "client/src/neuro/i18n.ts#grpLoom", "client/src/neuro/main.ts#rasterGroups 'Shadow (LC4)'", "client/src/neuro/circuits.ts#SENSORS.loomL"],
     "needs_human_review": false
@@ -246,7 +246,7 @@
     "source_url": "https://doi.org/10.1038/nn.3741",
     "source_title": "von Reyn C.R. et al. (2014) A spike-timing mechanism for action selection. Nat Neurosci 17:962-970",
     "checked_at": "2026-11-22",
-    "simplification": "The Giant Fiber (FlyWire type DNp01) drives the fastest, wobbly takeoff; flies can also escape by a slower route without it. Innate, but it can still be tuned by state and experience. RU uses 'гигантское волокно' in narration but 'Giant Fiber' (untranslated) in the achievement label.",
+    "simplification": "The Giant Fiber (FlyWire type DNp01) drives the fastest, wobbly takeoff; flies can also escape by a slower route without it. Innate, but it can still be tuned by state and experience. RU uses 'гигантское волокно' in narration but 'Giant Fiber' (untranslated) in the achievement label; scheduled RU parity fix (from 2026-11-30): NEURO_LABEL.reflex RU «Рефлекс: побег через гигантское волокно» (with its icon).",
     "fiction_justification": null,
     "where": ["client/src/neuro/experiments.ts#GOALS.escape.blurb", "client/src/neuro/i18n.ts#NARR.goal.escape.start", "client/src/neuro/i18n.ts#NARR.viz.escape", "client/src/neuro/experiments.ts#NARRATION_EN.escape.jump", "client/src/neuro/i18n.ts#grpGF", "client/src/neuro/i18n.ts#motorEscape", "shared/neuro.ts#NEURO_LABEL.reflex", "client/src/neuro/circuits.ts#MOTORS.gf"],
     "needs_human_review": false
@@ -280,9 +280,9 @@
     "claim": "P9 makes the fly walk forward, DNa02 makes it turn, MDN makes it walk backwards.",
     "label": "REAL",
     "source_url": "https://doi.org/10.1126/science.1249964",
-    "source_title": "Bidaye S.S. et al. (2014) Neuronal control of Drosophila walking direction. Science 344:97-101 (MDN); Bidaye S.S. et al. (2020) Two brain pathways initiate distinct forward walking programs. Neuron 108:469 (doi 10.1016/j.neuron.2020.07.032) (P9 = DNp09); Rayshubskiy A. et al. (2020) Neural control of steering in walking Drosophila. bioRxiv doi 10.1101/2020.04.04.024703 (DNa02)",
+    "source_title": "Bidaye S.S. et al. (2014) Neuronal control of Drosophila walking direction. Science 344:97-101 (MDN); Bidaye S.S. et al. (2020) Two brain pathways initiate distinct forward walking programs. Neuron 108:469 (doi 10.1016/j.neuron.2020.07.032) (P9 = DNp09); Rayshubskiy A. et al. (2025) Neural circuit mechanisms for steering control in walking Drosophila. eLife (doi 10.7554/eLife.102230) (DNa02; version of record, replaces the 2020 bioRxiv preprint)",
     "checked_at": "2026-11-22",
-    "simplification": "Each is one of several descending neurons for that movement. The neurons are real; the command that drives them in the game is a model (see neuro-navigation-is-model). RU parity OK.",
+    "simplification": "Each is one of several descending neurons for that movement (Rayshubskiy 2025: DNa02 tracks fast, high-gain steering; DNa01 slower steering). The neurons are real; the command that drives them in the game is a model (see neuro-navigation-is-model). RU parity OK.",
     "fiction_justification": null,
     "where": ["client/src/neuro/i18n.ts#grpP9", "client/src/neuro/i18n.ts#grpDNa02", "client/src/neuro/i18n.ts#grpMDN", "client/src/neuro/i18n.ts#motorWalk", "client/src/neuro/i18n.ts#motorTurnL", "client/src/neuro/i18n.ts#motorTurnR", "client/src/neuro/i18n.ts#motorBack", "client/src/neuro/circuits.ts#MOTORS"],
     "needs_human_review": false
@@ -306,7 +306,7 @@
     "source_url": "https://doi.org/10.1038/s41586-024-07763-9",
     "source_title": "Shiu P.K. et al. (2024) A Drosophila computational brain model reveals sensorimotor processing. Nature 634:210-219",
     "checked_at": "2026-11-22",
-    "simplification": "Every neuron uses the same simple rules; synapse signs come from predicted transmitters. Good for taste and touch reflexes, poor for smell (smell goes through the separate learning-centre model). RU parity OK.",
+    "simplification": "Every neuron uses the same simple rules; synapse signs come from predicted transmitters. Good for taste and touch reflexes, poor for smell (smell goes through the separate learning-centre model). RU parity OK for the i18n lines; credits explanation (CREDITS[2].who) is English-only in RU mode until the RU parity fix (from 2026-11-30).",
     "fiction_justification": null,
     "where": ["client/src/neuro/ui.tsx#CREDITS[2]", "client/src/neuro/i18n.ts#rasterTitle", "client/src/neuro/i18n.ts#rasterTip", "client/src/neuro/i18n.ts#brainL2Note"],
     "needs_human_review": false
@@ -318,9 +318,9 @@
     "source_url": "https://doi.org/10.1016/j.cell.2024.03.016",
     "source_title": "Eckstein N. et al. (2024) Neurotransmitter classification from electron microscopy images at synaptic sites in Drosophila melanogaster. Cell 187:2574-2594",
     "checked_at": "2026-11-22",
-    "simplification": "These are AI predictions from the microscope pictures, not chemical measurements of each neuron; the inspector shows them without saying 'predicted'. RU parity OK.",
+    "simplification": "These are AI predictions from the microscope pictures (about 87% correct per synapse, 94% per neuron in Eckstein 2024), not chemical measurements of each neuron. The inspector label does not say 'predicted' yet; scheduled text fix E6 (fix from 2026-11-30): inspNT EN 'Message chemical (predicted)', RU «Химический сигнал (предсказан)». RU: credits explanation (CREDITS[1].who) is English-only in RU mode until the RU parity fix (from 2026-11-30).",
     "fiction_justification": null,
-    "where": ["client/src/neuro/ui.tsx#CREDITS[1]", "client/src/neuro/i18n.ts#inspNT"],
+    "where": ["client/src/neuro/ui.tsx#CREDITS[1]", "client/src/neuro/i18n.ts#inspNT", "client/src/neuro/i18n.ts#inspNT (RU)"],
     "needs_human_review": false
   },
   {
@@ -342,7 +342,7 @@
     "source_url": "https://doi.org/10.1038/s41586-024-07763-9",
     "source_title": "Shiu P.K. et al. (2024) Nature 634:210 (the spiking model); limitation found in our tests, docs/FLY_MODE.md and docs/NEURO_LAB_SPEC.md",
     "checked_at": "2026-11-22",
-    "simplification": "A limit of our model, stated honestly. RU parity OK.",
+    "simplification": "A limit of our model, stated honestly. Whether the runaway is a property of the Shiu model or a bug in our FLY67 port is open: review §5.7. RU parity OK for the i18n lines; credits explanation (CREDITS[3].who) is English-only in RU mode until the RU parity fix (from 2026-11-30).",
     "fiction_justification": null,
     "where": ["client/src/neuro/i18n.ts#pplNote", "client/src/neuro/ui.tsx#CREDITS[3]", "client/src/neuro/sim.ts#opto.why.ppl1", "client/src/neuro/main.ts#WHY_RU.opto.why.ppl1", "client/src/neuro/i18n.ts#optoL2"],
     "needs_human_review": false
@@ -354,7 +354,7 @@
     "source_url": "https://doi.org/10.1038/nn.3660",
     "source_title": "Lin A.C., Bygrave A.M., de Calignon A., Lee T. & Miesenböck G. (2014) Sparse, decorrelated odor coding in the mushroom body enhances learned odor discrimination. Nat Neurosci 17:559-568",
     "checked_at": "2026-11-22",
-    "simplification": "Measured sparseness is about 5-10% of Kenyon cells per smell, depending on smell and method; the model fixes 5%. There is one APL per brain side. RU drops 'about' ('только 5 из 100', 'только 5 клеток из 100').",
+    "simplification": "Measured sparseness is about 5-10% of Kenyon cells per smell, depending on smell and method; the model fixes 5%. There is one APL per brain side. RU drops 'about' ('только 5 из 100', 'только 5 клеток из 100'); scheduled RU parity fix (from 2026-11-30): aplExplainOn «…загораются только около 5 из 100.», viz.aplOn «…загораются только около 5 клеток из 100.» Credits explanation (CREDITS[5].who) is English-only in RU mode until the RU parity fix.",
     "fiction_justification": null,
     "where": ["client/src/neuro/i18n.ts#aplTitle", "client/src/neuro/i18n.ts#aplExplainOn", "client/src/neuro/i18n.ts#NARR.viz.aplOn", "client/src/neuro/ui.tsx#CREDITS[5]"],
     "needs_human_review": false
@@ -378,7 +378,7 @@
     "source_url": "https://doi.org/10.1038/nn.3660",
     "source_title": "Lin A.C. et al. (2014) Nat Neurosci 17:559; model value APL_OFF_SPARSITY = 0.16 in client/src/neuro/mushroom.ts",
     "checked_at": "2026-11-22",
-    "simplification": "LOOKS WRONG: the model fires 16% of 5,177 = about 830 Kenyon cells with APL off (about 260 with APL on), not 'thousands'. The learning-centre panel shows the real count ('{n} lit') at the same time, so the child sees about 830 next to the word 'thousands'. 'Thousands' was true only for the abandoned no-APL prototype (3,331 KCs).",
+    "simplification": "WRONG on screen (science-gate 2026-11-22): the model fires 16% of 5,177 = about 828 Kenyon cells with APL off vs 258 with APL on (about 3 times more), not 'thousands'. The learning-centre panel shows the live count ('{n} lit') and is right. 'Thousands' was true only for the abandoned no-APL prototype (3,331 KCs). Scheduled text fix 1 (fix from 2026-11-30): EN 'APL is off: in our model about 3 times more Kenyon cells now fire for each smell. Scientists saw this kind of change in 2014. Similar smells like Blue and Teal get mixed up.' RU «APL выключен: в нашей модели на каждый запах вспыхивает примерно в 3 раза больше клеток Кеньона. Похожее учёные видели в опыте 2014 года. Похожие запахи, Синий и Бирюзовый, путаются.» No number in the text (the panel shows it). Real KC response fraction with the loop blocked vs model 5% -> 16%: review §5.4.",
     "fiction_justification": null,
     "where": ["client/src/neuro/i18n.ts#NARR.en.viz.aplOff", "client/src/neuro/i18n.ts#NARR.ru.viz.aplOff"],
     "needs_human_review": true
@@ -390,7 +390,7 @@
     "source_url": "https://doi.org/10.1007/BF01350033",
     "source_title": "Tully T. & Quinn W.G. (1985) Classical conditioning and retention in normal and mutant Drosophila melanogaster. J Comp Physiol A 157:263-277",
     "checked_at": "2026-11-22",
-    "simplification": "Real labs test a group of about 100 flies at once and average two groups trained the opposite way; the game tests one fly 6 times (plus 2 naive trials). Timings (4 s smell, 6 s clean air, 3 rounds) are our model. RU 'индекс выбора' (choice index) vs EN 'performance index': OK for kids.",
+    "simplification": "Real labs test a group of about 100 flies at once and average two groups trained the opposite way; the game tests one fly 6 times (plus 2 naive trials). Timings (4 s smell, 6 s clean air, 3 rounds) are our model. RU 'индекс выбора' (choice index) vs EN 'performance index': OK for kids. Scheduled RU parity fix (from 2026-11-30): use «мушка» in goal blurbs. Credits explanation (CREDITS[6].who) is English-only in RU mode until the RU parity fix.",
     "fiction_justification": null,
     "where": ["client/src/neuro/ui.tsx#CREDITS[6]", "client/src/neuro/experiments.ts#GOALS.conditionOdor.blurb", "client/src/neuro/experiments.ts#GOALS.avoidOdor.blurb", "client/src/neuro/experiments.ts#NARRATION_EN.phase.baseline", "client/src/neuro/experiments.ts#NARRATION_EN.phase.test", "client/src/neuro/experiments.ts#NARRATION_EN.test.pi", "client/src/neuro/experiments.ts#NARRATION_EN.result.pi", "client/src/neuro/i18n.ts#curveEmptyPI", "client/src/neuro/i18n.ts#curveChance", "client/src/neuro/i18n.ts#curvePI"],
     "needs_human_review": false
@@ -402,7 +402,7 @@
     "source_url": null,
     "source_title": null,
     "checked_at": "2026-11-22",
-    "simplification": "PI >= 0.5 after 6 single-fly choices is within chance noise (1/sqrt(6) = 0.41; the 'How a Fly Learns' lesson itself teaches that about 2 wobbles, i.e. PI >= 0.82 here, is convincing). 'The fly learned' overstates it; the threshold is fine as a game rule if the wording changes.",
+    "simplification": "With 6 single-fly choices, PI >= 0.5 means at least 5 of 6 choices for the trained side; by pure chance that happens 7/64 = about 11% of the time (about 1 in 9). For 'avoid' training the PI is negative, so the sign shown in the label is wrong (the rule is target x PI >= 0.5). 'The fly learned' overstates it. Scheduled text fix 3 (fix from 2026-11-30): NEURO_LABEL.tmaze EN 'T-maze: the fly mostly chose as trained', RU «Т-лабиринт: мушка чаще выбирала, как её учили» (icon kept). The threshold target x PI >= 0.5 stays as a game rule, documented in this registry only.",
     "fiction_justification": null,
     "where": ["shared/neuro.ts#NEURO_LABEL.tmaze", "client/src/neuro/achievements.ts#ACH.tmazePI"],
     "needs_human_review": true
@@ -412,9 +412,9 @@
     "claim": "Dopamine must come while the fly smells the odour; if no dopamine comes during the smell, nothing is learned.",
     "label": "REAL",
     "source_url": "https://doi.org/10.1016/j.cell.2019.05.040",
-    "source_title": "Handler A. et al. (2019) Distinct dopamine receptor pathways underlie the temporal sensitivity of associative learning. Cell 178:60-75; Tanimoto H., Heisenberg M. & Gerber B. (2004) Event timing turns punishment to reward. Nature 430:983 (doi 10.1038/430983a)",
+    "source_title": "Handler A. et al. (2019) Distinct dopamine receptor pathways underlie the temporal sensitivity of associative learning. Cell 178:60-75; Tanimoto H., Heisenberg M. & Gerber B. (2004) Event timing turns punishment to reward. Nature 430:983 (doi 10.1038/430983a); Tully T. & Quinn W.G. (1985) J Comp Physiol A 157:263 (doi 10.1007/BF01350033); game timing in docs/FLY_MODE.md",
     "checked_at": "2026-11-22",
-    "simplification": "Real flies: dopamine just BEFORE or together with the smell writes a memory; dopamine after the smell has ended can even write the opposite memory. 'Nothing was learned' is our model's simplification. The child's 2.5 s window is a game rule. RU parity OK.",
+    "simplification": "Real flies: dopamine that comes while the smell is on writes the memory. Dopamine that comes BEFORE the smell can write the opposite memory (Tanimoto 2004, Handler 2019). Dopamine long after the smell writes little. 'Nothing was learned' is our model. Separately: the child's 2.5 s window is a game rule. RU parity OK.",
     "fiction_justification": null,
     "where": ["client/src/neuro/experiments.ts#NARRATION_EN.phase.training", "client/src/neuro/experiments.ts#NARRATION_EN.phase.training.manual", "client/src/neuro/experiments.ts#NARRATION_EN.train.hit", "client/src/neuro/experiments.ts#NARRATION_EN.train.missed", "client/src/neuro/experiments.ts#NARRATION_EN.coach.helps", "client/src/neuro/i18n.ts#NARR.ru.train.missed", "client/src/neuro/i18n.ts#nowReward", "client/src/neuro/i18n.ts#nowPunish"],
     "needs_human_review": false
@@ -426,7 +426,7 @@
     "source_url": "https://doi.org/10.1038/nature07983",
     "source_title": "Semmelhack J.L. & Wang J.W. (2009) Select Drosophila glomeruli mediate innate olfactory attraction and aversion. Nature 459:218-223",
     "checked_at": "2026-11-22",
-    "simplification": "Low-dose vinegar activates six glomeruli, attraction via DM1 and VA2; a high dose also activates DM5, which makes it less attractive. Concentration thresholds (0.7) and glomerulus strengths are model values. EN 'A new glomerulus' vs RU 'ещё один клубочек' (another one): RU is more precise.",
+    "simplification": "Low-dose vinegar activates six glomeruli, attraction via DM1 and VA2; a high dose also activates DM5, which makes it less attractive. Concentration thresholds (0.7) and glomerulus strengths are model values. EN 'A new glomerulus' vs RU 'ещё один клубочек' (another one): RU is more precise. Scheduled EN fix (from 2026-11-30): odor.vinegarTooStrong 'Too much vinegar! Another glomerulus (DM5) switches on and the fly backs off. Scientists found this in 2009.' Credits explanation (CREDITS[7].who) is English-only in RU mode until the RU parity fix.",
     "fiction_justification": null,
     "where": ["client/src/neuro/experiments.ts#NARRATION_EN.odor.vinegarTooStrong", "client/src/neuro/i18n.ts#NARR.ru.odor.vinegarTooStrong", "client/src/neuro/experiments.ts#NARRATION_EN.goal.findFood.start", "client/src/neuro/odors.ts#ODORS.vinegar", "client/src/neuro/ui.tsx#CREDITS[7]"],
     "needs_human_review": false
@@ -438,7 +438,7 @@
     "source_url": "https://doi.org/10.1016/j.cell.2012.09.046",
     "source_title": "Stensmyr M.C. et al. (2012) A conserved dedicated olfactory circuit for detecting harmful microbes in Drosophila. Cell 151:1345-1357",
     "checked_at": "2026-11-22",
-    "simplification": "Shown as a tool name and innate valence (-0.8, model value). RU 'Плесень (геосмин)' OK.",
+    "simplification": "Shown as a tool name and innate valence (-0.8, model value). RU 'Плесень (геосмин)' OK. Credits explanation (CREDITS[7].who) is English-only in RU mode until the RU parity fix (from 2026-11-30).",
     "fiction_justification": null,
     "where": ["client/src/neuro/odors.ts#ODORS.geosmin", "client/src/neuro/ui.tsx#CREDITS[7]"],
     "needs_human_review": false
@@ -450,7 +450,7 @@
     "source_url": "https://doi.org/10.1038/nature02980",
     "source_title": "Suh G.S.B. et al. (2004) A single population of olfactory sensory neurons mediates an innate avoidance behaviour in Drosophila. Nature 431:854-859",
     "checked_at": "2026-11-22",
-    "simplification": "Walking flies avoid CO2; in some situations (e.g. flying, near fermenting fruit) it can be neutral or attractive. Innate valence -0.6 is a model value. RU parity OK.",
+    "simplification": "Walking flies avoid CO2; in some situations (e.g. flying, near fermenting fruit) it can be neutral or attractive. Innate valence -0.6 is a model value. RU parity OK for the i18n lines; credits explanation (CREDITS[7].who) is English-only in RU mode until the RU parity fix (from 2026-11-30).",
     "fiction_justification": null,
     "where": ["client/src/neuro/odors.ts#ODORS.co2", "client/src/neuro/ui.tsx#CREDITS[7]"],
     "needs_human_review": false
@@ -460,11 +460,11 @@
     "claim": "Banana smell: fruity esters, mildly attractive from birth (innate valence +0.2).",
     "label": "MODEL",
     "source_url": "https://doi.org/10.1016/j.cell.2006.01.050",
-    "source_title": "Hallem E.A. & Carlson J.R. (2006) Coding of odors by a receptor repertoire. Cell 125:143-160 (ester responses of fly odorant receptors; general support only)",
+    "source_title": "Hallem E.A. & Carlson J.R. (2006) Coding of odors by a receptor repertoire. Cell 125:143-160 (receptor responses to esters only; Or22a = DM2). Context only: Schubert M., Hansson B.S. & Sachse S. (2014) The banana code: natural blend processing in the olfactory circuitry of Drosophila melanogaster. Front Physiol 5:59 (doi 10.3389/fphys.2014.00059)",
     "checked_at": "2026-11-22",
-    "simplification": "No paper is cited in the code for the banana profile or its attraction ('approximate profile'); the glomeruli (DM2, DM3, VA2, DM1) and +0.2 are guesses. Banana is not in the credits list.",
+    "simplification": "The glomerulus list (DM2, DM3, VA2, DM1) and the +0.2 attraction are guesses; the code calls it an 'approximate profile'. Hallem & Carlson support receptor responses only (Or22a = DM2 confirmed by science-gate). Isoamyl acetate, a banana ester, attracts but repels at some doses. Search 2026-11-22: Schubert et al. 2014 found 24 active compounds in banana extract that drive many antennal-lobe neurons, but it studies coding, not innate attraction, and does not give our 4-glomerulus list; no primary source found for innate attraction to banana as a whole. Scheduled credits line fix 9 (fix from 2026-11-30): EN 'Banana: an approximate model of a fruity smell.', RU «Банан: примерная модель фруктового запаха.» Open: review §5.9.",
     "fiction_justification": null,
-    "where": ["client/src/neuro/odors.ts#ODORS.banana", "client/src/neuro/ui.tsx#SHORT.banana"],
+    "where": ["client/src/neuro/odors.ts#ODORS.banana", "client/src/neuro/ui.tsx#SHORT.banana", "client/src/neuro/ui.tsx#CREDITS (banana line, fix 9)"],
     "needs_human_review": true
   },
   {
@@ -472,9 +472,9 @@
     "claim": "The fly smells it with 53 kinds of smell detectors.",
     "label": "REAL",
     "source_url": "https://doi.org/10.7554/eLife.66018",
-    "source_title": "Schlegel P. et al. (2021) Information flow, cell types and stereotypy in a full olfactory connectome. eLife 10:e66018",
+    "source_title": "Schlegel P. et al. (2021) Information flow, cell types and stereotypy in a full olfactory connectome. eLife 10:e66018; Task D. et al. (2022) Chemoreceptor co-expression in Drosophila melanogaster olfactory neurons. eLife 11:e72599 (doi 10.7554/eLife.72599) (VM6 subdivisions)",
     "checked_at": "2026-11-22",
-    "simplification": "53 is the number of glomeruli in our model's input list. The real antennal lobe has about 50 olfactory glomeruli (51 in the connectome papers; 58 if heat and humidity glomeruli count). The code comment in odors.ts itself says 'the real fly has about 50'. Safer: 'about 50 kinds'.",
+    "simplification": "Why 53: client/public/neuro/mb.json lists 53 glomeruli because it counts VM6 as three (VM6l, VM6m, VM6v; VM6 split by Task et al. 2022). Schlegel 2021 counts 51 olfactory glomeruli plus 7 heat/humidity glomeruli, with VM6 as one. The code comment in odors.ts says 'the real fly has about 50'. Scheduled text fix 2 (fix from 2026-11-30): EN 'A smell: {odor}. The fly smells it with about 50 kinds of smell detectors.', RU «Запах: {odor}. Мушка чует его примерно 50 видами датчиков запаха.» Count check vs FlyWire Codex: review §5.3.",
     "fiction_justification": null,
     "where": ["client/src/neuro/i18n.ts#NARR.en.viz.place.odor", "client/src/neuro/i18n.ts#NARR.ru.viz.place.odor"],
     "needs_human_review": true
@@ -498,10 +498,10 @@
     "source_url": "https://doi.org/10.1007/BF01350033",
     "source_title": "Real-lab counterpart: 3-octanol and 4-methylcyclohexanol as the standard neutral training pair (Tully & Quinn 1985)",
     "checked_at": "2026-11-22",
-    "simplification": "Credits text says only 'Blue and Orange are made-up training smells' and omits Teal; tool tooltips correctly say '(made-up smell)' for all three.",
+    "simplification": "Credits text currently says only 'Blue and Orange are made-up training smells' and omits Teal; tool tooltips correctly say '(made-up smell)' for all three. Scheduled credits fix 5 (fix from 2026-11-30): EN 'Blue, Orange and Teal are made-up training smells.', RU «Синий, Оранжевый и Бирюзовый — выдуманные запахи для тренировки.» The FICTION justification meets ART_DIRECTION §4 (science-gate 2026-11-22).",
     "fiction_justification": "Chemical change: each made-up smell is an imagined molecule that binds only the receptors of four named glomeruli (Blue: DL5, VA5, DC2, VC3; Orange: DM6, VA6, DL1, VC1; Teal: DL5, VA5, DL2d, DA3) and has no innate meaning (lateral horn neutral). Real lab odours activate broader, overlapping receptor sets and have weak innate valence. Consequence: Blue and Orange share no input, Teal shares half of Blue's, so the T-maze PI measures learning only and the APL test (similar vs different smells) is clean.",
     "where": ["client/src/neuro/odors.ts#ODORS.blue", "client/src/neuro/odors.ts#ODORS.orange", "client/src/neuro/odors.ts#ODORS.teal", "client/src/neuro/ui.tsx#CREDITS[7]", "client/src/neuro/ui.tsx#tool title '(made-up smell)'", "client/src/neuro/experiments.ts#GOALS.conditionOdor", "client/src/neuro/experiments.ts#GOALS.avoidOdor"],
-    "needs_human_review": true
+    "needs_human_review": false
   },
   {
     "id": "neuro-optogenetics",
@@ -510,7 +510,7 @@
     "source_url": "https://doi.org/10.1038/nmeth.2836",
     "source_title": "Klapoetke N.C. et al. (2014) Independent optical excitation of distinct neural populations. Nat Methods 11:338-346",
     "checked_at": "2026-11-22",
-    "simplification": "In the game 'light' acts on model neurons. Real optogenetics needs genetic lines that target one cell type. Smell cells and Kenyon cells act only in the learning-centre model (opto.why.* texts). RU MISMATCH: opto.why.pn has no Russian text (main.ts WHY_RU), so RU players see English.",
+    "simplification": "In the game 'light' acts on model neurons; real optogenetics needs genetic lines that target one cell type. WRONG on screen (science-gate 2026-11-22): EN opto.why.orn / opto.why.pn say smell cells go 'to the learning centre only' as if that were biology; really smell receptor neurons end in the antennal lobe and projection neurons also go to the lateral horn. It is our model's limit. Scheduled text fix E2 (fix from 2026-11-30): opto.why.orn EN 'In our model, smell cells act only in the learning centre: switching them on is a pretend smell for that glomerulus.' RU «В нашей модели клетки запаха работают только в центре обучения: включить их — это „понарошку“ запах для этого клубочка.» Scheduled RU parity fix: opto.why.pn EN 'In our model, smell projection neurons act only in the learning centre. In the whole-brain spiking model they set off a runaway loop.' RU «В нашей модели проекционные нейроны запаха работают только в центре обучения. В модели всего мозга они запускают „разгон“.» RU MISMATCH until then: opto.why.pn has no Russian text (main.ts WHY_RU), so RU players see English. No source added yet for silencing (optional).",
     "fiction_justification": null,
     "where": ["client/src/neuro/i18n.ts#optoTitle", "client/src/neuro/i18n.ts#optoHint", "client/src/neuro/i18n.ts#NARR.viz.opto", "client/src/neuro/sim.ts#opto.why.kc", "client/src/neuro/sim.ts#opto.why.orn", "client/src/neuro/sim.ts#opto.why.pn", "client/src/neuro/main.ts#WHY_RU", "shared/neuro.ts#NEURO_LABEL.opto"],
     "needs_human_review": true
@@ -546,7 +546,7 @@
     "source_url": null,
     "source_title": null,
     "checked_at": "2026-11-22",
-    "simplification": "Thresholds in achievements.ts are game tuning. RU label 'Опыт APL: тормоз вкл. и выкл.' OK.",
+    "simplification": "Thresholds in achievements.ts are game tuning. RU label 'Опыт APL: тормоз вкл. и выкл.' OK. Scheduled label changes (from 2026-11-30): NEURO_LABEL.tmaze (fix 3, see neuro-tmaze-achievement-pi), NEURO_LABEL.reflex RU (see neuro-giant-fiber-escape-reflex), «мушка» everywhere in achievements.",
     "fiction_justification": null,
     "where": ["shared/neuro.ts#NEURO_LABEL", "client/src/neuro/achievements.ts#ACH", "client/src/neuro/achievements.ts#achText"],
     "needs_human_review": false
@@ -558,7 +558,7 @@
     "source_url": "https://doi.org/10.1038/s41586-024-07686-5",
     "source_title": "Schlegel P. et al. (2024) Whole-brain annotation and multi-connectome cell typing of Drosophila. Nature 634:139-152 (FlyWire super-classes: optic, visual projection, central, sensory, endocrine, etc.)",
     "checked_at": "2026-11-22",
-    "simplification": "'Taste & body control' = the gnathal ganglia / subesophageal zone; 'Hormones' = endocrine neurons. Kid names for FlyWire super-classes. RU parity OK.",
+    "simplification": "'Taste & body control' = the gnathal ganglia / subesophageal zone; 'Hormones' = endocrine neurons. Kid names for FlyWire super-classes. 'Eyes (optic lobes)' mixes eye and brain: optional text fix E5 (from 2026-11-30): regOptic 'Seeing brain (optic lobes)' / «Зрительный мозг (зрительные доли)». RU parity OK.",
     "fiction_justification": null,
     "where": ["client/src/neuro/i18n.ts#regOptic", "client/src/neuro/i18n.ts#regVisproj", "client/src/neuro/i18n.ts#regCentral", "client/src/neuro/i18n.ts#regSez", "client/src/neuro/i18n.ts#regSensory", "client/src/neuro/i18n.ts#regEndo"],
     "needs_human_review": false
@@ -570,34 +570,58 @@
     "source_url": "https://animaldiversity.org/accounts/Drosophila_melanogaster/",
     "source_title": "Animal Diversity Web, University of Michigan: Drosophila melanogaster (about 2.5-3 mm long; secondary source)",
     "checked_at": "2026-11-22",
-    "simplification": "Antennae are drawn 3 times further apart than real (0.3 mm) so the left-right smell gradient works (world.ts). Secondary source only.",
+    "simplification": "Antennae are drawn 3 times further apart than real (0.3 mm) so the left-right smell gradient works (world.ts). Secondary source only: search 2026-11-22 found BioNumbers ID 100750 (2.5 mm, citing a 2008 Current Biology commentary by Matheson, not a measurement study) and textbook / encyclopedia pages (females about 2.5 mm, males smaller), but no primary measurement paper. A human must supply a primary source for adult body length (review §5.9).",
     "fiction_justification": null,
     "where": ["client/src/neuro/i18n.ts#scaleBar", "client/src/neuro/flyView.ts#scale bar"],
-    "needs_human_review": false
+    "needs_human_review": true
   },
   {
     "id": "neuro-neuromechfly-future-body",
-    "claim": "NeuroMechFly v2 (Wang-Chen et al. 2024) is the plan for a physics fly body.",
+    "claim": "NeuroMechFly v2 (Wang-Chen et al. 2024) is a physics simulation of the adult fruit-fly body that a brain model can drive.",
     "label": "REAL",
     "source_url": "https://doi.org/10.1038/s41592-024-02497-y",
     "source_title": "Wang-Chen S. et al. (2024) NeuroMechFly v2: simulating embodied sensorimotor control in adult Drosophila. Nat Methods 21:2353-2362",
     "checked_at": "2026-11-22",
-    "simplification": "The paper is real; the 'plan' is now in BACKLOG (decision 2026-11-22), so the credits line promises a feature that is frozen. Credit lines ('who') are English-only in RU mode.",
+    "simplification": "The paper is real. The 'is the plan' part of the credits line is a roadmap promise, not science; it is split out as neuro-neuromechfly-roadmap-credit (GAME_RULE). Credits explanation (CREDITS[8].who) is English-only in RU mode until the RU parity fix (from 2026-11-30).",
+    "fiction_justification": null,
+    "where": ["client/src/neuro/ui.tsx#CREDITS[8]"],
+    "needs_human_review": false
+  },
+  {
+    "id": "neuro-neuromechfly-roadmap-credit",
+    "claim": "Credits line: NeuroMechFly v2 'is the plan' for a physics fly body in this lab.",
+    "label": "GAME_RULE",
+    "source_url": null,
+    "source_title": null,
+    "checked_at": "2026-11-22",
+    "simplification": "A roadmap promise, not a science claim. The NeuroMechFly body is frozen in BACKLOG (decision 2026-11-22), so the line promises a feature that is not coming soon. Scheduled text fix 8 (fix from 2026-11-30), product choice for Artur: either 'NeuroMechFly v2 (Wang-Chen et al. 2024): a physics fly body. Not in this lab yet.' or remove the line. needs_human_review = waiting for Artur's product decision, not a scientist.",
     "fiction_justification": null,
     "where": ["client/src/neuro/ui.tsx#CREDITS[8]"],
     "needs_human_review": true
   },
   {
     "id": "learn-neuro-mb-cell-counts",
-    "claim": "The learning centre has 5,177 Kenyon cells and 96 output cells (MBONs); reward dopamine comes from 307 PAM cells and punishment from 16 PPL1 cells; with APL on about 258 Kenyon cells fire per smell.",
+    "claim": "The learning centre has 5,177 Kenyon cells and 96 output cells (MBONs); reward dopamine comes from 307 PAM cells and punishment from 16 PPL1 cells (both brain sides).",
     "label": "REAL",
-    "source_url": "https://doi.org/10.1038/s41586-024-07686-5",
-    "source_title": "Schlegel P. et al. (2024) Nature 634:139 (FlyWire v783 annotations); counts taken from the game's data file (docs/NEURO_LAB_SPEC.md); 258 = model output",
+    "source_url": "https://github.com/flyconnectome/flywire_annotations",
+    "source_title": "FlyWire v783 neuron annotations (github.com/flyconnectome/flywire_annotations, commit a83b277; Schlegel P. et al. (2024) Whole-brain annotation and multi-connectome cell typing of Drosophila. Nature 634:139, doi 10.1038/s41586-024-07686-5), counted in client/public/neuro/mb.json by tools/neuro/build_mb.mjs",
     "checked_at": "2026-11-22",
-    "simplification": "Counts are both brain sides from the v783 data file; 16 PPL1 = only PPL1 cells that reach the mushroom body. Not checked against the paper text this session (nature.com blocked). 258 active cells is a model result (5%).",
+    "simplification": "Counts are both brain sides from the v783 annotation file as extracted into mb.json, not quoted from paper text (full texts blocked 2026-11-22). Plausibility (science-gate): about 2 times the hemibrain one-side KC count fits 5,177; PPL1 has 12 cells per side and only some reach the mushroom body, so 16 = mushroom-body-projecting PPL1 only (to confirm). The '258 active cells' part moved to learn-neuro-kc-active-model (MODEL). Registry only, no on-screen change (review §3 fix 12). Check vs FlyWire Codex: review §5.3.",
     "fiction_justification": null,
     "where": ["shared/learning/neuro.ts#FLY", "shared/learning/neuro.ts#LESSON[0].concept", "shared/learning/neuro.ts#LESSON[1].concept"],
     "needs_human_review": true
+  },
+  {
+    "id": "learn-neuro-kc-active-model",
+    "claim": "With APL on, about 258 of the 5,177 Kenyon cells fire for each smell (about 5 in 100); two smells share about 16 of them.",
+    "label": "MODEL",
+    "source_url": "https://doi.org/10.1038/nn.3660",
+    "source_title": "Model output: client/src/neuro/mushroom.ts (sparsity 5% with APL on) on the FlyWire v783 wiring; target sparseness from Lin A.C. et al. (2014) Sparse, decorrelated odor coding in the mushroom body enhances learned odor discrimination. Nat Neurosci 17:559",
+    "checked_at": "2026-11-22",
+    "simplification": "258 (and the 16 shared cells) come from our model with a fixed 5% setting, not from a recording of a real fly; measured sparseness is about 5-10% depending on smell and method. Split from learn-neuro-mb-cell-counts on science-gate request (2026-11-22). The lesson says 'The real brain model gave 258', which is correct as a model result.",
+    "fiction_justification": null,
+    "where": ["shared/learning/neuro.ts#FLY.kcActive", "shared/learning/neuro.ts#problem steps 'The real brain model gave 258 of 5,177'", "shared/learning/neuro.ts#problem steps 'The real wiring gave 16 shared cells (6% of 258)'"],
+    "needs_human_review": false
   },
   {
     "id": "learn-neuro-halving-and-trace-model",
@@ -628,9 +652,9 @@
     "claim": "Tully & Quinn (1985) invented the T-maze test with many flies; labs still score memory with PI today.",
     "label": "REAL",
     "source_url": "https://doi.org/10.1007/BF01350033",
-    "source_title": "Tully T. & Quinn W.G. (1985) J Comp Physiol A 157:263-277",
+    "source_title": "Tully T. & Quinn W.G. (1985) J Comp Physiol A 157:263-277; built on Quinn W.G., Harris W.A. & Benzer S. (1974) Conditioned behavior in Drosophila melanogaster. PNAS 71:708-712 (doi 10.1073/pnas.71.3.708)",
     "checked_at": "2026-11-22",
-    "simplification": "Tully & Quinn turned the earlier Quinn, Harris & Benzer (1974) instrumental test into the classical (Pavlovian) T-maze procedure; 'invented' slightly overstates it.",
+    "simplification": "Tully & Quinn turned the earlier Quinn, Harris & Benzer (1974) odour-shock test into the classical (Pavlovian) T-maze procedure; 'invented' overstates it. Scheduled text fix 10 (fix from 2026-11-30): LESSON[1].realLife EN 'Tully & Quinn (1985) made the T-maze smell test for many flies at once. Labs still use it and score memory with PI today. In the Neuro Lab your own fly gets a PI.' Protocol details (one trial, 12 shocks / 60 s): review §5.10.",
     "fiction_justification": null,
     "where": ["shared/learning/neuro.ts#LESSON[1].realLife"],
     "needs_human_review": true
@@ -652,9 +676,9 @@
     "claim": "Reflexes from birth: jumping from a shadow, sticking out the proboscis when the feet touch sugar, cleaning antennae after a puff; learned: approaching or avoiding a smell after dopamine pairing.",
     "label": "REAL",
     "source_url": "https://doi.org/10.7554/eLife.08758",
-    "source_title": "Hampel S. et al. (2015) eLife 4:e08758 (grooming); von Reyn C.R. et al. (2014) Nat Neurosci 17:962 (escape); Gordon M.D. & Scott K. (2009) Neuron 61:373 (proboscis extension)",
+    "source_title": "Hampel S. et al. (2015) eLife 4:e08758 (grooming); von Reyn C.R. et al. (2014) Nat Neurosci 17:962 (escape); Gordon M.D. & Scott K. (2009) Neuron 61:373 (proboscis extension); Shiu P.K. et al. (2024) Nature 634:210 (doi 10.1038/s41586-024-07763-9) (sugar to proboscis motor neurons via relay neurons)",
     "checked_at": "2026-11-22",
-    "simplification": "Reflexes can still be tuned by hunger and experience. English only (lesson).",
+    "simplification": "Shiu et al. (2024): sugar-taste cells drive the proboscis motor neurons through a chain of relay neurons, not directly. Scheduled text fix E4 (fix from 2026-11-30): REFLEX[1].why 'Sugar-taste cells drive the feeding motor neurons through a short chain of neurons — no training needed.' Reflexes can still be tuned by hunger and experience. English only (lesson).",
     "fiction_justification": null,
     "where": ["shared/learning/neuro.ts#REFLEX"],
     "needs_human_review": false
