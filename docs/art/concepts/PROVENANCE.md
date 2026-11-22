@@ -42,3 +42,6 @@
 | 04_molly_lab_bench.jpg | Prof. Dr. Molly's Lab | референсы Molly из игры, реальная лаборатория |
 | 04_molly_lab_wide.jpg | тот же | общий план, живые процессы |
 | 04_fly_exhibit.jpg | Giant Fruit Fly Exhibit Render | точная муха (в чате с Molly Gemini отказался, сделано в отдельном чате) |
+
+## Раунд 3 (22.11.2026), папка `round3/`
+Чаты Gemini: «Space Hero Character Lineup» (лайнап v3, помещения v2), «Finn the Frog Turnaround Sheet» (развороты героев, эмоции Finn/Fernando/Barbara), «Space Suit Turnaround Correction» (разворот детей v3, сгенерирован Артуром; вид сбоку мальчика отзеркален вручную Claude, файл `02_turn_boy_girl_v3_same-direction.jpg`), «Rae Expression Sheet Generation» (эмоции Rae, мальчика, девочки, робота), «Prof. Dr. Molly's Lab» (совмещённая лаборатория), «Giant Fruit Fly Exhibit Render» (муха v2). Референсы: только утверждённые листы из `round2/`, `round3/` и игровые картинки Molly. Отклонено: `02_turn_boy_girl_REJECTED-hair-outside.jpg`, `02_emotions_all_WEAK.jpg`.
