@@ -1,0 +1,16 @@
+.git
+node_modules
+dist
+data
+.runtime
+docs
+art
+tests
+test-results
+playwright-report
+*.log
+.DS_Store
+.env
+.env.*
+*.key
+*.pem

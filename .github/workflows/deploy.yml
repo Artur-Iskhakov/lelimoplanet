@@ -1,0 +1,85 @@
+# Deploy main to Fly.io after CI is green. Runbook: docs/DEPLOY.md
+# - waits for a quiet moment: never Saturday 09:00–20:00 Warsaw time (family playtest), and only when 0 players are online
+#   (a deploy restarts the server; rooms live in memory, so players would be kicked)
+# - checks the live game after the deploy and rolls back to the previous image if it does not come up
+name: Deploy
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      force:
+        description: 'Hotfix: deploy now, even with players online or on Saturday daytime'
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: deploy-production
+  cancel-in-progress: true # a newer main replaces a deploy that is still waiting
+jobs:
+  deploy:
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    environment: production
+    env:
+      APP: lelimoplanet
+      URL: https://lelimoplanet.fly.dev
+      FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+      SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+      FORCE: ${{ inputs.force || false }}
+    steps:
+      - name: Is Fly set up yet?
+        id: ready
+        run: |
+          if [ -z "$FLY_API_TOKEN" ]; then echo "::notice::FLY_API_TOKEN is not set yet, skipping the deploy (see docs/DEPLOY.md)"; echo "ok=false" >> "$GITHUB_OUTPUT"
+          else echo "ok=true" >> "$GITHUB_OUTPUT"; fi
+
+      - uses: actions/checkout@v4
+        if: steps.ready.outputs.ok == 'true'
+        with:
+          ref: ${{ env.SHA }}
+
+      - uses: superfly/flyctl-actions/setup-flyctl@master
+        if: steps.ready.outputs.ok == 'true'
+
+      - name: Wait for a quiet moment
+        if: steps.ready.outputs.ok == 'true' && env.FORCE != 'true'
+        run: |
+          for i in $(seq 1 120); do # up to 2 hours
+            dow=$(TZ=Europe/Warsaw date +%u); hr=$(TZ=Europe/Warsaw date +%H)
+            if [ "$dow" = 6 ] && [ "$hr" -ge 9 ] && [ "$hr" -lt 20 ]; then echo "Saturday playtime, waiting"; sleep 60; continue; fi
+            online=$(curl -fsS --max-time 10 "$URL/health" | jq -r '.online // 0' 2>/dev/null || echo 0)
+            if [ "${online:-0}" = 0 ]; then echo "0 players online, deploying"; exit 0; fi
+            echo "$online player(s) online, waiting"; sleep 60
+          done
+          echo "::error::Still busy after 2 hours. Re-run this workflow later, or run it by hand with 'force' for a hotfix."; exit 1
+
+      - name: Remember the running image (for rollback)
+        if: steps.ready.outputs.ok == 'true'
+        run: |
+          prev=$(flyctl machines list -a "$APP" --json 2>/dev/null | jq -r '[.[] | .config.image // empty][0] // empty' || true)
+          echo "PREV=$prev" >> "$GITHUB_ENV"; echo "running now: ${prev:-none}"
+
+      - name: Deploy
+        if: steps.ready.outputs.ok == 'true'
+        run: flyctl deploy -a "$APP" --remote-only --build-arg "LEO_BUILD=${SHA::7}" --wait-timeout 300
+
+      - name: Check the live game
+        if: steps.ready.outputs.ok == 'true'
+        run: |
+          for i in $(seq 1 20); do
+            h=$(curl -fsS --max-time 10 "$URL/health" || true)
+            if echo "$h" | jq -e --arg b "${SHA::7}" '.ok == true and .build == $b' >/dev/null 2>&1 && curl -fsS --max-time 15 "$URL/" | grep -qi '<html'; then
+              echo "Live: $h"; exit 0
+            fi
+            sleep 6
+          done
+          echo "::error::The live game did not come up with build ${SHA::7}"; exit 1
+
+      - name: Roll back to the previous image
+        if: failure() && steps.ready.outputs.ok == 'true' && env.PREV != ''
+        run: flyctl deploy -a "$APP" --image "$PREV" --wait-timeout 300

@@ -157,6 +157,10 @@ fName.value = store.get('name') || '';
 fPass.value = store.get('pass') || '';
 const hashPass = new URLSearchParams(location.hash.slice(1)).get('pass');
 if (hashPass) { fPass.value = hashPass; history.replaceState(null, '', location.pathname); }
+// the public server needs no room password: hide the field
+fetch('/api/info', { cache: 'no-store' }).then(r => (r.ok ? r.json() : null)).then((i: { open?: boolean } | null) => {
+  if (i?.open) { const l = fPass.closest('label'); if (l) l.style.display = 'none'; }
+}).catch(() => { /* old server or offline: keep the field */ });
 $('f-preset').onchange = (e) => { const p = (e.target as HTMLSelectElement).value as Preset; engine.setPreset(p); store.set('preset', p); };
 try { const lost = sessionStorage.getItem('leo.lost'); if (lost) { $('f-err').textContent = lost; sessionStorage.removeItem('leo.lost'); } } catch { /* ignore */ }
 let suit = Math.min(SUIT_COLORS.length - 1, Math.max(0, parseInt(store.get('suit') ?? String(Math.floor(Math.random() * SUIT_COLORS.length)), 10) || 0));

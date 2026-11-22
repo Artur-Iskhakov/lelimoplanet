@@ -24,6 +24,10 @@ const PORT = Number(process.env.PORT || 3000);
 const HOST = process.env.HOST || '127.0.0.1';
 const MAX_SOCKETS = 40, MAX_SOCKETS_PER_IP = 8, JOIN_TIMEOUT_MS = 10_000, MSGS_PER_SEC = 60;
 const SESSION_TTL_MS = 2 * 3600_000;
+/** LEO_OPEN=1: anyone with the link can play, no room password (the public server). PIN still protects each player. */
+const OPEN = process.env.LEO_OPEN === '1';
+/** commit the server was built from (set by the Docker build); shown on /health so a deploy can check itself */
+const BUILD = process.env.LEO_BUILD || 'dev';
 
 fs.mkdirSync(DATA_DIR, { recursive: true });
 log.init(DATA_DIR);
@@ -94,6 +98,13 @@ const server = http.createServer((req, res) => {
     let body = '';
     req.on('data', c => { body += c; if (body.length > 2000) req.destroy(); });
     req.on('end', () => { const out = runAdmin(adminCtx, body.trim()); res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' }).end(out + '\n'); });
+    return;
+  }
+  // health + public info: the deploy waits for 0 players and checks the build; the login screen hides the password field when open
+  if (rel === '/health' || rel === '/api/info') {
+    if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405).end(); return; }
+    res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' })
+      .end(JSON.stringify({ ok: true, version: GAME_VERSION, build: BUILD, online: online.size, open: OPEN }));
     return;
   }
   // Neuro Lab: optional text -> goal helper (404 unless ANTHROPIC_API_KEY is set)
@@ -173,9 +184,11 @@ wss.on('connection', (ws: WebSocket, req) => {
 
   async function handleJoin(c: Conn, m: Extract<ValidClientMsg, { t: 'join' }>) {
     if (m.ver !== GAME_VERSION) return fail('Game was updated — please refresh the page.');
-    const pb = guard.passwordBlocked(ip); if (pb) return fail(pb);
-    const a = crypto.createHash('sha256').update(m.pass).digest(), b = crypto.createHash('sha256').update(cfg.password).digest();
-    if (!crypto.timingSafeEqual(a, b)) { guard.passwordWrong(ip); log.event(`[auth] wrong password from ${ip}`); return fail('Wrong room password.'); }
+    if (!OPEN) {
+      const pb = guard.passwordBlocked(ip); if (pb) return fail(pb);
+      const a = crypto.createHash('sha256').update(m.pass).digest(), b = crypto.createHash('sha256').update(cfg.password).digest();
+      if (!crypto.timingSafeEqual(a, b)) { guard.passwordWrong(ip); log.event(`[auth] wrong password from ${ip}`); return fail('Wrong room password.'); }
+    }
     const name = m.name.trim();
     if (!NAME_RE.test(name)) return fail('Name: 2–16 letters, numbers, spaces, - or _.');
     const key = name.toLowerCase();
@@ -272,7 +285,7 @@ server.listen(PORT, HOST, () => {
   log.info('');
   log.info('  🪐  LEO PLANET server is running');
   log.info(`  Local:          http://localhost:${PORT}`);
-  log.info(`  Room password:  ${cfg.password}`);
+  log.info(OPEN ? '  Room:           open (no password)' : `  Room password:  ${cfg.password}`);
   log.info(`  Players saved:  ${store.count()}`);
   log.info('');
 });

@@ -102,3 +102,42 @@ describe('Tailscale Funnel mode (permanent link)', () => {
     expect(await ts.admin('help')).toMatch(/Commands/);
   });
 });
+
+describe('Fly.io mode (public server)', () => {
+  let fly: TestServer;
+  beforeAll(async () => { fly = await startServer({ LEO_PROXY: 'fly', LEO_OPEN: '1', LEO_BUILD: 'abc1234' }); });
+  afterAll(async () => { await fly.stop(); });
+  it('lets anyone in without the room password, but the PIN still protects each player', async () => {
+    const c = await Client.open(fly.port, { 'fly-client-ip': '203.0.113.20' });
+    c.send({ t: 'join', name: 'Openly', pin: '4321', pass: '', ver: GAME_VERSION });
+    expect((await c.wait(m => m.t === 'welcome' || m.t === 'err')).t).toBe('welcome');
+    c.close();
+    const d = await Client.open(fly.port, { 'fly-client-ip': '203.0.113.21' });
+    d.send({ t: 'join', name: 'Openly', pin: '9999', pass: '', ver: GAME_VERSION });
+    expect((await d.wait(m => m.t === 'err')).msg).toMatch(/PIN/);
+    d.close();
+  });
+  it('rate-limits by Fly-Client-IP and ignores a faked CF header', async () => {
+    // the guesser changes CF-Connecting-IP every time, but Fly-Client-IP (set by Fly's proxy) stays the same
+    for (let i = 0; i < 15; i++) {
+      const c = await Client.open(fly.port, { 'cf-connecting-ip': `10.8.8.${i}`, 'fly-client-ip': '203.0.113.60' });
+      c.send({ t: 'join', name: 'Target', pin: String(1000 + i), pass: '', ver: GAME_VERSION });
+      await c.wait(m => m.t === 'err' || m.t === 'welcome');
+      c.close();
+    }
+    const c = await Client.open(fly.port, { 'cf-connecting-ip': '10.8.8.200', 'fly-client-ip': '203.0.113.60' });
+    c.send({ t: 'join', name: 'Target', pin: '5555', pass: '', ver: GAME_VERSION });
+    expect((await c.wait(m => m.t === 'err')).msg).toMatch(/Too many wrong PINs/);
+    c.close();
+  }, 30_000);
+  it('serves /health with the build and player count, and never opens the admin console through the proxy', async () => {
+    const h = await (await fetch(`http://127.0.0.1:${fly.port}/health`)).json();
+    expect(h).toMatchObject({ ok: true, build: 'abc1234', open: true });
+    expect(typeof h.online).toBe('number');
+    expect((await fetch(`http://127.0.0.1:${fly.port}/health`, { method: 'POST' })).status).toBe(405);
+    const tok = JSON.parse(require('node:fs').readFileSync(require('node:path').join(fly.dir, 'config.json'), 'utf8')).adminToken;
+    const r = await fetch(`http://127.0.0.1:${fly.port}/admin`, { method: 'POST', headers: { 'x-admin-token': tok, 'fly-client-ip': '203.0.113.7' }, body: 'help' });
+    expect(r.status).toBe(403);
+    expect(await fly.admin('help')).toMatch(/Commands/); // `fly ssh console` + curl localhost still works
+  });
+});

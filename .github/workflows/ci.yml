@@ -1,9 +1,13 @@
 name: CI
 on:
   push:
+    branches: [main]
   pull_request:
 permissions:
   contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 jobs:
   check:
     runs-on: ubuntu-latest
@@ -23,3 +27,23 @@ jobs:
         run: npm test
       - name: Browser smoke test
         run: npx playwright install --with-deps chromium && npm run test:e2e
+
+  image:
+    # the production image builds and the game answers /health inside it (same Dockerfile Fly uses)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the Docker image
+        run: docker build --build-arg LEO_BUILD=ci -t leo:ci .
+      - name: Start it with an empty volume and check /health
+        run: |
+          docker volume create leo-data
+          docker run -d --name leo -p 3000:3000 -v leo-data:/data -e LEO_OPEN=1 -e LEO_PROXY=fly leo:ci
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:3000/health | tee /tmp/h.json | jq -e '.ok == true and .build == "ci" and .open == true' >/dev/null; then
+              curl -fsS http://127.0.0.1:3000/ | grep -qi '<html' && docker exec leo ls /data/leo.db && docker exec leo node admin.mjs help | grep -q Commands && echo "OK: $(cat /tmp/h.json)" && exit 0
+            fi
+            sleep 2
+          done
+          docker logs leo; exit 1

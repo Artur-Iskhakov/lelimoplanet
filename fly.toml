@@ -1,0 +1,41 @@
+# Fly.io config for the public Leo Planet server (https://lelimoplanet.com). Runbook: docs/DEPLOY.md
+app = "lelimoplanet"
+primary_region = "ams"
+kill_signal = "SIGINT"   # the server saves everything on SIGINT
+kill_timeout = "30s"
+
+[env]
+  HOST = "0.0.0.0"
+  PORT = "3000"
+  LEO_DATA = "/data"
+  LEO_PROXY = "fly"   # real player address from Fly-Client-IP (rate limits)
+  LEO_OPEN = "1"      # no room password; each player's PIN still protects their coins
+
+# player saves + hourly/daily backups (data/backups) live here
+[mounts]
+  source = "leo_data"
+  destination = "/data"
+
+[http_service]
+  internal_port = 3000
+  force_https = true
+  # ONE machine, always on: rooms live in memory, a second machine would split the world, a stopped one resets it
+  auto_stop_machines = "off"
+  auto_start_machines = true
+  min_machines_running = 1
+
+  [http_service.concurrency]
+    type = "connections"
+    soft_limit = 150
+    hard_limit = 200
+
+  [[http_service.checks]]
+    method = "GET"
+    path = "/health"
+    interval = "30s"
+    timeout = "5s"
+    grace_period = "20s"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"
