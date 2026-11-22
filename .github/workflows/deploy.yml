@@ -38,7 +38,7 @@ jobs:
           if [ -z "$FLY_API_TOKEN" ]; then echo "::notice::FLY_API_TOKEN is not set yet, skipping the deploy (see docs/DEPLOY.md)"; echo "ok=false" >> "$GITHUB_OUTPUT"
           else echo "ok=true" >> "$GITHUB_OUTPUT"; fi
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         if: steps.ready.outputs.ok == 'true'
         with:
           ref: ${{ env.SHA }}
