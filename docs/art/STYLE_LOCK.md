@@ -1,0 +1,496 @@
+# STYLE_LOCK: vertical slice (Finn, Barbara, Molly, plaza, Molly Institute, Neuro Lab)
+
+Status: **draft v0.1**, art-director, 2026-11-22 (week tasks 2.1 + 2.2). Next: gap images run (2.3, Tue), accept + finalize (2.4, Wed), Artur approves the hero faces (2.5, Thu).
+Artur's decisions already reflected (spec §10, 2026-11-22): **Q1 = b** (Institute = 3D interior view on entry: lab, fly exhibit, 3D Molly at her microscope; **no player avatar inside**, so no indoor hero models in the slice). **Q2 = a** (hero fallback: 2 tech-artist sessions per hero; without art-director ACCEPT, the improved CC0 Quaternius base is the slice final, so every hero checklist box marked **(both)** must be achievable on that base).
+Scope: the slice only (`docs/ops/DECISIONS.md` 2026-11-22). Fernando, Rae, the kids, the robot, biomes and the other 7 lab wings are **not locked here**; their sheets are listed only where they serve as a construction reference (for example Rae's sealed tail sleeve).
+Sources of truth: `docs/art/ART_DIRECTION.md` (**AD** §1–§5), art bible rules **R1–R5** in `docs/art/ART_critique.md`, verdicts in `docs/art/concepts/PROVENANCE.md`. If this file and AD disagree, AD wins and this file gets fixed.
+
+## How to use this file
+- **Tech-artist:** model only from the files listed as *Approved references* of an element, and only the named panels. Hex values are sampled by eye from the references; re-sample with a colour picker on the approved file and correct this file in the same PR if a value is off by more than a shade.
+- **Golden-screenshot review (art-director):** a golden is ACCEPT only when every box of the element's *Final-quality checklist* is ticked. Tags: **[GS]** golden screenshot / turntable review, **[VT]** vitest asset-budget check, **[PW]** Playwright, **[SAT]** Saturday playtest observation, **[SG]** science-gate.
+- **Gemini:** new images come only from the approved references named in `art/queue.yaml`, never from an earlier generation that is not ACCEPT.
+
+### Section names (match the placeholders in `docs/specs/vertical-slice.md`)
+| Spec placeholder | Section here |
+|---|---|
+| STYLE_LOCK §Plaza | [§Plaza](#plaza) |
+| STYLE_LOCK §Institute | [§Institute](#institute) (exterior + hub UI) |
+| STYLE_LOCK §Molly Lab | [§Molly Lab](#molly-lab) (interior + giant fly exhibit) |
+| STYLE_LOCK §Neuro Lab | [§Neuro Lab](#neuro-lab) |
+| STYLE_LOCK §Finn | [§Finn](#finn) |
+| (spec §5.5 Barbara, §5.2 Molly) | [§Barbara](#barbara), [§Molly](#molly) |
+| "budget proposal until STYLE_LOCK sets it" (spec §5.4, §11.4) | [§Budgets](#budgets) |
+
+## Status per element
+**LOCKED** = references and rules complete, build may start. **DRAFT** = references missing (queue item named). **BLOCKED** = waits for Artur (or a gate).
+
+| Element | Status | What is missing | Unblocks when |
+|---|---|---|---|
+| §Finn | **BLOCKED** (Artur: face OK, task 2.5) | Nothing visual (own model and Quaternius fallback rules both defined). Emotion *display method* is an open Artur decision (blocks VS-11 only). | Artur's OK on Thursday → LOCKED |
+| §Barbara | **DRAFT** | Sealed antenna sleeves and wing covers: `turn-barbara-v2`, `emo-barbara-v2` (queued) | Both ACCEPT (Wed) + Artur's OK (Thu) |
+| §Molly | **DRAFT** → then **BLOCKED** | 3D-ready sheet in indoor crew clothes (`molly-turn-v2`, new); she is built in 3D (Q1 = b) | ACCEPT (Wed) + Artur picks outfit and OKs face (Thu) |
+| §Plaza | **DRAFT** | Noon is locked. Night and sunset of the round-2 layout are missing (`plaza-night-v1`, `plaza-sunset-v2`, new). Science flag on outdoor plants (to science-gate). | Night ACCEPT; sunset ACCEPT or moved to next week |
+| §Institute | **DRAFT** | Only a far view exists; close exterior with entrance/airlock missing (`institute-exterior-v1`, new) | ACCEPT (Wed) |
+| §Molly Lab | **LOCKED** (room, entry view, Q1 = b); giant fly exhibit waits for [SG] | References complete (`04_molly_lab_combined.jpg`, `04_fly_exhibit_v2.jpg`, both ACCEPT). Molly herself: see §Molly. | Exhibit: [SG] on haltere size and scale-card value |
+| §Neuro Lab | **LOCKED** (panel look, palette, Lab-Glow rule) | Arena fly anatomy follows §Molly Lab fly rules, so that sub-part waits for [SG] | — |
+
+---
+
+## §0 Global rules (every slice element)
+
+### Style
+- **Style A + clean detail** (AD §1): toy-like rounded forms, PBR, soft real light. Detail from style B only as *clean* detail: panel seams, bolts, cables, hatches, pictogram plates, tools, small props, tyre and boot tracks. **No dirt, wear, scratches, rust, soot, grime masks or edge-wear generators.** Baked AO is allowed (soft, neutral, never brown).
+- **Toy vs science** (R5): heroes and buildings = toy plastic and ceramic (rounded, gloss); science objects (fly, brain, lab instruments, ringed planet) = correct proportions, more detail allowed, a real-size scale next to every enlarged specimen.
+- **No outlines, no cel shading, no low-poly faceting** (AD §1). Shape is held by light and AO.
+- **Lab-Glow** (holographic emissive) only on science objects (brain points, mushroom-body view, odour clouds, screens). Never on heroes, buildings or props.
+- **No text in art.** Signs are pictograms. UI text lives in the UI layer (English, simple words).
+- **Every fiction is justified** (AD §4): if an asset shows something Earth would not have, the reason is written next to it here and goes to `science/claims.json` via learning-science-designer (not edited from this file).
+
+### Sealed-suit physics (AD §2, applies outdoors only)
+- The helmet is **one closed shell + visor**, closed from every angle and in every animation frame. Nothing (hair, ears, antennae, tails, wings, feathers) passes through helmet or suit except inside a **purpose-built sealed sleeve or cover** joined with a visible seal ring. Construction reference: Rae's ears as shell protrusions and tail in a transparent sleeve (`round3/02_turn_rae.jpg`, ACCEPT, views 1–5 only; the silhouette row is an artefact).
+- Gloves and boots are sealed to the suit (cuff rings).
+- **Indoors** (Institute, Molly Lab): no suits, crew clothes, everybody wears a bottom (trousers, shorts or skirt). Reason (FICTION, justified): the Institute is a pressurised habitat with breathable air; outside the O₂ is not breathable yet (spec S11/S12). In the slice only Molly is indoors (Q1 = b, no player avatar inside); indoor hero versions are production work, not slice.
+
+### Shared suit palette (Finn and Barbara)
+| Role | Hex | Notes |
+|---|---|---|
+| Suit shell | `#ECE8E2` | warm off-white ceramic, never pure white (keeps form under bloom) |
+| Seams / shade panels | `#C9C4BC` | |
+| Gloves, soles, hoses | `#8C918D` | neutral grey rubber |
+| Helmet glass tint | `#DCE9F2` | alpha-cutout look, 15–25 % opacity equivalent |
+| Patch / badge base | `#2F5FA8` | round colony badge on the chest |
+| Hero accent | per hero | ≥ 25 % of accent panels (R2), see each hero |
+
+### Materials and shading
+| Surface | Model | Roughness | Metalness | Rule |
+|---|---|---|---|---|
+| Suit shell, building ceramic | PBR standard | 0.35–0.5 | 0 | soft clearcoat look via roughness only, no clearcoat layer |
+| Accent rubber (cuffs, piping, pads) | PBR | 0.55–0.7 | 0 | |
+| Bolts, rails, frames | PBR | 0.3–0.45 | 0.8–1.0 | small, never large chrome areas |
+| Helmet visor | alpha-cutout + **one** highlight sprite (R1) | — | — | **no transmission, no refraction, no physical glass**; head is a separate opaque mesh inside |
+| Wing covers, antenna sleeves | same material as the visor | — | — | share the visor material (no extra material) |
+| Fur (Barbara face) | normal map on a smooth mesh | 0.7–0.8 | 0 | no fur shader, no shell cards inside the helmet |
+| Building glass | env-map reflection, tint, opaque backing card | 0.05–0.15 | 0 | no transmission; interior is a painted card or a dimmed proxy |
+| Emissive | emissive map + bloom | — | — | at night only interactive things emit (R3) |
+
+### Light (outdoor)
+- One outdoor **CC0 HDRI** (Poly Haven) for the world instead of `RoomEnvironment`; tone-mapping choice (ACES vs AgX/Neutral) is decided by the VS-04 A/B on goldens, not here.
+- One sun, warm key; sky and HDRI give the fill. No volumetric light, no SSAO; `fog` for depth.
+- **One ringed planet at a fixed azimuth** (upper left of the canonical plaza view, as in `round2/01_plaza_noon_A+detail.jpg`), rings tilted 20°, plus one small ringless moon to its right. Only its lighting changes with time of day. (Today `client/src/env.ts` sets the ring by `rotation.set(-1.2, 0.3, 0.4)`; VS-04 aligns it to this rule.)
+
+### Silhouette test (R4, 64 px)
+Render the asset as a flat black shape on white, orthographic, front and three-quarter, scaled so its height is 64 px. **Pass** = a reviewer names it correctly among the slice set (Finn, Barbara, today's capsule astronaut, Institute, Levi Shop, Toy Moon portal, landing pod) without colour. Every asset has **one unique protrusion** (hook) named in its section.
+
+### Colour safety (R2, R3)
+- Every hero/lab/odour has a shape or icon cue in addition to colour.
+- Check every golden in grayscale and with a deuteranopia simulation [GS].
+- Heroes and accents at full saturation; environment 20–30 % less saturated (R3).
+- A hero accent must not equal the colour of the building next to it. **Known clash:** Barbara yellow vs the Energy wing yellow; mitigation in §Barbara.
+
+---
+
+## §Finn
+**Status: BLOCKED** (Artur's face OK, task 2.5). Everything below is complete; after the OK it becomes LOCKED without more work. Emotion display: open decision (see [Open decisions](#open-decisions-with-artur-referenced-not-decided)).
+
+### Approved references
+| File | Verdict | Use |
+|---|---|---|
+| `docs/art/concepts/round3/02_turn_finn.jpg` | FIX → **views 1–4 usable** (front, 3/4, side, back) | Body, suit, helmet, gloves, flipper boots, colours. **Crop out view 5** (jump pose without helmet, violates AD §2). |
+| `docs/art/concepts/round3/03_emotions_finn.jpg` | ACCEPT | Face shapes of the 6 emotions (happy, laughing, surprised, thinking, sad, angry). Glyphs: see display decision. |
+| `docs/art/concepts/round3/07_indoor_v2_with_bottoms.jpg` | ACCEPT | Not needed in the slice (Q1 = b, no avatar indoors). Kept for production: Finn indoors in a white tee with green sleeves and patch, dark shorts. |
+**Do not use:** `02_hero_finn_A/B/C.jpg`, `02_hero_finn_emotions_A.jpg` (round 1, before the morphology rule), `round2/07_indoor_crew_clothes_atrium.jpg` (Finn drawn as a toad, AD §2), `round2/02_lineup_v1/v2` (pre-sealed rule), `round3/02_lineup_v3_7heroes.jpg` (REJECT).
+
+### Palette
+| Role | Hex |
+|---|---|
+| Accent (cuffs, knee/shoulder pads, backpack V, helmet ear discs) | `#6BAA5A` |
+| Accent dark (piping, shadow side) | `#4C8A43` |
+| Skin | `#8CC46E` |
+| Throat / belly | `#E4E6A8` |
+| Eye white / iris ring | `#EFE8C8` / `#141414` pupil |
+| Mouth inside | `#E07F86` |
+| Suit, gloves, glass | shared suit palette |
+
+### Proportions (from views 1–4)
+- About **3.2 heads tall** counting the helmet as the head; slim and athletic, narrow waist, **a frog, not a toad** (AD §2).
+- Legs ≥ 45 % of total height; arms reach mid-thigh.
+- Game height stays **2.2 m** (today's `fitModel(obj, { height: 2.2 })` in `client/src/models.ts`); collision capsule unchanged.
+- Face fills ≥ 40 % of the visor area in front view (R1).
+
+### Silhouette rules (64 px hook: wide flat helmet + stick limbs + splayed webbed feet)
+- Helmet is an **egg lying on its side**: width ≥ 1.2 × height, width ≥ shoulder width; big eyes sit at the top of the head inside it.
+- Feet are sealed **webbed flipper boots**, 3–4 round-tipped toes, foot width ≥ 2 × ankle width; toes visible in side view.
+- Hands: 4 fingers with round pads (grey glove, green pads).
+- Must not read as a round blob: the gap between legs and between arms and torso stays open in the idle pose.
+
+### Do / Don't
+- **Do:** green accent on both shoulders, both knees, cuffs, ankle rings, backpack V and helmet ear discs; round blue colony badge on Finn's **left** chest; chest unit centred with 2 buttons; zip line centre front; hose from chest unit to backpack on both sides.
+- **Do:** keep the snout **clear of the visor glass** in every view and animation (in sheet view 3 the snout tip touches the bubble: add clearance in 3D, R1).
+- **Do:** jump pose = view 1–4 suit with the helmet on (pose reference: view 5 body only, never its head).
+- **Don't:** open helmet, neck gap, bare frog skin outside the suit outdoors, toad proportions (wide squat body), dirt or scuffs, glove touching the visor in "thinking" (move the hand to the chin ring).
+- **Don't:** letters in emotion glyphs (the sheet shows "Q!?"); glyphs are pictograms only.
+
+### Two build paths (Q2 = a)
+- **Own model:** built from views 1–4 within 2 tech-artist sessions; must pass every box below.
+- **Fallback = improved CC0 Quaternius base** (`client/public/models/astro_frog.glb`, Ultimate Space Kit): used if the own model has no art-director ACCEPT after 2 sessions. Session 1 starts with a short note in the PR: which *both paths* rules the base already meets and which need work.
+- Improvements required on the fallback (all within the hero budget): (1) **closed helmet** shell + visor cutout over the head, nothing outside it; (2) **slim proportions** by scaling bones/limbs toward the 3.2-heads, legs ≥ 45 % rule (not a toad); (3) webbed flipper boots with sealed cuff rings; (4) suit recoloured to the shared palette + Finn green accent; (5) **one 1024 atlas**, ≤ 3 materials (merge the kit's flat-colour materials into the atlas); (6) **smooth shading**: the kit's faceted low-poly look is not style A, so smooth normals and, if needed, one subdivision level on head/helmet within 10k; (7) LOD1 ≤ 4k for Low.
+- Allowed to stay simpler on the fallback: chest-unit details, panel seams (normal map optional), badge, hose, face detail inside the visor (eyes and mouth must still show the 6 emotions in some form once the display method is decided).
+
+### Final-quality checklist
+Boxes marked **(both)** apply to the own model and to the Quaternius fallback; the others only to the own model.
+- [ ] Modelled from views 1–4 only; view 5 head not used. [GS]
+- [ ] **(both)** Turntable 8 angles × 4 poses (idle, run, jump, wave): helmet closed, nothing passes through suit or helmet, snout clear of glass. [GS]
+- [ ] **(both)** 64 px black silhouette identified as Finn among the slice set (front and 3/4); slim, not a toad. [GS]
+- [ ] **(both)** Green accent ≥ 25 % of accent panels; passes grayscale and deuteranopia check; differs from the nearest building colour. [GS]
+- [ ] **(both)** Visor = alpha-cutout + one highlight sprite, no transmission/refraction. [VT]
+- [ ] **(both)** Budget per [§Budgets](#budgets) (hero row): ≤ 10k / ≤ 4k, ≤ 3 materials, one 1024 atlas. [VT]
+- [ ] **(both)** Smooth shading, no visible low-poly facets at turntable distance (AD §1). [GS]
+- [ ] **(both)** Clean: no dirt, wear or rust textures. [GS]
+- [ ] **(both)** Neutral face slot that supports **both** emotion display options (see open decisions). [GS]
+- [ ] Six emotions: face shapes match `03_emotions_finn.jpg`; the little one names ≥ 4 of 6 from a screenshot. [SAT]
+- [ ] **(both)** Toy Moon hats attach to the helmet top without clipping into the visor. [PW]+[GS]
+- [ ] **(both)** Artur's OK on the face recorded below (on the fallback: Artur sees the fallback turntable before it ships as final). [Artur]
+
+---
+
+## §Barbara
+**Status: DRAFT.** Today's sheets are FIX because antennae and wings come straight out of the helmet and suit (AD §2). Do not model until `turn-barbara-v2` is ACCEPT; then Artur's OK (Thursday).
+
+### References
+| File | Verdict | Use |
+|---|---|---|
+| `docs/art/concepts/round3/02_turn_barbara.jpg` | FIX | **Views 1–4 usable for** body shape, face, suit, pouches, colours, proportions. **Not usable for** antennae and wings (unsealed); crop the silhouette row (artefact). |
+| `docs/art/concepts/round3/03_emotions_barbara.jpg` | FIX | Face shapes of the 6 emotions only (they read well; she is cheerful). Not antennae/wings. |
+| `docs/art/concepts/round3/02_turn_rae.jpg` | ACCEPT (views 1–5) | Construction reference for sealed sleeves (ears as shell protrusions, transparent tail sleeve). |
+| `docs/art/concepts/round3/07_indoor_v2_with_bottoms.jpg` | ACCEPT | Not needed in the slice (Q1 = b). Kept for production: yellow hoodie, navy pleated skirt; wings free indoors (no suit). |
+| `turn-barbara-v2`, `emo-barbara-v2` results | pending (queue) | Will replace both FIX sheets as the primary reference after ACCEPT. |
+**Do not use:** `02_hero_barbara_A.jpg` (round 1), `round2/02_lineup_v1.jpg` (bee drawn as a child), `round2/07_indoor_crew_clothes_atrium.jpg` (no bottom), `round3/02_lineup_v3_7heroes.jpg`.
+
+### Palette
+| Role | Hex |
+|---|---|
+| Accent (piping, pads, pouches, boot toes, ear discs, backpack stripe) | `#F2B42E` |
+| Accent deep (piping shadow, belt line) | `#E39A1E` |
+| Face fur | `#E6B82C` |
+| Crown stripe / dark fur | `#4A3626` |
+| Eyes | `#2B1A14` with one white catch-light |
+| Antenna (inside sleeve) | `#6E6965` |
+| Wing membrane (inside cover) | `#F4F6F8` at low opacity, veins `#B9B4AC` |
+
+### Proportions
+- About **2.4 heads** tall, round pear-shaped body, short legs with chunky boots, belt pouches.
+- **Height 0.8 × Finn** (≈ 1.75 m at game scale; collision capsule unchanged) (R4: Barbara shorter than Finn).
+- Face fills ≥ 40 % of the visor area (R1).
+- Four limbs and a cat-like nose are a character choice, not a science claim (spec S14, FICTION).
+
+### Silhouette rules (64 px hook: two antenna sleeves + wing covers)
+- **Antenna sleeves:** two flexible transparent sleeves rising from the helmet shell, each ≥ 20 % of helmet height, rounded end caps, seal rings at the base; slight outward curve.
+- **Wing covers:** thin transparent sealed covers joined to the back of the suit with a visible seal ring; in front view they extend beyond the body outline on both sides by ≥ 25 % of body width (critique §2.1: wings bigger than in round 1).
+- Round body must stay round: no waist.
+
+### Do / Don't
+- **Do:** cheerful default expression (AD §2 "more cheerful"); fluffy look via normal map only.
+- **Do:** wing flutter in idle (cover rotates as one piece; wing inside may move within the cover).
+- **Do (colour clash):** dark crown stripe and the antenna sleeves must be visible at plaza distance, so Barbara does not dissolve next to the yellow Energy wing; keep Barbara's spawn and idle spots away from the Energy wing.
+- **Don't:** antennae or wings outside a sealed sleeve/cover; fur shader or shell cards; stinger; bee-children faces (round 2 v1 mistake).
+
+### Two build paths (Q2 = a)
+- **Own model:** built from the ACCEPTed `turn-barbara-v2`, reusing Finn's rig (VS-10), within 2 tech-artist sessions.
+- **Fallback = improved CC0 Quaternius base** (`client/public/models/astro_bee.glb`). Required improvements (within the hero budget): (1) closed helmet shell + visor cutout; (2) **antennae moved into two sealed sleeves** on the helmet shell (two simple tapered tubes with end caps and base rings, visor material); (3) **wings inside sealed covers** with a seal ring at the back (visor material); (4) round body, height 0.8 × Finn; (5) shared suit palette + yellow accent + dark crown stripe; (6) one 1024 atlas, ≤ 3 materials; (7) smooth shading, no facets; (8) LOD1 ≤ 4k.
+- Allowed to stay simpler on the fallback: pouches, chest unit, fur normal map (flat fur colour is acceptable), face detail.
+
+### Final-quality checklist
+Boxes marked **(both)** apply to the own model and to the Quaternius fallback.
+- [ ] Modelled only from ACCEPTed `turn-barbara-v2` (+ allowed panels above). [GS]
+- [ ] **(both)** Antennae and wings sealed in every angle and every animation frame (turntable 8 × 4 poses). [GS]
+- [ ] **(both)** 64 px silhouette identified as Barbara; differs from Finn and the capsule astronaut. [GS]
+- [ ] **(both)** Height 0.8 × Finn in a side-by-side render. [GS]
+- [ ] **(both)** Yellow accent ≥ 25 % of accent panels; grayscale + deuteranopia check; readable next to the Energy wing. [GS]
+- [ ] **(both)** Fur = normal map or flat colour; no fur shader, no shells. [VT]
+- [ ] **(both)** Same visor, budget, smooth-shading, animation, all-preset, emotion-slot and hat checks as Finn. [VT]+[PW]+[SAT]
+- [ ] **(both)** Artur's OK on the face recorded below. [Artur]
+
+---
+
+## §Molly
+**Status: DRAFT** (no 3D-ready sheet in indoor crew clothes) → then **BLOCKED** on Artur (face and outfit, task 2.5). Q1 = b: Molly is built **in 3D, seated or standing at her stereo microscope** in the entry view of the Institute (VS-08). The 2D portrait/avatar stays for the hub and Neuro Lab and is re-rendered from the approved 3D/sheet.
+
+### References
+| File | Verdict | Use |
+|---|---|---|
+| `art/molly-sheet.jpg` (game asset, the identity source) | identity reference (not a generation of this round) | Face, hair (long blonde, two thin braids), navy headband with bow, star badge, proportions. |
+| `client/public/assets/molly/molly-portrait.jpg`, `molly-avatar-256.png` | in-game | Face close-up; Neuro Lab and hub portrait. |
+| `docs/art/concepts/round3/04_molly_lab_combined.jpg` | ACCEPT | Molly at work: lab coat over navy vest and white collar, safety glasses pushed up, at the stereo microscope. Face matches. |
+| `molly-turn-v2` result | pending (queue, new) | 3D-ready turnaround (front, 3/4, side, back in a relaxed A-pose, neutral face, plus one pose at the microscope) in indoor crew clothes + lab coat; for Artur's choice and for modelling. |
+**Do not use:** `03_molly_v0_REJECTED-no-reference.jpg` (wrong person), `03_molly_A-from-reference.jpg` (round 1: grey top that matches neither the game sheet nor the lab shot, holographic tablet; FIX, superseded), the dark-haired pink-suit Molly from round 1 (critique §3).
+
+### Palette
+| Role | Hex |
+|---|---|
+| Hair | `#D8B888` |
+| Headband, bow, vest, skirt (navy accent, critique §3: keep it large) | `#26305C` |
+| Lab coat | `#F2F3F7` |
+| Collar / shirt | `#FFFFFF` |
+| Skin | `#F6D3C2` |
+| Eyes | `#6E8FA8` |
+| Star badge (emissive) | `#FFD23A` |
+| Shoes | `#16181D` |
+
+### Proportions and silhouette
+- Child scientist, about **5 heads** tall (as the game sheet). In shared scenes about 1.05 × Finn's height.
+- 64 px hook: long hair mass to mid-back + headband bow on top + knee-length lab coat flaring out. The navy block (vest/skirt) is the colour anchor so she does not become a white blob next to white suits (critique §3).
+
+### Do / Don't
+- **Do:** keep face, eyes, hair, bow and star badge **identical** to `art/molly-sheet.jpg`.
+- **Do:** at the bench, braids behind the shoulders, safety glasses on or pushed up, hands on real instruments.
+- **Do:** a real tablet with a screen if she holds one (Molly Lab = real working lab, AD §3).
+- **Don't:** holographic tablet in the lab; space suit indoors; new hairstyle; dark hair or glasses-on-face variant from round 1.
+- **3D build:** hair = 2–3 alpha-card strands over a solid hair mass; pleated skirt by normal map; 5 fingers, simplified knuckles (toy side of R5, closes the toy-vs-real gap from critique §3). Pose at the microscope: eyes to the eyepieces, one hand on the focus knob, one on the stage; idle loop = small breathing + an occasional look up at the player camera (no walking: she stays at the bench).
+- Molly is not a playable hero, so the Q2 Quaternius fallback does not apply to her; if her 3D model gets no ACCEPT, the fallback is the approved 2D portrait as a camera-facing card at the bench (decision for the producer if it happens).
+
+### Final-quality checklist
+- [ ] Face, hair, bow and badge match the Artur-approved sheet (side-by-side check). [GS]
+- [ ] Indoor clothes follow AD §2 (crew clothes per Artur's outfit choice, a bottom, comfortable closed shoes) + lab coat. [GS]
+- [ ] Navy accent block visible at 64 px; silhouette identified. [GS]
+- [ ] In the lab: no hologram props, real instruments in hand. [GS]
+- [ ] Budget per [§Budgets](#budgets) (Molly row). [VT]
+- [ ] Pose at the microscope reads in the entry view at 1280×720 (face visible, hands on the instrument). [GS]
+- [ ] Artur's OK on face and outfit recorded below. [Artur]
+
+---
+
+## §Plaza
+**Status: DRAFT.** Noon is locked by `round2/01_plaza_noon_A+detail.jpg` (Artur accepted the round-2 plaza as the basis, AD §2 header). Night and sunset references of this layout are missing.
+
+### References
+| File | Verdict | Use |
+|---|---|---|
+| `docs/art/concepts/round2/01_plaza_noon_A+detail.jpg` | ACCEPT (basis approved by Artur 22.11) | Layout, building silhouettes, palette, clean detail level, ringed planet position, noon light. |
+| `docs/art/concepts/round2/01_plaza_street_sunset.jpg` | FIX (layout) → **usable for props and sunset light only** | Rover, charger with cable coil, solar panels, tyre and boot tracks, crates, sunset colours. **Layout invalid:** it shows two Institutes with stars. |
+| `plaza-night-v1`, `plaza-sunset-v2` results | pending (queue, new) | Night (R3) and sunset of the noon layout. |
+**Do not use:** `01_plaza_noon/sunset/night_A.jpg` (round 1: box buildings, planet moves between shots, every building neon at night, against critique §1 and R3), `01_plaza_noon_B-cinematic.jpg` (dirt, style B rejected), `01_plaza_noon_C-diorama.jpg` (style C rejected).
+
+### Palette
+| Role | Hex |
+|---|---|
+| Regolith (ground) | `#C6532B` |
+| Rocks (dark side) | `#9A3E22` |
+| Paths, plaza paving | `#EFCFB3`, edge `#D9B79A` |
+| Sky noon zenith / horizon | `#8DB9DE` / `#E8D9CC` |
+| Sky sunset zenith / horizon | `#3C5A97` / `#F7C27A` |
+| Sky night zenith / horizon | `#0A1230` / `#2A2E55` (target; confirm on `plaza-night-v1`) |
+| Ringed planet body / bands / ring | `#EDE3CF` / `#D9C7A6` / `#CFC6B6` |
+| Solar panels | `#3D5BA8` cells, `#D9DCE2` frames |
+| Lab wing colours on buildings (20–30 % muted vs UI colours in `shared/learning/labs.ts`) | energy `#E8C23C`, chemistry `#3FB5A0`, life = greenhouse glass, neuro `#E58DBE`, physics `#4FC6D6`, engineering `#EE9A3E`, space `#8C97E6`, strategy `#A88BE0` |
+
+### Materials, light, detail
+- Buildings: ceramic/plastic PBR (see §0), chamfered edges, panel seams and bolts as geometry or normal map, pictogram plates instead of signs.
+- Ground: one tiling regolith material + decals for **tyre tracks and boot prints as relief only** (normal + ≤ 10 % value shift), never as dark stains.
+- Props allowed (clean): rover, charger + cable, solar arrays, crates, hatches, cable trays, beacon pylons. Instance repeated props.
+- Night (R3): emission only on interactive things: Institute windows and gold star, Levi Shop sign, Toy Moon portal, landing pod lights, safe-zone edge. Non-interactive wings are dark (maybe one dim navigation light each). Bloom radius narrow.
+- **Outdoor plants (science flag):** the noon reference shows small green plants outdoors on the regolith. With non-breathable air (spec S11, O₂ 0 %) open-air plants need a stated reason. **Rule until science-gate decides:** greenery only inside the greenhouse wing or in sealed transparent planters. Reversible; science-gate to confirm or justify.
+- Blue day sky over red ground is FICTION that needs a stated physical reason in the registry (learning-science-designer, not this file).
+
+### Silhouette rules (64 px)
+- **Institute** = tallest building, pointed glass arch with swept glass wings + star on top.
+- **Levi Shop** = small kiosk with a striped awning.
+- **Landing pod** = rocket on a round pad.
+- **Toy Moon portal** = ring/arch with a small moon on top (no concept yet; defined by `plaza-night-v1`).
+- No two buildings share the same cap (critique §1).
+
+### Do / Don't
+- **Do:** golden star visible from every spawn point (spec §5.1); ringed planet in the same place in every shot.
+- **Don't:** dirt, rust, soot, broken parts; box-shaped buildings; a second Institute; glowing crystals or neon on non-interactive buildings; rails (not in the slice).
+
+### Final-quality checklist
+- [ ] Noon, sunset, night goldens match the locked references (layout from noon). [GS]
+- [ ] Ringed planet: fixed azimuth, rings 20°, only lighting changes. [PW]+[GS]
+- [ ] Night: only interactive things emit. [GS]
+- [ ] Institute, Levi Shop, Toy Moon portal, landing pod each identified at 64 px. [GS]
+- [ ] Tracks as relief decals; no dirt textures anywhere. [GS]
+- [ ] No open-air plants unless science-gate approved a reason. [GS]+[SG]
+- [ ] Grayscale + deuteranopia check on the noon golden. [GS]
+- [ ] Budgets per [§Budgets](#budgets) (plaza rows) and global budgets in the stress scene. [PW]+[VT]
+
+---
+
+## §Institute
+**Status: DRAFT** (exterior close view missing). Interior lives in §Molly Lab.
+
+### References
+| File | Verdict | Use |
+|---|---|---|
+| `docs/art/concepts/round2/01_plaza_noon_A+detail.jpg` | ACCEPT | Exterior form: central pointed glass arch, white ceramic frame, two swept glass wings, gold-framed arched door with steps, gold star above the door. Neuroscience wing = pink dome with an antenna crown (back right). |
+| `institute-exterior-v1` result | pending (queue, new) | Close three-quarter exterior: entrance as an airlock, pictogram sign, neuro wing link. |
+| `docs/institute-shots/institute-hub-1280x720.png`, `institute-hub.png`, `neuroscience-lab.png` | in-game, current | Hub UI look (dark glass panel, lab cards with icon + lab colour). |
+
+### Palette
+| Role | Hex |
+|---|---|
+| Shell / frame | `#ECEAE6` / shade `#C8C6CC` |
+| Glass | `#A8C8E4` |
+| Door frame, trims | `#E7A935` |
+| Molly Star (emissive beacon) | `#F7C335` |
+| Neuro wing | `#E58DBE` |
+| Hub UI | as in `client/src/style.css` (`--cyan #38e0ff`, `--gold #ffc94a`, ink `#e9f1ff`, dim `#8fa3c4`); lab colours from `shared/learning/labs.ts` |
+
+### Rules
+- **The most distinctive building:** tallest, the only pointed glass arch, star on top. Silhouette hook = arch + star.
+- **Entrance is an airlock** (double door with a small chamber): it is the visible reason why heroes take suits off inside (spec S12).
+- Sign = pictogram (star + microscope), no text in the model.
+- Glass: env-map reflection + tint + dimmed interior card; no transmission.
+- Night: windows warm `#FFD9A0`, star emissive; it is interactive, so allowed to glow (R3).
+- Hub UI (Preact) keeps its current look; picture-first changes belong to VS-12, not to this lock.
+
+### Final-quality checklist
+- [ ] Exterior matches noon reference + ACCEPTed `institute-exterior-v1`. [GS]
+- [ ] Identified at 64 px; tallest silhouette on the plaza. [GS]
+- [ ] Molly Star beacon kept, visible from every spawn. [PW]
+- [ ] Airlock entrance readable; sign is a pictogram. [GS]
+- [ ] No transmission glass. [VT]
+- [ ] Budget per [§Budgets](#budgets). [VT]
+
+---
+
+## §Molly Lab
+**Status: LOCKED** for the room (Q1 = b: a 3D interior **entry view**, no player avatar inside, the 8-lab hub opens on top). The giant fly exhibit sub-part waits for science-gate. Molly: see §Molly.
+- Camera: one composed entry view (like `04_molly_lab_combined.jpg`): Molly at the microscope in the foreground, the working lab around her, the fly exhibit visible; a slow idle drift/parallax is allowed, free walking is not (production, Q1 = a later).
+- The hub panel must not cover Molly's face or the exhibit at 1280×720 (place them in the parts of the frame left free by the hub, or dim the 3D view behind the hub).
+
+### References
+| File | Verdict | Use |
+|---|---|---|
+| `docs/art/concepts/round3/04_molly_lab_combined.jpg` | ACCEPT | The lab: stereo microscope, CO₂ pad with hose, fly vials with food and cotton plugs, Petri dishes, pipettes, incubator, fume hood, fridge, laptop with neuron activity, monitor with a fly brain (two optic lobes), whiteboard, camera on tripod. |
+| `docs/art/concepts/round3/04_fly_exhibit_v2.jpg` | ACCEPT (haltere size and scale-card value to [SG]) | Giant fly exhibit in a case with a real-size card. |
+| `docs/art/concepts/round3/07_indoor_v2_with_bottoms.jpg` | ACCEPT | Atrium mood only (glass dome, plants indoors, orrery mobile), if a glimpse of the atrium is in the entry view. Heroes in it are not used (no avatar inside). The Finn and boy in the lab shot are not built either. |
+**Do not use:** `04_neuro_lab_fly_A.jpg` (round 1, anatomy errors, critique §4), `round2/04_fly_exhibit.jpg` (superseded by v2), `round2/04_molly_lab_bench.jpg` and `04_molly_lab_wide.jpg` (superseded by the combined shot), `round2/07_indoor_crew_clothes_atrium.jpg` for heroes.
+
+### Palette
+| Role | Hex |
+|---|---|
+| Walls | `#E6D6C2` |
+| Bench tops | `#3A3D42` |
+| Cabinets | `#D9DCDF` |
+| Instruments (white) | `#F3F4F6` |
+| Fly food in vials | `#C99A3A`; cotton plugs `#F4F1EA` |
+| Screens | dark `#0B1424` with Neuro Lab glow colours |
+| Fly exhibit: eyes / body / tergite bands / bristles | `#B83A2E` / `#D7A85A` / `#3A2A1E` (thin) / `#1A1410` |
+
+### Rules
+- **A real working lab** (AD §3): every item in the AD §3 list is present and placed where it would be used.
+- **No glowing rainbow liquid** in the fume-hood flask (decorative fiction in the reference; AD §4). Liquids are plain clear or lightly tinted.
+- Lab-Glow only on screens (brain, neuron traces). No holograms in the room.
+- No heroes in the room in the slice (Q1 = b). If a hero appears later: no suit, crew clothes with a bottom (AD §2).
+- **Giant fly exhibit** (R5, spec S7/S8): brick-red compound eyes covering most of the head with a facet pattern (normal map), short antennae **with arista**, exactly two wings with veins, **halteres** behind the wings, six legs with tarsal segments and claws, thoracic macrochaetae, **thin** dark bands at the rear edge of each abdominal segment (not wasp stripes). The haltere in the sheet looks oversized: keep its scale a separate parameter until [SG] sets it. Real-size card next to the case: the value comes from the registry (spec S7 says 2.5 mm; the sheet shows "3 mm"), [SG] decides. Case = Fresnel/alpha material, no refraction.
+- Thorax colour may be slightly darker than the abdomen if [SG] asks; otherwise as the sheet.
+
+### Final-quality checklist
+- [ ] AD §3 equipment list present; no rainbow liquid; no holograms in the room. [GS]
+- [ ] Fly exhibit passes the S8 anatomy list and [SG]; scale card value from the registry. [GS]+[SG]
+- [ ] Monitor brain shows two optic lobes (fly brain shape). [GS]
+- [ ] Entry view composed as the reference: Molly foreground, lab around, exhibit visible, no avatar; the hub does not hide Molly's face or the exhibit at 1280×720. [GS]+[PW]
+- [ ] Interior scene within budgets. [PW]+[VT]
+
+---
+
+## §Neuro Lab
+**Status: LOCKED** for panel look, palette and glow rules (the current in-game look is the lock). Arena fly anatomy follows §Molly Lab exhibit rules and waits for [SG].
+
+### References
+| File | Use |
+|---|---|
+| `docs/neurolab-shots/neurolab-arena-overview.png` | Layout, panels, honesty chips, arena look. |
+| `docs/neurolab-shots/neurolab-learning-reward.png`, `neurolab-now-banner.png`, `neurolab-1280-ru-punish.png` | Reward/punish states, banner, RU layout. |
+| `docs/art/concepts/round3/04_fly_exhibit_v2.jpg` | Arena fly anatomy (halteres, aristae, claws, tergite bands). |
+
+### Palette (exact, from `client/src/neuro/neuro.css`)
+| Token | Hex |
+|---|---|
+| `--bg` | `#03060d` (gradients `#0b1630`, `#0e0b24`) |
+| `--ink` / `--dim` / `--faint` | `#e9f1ff` / `#8fa3c4` / `#5d6f8f` |
+| `--glass` / `--glass-strong` | `rgba(9,15,29,.66)` / `rgba(7,11,22,.92)` |
+| `--line` / `--line-hi` | `rgba(120,190,255,.16)` / `.34` |
+| `--cyan` `--gold` `--violet` `--green` `--red` | `#38e0ff` `#ffc23d` `#c472ff` `#4dff8f` `#ff4d6a` |
+Fonts: Rajdhani (UI), Exo 2 (display). New colours need a reason here first.
+
+### Rules
+- Dark lab glass panels; **one loud thing per screen** (the learning centre), the rest quiet (as the CSS header says).
+- Lab-Glow only on science objects: brain points, mushroom-body lines, odour clouds, spikes.
+- Honesty chips REAL WIRING · FlyWire / MODEL on every panel.
+- Every odour has an icon/shape as well as a colour (R2); odour clouds in the arena keep their tool icon visible near them.
+- Molly portrait = the approved Molly face (re-render after task 2.5 if the face changes).
+- Arena fly: halteres, aristae, tarsal claws, thin tergite bands, scale bar (spec §5.3).
+- Kids' path (VS-13): big picture cards, ≥ 44 px targets, no text-only step.
+
+### Final-quality checklist
+- [ ] Golden `?mock=1&quality=high` matches the current look; no new colours outside the palette. [GS]
+- [ ] Honesty chips on every panel. [PW]
+- [ ] Arena fly passes S8 and [SG]; scale bar visible. [GS]+[SG]
+- [ ] Odour clouds carry an icon/shape cue. [GS]
+- [ ] No Lab-Glow on non-science UI. [GS]
+
+---
+
+## §Budgets
+Final numbers for the slice (replace the spec §11.4 proposal). Global scene budgets stay as in `.claude/skills/perf-budget` (p95 ≤ 20 ms, ≤ 400 draw calls, ≤ 1M triangles, ≤ 384 MB textures).
+
+| Asset | LOD0 tris | LOD1 tris | Materials | Textures | Draw calls |
+|---|---|---|---|---|---|
+| Hero (Finn, Barbara) | **≤ 10k** | **≤ 4k** (used on Low) | **≤ 3**: (1) opaque body+suit atlas, (2) visor glass (+ wing covers / antenna sleeves), (3) emissive emotion decal | **1 atlas 1024** (base, normal, ORM) KTX2 + **1 emotion atlas 512** (3 × 2 cells) | **≤ 3** per pass; only material 1 casts shadows (+1) |
+| Hero rig | UAL skeleton unchanged + ≤ 6 extra bones (antenna sleeves, wing covers) | — | — | ≤ 8 face morph targets on LOD0 (eyes, mouth); none on LOD1 | — |
+| Molly (3D, Q1 = b; one instance, close to camera) | ≤ 15k | ≤ 6k | ≤ 3 (body atlas, hair cards, star badge emissive in body atlas) | 1024 body + 512 hair | ≤ 3 |
+| Giant fly exhibit | ≤ 15k (critique §4: 8–15k) | ≤ 5k | ≤ 3 (body, wings alpha, case Fresnel) | 1024 (eye facets by normal map; 2048 only if the golden shows blur) | ≤ 3 |
+| Institute exterior | ≤ 40k | ≤ 12k | ≤ 5 (shared plaza atlas, glass, gold, emissive, star) | shared plaza atlas 2048 | ≤ 8 |
+| Plaza static set (all buildings, ground, props) | ≤ 300k | — | shared atlases | ≤ 128 MB | ≤ 150 (instancing for repeated props) |
+| Institute interior entry view (Q1 = b, incl. Molly and exhibit) | ≤ 300k | — | shared atlases | ≤ 128 MB | ≤ 200 (separate scene from the plaza; only what the fixed view sees) |
+
+**Why the hero budget is confirmed (10k / 3 / 1024 / 3), not lowered or raised:**
+- AD §5: target laptops are modern, so the critique's Chromebook number (6–8k) is not needed; the fallback preset uses LOD1 (4k).
+- The same numbers hold for the Q2 Quaternius fallback: the kit's characters are low-poly, so 10k leaves room for the added helmet shell, sleeves, covers and one smoothing level; the work there is merging materials into one atlas, not cutting triangles.
+- Stress scene (6 players + bots): 6 × 10k = 60k triangles (6 % of 1M) and 6 × (3 + 1 shadow) = 24 draw calls (6 % of 400). Plenty of room for the plaza and bots.
+- Texture memory: one 1024 atlas set + a 512 emotion atlas ≈ 4–6 MB per hero in KTX2; 6 heroes ≈ 36 MB of 384 MB.
+- 1024 is enough: at 1280×720 a full-body turntable shows the face at about 150 px; the face region gets ≥ 256 × 256 texels in the atlas.
+- What I adjusted: the 3 materials are now **named** (so wing covers and antenna sleeves do not add a 4th), the emotion atlas (512) is explicit, and the rig/morph allowance is added. These are numbers for the asset check in VS-03; VS-01 records the real baseline and may tighten them.
+
+---
+
+## Reference register (verdicts for round 1–2 files used or excluded here)
+Round 3 verdicts are in `PROVENANCE.md`. Round 1–2 files had no per-file verdict; these are added here and should be copied into PROVENANCE in task 2.4.
+
+| File | Verdict | Rule |
+|---|---|---|
+| `round2/01_plaza_noon_A+detail.jpg` | ACCEPT | AD §1, §2 header (basis approved by Artur) |
+| `round2/01_plaza_street_sunset.jpg` | FIX (props and light only) | two Institutes in one layout |
+| `round2/07_indoor_crew_clothes_atrium.jpg` | REJECT for heroes | AD §2: Finn is a toad, some heroes without bottoms |
+| `round2/04_molly_lab_bench.jpg`, `04_molly_lab_wide.jpg` | superseded | replaced by `round3/04_molly_lab_combined.jpg` (AD §2 "combine two shots") |
+| `round2/04_fly_exhibit.jpg` | superseded | replaced by `round3/04_fly_exhibit_v2.jpg` |
+| `round2/02_lineup_v1.jpg`, `02_lineup_v2_bee-fixed.jpg` | not used | before the sealed-suit rule |
+| `01_plaza_noon/sunset/night_A.jpg` | REJECT as reference | critique §1 (boxes, planet moves), R3 (night neon) |
+| `01_plaza_noon_B-cinematic.jpg`, `01_plaza_noon_C-diorama.jpg`, `02_hero_finn_B/C` | REJECT | AD §1 (style A) |
+| `02_hero_*_A.jpg`, `02_hero_finn_emotions_A.jpg` | not used | before morphology-specific suits (AD §2) |
+| `03_molly_A-from-reference.jpg` | FIX, superseded | outfit differs from the game sheet; holographic tablet |
+| `04_neuro_lab_fly_A.jpg` | REJECT | critique §4 anatomy |
+
+## Gaps and queue (task 2.2)
+New items in `art/queue.yaml` (4 images; total this week 11 + 4 = **15 = cap**):
+| id | Element | Priority | Images |
+|---|---|---|---|
+| `molly-turn-v2` | §Molly | P0 | 1 |
+| `institute-exterior-v1` | §Institute | P1 | 1 |
+| `plaza-night-v1` | §Plaza (+ Toy Moon portal, Levi Shop at night) | P1 | 1 |
+| `plaza-sunset-v2` | §Plaza | P2 | 1 |
+Already queued and needed for the slice: `turn-barbara-v2` (2), `emo-barbara-v2` (1).
+**If a re-roll is needed** (an image fails review), slots are freed in this order, and those items move to next week: `turn-fernando-v2` (not in slice) → `lineup-v4` (not in slice) → `plaza-sunset-v2`. If Artur has not picked the kid faces by the Tuesday run, the 6 kid images (`kids-turn-v4`, `emo-boy-v2`, `emo-girl-v2`) do not run and their slots are free for re-rolls.
+No image is needed for: Finn (crop views 1–4 of the existing sheet, no generation), Molly Lab, Neuro Lab.
+
+## Open decisions with Artur (referenced, not decided)
+Already decided by Artur and reflected above: Q1 = b (entry view, 3D Molly, no avatar inside), Q2 = a (2 sessions per hero, then the improved Quaternius base).
+
+1. **Emotion display:** icon on the helmet shell (Rae, kids, robot sheets) vs eye glyphs on the visor (Finn sheet). Both are a 512 emissive decal atlas in the budget above; the facial expression inside the helmet is the main cue either way. Blocks VS-11 only.
+2. **Canonical kid faces:** open, does not block the slice.
+3. **Molly outfit (new, Thursday):** current game outfit (`art/molly-sheet.jpg`, as in the ACCEPTed lab shot) vs crew-clothes version (`molly-turn-v2`). Recommendation: crew clothes, **only if** the face is identical; otherwise keep the current outfit.
+
+## Approval (task 2.5, filled by the main session from Artur's answer)
+- Finn face: _pending_
+- Barbara face: _pending_ (needs `turn-barbara-v2` ACCEPT first)
+- Molly face and outfit: _pending_
