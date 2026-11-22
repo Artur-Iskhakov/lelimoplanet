@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Leo Planet</title>
+  <link rel="icon" href="/assets/levi-coin-icon.png" />
+  <link rel="stylesheet" href="/src/style.css" />
+</head>
+<body>
+  <div id="game"></div>
+  <div id="vignette"></div>
+
+  <!-- Title / login -->
+  <div id="login" class="overlay">
+    <div class="login-card">
+      <div class="brand">
+        <img class="spin-coin" src="/assets/levi-coin.png" alt="Levi Coin" />
+        <div><h1>LEO PLANET</h1><p class="tag">Scout · Survive · Build · Colonize</p></div>
+      </div>
+      <label>Callsign<input id="f-name" maxlength="16" autocomplete="nickname" placeholder="e.g. Levi" /></label>
+      <label>PIN <small>(4–6 digits — protects your coins)</small><input id="f-pin" type="password" inputmode="numeric" maxlength="6" placeholder="••••" /></label>
+      <label>Room password<input id="f-pass" autocomplete="off" placeholder="from the host" /></label>
+      <div class="look"><span>Suit</span><div id="f-suit" class="swatches"></div></div>
+      <div class="look"><span>Visor</span><div id="f-visor" class="swatches"></div></div>
+      <div class="look"><span>Hero</span><div id="f-species" class="species"></div></div>
+      <div id="f-species-name" class="species-name"></div>
+      <label class="little"><input type="checkbox" id="f-little" /> 🧸 Little astronaut (5–7 years): play picture games on Toy Moon — just tap, no keyboard</label>
+      <label>Graphics
+        <select id="f-preset">
+          <option value="low">Low — older laptops</option>
+          <option value="medium" selected>Medium — MacBook Air</option>
+          <option value="high">High — MacBook Pro / gaming PC</option>
+        </select>
+      </label>
+      <button id="f-join" class="big">LAND ON LEO PLANET</button>
+      <div id="f-err" class="err"></div>
+      <p class="fine">Everyone plays in one world. Press <b>B</b> in game to switch Battle Mode (PvP) on or off.</p>
+    </div>
+  </div>
+
+  <!-- HUD -->
+  <div id="hud" class="hidden">
+    <div class="tl">
+      <div class="wallet glass">
+        <img src="/assets/levi-coin-icon.png" alt="" />
+        <div class="wv"><div class="carried"><span id="h-coins">0</span><small>LEVI</small></div><div class="vault">VAULT <b id="h-vault">0</b></div></div>
+      </div>
+      <div class="hud-stars glass" title="Molly Stars — earn them in the Molly Institute"><img src="/assets/molly/molly-star-48.png" alt="" /><span id="h-stars">0</span></div>
+      <div id="h-hearts" class="hearts"></div>
+      <div id="h-status" class="status"></div>
+      <div id="h-super" class="super"></div>
+      <div id="h-fuel" class="fuel hidden"><div></div></div>
+    </div>
+    <div class="tr">
+      <div class="mapwrap"><canvas id="minimap" width="200" height="200"></canvas><div id="h-clock" class="clock"></div></div>
+      <div id="h-siege" class="mission siegeq glass hidden"></div>
+      <div id="h-shield" class="mission shieldq glass hidden"></div>
+      <div id="h-ready" class="mission ready glass"></div>
+      <div id="h-mission" class="mission glass"></div>
+      <div id="h-team" class="mission team glass hidden"></div>
+      <div id="travel" class="hidden"></div>
+    </div>
+    <div id="radio" class="radio glass hidden"></div>
+    <div id="bossbar" class="bossbar hidden"><div class="name">☄️ METEOR OVERLORD</div><div class="bar"><div class="fill"></div></div><div class="hp"></div></div>
+    <div id="crosshair"><i></i><i></i><i></i><i></i></div>
+    <div id="prompt" class="prompt hidden"></div>
+    <div id="bcard" class="bcard glass hidden"></div>
+    <div id="toasts"></div>
+    <div id="abilities" class="abilities"></div>
+    <div id="palette" class="palette glass hidden"></div>
+    <div class="bl">
+      <div id="chatlog"></div>
+      <input id="chatin" class="hidden" maxlength="140" placeholder="Say something…  (/give Name 10)" />
+    </div>
+  </div>
+
+  <div id="ui-root"></div>
+  <div id="reconnect" class="overlay dim hidden"><div class="center-msg"><h2>RECONNECTING…</h2><p>The connection dropped. Trying to get you back in.</p></div></div>
+  <div id="down" class="overlay dim hidden"><div class="center-msg"><h2 id="down-title">DOWN</h2><p id="down-text"></p></div></div>
+  <div id="board" class="overlay dim hidden"><div class="panel"><h2>SCOUTS ONLINE</h2><table id="board-rows"></table></div></div>
+
+  <div id="shop" class="overlay dim hidden">
+    <div class="panel shop">
+      <div class="shop-head">
+        <img src="/assets/levi-coin-icon.png" alt="" /><h2>LEVI SHOP</h2>
+        <div class="tabs"><button data-tab="arts" class="on">Artifacts</button><button data-tab="vault">Vault</button></div>
+        <span class="you-have"><b id="shop-coins">0</b> carried · <b id="shop-vaultnum">0</b> in vault</span><button class="x" id="shop-close">✕</button>
+      </div>
+      <div id="shop-items" class="shop-items"></div>
+      <div id="shop-vault" class="vault-tab hidden"></div>
+      <p class="hint">You pay with carried coins first, then the Vault. Sell back = 50% of what you paid. Press E or Esc to close.</p>
+    </div>
+  </div>
+
+  <div id="trade" class="overlay dim hidden">
+    <div class="panel">
+      <h2>TRADE</h2>
+      <label>Player<select id="t-player"></select></label>
+      <div class="row2">
+        <label>Sell an artifact<select id="t-art"></select></label>
+        <label>Price (LEVI)<input id="t-price" type="number" min="5" value="50" /></label>
+      </div>
+      <button id="t-send" class="big">SEND OFFER</button>
+      <p class="hint">The shop takes a 5 LEVI tax from every sale. The money goes to the seller's Vault.</p>
+      <div class="row2">
+        <label>Give coins<input id="t-give" type="number" min="1" value="10" /></label>
+        <button id="t-givebtn" class="ghost">Give</button>
+      </div>
+      <button id="t-close" class="ghost">Close</button>
+    </div>
+  </div>
+
+  <div id="crewp" class="overlay dim hidden">
+    <div class="panel">
+      <h2 id="c-name">CREW</h2>
+      <p id="c-desc" class="cdesc"></p>
+      <div class="fbar"><div id="c-fill"></div><span class="mid"></span></div>
+      <div id="c-fnum" class="fnum"></div>
+      <div id="c-acts" class="cacts"></div>
+      <div id="c-deals" class="shop-items"></div>
+      <button id="c-close" class="ghost">Close (E)</button>
+    </div>
+  </div>
+
+  <div id="offer" class="offer glass hidden">
+    <div id="offer-text"></div>
+    <div class="row2"><button id="offer-yes" class="big">ACCEPT (Y)</button><button id="offer-no" class="ghost">DECLINE (N)</button></div>
+  </div>
+
+  <div id="menu" class="overlay dim hidden">
+    <div class="panel">
+      <h2>PAUSED</h2>
+      <button id="m-resume" class="big">RESUME</button>
+      <label>Graphics
+        <select id="m-preset">
+          <option value="low">Low — older laptops</option>
+          <option value="medium">Medium — MacBook Air</option>
+          <option value="high">High — MacBook Pro / gaming PC</option>
+        </select>
+      </label>
+      <label>Music volume <input id="m-music" type="range" min="0" max="1" step="0.05" value="0.5" /></label>
+      <label>Mouse / trackpad sensitivity <input id="m-sens" type="range" min="0.3" max="2.5" step="0.1" value="1" /></label>
+      <label class="inline"><input id="m-hints" type="checkbox" checked /> Smart hints from Dr. Molly</label>
+      <div class="row2"><button id="m-rules" class="ghost">📖 Rules &amp; Help</button><button id="m-library" class="ghost">📚 Library (L)</button></div>
+      <div class="row2"><button id="m-journal" class="ghost">📡 Mission journal (J)</button><button id="m-clans" class="ghost">🏴 Clans (K)</button></div>
+      <div class="row2"><button id="m-progress" class="ghost">📈 Progress &amp; goals (P)</button><button id="m-feedback" class="ghost">💬 Tell us what you think</button></div>
+      <div id="m-fb" class="fb hidden">
+        <div class="fbfaces"><button data-f="3">😀</button><button data-f="2">😐</button><button data-f="1">🙁</button></div>
+        <textarea id="m-fbtext" maxlength="300" rows="2" placeholder="What was fun? What was hard or boring? Ideas?"></textarea>
+        <button id="m-fbsend" class="pill go">SEND</button>
+      </div>
+      <div class="help">
+        <b>CONTROLS</b>
+        <div class="keys-grid">
+          <span>W A S D</span><span>move</span><span>Shift</span><span>run</span>
+          <span>Space</span><span>jump · hold = Jet Pack</span><span>Mouse</span><span>look (click the game first)</span>
+          <span>Click / F</span><span>zap</span><span>Q</span><span>dash</span><span>R</span><span>Freeze Ray</span>
+          <span>G</span><span>Invisibility Cloak</span><span>H</span><span>Hoverboard</span>
+          <span>X</span><span>Teleport home</span><span>B</span><span>Battle Mode on/off</span>
+          <span>E</span><span>shop / Institute / revive</span><span>L</span><span>Library</span><span>T</span><span>trade</span>
+          <span>V</span><span>high five</span><span>C</span><span>Build Mode</span><span>Z</span><span>Moon Rover</span><span>1</span><span>SUPER</span><span>Enter</span><span>chat</span>
+          <span>Tab</span><span>players</span><span>M</span><span>sound</span><span>P</span><span>progress &amp; goals</span><span>Y / N</span><span>answer Molly's call · Y in a siege = next wave now</span>
+          <span>I</span><span>📍 ping a spot for your team</span><span>O</span><span>🎯 objective marker on/off</span>
+          <span>Arrows</span><span>turn camera</span><span>Scroll</span><span>zoom</span><span>Right click</span><span>Freeze Ray</span>
+        </div>
+      </div>
+      <button id="m-leave" class="ghost">Leave game</button>
+    </div>
+  </div>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

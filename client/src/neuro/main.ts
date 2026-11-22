@@ -1,0 +1,566 @@
+// 🪰 Neuro Lab: page boot, loading screen, render loop and the wiring World ⇄ brain worker ⇄ ExperimentRunner ⇄ UI.
+// Each brain frame (~30 Hz): world.update(motor Hz, MB valence) → runner.tick (coach dopamine, merged with the
+// player's 🍬/⚡) → world.sense → 'sense' to the worker. The canvases are drawn every animation frame.
+import { BrainView, REGIONS } from './brainView';
+import { FlyView } from './flyView';
+import { MBView, MBWiring } from './mbView';
+import { drawLearningCurve, MotorBars, MOTOR_ROWS, setModelTag, SpikeRaster, type MotorRow } from './charts';
+import { mountUI, notify, unmountUI, type Caption, type Group, type LabApi, type LabState, type Region, type SaveSlot } from './ui';
+import { FACTS, NARR, STATUS_RU, fill, initialLang, tr, type Key, type Lang } from './i18n';
+import { World } from './world';
+import { defaultCoach, ExperimentRunner, GOALS, mergeReinforce, NARRATION_EN, STATUS_EN, type GoalKind } from './experiments';
+import { parseGoal, goalHint } from './goals';
+import { ODORS, odorById, isOdorId, type OdorId } from './odors';
+import { decodeNeurons, type NeuronMeta, type NeuronTable } from './neurons';
+import { fetchBytes } from './loader';
+import { resolveCircuits } from './circuits';
+import { MockBrain, type BrainPort } from './mock';
+import { optoPolicy as simOptoPolicy, optoPolicyReason } from './sim';
+import { speak, stopSpeaking } from '../ui/speak';
+import { AchievementDetector, NeuroLink, achText, starsText } from './achievements';
+import type { NeuroKind } from '../../../shared/neuro';
+import type { FromWorker, MBData, MBFrame, MotorKey, OptoRule, Reinforce } from './types';
+
+const qs = new URLSearchParams(location.search);
+const MOCK = qs.get('mock') === '1';
+const QUALITY = qs.get('quality'); // 'high' | 'low' locks the quality (screenshots, slow machines)
+const BASE = '/neuro/';
+const $ = (id: string) => document.getElementById(id)!;
+
+// ------------------------------------------------------------------ loading screen
+let lang: Lang = initialLang();
+document.documentElement.lang = lang;
+let factI = Math.floor(Math.random() * FACTS.en.length);
+const showFact = () => { $('fact').textContent = FACTS[lang][factI % FACTS[lang].length]; factI++; };
+$('load-title').textContent = tr(lang, 'loadTitle');
+$('fact-k').textContent = tr(lang, 'didYouKnow');
+showFact();
+const factTimer = window.setInterval(showFact, 5200);
+const setLoad = (p: number, msg: string) => { ($('load-bar') as HTMLElement).style.width = `${Math.round(p * 100)}%`; $('load-msg').textContent = msg; };
+
+boot().catch(err => {
+  console.error(err);
+  setLoad(1, tr(lang, 'loadError', { msg: String((err as Error)?.message ?? err) }));
+  $('loading').classList.add('error');
+});
+
+async function boot() {
+  // 1) start the brain right away (the worker downloads the 31 MB connectome in parallel)
+  let port: BrainPort | null = null;
+  let readyRes!: () => void, readyRej!: (e: Error) => void;
+  const ready = new Promise<void>((res, rej) => { readyRes = res; readyRej = rej; });
+  let onFrame: ((m: Extract<FromWorker, { t: 'frame' }>) => void) | null = null;
+  let onProbe: ((m: Extract<FromWorker, { t: 'probe' }>) => void) | null = null;
+  let onWeights: ((m: Extract<FromWorker, { t: 'weights' }>) => void) | null = null;
+  let onOverload: (() => void) | null = null;
+  let mainLoaded = 0;
+  const MAIN_BYTES = 1_772_110;
+  let workerP = 0;
+  const progress = () => setLoad(Math.min(0.92, 0.08 * Math.min(1, mainLoaded / MAIN_BYTES) + 0.84 * workerP), workerP < 1
+    ? tr(lang, 'loadDownload', { mb: (workerP * 34.4).toFixed(1) }) : tr(lang, 'loadDecode'));
+  const handle = (e: MessageEvent<FromWorker>) => {
+    const m = e.data;
+    if (m.t === 'frame') onFrame?.(m);
+    else if (m.t === 'probe') onProbe?.(m);
+    else if (m.t === 'weights') onWeights?.(m);
+    else if ((m as { t: string }).t === 'overload') onOverload?.();
+    else if (m.t === 'progress') {
+      if (m.phase === 'download') { workerP = m.total ? Math.min(1, (m.loaded ?? 0) / m.total) : 0; progress(); }
+      else setLoad(0.95, tr(lang, 'loadDecode'));
+    } else if (m.t === 'ready') readyRes();
+    else if (m.t === 'error') readyRej(new Error(m.message));
+  };
+  if (!MOCK) {
+    const w = new Worker(new URL('./brain.worker.ts', import.meta.url), { type: 'module' });
+    w.onerror = e => readyRej(new Error(e.message || 'worker failed'));
+    port = w as unknown as BrainPort;
+    port.onmessage = handle;
+    port.postMessage({ t: 'init', base: BASE });
+  }
+  setLoad(0.02, tr(lang, 'loadNeurons'));
+
+  // 2) neuron table + mushroom body for the views (main thread, 1.8 MB + 1 MB)
+  const [meta, nbytes, mb] = await Promise.all([
+    fetch(`${BASE}neurons.json`).then(r => r.json() as Promise<NeuronMeta>),
+    fetchBytes(`${BASE}neurons.bin.gz`, l => { mainLoaded = l; progress(); }),
+    fetch(`${BASE}mb.json`).then(r => r.json() as Promise<MBData>),
+  ]);
+  const neurons = decodeNeurons(nbytes, meta);
+  if (MOCK) {
+    port = new MockBrain(neurons, mb);
+    port.onmessage = handle;
+    port.postMessage({ t: 'init', base: BASE });
+  }
+  await ready;
+  setLoad(1, tr(lang, 'loadReady'));
+  start(port!, neurons, mb, h => { onFrame = h.frame; onProbe = h.probe; onWeights = h.weights; onOverload = h.overload; });
+}
+
+// ------------------------------------------------------------------ the lab
+type Hooks = {
+  frame: (m: Extract<FromWorker, { t: 'frame' }>) => void;
+  probe: (m: Extract<FromWorker, { t: 'probe' }>) => void;
+  weights: (m: Extract<FromWorker, { t: 'weights' }>) => void;
+  overload: () => void;
+};
+function start(port: BrainPort, neurons: NeuronTable, mb: MBData, hook: (h: Hooks) => void) {
+  const circuits = resolveCircuits(neurons);
+  const wiring = new MBWiring(mb);
+  const world = new World({ seed: 1, layout: 'arena', glomeruli: mb.glomeruli });
+  const runner = new ExperimentRunner();
+  const brain = new BrainView($('brain-canvas') as HTMLCanvasElement, neurons, mb);
+  const fly = new FlyView($('arena-canvas') as HTMLCanvasElement, world);
+  const mbView = new MBView($('mb-canvas') as HTMLCanvasElement, wiring);
+  const motorBars = new MotorBars($('motor-canvas') as HTMLCanvasElement);
+  const raster = new SpikeRaster($('raster-canvas') as HTMLCanvasElement, neurons.N);
+  mbView.setLang(lang);
+  setModelTag(tr(lang, 'model').toLowerCase());
+  fly.lang = lang; fly.setScaleLabel(tr(lang, 'scaleBar'));
+
+  const quality: 'high' | 'low' = QUALITY === 'low' ? 'low' : 'high';
+  brain.setQuality(quality); fly.setQuality(quality);
+
+  // ---- legend groups (all from the FlyWire annotations / mb.json)
+  const pam = mb.dan.filter((_, d) => mb.danCluster[d] === 0), ppl1 = mb.dan.filter((_, d) => mb.danCluster[d] === 1);
+  const m = circuits.motors, sn = circuits.sensors;
+  const groups: Group[] = [
+    { id: 'kc', key: 'grpKC', color: '#ffc23d', idx: mb.kc },
+    { id: 'mbon', key: 'grpMBON', color: '#4dff8f', idx: mb.mbon },
+    { id: 'pam', key: 'grpPAM', color: '#ffd76a', idx: pam },
+    { id: 'ppl1', key: 'grpPPL1', color: '#c472ff', idx: ppl1 },
+    { id: 'pn', key: 'grpPN', color: '#ff8fb3', idx: mb.pn },
+    { id: 'sugar', key: 'grpSugar', color: '#ffb547', idx: sn.sugar.idx },
+    { id: 'mn9', key: 'grpMN9', color: '#ffe08a', idx: m.mn9.idx },
+    { id: 'loom', key: 'grpLoom', color: '#7aa2ff', idx: [...sn.loomL.idx, ...sn.loomR.idx] },
+    { id: 'gf', key: 'grpGF', color: '#ff4f6a', idx: m.gf.idx },
+    { id: 'dna02', key: 'grpDNa02', color: '#62b7ff', idx: [...m.turnL.idx, ...m.turnR.idx] },
+    { id: 'p9', key: 'grpP9', color: '#38e0ff', idx: [...m.walkL.idx, ...m.walkR.idx] },
+    { id: 'mdn', key: 'grpMDN', color: '#ff9f6b', idx: m.back.idx },
+    { id: 'adn1', key: 'grpADN1', color: '#b48cff', idx: m.groom.idx },
+  ];
+  const regionKey: Record<string, Key> = { optic: 'regOptic', visproj: 'regVisproj', central: 'regCentral', sez: 'regSez', sensory: 'regSensory', mb: 'regMb', endo: 'regEndo', other: 'regOther' };
+  const regionIdx: number[][] = REGIONS.map(() => []);
+  for (let i = 0; i < neurons.N; i++) regionIdx[brain.region[i]].push(i);
+  const regions: Region[] = REGIONS.map((r, j) => ({ id: r.id, key: regionKey[r.id], color: r.color, n: regionIdx[j].length })).filter(r => r.id !== 'other' && r.n > 0);
+  const hlIndex = (id: string | null): number[] | null => {
+    if (!id) return null;
+    const g = groups.find(x => x.id === id); if (g) return g.idx;
+    const j = REGIONS.findIndex(r => r.id === id); return j >= 0 ? regionIdx[j] : null;
+  };
+
+  // ---- raster groups
+  const rasterGroups = () => [
+    { label: lang === 'ru' ? 'Сахар' : 'Sugar taste', color: '#ffb547', idx: sn.sugar.idx },
+    { label: 'MN9', color: '#ffe08a', idx: m.mn9.idx },
+    { label: lang === 'ru' ? 'Тень (LC4)' : 'Shadow (LC4)', color: '#7aa2ff', idx: [...sn.loomL.idx, ...sn.loomR.idx] },
+    { label: 'Giant Fiber', color: '#ff4f6a', idx: m.gf.idx },
+    { label: 'DNa02', color: '#62b7ff', idx: [...m.turnL.idx, ...m.turnR.idx] },
+    { label: 'PAM 🍬', color: '#ffc23d', idx: pam },
+  ];
+  raster.setGroups(rasterGroups(), 3);
+
+  // ---- state shared with the UI
+  const S: LabState = {
+    lang, mock: MOCK, exp: null, coach: true, running: true, speed: 1, manual: { pam: 0, ppl1: 0 }, reinforce: { pam: 0, ppl1: 0 },
+    captions: [], autoSpeak: false, selected: -1, selRate: 0, simTime: 0, spikeRate: 0, brainSpeed: 0, fps: 60, quality,
+    apl: true, learnRate: 1, forget: 0.02, opto: [], saves: [], tool: 'look', cam: 'chase', drawer: false, credits: false,
+    goalMenu: false, tellMsg: '', tellBusy: false, hl: null, kcActive: 0, sparseness: 0, valence: 0, smell: null, flyState: 'resting', now: null,
+    starLink: null, starToasts: [],
+  };
+  S.saves = listSaves();
+  cleanOrphanSaves(S.saves);
+  let capId = 0;
+  const lastSaid = new Map<string, number>();
+  const caption = (text: string, kind: Caption['kind'] = 'info', key = text, minGapMs = 0) => {
+    const now = performance.now();
+    if (minGapMs && now - (lastSaid.get(key) ?? -1e9) < minGapMs) return;
+    lastSaid.set(key, now);
+    S.captions.push({ id: ++capId, text, kind });
+    if (S.captions.length > 12) S.captions.shift();
+    if (S.autoSpeak) say(text);
+    notify();
+  };
+  const narr = (key: string, vars: Record<string, string | number> = {}) => {
+    const v = { ...vars };
+    for (const k of ['odor', 'control', 'chosen']) if (typeof v[k] === 'string' && isOdorId(v[k])) { const o = odorById(v[k] as string)!; v[k] = `${o.emoji} ${o.name[lang]}`; }
+    if (typeof v.pi === 'number') v.pi = (v.pi >= 0 ? '+' : '') + v.pi.toFixed(2);
+    const s = NARR[lang][key] ?? (lang === 'en' ? NARRATION_EN[key] : undefined) ?? NARR.en[key] ?? NARRATION_EN[key] ?? key;
+    return fill(s, v);
+  };
+  const statusFmt = (key: string, vars: Record<string, string | number>) => {
+    const v = { ...vars };
+    for (const k of ['odor', 'control']) if (typeof v[k] === 'string' && isOdorId(v[k])) { const o = odorById(v[k] as string)!; v[k] = `${o.emoji} ${o.name[lang]}`; }
+    return fill((lang === 'ru' ? STATUS_RU[key] : undefined) ?? STATUS_EN[key] ?? key, v);
+  };
+  const kindOf = (key: string): Caption['kind'] => key.includes('punish') ? 'punish' : key.startsWith('coach') || key.includes('reward') ? 'reward' : key.includes('escape') || key.includes('groom') ? 'reflex' : key.startsWith('mem') || key.includes('memory') ? 'memory' : 'info';
+  function say(text: string) {
+    const clean = text.replace(/[\u{1F300}-\u{1FAFF}☀-➿]/gu, '').replace(/→/g, lang === 'ru' ? ' — ' : ' → ');
+    if (lang === 'ru') {
+      if (typeof speechSynthesis === 'undefined') return;
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(clean);
+      u.lang = 'ru-RU'; u.voice = speechSynthesis.getVoices().find(v => /^ru/i.test(v.lang)) ?? null; u.rate = 0.95;
+      speechSynthesis.speak(u);
+    } else speak(clean.replace(/KC→MBON/g, 'Kenyon cell to MBON'));
+  }
+
+  // ---- ⭐ Molly Stars: experiments that succeed go to the game tab over a BroadcastChannel (achievements.ts)
+  const ach = new AchievementDetector();
+  let starId = 0;
+  const starToast = (text: string, kind: LabState['starToasts'][number]['kind']) => {
+    const id = ++starId;
+    S.starToasts = [...S.starToasts, { id, text, kind }].slice(-3); notify();
+    setTimeout(() => { S.starToasts = S.starToasts.filter(t => t.id !== id); notify(); }, 7000);
+  };
+  const link = new NeuroLink({ onChange: () => { S.starLink = link.linked; notify(); }, onStars: m => starToast(starsText(m, lang), m.stars > 0 ? 'stars' : 'none') });
+  const achieved = (kinds: NeuroKind[]) => { for (const k of kinds) { starToast(achText(k, lang, link.linked), link.linked ? 'sent' : 'wait'); link.achieve(k); } };
+  link.start();
+
+  // ---- dopamine buttons: hold = continuous, tap = 1 s pulse
+  const btn = { pam: { down: 0, held: false, until: 0 }, ppl1: { down: 0, held: false, until: 0 } };
+  const manual: Reinforce = { pam: 0, ppl1: 0 };
+  const updManual = (now: number) => {
+    for (const k of ['pam', 'ppl1'] as const) manual[k] = btn[k].held || now < btn[k].until ? 1 : 0;
+  };
+
+  // ---- probes: learned valence of each odour in play (for the T-maze choice and navigation)
+  const byOdor: Partial<Record<OdorId, number>> = {};
+  let probeT = 0;
+  const probeIds = ODORS.map(o => o.id);
+  // probe ids carry a generation: after ⟲ Forget, answers to probes sent before it are ignored
+  let probeGen = 1;
+  const sendProbes = (now: number) => {
+    if (now - probeT < 400) return;
+    probeT = now;
+    for (const id of world.odorIdsInPlay()) port.postMessage({ t: 'probe', id: probeGen * 100 + probeIds.indexOf(id), odor: world.probeVector(id) });
+  };
+  const odorBuf = new Float32Array(mb.glomeruli.length);
+  let lastMb: MBFrame | null = null;
+  let motorHz: Record<MotorKey, number> = { mn9: 0, gf: 0, groom: 0, walkL: 0, walkR: 0, turnL: 0, turnR: 0, back: 0 };
+  let rf: Reinforce = { pam: 0, ppl1: 0 };
+  let worldCursor = world.lastEventId;
+  let lastWActive: Float32Array | null = null;
+
+  // trained-fly snapshots: request → 'weights' reply (by id)
+  const weightWaits = new Map<number, (w: Float32Array) => void>();
+  let snapId = 0;
+  const snapshot = () => new Promise<Float32Array | null>(res => {
+    const id = ++snapId;
+    const to = setTimeout(() => { weightWaits.delete(id); res(null); }, 4000);
+    weightWaits.set(id, w => { clearTimeout(to); res(w); });
+    port.postMessage({ t: 'snapshot', id });
+  });
+
+  hook({
+    // the brain could not keep up (too many neurons switched on): undo all optogenetics and explain
+    overload: () => { if (S.opto.length) { S.opto = []; sendOpto(); } caption(narr('viz.overload'), 'reflex', 'viz.overload', 3000); notify(); },
+    weights: m => { const f = weightWaits.get(m.id); if (f) { weightWaits.delete(m.id); f(m.w); } },
+    probe: p => { const id = Math.floor(p.id / 100) === probeGen ? probeIds[p.id % 100] : undefined; if (id) byOdor[id] = p.valence; else if (p.id === 99) (window as unknown as { __probe?: (p: unknown) => void }).__probe?.(p); },
+    frame: f => {
+      const now = performance.now();
+      brain.spikes(f.spikes);
+      raster.push(f.spikes);
+      if (S.selected >= 0 && f.dtSim > 0) {
+        let c = 0; for (let s = 0; s < f.spikes.length; s++) if (f.spikes[s] === S.selected) c++;
+        S.selRate += ((c * 1000) / f.dtSim - S.selRate) * (1 - Math.exp(-f.dtSim / 400));
+      }
+      if (f.dtSim > 0) S.spikeRate += ((f.spikes.length * 1000) / f.dtSim - S.spikeRate) * 0.15;
+      S.simTime = f.simTime; S.brainSpeed += (f.speed - S.brainSpeed) * 0.2;
+      motorHz = f.motor;
+      const dt = Math.min(200, Math.max(0, f.dtSim));
+      // learning-centre events: a memory is written when dopamine meets active KCs and their synapses weaken
+      const wa = f.mb.wActive;
+      let wDrop = 0;
+      if (wa && lastWActive && wa.length === lastWActive.length) for (let k = 0; k < wa.length; k++) wDrop += Math.max(0, lastWActive[k] - wa[k]);
+      if (wa && lastWActive && f.mb.kcActive.length && (rf.pam > 0.3 || rf.ppl1 > 0.3)) {
+        let drop = 0; for (let k = 0; k < wa.length; k++) drop += Math.max(0, lastWActive[k] - wa[k]);
+        if (drop > 0.02) caption(narr(rf.ppl1 > rf.pam ? 'viz.memoryPunish' : 'viz.memory'), 'memory', 'viz.memory', 9000);
+      }
+      lastWActive = wa ?? null;
+      lastMb = f.mb;
+      if (dt > 0) {
+        world.update(dt, motorHz, { valence: f.mb.valence, byOdor });
+        fly.worldStepped(now);
+        updManual(now);
+        const coach = runner.tick(dt, world, f.mb, manual);
+        rf = mergeReinforce(coach, manual);
+      } else { updManual(now); rf = mergeReinforce({ pam: 0, ppl1: 0 }, manual); }
+      const sense = world.sense();
+      odorBuf.set(sense.odorMean);
+      port.postMessage({ t: 'sense', s: world.spikingFull(sense), odor: odorBuf, reinforce: rf });
+      // the smell the fly is in (strongest)
+      let best: OdorId | null = null, bc = 0;
+      for (const k in sense.conc) { const c = sense.conc[k as OdorId] ?? 0; if (c > bc) { bc = c; best = k as OdorId; } }
+      const od = best ? odorById(best) : null;
+      S.smell = od ? { emoji: od.emoji, name: od.name[lang], color: od.color } : null;
+      brain.setMB(f.mb, wiring.valence, rf);
+      S.kcActive = f.mb.kcActive.length; S.sparseness = f.mb.sparseness; S.valence = f.mb.valence;
+      S.reinforce = rf;
+      if (S.manual.pam !== manual.pam || S.manual.ppl1 !== manual.ppl1) S.manual = { ...manual };
+      // narration: experiment + world events
+      for (const n of runner.drainNarration()) caption(narr(n.key, n.vars), kindOf(n.key), n.key, n.key.startsWith('coach') ? 6000 : 0);
+      const ev = world.eventsSince(worldCursor); worldCursor = ev.last;
+      const goal = S.exp?.goal;
+      for (const e of ev.events) {
+        achieved(ach.worldEvent(e.name, now));
+        if (e.name === 'escape' && goal !== 'escape') caption(narr('viz.escape'), 'reflex', 'viz.escape', 4000);
+        else if (e.name === 'state' && e.data?.state === 'feeding') caption(narr('viz.feeding'), 'reward', 'viz.feeding', 20000);
+        else if (e.name === 'groomed' && goal !== 'groom') caption(narr('viz.grooming'), 'reflex', 'viz.grooming', 15000);
+      }
+      S.flyState = world.state;
+      achieved(ach.frame({ now, motor: motorHz, manual, reinforce: rf, wDrop, valence: f.mb.valence, probes: Object.values(byOdor) as number[], opto: S.opto.length }));
+      sendProbes(now);
+    },
+  });
+
+  // ---- API for the UI
+  const sendOpto = () => {
+    const rules: OptoRule[] = S.opto.map(o => ({ id: String(o.id), types: [o.type], mode: o.mode }));
+    port.postMessage({ t: 'opto', rules });
+    ach.optoChanged(S.opto.length, performance.now());
+    const on: number[] = [], off: number[] = [];
+    for (const o of S.opto) for (const i of neurons.byType.get(o.type) ?? []) (o.mode === 'on' ? on : off).push(i);
+    brain.setOpto(on, off);
+  };
+  let optoId = 0;
+  const api: LabApi = {
+    neurons, groups, regions, hasTeal: !!odorById('teal'),
+    optoPolicy: (type, n) => optoPolicy(type, n, lang),
+    setGoal(kind: GoalKind, odor?: OdorId, control?: OdorId) {
+      const params: { odor?: OdorId; control?: OdorId } = {};
+      if (odor) params.odor = odor;
+      if (control && odorById(control)) params.control = control;
+      runner.start(kind, params);
+      // conditioning: the child gives the dopamine (coach off); other goals: Molly helps
+      api.setCoach(defaultCoach(kind));
+      S.exp = runner.state();
+      for (const k of ['pam', 'ppl1'] as const) { btn[k].held = false; btn[k].until = 0; }
+      notify();
+    },
+    async tell(text: string) {
+      const p = parseGoal(text);
+      if (p) { S.tellMsg = ''; api.setGoal(p.kind, p.odor); return; }
+      S.tellBusy = true; S.tellMsg = ''; notify();
+      try {
+        const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 10_000);
+        const r = await fetch('/api/fly-goal', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text }), signal: ctl.signal });
+        clearTimeout(to);
+        const j = r.ok ? ((await r.json()) as { kind: GoalKind | null; odor?: string; explanation_en?: string; explanation_ru?: string }) : null;
+        // model-written text is never shown to the child: we show our own card text for the goal it picked
+        if (j?.kind && GOALS.some(g => g.kind === j.kind)) { api.setGoal(j.kind, isOdorId(j.odor) ? j.odor : undefined); const g = GOALS.find(x => x.kind === j.kind)!; S.tellMsg = `${g.emoji} ${g.name[lang]}: ${g.blurb[lang]}`; }
+        else S.tellMsg = goalHint(lang);
+      } catch { S.tellMsg = goalHint(lang); }
+      S.tellBusy = false; notify();
+      setTimeout(() => { S.tellMsg = ''; notify(); }, 9000);
+    },
+    dopamine(kind, down) {
+      const b = btn[kind], now = performance.now();
+      if (down) {
+        if (b.held) return;
+        b.held = true; b.down = now;
+        caption(narr(kind === 'pam' ? 'viz.reward' : 'viz.punish'), kind === 'pam' ? 'reward' : 'punish', `viz.${kind}`, 5000);
+      } else {
+        if (!b.held) return;
+        b.held = false;
+        if (now - b.down < 280) b.until = b.down + 1000; // tap = 1 s pulse
+      }
+      updManual(now); S.manual = { ...manual }; notify();
+    },
+    setCoach(on) { runner.setCoach(on); S.coach = on; notify(); },
+    setRunning(on) { S.running = on; port.postMessage({ t: 'control', running: on }); notify(); },
+    setSpeed(x) { S.speed = x; port.postMessage({ t: 'control', speed: x }); notify(); },
+    setLang(l) {
+      lang = l; S.lang = l; document.documentElement.lang = l;
+      try { localStorage.setItem('neuro.lang', l); } catch { /* private mode */ }
+      mbView.setLang(l); setModelTag(tr(l, 'model').toLowerCase()); fly.lang = l; raster.setGroups(rasterGroups(), 3); fly.setScaleLabel(tr(l, 'scaleBar'));
+      stopSpeaking(); notify(); curveDirty = true;
+    },
+    resetMemory() { port.postMessage({ t: 'resetMemory' }); probeGen++; for (const k in byOdor) delete byOdor[k as OdorId]; caption(narr('viz.reset'), 'info'); },
+    setTool(t) { S.tool = t; fly.tool = t; notify(); },
+    setCam(c) { S.cam = c; fly.setMode(c); notify(); },
+    highlight(id) { if (S.hl === id) return; S.hl = id; brain.setHighlight(hlIndex(id)); notify(); },
+    select(i) { S.selected = i; S.selRate = 0; brain.select(i); notify(); },
+    setMB(s) {
+      if (s.apl !== undefined && s.apl !== S.apl) caption(narr(s.apl ? 'viz.aplOn' : 'viz.aplOff'), 'info');
+      Object.assign(S, s);
+      port.postMessage({ t: 'mb', settings: s });
+      notify();
+    },
+    addOpto(type, mode) {
+      S.opto = S.opto.filter(o => o.type !== type);
+      S.opto.push({ id: ++optoId, type, mode, n: neurons.byType.get(type)?.length ?? 0 });
+      sendOpto();
+      caption(narr('viz.opto', { type, mode: lang === 'ru' ? (mode === 'on' ? 'включён светом' : 'выключен') : mode === 'on' ? 'switched on with light' : 'silenced' }), 'info');
+      notify();
+    },
+    removeOpto(id) { S.opto = S.opto.filter(o => o.id !== id); sendOpto(); notify(); },
+    async save(name) {
+      const slot: SaveSlot = { id: String(Date.now()), name: name.slice(0, 24), when: Date.now(), hasWeights: false };
+      const w = await snapshot();
+      const data = { v: 1, settings: { apl: S.apl, learnRate: S.learnRate, forget: S.forget }, opto: S.opto, goal: S.exp?.goal ?? null, weights: w ? f32ToB64(w) : null };
+      slot.hasWeights = !!w;
+      try {
+        localStorage.setItem(`neuro.save.${slot.id}`, JSON.stringify(data));
+        const all = [slot, ...S.saves];
+        for (const old of all.slice(8)) localStorage.removeItem(`neuro.save.${old.id}`); // keep at most 8 flies (~330 KB each)
+        S.saves = all.slice(0, 8);
+        localStorage.setItem('neuro.saves', JSON.stringify(S.saves));
+        caption(tr(lang, 'savedAs', { name: slot.name }), 'info');
+      } catch {
+        // usually the storage quota (each trained fly is ~330 KB): undo the half-written slot
+        try { localStorage.removeItem(`neuro.save.${slot.id}`); } catch { /* ignore */ }
+        caption(tr(lang, 'saveFull'), 'info');
+      }
+      notify();
+    },
+    load(id) {
+      try {
+        const d = JSON.parse(localStorage.getItem(`neuro.save.${id}`) ?? 'null') as { settings?: { apl: boolean; learnRate: number; forget: number }; opto?: LabState['opto']; weights?: string | null } | null;
+        if (!d) { caption(tr(lang, 'saveFail'), 'info'); return; }
+        if (d.settings) api.setMB(d.settings);
+        // optogenetics is NOT switched on silently: tell the child what the saved fly had
+        if (d.opto?.length) caption(tr(lang, 'optoNotRestored', { types: d.opto.map(o => `${o.mode === 'on' ? '💡' : '⦸'} ${o.type}`).join(', ') }), 'info');
+        if (d.weights) port.postMessage({ t: 'loadWeights', w: b64ToF32(d.weights) });
+        for (const k in byOdor) delete byOdor[k as OdorId];
+        caption(narr('viz.loaded'), 'memory');
+      } catch { caption(tr(lang, 'saveFail'), 'info'); }
+      notify();
+    },
+    del(id) {
+      try { localStorage.removeItem(`neuro.save.${id}`); S.saves = S.saves.filter(s => s.id !== id); localStorage.setItem('neuro.saves', JSON.stringify(S.saves)); } catch { /* ignore */ }
+      notify();
+    },
+    say(text) { say(text); },
+    setAutoSpeak(on) { S.autoSpeak = on; if (!on) stopSpeaking(); notify(); },
+    set(p) { Object.assign(S, p); notify(); },
+  };
+  fly.onPlace = (tool) => {
+    const od = odorById(tool);
+    if (od) caption(narr('viz.place.odor', { odor: od.id }), 'info', 'viz.place.odor', 8000);
+    else if (['sugar', 'bitter', 'water', 'threat', 'puff'].includes(tool)) caption(narr(`viz.place.${tool}`), tool === 'threat' ? 'reflex' : 'info', `viz.place.${tool}`, 12000);
+  };
+  brain.onPick = i => api.select(i);
+  mountUI(S, api, statusFmt);
+  const legendInset = () => { const el = document.querySelector('.legend') as HTMLElement | null; brain.setInset(el ? el.offsetWidth + 10 : 0); };
+  legendInset(); addEventListener('resize', legendInset);
+  const legendEl = document.querySelector('.legend');
+  if (legendEl && 'ResizeObserver' in window) new ResizeObserver(legendInset).observe(legendEl);
+
+  // first goal: find the sugar, with Molly coaching. Things happen at once: smell → KCs light up → sugar → dopamine.
+  caption(narr('viz.welcome'), 'info');
+  const g0 = qs.get('goal');
+  api.setGoal((['findFood', 'conditionOdor', 'avoidOdor', 'escape', 'groom', 'free'] as GoalKind[]).includes(g0 as GoalKind) ? (g0 as GoalKind) : 'findFood');
+  port.postMessage({ t: 'control', running: true, speed: 1 });
+
+  // ---- render loop
+  const rows: MotorRow[] = MOTOR_ROWS(k => tr(lang, k));
+  let rowsLang = lang;
+  let curveGoal: GoalKind | null = null;
+  let last = performance.now(), uiT = 0, curveDirty = true, curveN = -1, slowFor = 0, fpsT = 0, frames = 0;
+  const curveCanvas = $('curve-canvas') as HTMLCanvasElement;
+  const perf = { frameMs: 16, brainMs: 0, flyMs: 0, mbMs: 0, chartsMs: 0 };
+  let raf = 0;
+  const loop = (t: number) => {
+    raf = requestAnimationFrame(loop);
+    const rawDt = Math.max(0, Math.min(1000, t - last)), dt = Math.min(100, rawDt); last = t;
+    const t0 = performance.now();
+    fly.render(t);
+    const t1 = performance.now();
+    brain.render(dt);
+    const t2 = performance.now();
+    mbView.draw({ frame: lastMb, odor: odorBuf, smell: S.smell, reinforce: rf }, rawDt);
+    const t3 = performance.now();
+    if (rowsLang !== lang) { rows.splice(0, rows.length, ...MOTOR_ROWS(k => tr(lang, k))); rowsLang = lang; }
+    motorBars.draw(rows, motorHz, dt);
+    raster.draw(dt);
+    // experiment state: refreshed ~7×/s (it allocates), not every frame
+    if (t - uiT > 150 || !S.exp) {
+      uiT = t; S.exp = runner.state();
+      achieved(ach.experiment(S.exp, S.apl, t));
+      const win = S.exp.dopamineWindow;
+      S.now = win?.active && !win.coachHelping ? (win.kind === 'punish' ? 'ppl1' : 'pam') : null;
+      notify();
+    }
+    const e = S.exp;
+    if (curveDirty || e.curve.length !== curveN || e.goal !== curveGoal) {
+      curveDirty = false; curveN = e.curve.length; curveGoal = e.goal;
+      const food = e.goal === 'findFood';
+      drawLearningCurve(curveCanvas, e.curve.map(p => ({ trial: p.n, value: p.value, ok: p.ok })), {
+        metric: e.curveKind === 'PI' ? 'pi' : 'time', chance: e.chance ?? undefined,
+        yLabel: e.curveKind === 'PI' ? tr(lang, 'curvePI') : food ? tr(lang, 'curveTime') : lang === 'ru' ? 'секунд' : 'seconds',
+        xLabel: tr(lang, 'curveTrial'), chanceLabel: tr(lang, 'curveChance'), empty: tr(lang, e.curveKind === 'PI' ? 'curveEmptyPI' : 'curveEmpty'),
+        color: e.curveKind === 'PI' ? (e.target < 0 ? '#ff9f43' : '#3b82f6') : '#ffc23d',
+      });
+    }
+    const t4 = performance.now();
+    perf.flyMs = perf.flyMs * 0.95 + (t1 - t0) * 0.05; perf.brainMs = perf.brainMs * 0.95 + (t2 - t1) * 0.05;
+    perf.mbMs = perf.mbMs * 0.95 + (t3 - t2) * 0.05; perf.chartsMs = perf.chartsMs * 0.95 + (t4 - t3) * 0.05;
+    perf.frameMs = perf.frameMs * 0.92 + dt * 0.08;
+    // adaptive quality: > 20 ms per frame for 2 s → drop bloom, shadows and pixel ratio
+    if (!QUALITY && S.quality === 'high') {
+      slowFor = perf.frameMs > 20 ? slowFor + dt : 0;
+      if (slowFor > 2000) { S.quality = 'low'; brain.setQuality('low'); fly.setQuality('low'); }
+    }
+    frames++;
+    if (t - fpsT > 1000) { S.fps = (frames * 1000) / (t - fpsT); frames = 0; fpsT = t; }
+    updManual(performance.now());
+    if (S.manual.pam !== manual.pam || S.manual.ppl1 !== manual.ppl1) S.manual = { ...manual };
+  };
+  raf = requestAnimationFrame(loop);
+
+  // ---- done loading
+  window.clearInterval(factTimer);
+  $('loading').classList.add('done');
+  setTimeout(() => $('loading').remove(), 700);
+  document.body.dataset.ready = '1';
+  (window as unknown as { __neuro: unknown }).__neuro = { ready: true, S, api, world, runner, brain, fly, mbView, perf, port, ach, link, get lastMb() { return lastMb; } };
+
+  addEventListener('pagehide', () => {
+    cancelAnimationFrame(raf);
+    stopSpeaking();
+    link.stop();
+    port.terminate();
+    unmountUI();
+    brain.dispose(); fly.dispose();
+  });
+}
+
+/** Float32Array ⇄ base64 (localStorage holds strings). Chunked so big arrays do not overflow the call stack. */
+function f32ToB64(a: Float32Array): string {
+  const u8 = new Uint8Array(a.buffer, a.byteOffset, a.byteLength);
+  let s = '';
+  for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000) as unknown as number[]);
+  return btoa(s);
+}
+function b64ToF32(b64: string): Float32Array {
+  const s = atob(b64), u8 = new Uint8Array(s.length);
+  for (let i = 0; i < s.length; i++) u8[i] = s.charCodeAt(i);
+  return new Float32Array(u8.buffer, 0, u8.length >> 2);
+}
+
+/** What switching a cell type ON does (sim.ts optoPolicy): spiking brain, learning centre only, or blocked (too many cells). */
+const WHY_RU: Record<string, string> = {
+  'opto.why.kc': 'Клетки Кеньона живут в центре обучения: если их включить, они добавятся к коду запаха.',
+  'opto.why.orn': 'Нейроны запаха идут только в центр обучения: включить их — это «понарошку» запах для этого клубочка.',
+  'opto.why.ppl1': 'PPL1 работает в центре обучения (дофамин наказания); в модели всего мозга он запустил бы «разгон».',
+  'opto.why.big': 'Слишком много клеток ({n} > 300): мозг стал бы работать слишком медленно.',
+};
+function optoPolicy(type: string, n: number, lang: Lang): { mode: 'ok' | 'l2' | 'blocked'; why?: string } {
+  const p = simOptoPolicy(type, n), r = optoPolicyReason(type, n);
+  const why = r ? (lang === 'ru' && WHY_RU[r.key] ? fill(WHY_RU[r.key], { n }) : r.en) : undefined;
+  return { mode: p === 'l1' ? 'ok' : p, why };
+}
+
+/** Remove saved-fly data that no slot points to (older versions kept it when the list was trimmed). */
+function cleanOrphanSaves(slots: SaveSlot[]) {
+  try {
+    const keep = new Set(slots.map(s => `neuro.save.${s.id}`));
+    const drop: string[] = [];
+    for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k?.startsWith('neuro.save.') && !keep.has(k)) drop.push(k); }
+    for (const k of drop) localStorage.removeItem(k);
+  } catch { /* private mode */ }
+}
+
+function listSaves(): SaveSlot[] {
+  try { const v = JSON.parse(localStorage.getItem('neuro.saves') ?? '[]'); return Array.isArray(v) ? (v as SaveSlot[]) : []; } catch { return []; }
+}

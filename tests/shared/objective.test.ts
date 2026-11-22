@@ -1,0 +1,75 @@
+import { describe, expect, it } from 'vitest';
+import { arrowAngle, pickObjective } from '../../shared/objective';
+import { LAB_POS, SHOP_POS, VOLCANO } from '../../shared/config';
+import { BotKind } from '../../shared/protocol';
+
+const me = { x: 0, z: 0 };
+
+describe('🎯 objective marker', () => {
+  it('danger beats the story mission', () => {
+    const t = pickObjective({ me, planet: 0, ev: 'study', siege: { x: 50, z: 5 } });
+    expect(t?.kind).toBe('siege');
+    expect(pickObjective({ me, planet: 0, ev: 'study', alarm: { x: 1, z: 1 } })?.kind).toBe('alarm');
+    expect(pickObjective({ me, planet: 0, ev: 'study', boss: { x: 9, z: 9 } })?.kind).toBe('boss');
+  });
+  it('points at the place the mission needs', () => {
+    expect(pickObjective({ me, planet: 0, ev: 'study' })).toMatchObject({ kind: 'lab', x: LAB_POS.x, z: LAB_POS.z });
+    expect(pickObjective({ me, planet: 0, ev: 'deposit' })).toMatchObject({ kind: 'shop', x: SHOP_POS.x });
+    expect(pickObjective({ me, planet: 0, ev: 'volcano_rim' })).toMatchObject({ kind: 'volcano', x: VOLCANO.x });
+  });
+  it('picks the nearest chest / matching bot, ignores far ones', () => {
+    expect(pickObjective({ me, planet: 0, ev: 'chest', chests: [{ x: 90, z: 0 }, { x: 20, z: 0 }] })).toMatchObject({ x: 20 });
+    expect(pickObjective({ me, planet: 0, ev: 'chest', chests: [{ x: 500, z: 0 }] })).toBeNull();
+    const bots = [{ x: 5, z: 0, kind: BotKind.Gloop }, { x: 40, z: 0, kind: BotKind.Zip }];
+    expect(pickObjective({ me, planet: 0, ev: 'kill_zip', bots })).toMatchObject({ x: 40 });
+    expect(pickObjective({ me, planet: 0, ev: 'kill_any', bots })).toMatchObject({ x: 5 });
+  });
+  it('visit-every-area skips the areas I have seen', () => {
+    const biomes = [{ x: 10, z: 0, b: 0 }, { x: 30, z: 0, b: 1 }, { x: 60, z: 0, b: 2 }];
+    expect(pickObjective({ me, planet: 0, ev: 'biome_new', seen: [0], biomes, biomeNames: ['A', 'B', 'C'] })).toMatchObject({ x: 30, label: 'B' });
+    expect(pickObjective({ me, planet: 0, ev: 'biome_new', seen: [0, 1, 2], biomes })).toBeNull();
+  });
+  it('the meteor is the fallback; Toy Moon has no marker; other planets only show danger', () => {
+    expect(pickObjective({ me, planet: 0, ev: 'super', meteor: { x: 3, z: 3 } })?.kind).toBe('meteor');
+    expect(pickObjective({ me, planet: 0, ev: 'super' })).toBeNull();
+    expect(pickObjective({ me, planet: 2, ev: 'study', siege: { x: 1, z: 1 } })).toBeNull();
+    expect(pickObjective({ me, planet: 1, ev: 'study' })).toBeNull();
+  });
+  it('arrow: straight ahead is 0, a target on the left turns the arrow left', () => {
+    expect(arrowAngle(me, { x: 0, z: 10 }, 0)).toBeCloseTo(0);
+    expect(arrowAngle(me, { x: 10, z: 0 }, 0)).toBeCloseTo(-Math.PI / 2); // +x is to the left when looking +z
+  });
+});
+
+import { earlyBonus, siegeStars } from '../../shared/siege';
+describe('☠️ siege polish', () => {
+  it('★ rating: survive, nothing broken, every monster zapped', () => {
+    expect(siegeStars(false, 0, true)).toBe(0);
+    expect(siegeStars(true, 3, false)).toBe(1);
+    expect(siegeStars(true, 0, false)).toBe(2);
+    expect(siegeStars(true, 0, true)).toBe(3);
+  });
+  it('calling a wave early pays per second skipped, capped', () => {
+    expect(earlyBonus(30)).toBe(10);
+    expect(earlyBonus(300)).toBe(20);
+  });
+});
+
+import { exploreGoal } from '../../shared/learning/explore';
+import { TOPICS } from '../../shared/learning/topics';
+import { lessonSlider } from '../../client/src/ui/sims';
+describe("🔭 Molly's challenge (explore goals)", () => {
+  it('every lesson challenge can be solved with its slider, and the start value is not already a solution', () => {
+    let n = 0;
+    for (const t of TOPICS) for (const part of t.lesson) {
+      const g = exploreGoal(part.sim, part.simParams); if (!g) continue;
+      n++;
+      const c = lessonSlider(part.sim, part.simParams);
+      const vals: number[] = []; for (let v = c.min; v <= c.max + 1e-9; v += c.step) vals.push(Math.round(v * 1000) / 1000);
+      expect(vals.some(v => g.ok(v)), `${t.id}: ${g.ask}`).toBe(true);
+      expect(g.ok(c.start), `${t.id} starts solved: ${g.ask}`).toBe(false);
+      expect(g.done(vals.find(v => g.ok(v))!)).toMatch(/\w/);
+    }
+    expect(n).toBeGreaterThanOrEqual(15);
+  });
+});

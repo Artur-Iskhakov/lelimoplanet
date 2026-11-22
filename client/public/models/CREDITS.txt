@@ -1,0 +1,6 @@
+3D models used on Medium and High graphics — all CC0 (public domain), thank you!
+- KayKit Space Base Bits by Kay Lousberg (kaylousberg.com): roofmodule_solarpanels, windturbine_low, basemodule_A/E/garage, landingpad_large, containers_A, drill_structure, lander_A (+ spacebits_texture.png)
+- Kenney Space Kit (kenney.nl): turret_double, machine_barrelLarge
+- Quaternius Ultimate Space Kit (quaternius.com): animal astronauts astro_frog/flamingo/bee/panda (Finn, Fernando, Barbara, Rae; pistol removed, 8 animations kept), GeodesicDome, Roof_Radar, Tree_Blob/Spiral/Light/Lava/Floating, Rock_Large
+- Quaternius Stylized Nature MegaKit: CommonTree_1-3, Pine_1-2 (+ textures, bark resized to 512 px)
+- Quaternius monsters (via the CC0 netforge library): slime_green, slime_spiky, crab, alien_big, mushroom_king, yeti

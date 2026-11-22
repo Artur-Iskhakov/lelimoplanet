@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Leo Planet — UI harness</title>
+  <link rel="stylesheet" href="/src/style.css" />
+  <style>body { background: radial-gradient(circle at 30% 20%, #1d3a5c, #05070f 70%); }</style>
+</head>
+<body>
+  <!-- Dev-only page: the Lab / Library / guide panels without the 3D game, with a fake server in the browser.
+       Used for design reviews and quick UI tests (npx vite → http://localhost:5173/harness.html). Not part of the build. -->
+  <div id="ui-root"></div>
+  <script type="module" src="/src/harness.ts"></script>
+</body>
+</html>

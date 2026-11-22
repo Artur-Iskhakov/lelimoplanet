@@ -1,0 +1,131 @@
+// World system: players (methods of World, split out of room.ts)
+import { TICK_HZ, VISOR_COLORS, VOLCANO, ICE, LAVA_Y, } from '../../shared/config';
+import { heightAt, biomeAt } from '../../shared/terrain';
+import { missionAt, } from '../../shared/missions';
+import { Anim, BotKind, F, ItemKind, LifeState, type BoardRow, type BotSnap, type NpcSnap, type PlayerSnap, } from '../../shared/protocol';
+import { variantOf } from '../../shared/danger';
+import type { World } from '../room';
+import { DT, r2, inSafe, inZone, type Item } from './common';
+
+function tickPlayers(this: World) {
+  const t = this.time;
+  for (const p of this.players.values()) {
+    if (p.life === LifeState.Downed && t >= p.lifeUntil) this.knockOut(p);
+    if (p.offer && p.offer.exp < t) p.offer = null;
+    if (p.life !== LifeState.Alive) continue;
+    // pickups
+    const rad = p.st.pickupRadius;
+    let gained = 0;
+    for (const it of this.items.values()) {
+      const r = it.kind === ItemKind.Coin || it.kind === ItemKind.Diamond ? rad : 2.0;
+      if (Math.abs(it.x - p.x) > r || Math.abs(it.z - p.z) > r) continue;
+      if (Math.hypot(it.x - p.x, it.z - p.z) > r || Math.abs(it.y - p.y - 1) > 3.5) continue;
+      this.removeItem(it, p.id);
+      const v = this.addCoins(p, it.value);
+      gained += v;
+      if (it.kind === ItemKind.Coin) this.event(p, 'coin', v);
+      else {
+        const what = it.kind === ItemKind.Chest ? 'treasure chest' : it.kind === ItemKind.Diamond ? '💎 DIAMOND LEVI COIN' : it.kind === ItemKind.Bag ? 'coin bag' : it.meteor ? 'meteor crystal' : inZone(it.x, it.z, VOLCANO) ? 'magma crystal' : inZone(it.x, it.z, ICE) ? 'ice crystal' : 'star crystal';
+        this.send(p, { t: 'gain', amount: v, x: it.x, y: it.y + 1.5, z: it.z, what });
+        if (it.kind === ItemKind.Chest) this.event(p, 'chest');
+        if (it.kind === ItemKind.Crystal) { this.event(p, 'crystal'); if (it.meteor) this.event(p, 'meteor'); if (inZone(it.x, it.z, VOLCANO)) this.event(p, 'magma_crystal'); if (inZone(it.x, it.z, ICE)) this.event(p, 'ice_crystal'); }
+        if (it.kind === ItemKind.Diamond) { this.event(p, 'diamond'); this.sys(`💎 ${p.profile.name} found a Diamond Levi Coin!`); }
+      }
+    }
+    // rover ramming
+    if (p.rover) {
+      const v = Math.hypot(p.x - p.prevX, p.z - p.prevZ) / DT;
+      if (v > 8) for (const b of this.bots) {
+        if (!b.alive || (b as any).rammedAt > t - 1) continue;
+        const d = Math.hypot(b.x - p.x, b.z - p.z);
+        if (d > (b.kind === BotKind.Overlord ? 3.6 : 2.4)) continue;
+        (b as any).rammedAt = t;
+        b.hp -= b.kind === BotKind.Overlord ? 3 : 2; b.vx += (b.x - p.x) / (d || 1) * 18; b.vz += (b.z - p.z) / (d || 1) * 18; b.windupUntil = 0;
+        this.broadcast({ t: 'zap', id: p.id, from: [r2(p.x), r2(p.y + 0.6), r2(p.z)], to: [r2(b.x), r2(b.y + 0.6), r2(b.z)], hit: true, kind: 'pet' });
+        if (b.kind === BotKind.Overlord) this.boss?.hurtBy.add(p.id);
+        if (b.hp <= 0) this.killBot(b, p);
+      }
+    }
+    p.prevX = p.x; p.prevZ = p.z;
+    // pet drone
+    if (p.st.petEvery && t >= p.petNext) {
+      p.petNext = t + p.st.petEvery;
+      let best: Item | null = null, bd = 14;
+      for (const it of this.items.values()) {
+        if (it.kind !== ItemKind.Coin) continue;
+        const d = Math.hypot(it.x - p.x, it.z - p.z); if (d < bd) { bd = d; best = it; }
+      }
+      if (best) {
+        this.removeItem(best, p.id);
+        gained += this.addCoins(p, best.value); this.event(p, 'coin', best.value);
+        this.broadcast({ t: 'zap', id: p.id, from: [r2(p.x), r2(p.y + 2.6), r2(p.z)], to: [r2(best.x), r2(best.y), r2(best.z)], hit: false, kind: 'pet' });
+      }
+    }
+    if (p.st.petZaps && t >= p.petZapNext) {
+      p.petZapNext = t + 3;
+      const b = this.bots.find(b => b.alive && Math.hypot(b.x - p.x, b.z - p.z) < 10);
+      if (b) {
+        b.hp -= 1;
+        this.broadcast({ t: 'zap', id: p.id, from: [r2(p.x), r2(p.y + 2.6), r2(p.z)], to: [r2(b.x), r2(b.y + 0.8), r2(b.z)], hit: true, kind: 'pet' });
+        if (b.hp <= 0) this.killBot(b, p);
+      }
+    }
+    if (gained) { this.store.markDirty(); this.sendYou(p); }
+    // lava burns
+    if (Math.hypot(p.x - VOLCANO.x, p.z - VOLCANO.z) < 9 && p.y < LAVA_Y + 0.8 && p.invulnUntil <= t) {
+      this.hurt(p, 1, (p.x - VOLCANO.x) * 0.5, (p.z - VOLCANO.z) * 0.5);
+      this.send(p, { t: 'kb', vx: (VOLCANO.x - p.x) * -1.5, vy: 14, vz: (VOLCANO.z - p.z) * -1.5 });
+    }
+    // exploration
+    if (t >= p.biomeCheck) {
+      if (Math.hypot(p.x - VOLCANO.x, p.z - VOLCANO.z) < 19 && p.y > heightAt(VOLCANO.x + 13, VOLCANO.z) - 4) { const m = missionAt(p.profile.mission.i); if (m.event === 'volcano_rim') { this.event(p, 'volcano_rim'); this.sendYou(p); } }
+      p.biomeCheck = t + 1;
+      const h = heightAt(p.x, p.z);
+      if (h > 1.2 && Math.hypot(p.x, p.z) > 30) {
+        const b = biomeAt(p.x, p.z);
+        if (!p.profile.biomes.includes(b)) { p.profile.biomes.push(b); this.event(p, 'biome_new'); this.sendYou(p); }
+      }
+      if (h > 20 && p.y > 19) { const m = missionAt(p.profile.mission.i); if (m.event === 'summit') { this.event(p, 'summit'); this.sendYou(p); } }
+    }
+  }
+}
+
+const BOT_VIEW = 160; // m — farther than the fog on any graphics setting
+
+function sendSnapshots(this: World) {
+  const t = this.time;
+  if (this.pendingAdd.length || this.pendingRem.length) {
+    this.broadcast({ t: 'items', add: this.pendingAdd.length ? this.pendingAdd : undefined, rem: this.pendingRem.length ? this.pendingRem : undefined });
+    this.pendingAdd = []; this.pendingRem = [];
+  }
+  const ps: PlayerSnap[] = [...this.players.values()].map(p => {
+    const flags = (p.battle ? F.Battle : 0) | (p.cloakUntil > t ? F.Invisible : 0) | (p.hover ? F.Hover : 0) | (p.st.petEvery ? F.Pet : 0)
+      | (p.frozenUntil > t ? F.Frozen : 0) | (p.emoteUntil > t ? F.Emote : 0) | (p.rover ? F.Rover : 0);
+    return [p.id, p.profile.name, p.color, r2(p.x), r2(p.y), r2(p.z), r2(p.yaw), p.life !== LifeState.Alive ? Anim.Down : p.anim, p.hearts, p.life, flags, p.st.gold, VISOR_COLORS[p.profile.look.visor], p.ride, p.profile.look.species ?? 0, p.profile.junior?.hat ?? 0];
+  });
+  // 📡 interest management: each player gets only the living monsters near them (the danger zones made the list long);
+  // siege monsters and the boss always (the minimap shows them)
+  const bots = this.bots.filter(b => b.alive).map(b => ({ b, always: !!b.siege || b.kind === BotKind.Overlord,
+    json: JSON.stringify([b.id, b.kind, r2(b.x), r2(b.y), r2(b.z), r2(b.yaw), b.hp, b.maxHp, 1, b.carrying, b.frozenUntil > t ? 2 : b.windupUntil ? 1 : 0, variantOf(b.zone, !!b.leader)] satisfies BotSnap) }));
+  const ns: NpcSnap[] = this.npcs.map(n => [n.id, n.crew, n.name, r2(n.x), r2(n.y), r2(n.z), r2(n.yaw), n.anim, n.hp, n.maxHp, n.alive ? 1 : 0, n.carrying,
+    n.follow && n.followUntil > t ? n.follow : 0]);
+  const head = `{"t":"snap","p":${JSON.stringify(ps)},"n":${JSON.stringify(ns)},"b":[`;
+  for (const p of this.players.values()) {
+    if (p.ws.readyState !== 1) continue;
+    const near = bots.filter(e => e.always || Math.abs(e.b.x - p.x) < BOT_VIEW && Math.abs(e.b.z - p.z) < BOT_VIEW).map(e => e.json);
+    p.ws.send(head + near.join(',') + ']}');
+  }
+  if (Math.round(t * TICK_HZ) % (TICK_HZ * 2) === 0) {
+    this.broadcast({ t: 'board', rows: [...this.players.values()].map(p => [p.profile.name, p.profile.coins + p.profile.vault, p.color, p.battle, this.clanOf(p.profile.name)?.id ?? 0, inSafe(p.x, p.z) ? -1 : biomeAt(p.x, p.z)] as BoardRow) });
+    for (const p of this.players.values()) if (this.team || p.cdCloak > t || p.cdFreeze > t || p.cdTeleport > t) this.sendYou(p);
+  }
+}
+
+declare module '../room' {
+  interface World {
+    tickPlayers: typeof tickPlayers;
+    sendSnapshots: typeof sendSnapshots;
+  }
+}
+
+export const playersMethods = { tickPlayers, sendSnapshots };

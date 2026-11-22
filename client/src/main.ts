@@ -1,0 +1,1370 @@
+import * as THREE from 'three';
+import { Engine, PRESETS, type Preset } from './engine';
+import { Env } from './env';
+import { WorldView } from './worldView';
+import { addDeposits } from './deposits';
+import { models } from './modelLib';
+import { DEPOSITS } from '../../shared/resources';
+import { FLY_FUEL, NOVA, onNova } from '../../shared/planets';
+import { Avatar, BotView, CoinField, makeBag, makeChest, makeCoinMesh, makeCrystal, makeDiamondCoin } from './models';
+import { LocalPlayer } from './player';
+import { Net } from './net';
+import { Fx } from './fx';
+import { initAudio, music, sfx, toggleMute } from './audio';
+import { GAME_VERSION, INPUT_HZ, PLAYER, RANGE, SHOP_POS, LAB_POS, WORLD_HALF, SAFE_RADIUS, SUIT_COLORS, VISOR_COLORS, VOLCANO, ICE, LAVA_Y } from '../../shared/config';
+import { SPECIES } from '../../shared/species';
+import { heightAt, biomeAt, BIOME_NAMES } from '../../shared/terrain';
+import { ARTIFACTS, ARTIFACT_BY_ID, GEAR_TUNE_BOOST, MAX_LEVEL, levelCost, sellBackValue, TRADE_TAX, type ArtifactId } from '../../shared/artifacts';
+import { Anim, BotKind, F, ItemKind, LifeState, Weather, type BotSnap, type ItemSnap, type NpcSnap, type PlayerSnap, type YouState } from '../../shared/protocol';
+import { CREWS, FRIEND_HELP, isHostile, traderPrice } from '../../shared/crews';
+import { camps, setPassable } from '../../shared/world';
+import { BaseView } from './building';
+import { disposeTree } from './dispose';
+import { answerCall, closeLab, closeLibrary, mountUI, uiPanelOpen } from './ui/app';
+import { closeToy, openToyGame } from './ui/toy';
+import { closeProgress, openProgress } from './ui/progress';
+import { GEAR_TUNABLE, TUNABLE } from '../../shared/learning/tune';
+import { gearBlocker, MK, TOPIC_NODE } from '../../shared/upgrades';
+import { TOPIC_BY_ID } from '../../shared/learning/topics';
+import { TOY_GAMES, TOY_HOME_PORTAL, TOY_PORTAL, TOY_STATIONS, onToy } from '../../shared/toymoon';
+import { clanOfName, relOf, ui } from './ui/store';
+import { INTRO, NEWS_VERSION, closeNews } from './ui/guide';
+import { MODULE_BY_ID, REINFORCE_ORE, repairCost } from '../../shared/buildings';
+import { levelRules, rocketLevel } from '../../shared/levels';
+import { TECH } from '../../shared/learning/tech';
+import { isNight } from '../../shared/config';
+import { pickObjective, type Pt } from '../../shared/objective';
+import { buildingCard } from '../../shared/buildingInfo';
+import { ObjectiveView } from './objective';
+import { startNeuroBridge } from './neuroBridge';
+
+const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
+/** Test hooks (window.__leo, __pause) only exist when the page is opened with ?test=1 */
+const TEST_MODE = new URLSearchParams(location.search).has('test');
+const store = {
+  get(k: string) { try { return localStorage.getItem('leo.' + k); } catch { return null; } },
+  set(k: string, v: string) { try { localStorage.setItem('leo.' + k, v); } catch { /* private mode */ } },
+};
+const hex = (c: number) => '#' + c.toString(16).padStart(6, '0');
+
+// ---------------- engine & world (also the title-screen backdrop) ----------------
+const engine = new Engine($('game'));
+engine.preset = (store.get('preset') as Preset) || 'medium'; // known before the world and the models are made (applied fully below)
+// 🎨 Medium/High graphics: professional CC0 models (load in the background; Low keeps the light hand-made ones)
+models.load(engine.preset !== 'low' && !new URLSearchParams(location.search).has('nomodels'));
+const env = new Env(engine);
+const world = new WorldView(engine, env);
+addDeposits(engine.scene);
+const fx = new Fx(engine.scene);
+const coins = new CoinField(engine.scene);
+const base = new BaseView(engine.scene, fx, env);
+if (!PRESETS[engine.preset].shadows) base.enableBlobs();
+// 🚪 gates let my team and our allies through
+setPassable(id => { const e = base.mods.get(id); if (e?.p.type !== 'gate') return false; const mine = clanOfName(myName), theirs = clanOfName(e.p.owner); return base.teamOf(e.p.owner) === base.teamOf(myName) || (!!mine && !!theirs && relOf(mine.id, theirs.id) === 'ally'); });
+models.onReady(() => { const t0 = performance.now(); base.batch.rebuildAll(); const t1 = performance.now(); world.useModels(); console.log(`models applied: buildings ${Math.round(t1 - t0)} ms, trees ${Math.round(performance.now() - t1)} ms`); });
+base.clanTag = id => { const c = ui.state.clans.find(x => x.id === id); return c ? { tag: c.tag, color: c.color } : undefined; };
+let myName = '';
+/** ☠️ where a monster siege is going on (for the minimap) */
+let siegeAt: { x: number; z: number } | null = null;
+/** 🔭 where the next siege wave comes from; ⏩ bonus for calling it now (0 = can't) */
+let siegeNext: { x: number; z: number } | null = null, siegeEarly = 0;
+/** 📍 team pings (Warcraft-style) */
+let pings: { x: number; z: number; until: number; color: number; danger: boolean }[] = [];
+/** Where the crosshair points on the ground (walks the camera ray over the terrain). */
+function aimPoint(): { x: number; z: number } {
+  const cam = engine.camera, d = new THREE.Vector3(); cam.getWorldDirection(d);
+  const p = cam.position.clone();
+  for (let s = 0; s < 220; s += 1) { p.addScaledVector(d, 1); if (p.y < heightAt(p.x, p.z)) return { x: p.x, z: p.z }; }
+  return { x: me.x + Math.sin(me.camYaw) * 30, z: me.z + Math.cos(me.camYaw) * 30 };
+}
+/** N / NE / E … for a direction on the map (−z is north) */
+const compass = (dx: number, dz: number) => ['NORTH', 'NORTH-EAST', 'EAST', 'SOUTH-EAST', 'SOUTH', 'SOUTH-WEST', 'WEST', 'NORTH-WEST'][Math.round(((Math.atan2(dx, -dz) / (Math.PI * 2)) * 8 + 8)) % 8];
+/** ★ the end-of-siege card */
+function siegeResult(stars: number, won: boolean, tag: string) {
+  const el = document.createElement('div'); el.className = `siegeres glass ${won ? 'won' : 'lost'}`;
+  el.innerHTML = `<div class="st">${[0, 1, 2].map(i => `<i class="${i < stars ? 'on' : ''}" style="animation-delay:${0.25 + i * 0.35}s">★</i>`).join('')}</div>`
+    + `<div class="t">${won ? `[${tag}] SURVIVED!` : `[${tag}] base wrecked`}</div>`
+    + `<div class="s">${won ? (stars >= 3 ? 'Perfect defence! Nothing broken, every monster zapped.' : stars === 2 ? 'Next time zap EVERY monster for ★★★' : 'Next time: keep every building whole and zap every monster') : 'Build Laser Turrets and walls, repair with E — they will be back!'}</div>`;
+  $('hud').append(el);
+  [0, 1, 2].forEach(i => { if (i < stars) setTimeout(() => sfx.coin(), 250 + i * 350); });
+  setTimeout(() => el.classList.add('out'), 6500); setTimeout(() => el.remove(), 7200);
+}
+/** 🎯 GTA-style objective marker (O hides it) */
+const objective = new ObjectiveView(engine.scene, $('hud'), engine.camera);
+objective.off = store.get('objOff') === '1';
+/** My rocket team: my clan, or 'free' (players without a clan build together). */
+const teamOfName = (n: string) => { const c = clanOfName(n); return c ? `c${c.id}` : 'free'; };
+const myTeam = () => teamOfName(ui.state.myName);
+mountUI($('ui-root'));
+ui.send = m => net?.send(m);
+// 🪰 the Neuro Lab tab (no server connection of its own) earns Molly Stars through this tab
+const neuroBridge = startNeuroBridge(m => ui.send(m), () => inGame && !!net);
+ui.onClose = () => lock();
+let riding = 0;
+let lastBiome = -1;
+const initialPreset = (store.get('preset') as Preset) || 'medium';
+engine.setPreset(initialPreset);
+($('f-preset') as HTMLSelectElement).value = initialPreset;
+
+// ---------------- state ----------------
+let net: Net | null = null;
+let myId = 0;
+let inGame = false;
+let you: YouState | null = null;
+let lifeEndsAt = 0;
+let pendingGain = 0;
+let sens = parseFloat(store.get('sens') || '1') || 1;
+let myFlags = 0;
+let cdEnds = { freeze: 0, cloak: 0, teleport: 0 };
+let cloakEnds = 0;
+let meteorAnim = false;
+let meteorTarget: { x: number; z: number; until: number } | null = null;
+let offerEndsAt = 0;
+const me = new LocalPlayer();
+const myAvatar = new Avatar(0x38e0ff);
+myAvatar.root.visible = false;
+engine.scene.add(myAvatar.root);
+
+interface Sample { t: number; x: number; y: number; z: number; yaw: number; }
+class Interp {
+  buf: Sample[] = [];
+  push(s: Sample) { this.buf.push(s); if (this.buf.length > 20) this.buf.shift(); }
+  last() { return this.buf[this.buf.length - 1]; }
+  sample(rt: number): Sample | null {
+    const b = this.buf; if (!b.length) return null;
+    if (rt <= b[0].t) return b[0];
+    for (let i = b.length - 1; i >= 0; i--) {
+      if (b[i].t <= rt) {
+        const a = b[i], c = b[i + 1]; if (!c) return a;
+        const k = (rt - a.t) / (c.t - a.t);
+        let dy = c.yaw - a.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+        return { t: rt, x: a.x + (c.x - a.x) * k, y: a.y + (c.y - a.y) * k, z: a.z + (c.z - a.z) * k, yaw: a.yaw + dy * k };
+      }
+    }
+    return b[0];
+  }
+}
+const remotes = new Map<number, { av: Avatar; ip: Interp; snap: PlayerSnap; zapT: number; emoteT: number; lastPos: THREE.Vector3 }>();
+const bots = new Map<number, { view: BotView; ip: Interp; snap: BotSnap; last: THREE.Vector3; prevState?: number }>();
+const items = new Map<number, { obj: THREE.Object3D | null; kind: ItemKind; x: number; y: number; z: number; ph: number; value: number }>();
+let boardRows: import('../../shared/protocol').BoardRow[] = [];
+const npcs = new Map<number, { av: Avatar; ip: Interp; snap: NpcSnap; zapT: number; lastPos: THREE.Vector3 }>();
+let crewOpen = 0; // npc id whose panel is open
+
+// ---------------- login ----------------
+const fName = $<HTMLInputElement>('f-name'), fPin = $<HTMLInputElement>('f-pin'), fPass = $<HTMLInputElement>('f-pass');
+fName.value = store.get('name') || '';
+fPass.value = store.get('pass') || '';
+const hashPass = new URLSearchParams(location.hash.slice(1)).get('pass');
+if (hashPass) { fPass.value = hashPass; history.replaceState(null, '', location.pathname); }
+$('f-preset').onchange = (e) => { const p = (e.target as HTMLSelectElement).value as Preset; engine.setPreset(p); store.set('preset', p); };
+try { const lost = sessionStorage.getItem('leo.lost'); if (lost) { $('f-err').textContent = lost; sessionStorage.removeItem('leo.lost'); } } catch { /* ignore */ }
+let suit = Math.min(SUIT_COLORS.length - 1, Math.max(0, parseInt(store.get('suit') ?? String(Math.floor(Math.random() * SUIT_COLORS.length)), 10) || 0));
+let visor = Math.min(VISOR_COLORS.length - 1, Math.max(0, parseInt(store.get('visor') ?? '0', 10) || 0));
+function swatches(el: string, colors: number[], get: () => number, set: (i: number) => void) {
+  const box = $(el);
+  box.innerHTML = colors.map((c, i) => `<button style="background:${hex(c)}" class="${i === get() ? 'on' : ''}" data-i="${i}" title="color ${i + 1}"></button>`).join('');
+  box.querySelectorAll<HTMLButtonElement>('button').forEach(b => b.onclick = () => { set(+b.dataset.i!); box.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); myAvatar.setLook(SUIT_COLORS[suit], VISOR_COLORS[visor]); });
+}
+swatches('f-suit', SUIT_COLORS, () => suit, i => { suit = i; store.set('suit', String(i)); });
+swatches('f-visor', VISOR_COLORS, () => visor, i => { visor = i; store.set('visor', String(i)); });
+// 🐸 animal astronauts (Lev's idea); Low graphics shows the classic astronaut
+let species = Math.min(SPECIES.length - 1, Math.max(0, parseInt(store.get('species') ?? '0', 10) || 0));
+{
+  const box = $('f-species'), label = $('f-species-name');
+  const say = () => { label.textContent = SPECIES[species].name + (species && engine.preset === 'low' ? ' (shown on Medium/High graphics)' : ''); };
+  box.innerHTML = SPECIES.map((s, i) => `<button class="${i === species ? 'on' : ''}" data-i="${i}" title="${s.name}">${s.icon}</button>`).join('');
+  box.querySelectorAll<HTMLButtonElement>('button').forEach(b => b.onclick = () => { species = +b.dataset.i!; store.set('species', String(species)); box.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); myAvatar.setSpecies(species); say(); });
+  say(); myAvatar.setSpecies(species);
+}
+// 🧸 little astronaut mode: start on Toy Moon, games from a tap menu
+const fLittle = $<HTMLInputElement>('f-little');
+fLittle.checked = store.get('little') === '1';
+fLittle.onchange = () => store.set('little', fLittle.checked ? '1' : '0');
+$('f-join').onclick = join;
+[fName, fPin, fPass].forEach(i => i.addEventListener('keydown', e => { if (e.key === 'Enter') join(); }));
+
+// session: a token from the server lets us re-join after a lost connection without typing the PIN again
+const session = {
+  get(): { name: string; token: string; pass: string } | null { try { return JSON.parse(sessionStorage.getItem('leo.session') || 'null'); } catch { return null; } },
+  set(v: { name: string; token: string; pass: string } | null) { try { if (v) sessionStorage.setItem('leo.session', JSON.stringify(v)); else sessionStorage.removeItem('leo.session'); } catch { /* ignore */ } },
+};
+let reconnecting = false;
+
+async function join() {
+  initAudio();
+  const btn = $<HTMLButtonElement>('f-join');
+  $('f-err').textContent = '';
+  const name = fName.value.trim(), pin = fPin.value.trim(), pass = fPass.value.trim();
+  if (!/^[A-Za-z0-9_ -]{2,16}$/.test(name)) { $('f-err').textContent = 'Callsign: 2–16 letters or numbers.'; return; }
+  if (!/^\d{4,6}$/.test(pin)) { $('f-err').textContent = 'PIN must be 4–6 digits. Remember it — it protects your coins!'; return; }
+  btn.disabled = true; btn.textContent = 'CONNECTING…';
+  try {
+    await connect({ t: 'join', name, pin, pass, ver: GAME_VERSION, suit, visor, species, little: fLittle.checked });
+    store.set('name', name); store.set('pass', pass); myName = name.toLowerCase();
+  } catch (e: any) {
+    $('f-err').textContent = e?.message || 'Cannot connect.';
+    btn.disabled = false; btn.textContent = 'LAND ON LEO PLANET';
+  }
+}
+async function connect(msg: Extract<import('../../shared/protocol').ClientMsg, { t: 'join' }>) {
+  const n = new Net();
+  await n.ready();
+  net = n;
+  wireNet(n);
+  n.send(msg);
+}
+function lost(msg: string) { session.set(null); try { sessionStorage.setItem('leo.lost', msg); } catch { /* ignore */ } location.reload(); }
+
+/** Connection dropped while playing: try to come back for about a minute, then go to the login screen. */
+async function reconnect() {
+  const s = session.get();
+  if (!s || reconnecting) return lost('Connection lost. Join again!');
+  reconnecting = true;
+  $('reconnect').classList.remove('hidden');
+  for (let i = 0, wait = 1000; i < 9; i++, wait = Math.min(8000, wait * 2)) {
+    await new Promise(r => setTimeout(r, wait));
+    try {
+      await connect({ t: 'join', name: s.name, token: s.token, pass: s.pass, ver: GAME_VERSION, suit, visor, species, little: ui.state.toyMenu });
+      return; // the 'welcome' handler finishes the job
+    } catch { /* server not reachable yet — try again */ }
+  }
+  lost('Connection lost. Join again!');
+}
+
+/** Clear everything the server will send again in 'welcome' (used after a reconnect). */
+function resetWorldState() {
+  for (const r of remotes.values()) disposeTree(r.av.root);
+  for (const v of bots.values()) disposeTree(v.view.root);
+  for (const v of npcs.values()) disposeTree(v.av.root);
+  for (const [id, it] of items) { if (it.obj) disposeTree(it.obj); else coins.remove(id); }
+  remotes.clear(); bots.clear(); npcs.clear(); items.clear();
+  base.reset();
+}
+
+// ---------------- networking ----------------
+function wireNet(n: Net) {
+  n.onClose = () => { if (net !== n) return; if (inGame) reconnect(); };
+  n.on('err', m => {
+    if (reconnecting) { n.onClose = null; reconnecting = false; return lost(m.msg); }
+    if (!inGame) {
+      $('f-err').textContent = m.msg; sfx.err();
+      const btn = $<HTMLButtonElement>('f-join'); btn.disabled = false; btn.textContent = 'LAND ON LEO PLANET';
+      n.onClose = null;
+    } else { toast(m.msg, 'bad'); sfx.err(); }
+  });
+  n.on('kicked', m => { n.onClose = null; lost(m.msg); });
+  n.on('welcome', m => {
+    if (reconnecting || inGame) resetWorldState();
+    const wasReconnect = reconnecting;
+    reconnecting = false; $('reconnect').classList.add('hidden');
+    session.set({ name: myName || fName.value.trim().toLowerCase(), token: m.session, pass: fPass.value.trim() || session.get()?.pass || '' });
+    myId = m.id; inGame = true;
+    ui.set({ myName: myName || fName.value.trim().toLowerCase() });
+    base.me = ui.state.myName; base.teamOf = teamOfName;
+    if (wasReconnect) toast('Reconnected!', 'good');
+    else if (fLittle.checked) ui.set({ toyMenu: true }); // 🧸 no comic, no tutorial: the picture-game menu
+    else if (!store.get('seen.' + myName)) { store.set('seen.' + myName, '1'); store.set('news', String(NEWS_VERSION)); tutorialPending = true; ui.set({ intro: 0 }); introT = 0; }
+    else if (Number(store.get('news') ?? 0) < NEWS_VERSION) { ui.set({ newsOpen: true }); if (document.pointerLockElement) document.exitPointerLock(); } // 🆕 what's new since the last visit
+    [me.x, me.y, me.z] = m.spawn;
+    me.camYaw = Math.atan2(SHOP_POS.x - me.x, SHOP_POS.z - me.z) + Math.PI * 0.15;
+    myAvatar.root.visible = true;
+    env.set(m.phase, m.weather);
+    m.items.forEach(addItem);
+    base.apply(m.mods); base.ready = m.ready; base.renderReady($('h-ready'));
+    applyYou(m.you, true);
+    $('login').classList.add('hidden'); $('hud').classList.remove('hidden');
+    music?.setVolume(parseFloat(store.get('music') || '0.5')); music?.start();
+    engine.renderer.domElement.requestPointerLock?.();
+  });
+  n.on('snap', m => {
+    const now = performance.now();
+    const seen = new Set<number>();
+    for (const p of m.p) {
+      const [id, name, color, x, y, z, yaw] = p;
+      if (id === myId) { myFlags = p[10]; myAvatar.setGold(p[11]); myAvatar.setLook(color, p[12]); myAvatar.setHat(p[15] ?? 0); continue; }
+      seen.add(id);
+      let r = remotes.get(id);
+      if (!r) { const av = new Avatar(color, name, p[12]); engine.scene.add(av.root); r = { av, ip: new Interp(), snap: p, zapT: 0, emoteT: 0, lastPos: new THREE.Vector3(x, y, z) }; remotes.set(id, r); }
+      r.snap = p; r.ip.push({ t: now, x, y, z, yaw });
+      r.av.setLook(color, p[12]); r.av.setSpecies(p[14] ?? 0); r.av.setHat(p[15] ?? 0);
+    }
+    for (const [id, r] of remotes) if (!seen.has(id)) { disposeTree(r.av.root); remotes.delete(id); }
+    const seenB = new Set<number>();
+    for (const b of m.b) {
+      const [id, kind, x, y, z, yaw] = b;
+      seenB.add(id);
+      let v = bots.get(id);
+      if (!v) { const view = new BotView(kind as BotKind); view.setVariant(b[11] ?? 0); engine.scene.add(view.root); v = { view, ip: new Interp(), snap: b, last: new THREE.Vector3(x, y, z) }; bots.set(id, v); }
+      v.snap = b; v.ip.push({ t: now, x, y, z, yaw });
+    }
+    for (const [id, v] of bots) if (!seenB.has(id)) { disposeTree(v.view.root); bots.delete(id); }
+    for (const n of m.n ?? []) {
+      const [id, crew, name, x, y, z, yaw] = n;
+      let v = npcs.get(id);
+      if (!v) { const av = new Avatar(CREWS[crew].color, `${CREWS[crew].short} · ${name}`); engine.scene.add(av.root); v = { av, ip: new Interp(), snap: n, zapT: 0, lastPos: new THREE.Vector3(x, y, z) }; npcs.set(id, v); }
+      v.snap = n; v.ip.push({ t: now, x, y, z, yaw });
+    }
+  });
+  n.on('items', m => {
+    m.add?.forEach(addItem);
+    m.rem?.forEach(([id, by]) => {
+      const it = items.get(id); if (!it) return;
+      if (it.obj) disposeTree(it.obj); else coins.remove(id);
+      items.delete(id);
+      if (by === myId && (it.kind === ItemKind.Coin || it.kind === ItemKind.Diamond)) {
+        fx.fly(makeCoinMesh(it.kind === ItemKind.Diamond ? 0.75 : 0.5), new THREE.Vector3(it.x, it.y, it.z), () => new THREE.Vector3(me.x, me.y + 1.2, me.z), 0.32);
+        return;
+      }
+      if (by) {
+        const c = it.kind === ItemKind.Crystal ? 0xff5fd8 : it.kind === ItemKind.Diamond ? 0x7ff0ff : it.kind === ItemKind.Bag ? 0xb48cff : 0xffc94a;
+        fx.burst(it.x, it.y + 0.3, it.z, c, by === myId ? (it.kind === ItemKind.Coin ? 12 : 40) : 6, it.kind === ItemKind.Coin ? 4 : 7, 0.3);
+        if (it.kind === ItemKind.Diamond && by === myId) { sfx.diamond(); engine.shake(0.3); }
+      }
+    });
+  });
+  n.on('you', m => applyYou(m.you));
+  n.on('task', m => {
+    ui.set({ task: { task: m.task, mode: m.mode, node: m.node, diff: m.diff }, taskOffer: null, result: null, stepHint: null });
+    if ((m.mode === 'tune' || m.mode === 'call' || m.mode === 'gear') && !ui.state.labOpen) { ui.set({ labOpen: true, node: null }); if (document.pointerLockElement) document.exitPointerLock(); keys.clear(); } // 🔧 field engineering
+  });
+  n.on('taskOffer', m => ui.set({ taskOffer: m, task: null, result: null, stepHint: null }));
+  n.on('hint', m => ui.set({ stepHint: { tid: m.tid, step: m.step } }));
+  n.on('result', m => {
+    ui.set({ result: m });
+    if (m.ok) { sfx.mission(); if (m.researched) { engine.shake(0.2); toast('🔬 Research complete!', 'good'); } } else sfx.err();
+  });
+  n.on('library', m => ui.set({ library: m.attempts }));
+  n.on('neuro', m => { toast(m.text, m.stars > 0 ? 'good' : ''); if (m.stars > 0) sfx.mission(); neuroBridge.reply(m); });
+  n.on('env', m => env.set(m.phase, m.weather));
+  n.on('gain', m => {
+    pendingGain += m.amount;
+    fx.floatText(`+${m.amount}`, m.x, m.y, m.z, m.what.includes('DIAMOND') ? '#9ff6ff' : '#ffc94a', m.amount >= 20 ? 1.4 : 1);
+    sfx.big(); toast(`+${m.amount} LEVI — ${m.what}`, 'good');
+  });
+  n.on('zap', m => {
+    const npc = m.kind === 'npc' ? npcs.get(m.id) : undefined;
+    if (npc) npc.zapT = 0.3;
+    if (m.kind === 'turret') { const t = base.mods.get(m.id); const h = t?.obj.userData.head as THREE.Object3D | undefined; if (h && t) h.rotation.y = Math.atan2(m.to[0] - t.p.x, m.to[2] - t.p.z) - t.obj.rotation.y; }
+    const color = m.kind === 'turret' ? 0xff3a3a : m.kind === 'freeze' ? 0x9fdcff : m.kind === 'pet' ? 0xffc94a : npc ? CREWS[npc.snap[1]].color : m.id === myId ? 0x38e0ff : 0xff6aa8;
+    fx.beam(m.from, m.to, color, m.kind === 'pet' ? 0.03 : m.kind === 'freeze' ? 0.1 : 0.06);
+    if (m.hit) {
+      fx.burst(m.to[0], m.to[1], m.to[2], color, 18, 6, 0.3);
+      if (m.kind === 'freeze') sfx.freeze(); else sfx.hitBot();
+      if (m.id === myId) { $('crosshair').classList.add('hit'); setTimeout(() => $('crosshair').classList.remove('hit'), 120); }
+    }
+    if (m.id !== myId && m.kind !== 'pet' && !npc) { const r = remotes.get(m.id); if (r) r.zapT = 0.3; }
+  });
+  n.on('kb', m => { lastHurtAt = performance.now(); me.knock(m.vx, m.vy, m.vz); sfx.hurt(); engine.shake(0.45); engine.grade.uniforms.flash.value = 1; });
+  n.on('tp', m => { me.x = m.x; me.y = m.y; me.z = m.z; me.vx = me.vy = me.vz = 0; me.kx = me.kz = 0; });
+  n.on('poof', m => { fx.burst(m.x, m.y, m.z, m.color, 60, 8, 0.45); fx.ring(m.x, m.y - 0.6, m.z, m.color, 4, 0.4); sfx.poof(); });
+  n.on('meteor', m => {
+    meteorAnim = true; meteorTarget = { x: m.x, z: m.z, until: performance.now() + 90_000 };
+    sfx.whoosh();
+    fx.meteor(m.x, m.y, m.z, m.eta, () => {
+      meteorAnim = false;
+      world.addCrater(m.x, m.y, m.z);
+      const d = Math.hypot(me.x - m.x, me.z - m.z);
+      engine.shake(Math.max(0.15, 1.2 - d / 120)); sfx.boom(Math.max(0.3, 1 - d / 200));
+    });
+  });
+  n.on('impact', m => { if (!meteorAnim) { fx.impact(m.x, m.y, m.z); world.addCrater(m.x, m.y, m.z); } });
+  n.on('radio', m => radio(m.title, m.text, m.goal, m.done));
+  n.on('offer', m => {
+    const a = ARTIFACT_BY_ID[m.id];
+    currentOffer = { oid: m.oid, price: m.price };
+    $('offer-text').innerHTML = `<b>${esc(m.from)}</b> offers you <b>${a.icon} ${a.name}</b> (level ${m.level}) for <b style="color:var(--gold)">${m.price} LEVI</b>`;
+    $('offer').classList.remove('hidden'); offerEndsAt = performance.now() + 30_000; sfx.radio();
+  });
+  n.on('mods', m => { if (m.add) base.apply(m.add, true); if (m.rem) base.remove(m.rem); });
+  n.on('ready', m => { base.ready = m.r; base.deadlineAt = m.r.deadline !== undefined ? performance.now() + m.r.deadline * 1000 : 0; base.renderReady($('h-ready')); });
+  n.on('super', m => {
+    const p = m.id === myId ? null : remotes.get(m.id);
+    fx.ring(m.x, m.y, m.z, 0xffd25a, 18, 0.55); fx.ring(m.x, m.y, m.z, 0x38e0ff, 11, 0.4);
+    fx.burst(m.x, m.y + 1, m.z, 0xffd25a, 90, 14, 0.5, 6);
+    for (let i = 0; i < 20; i++) fx.dust(m.x + (Math.random() - 0.5) * 8, m.y, m.z + (Math.random() - 0.5) * 8, 2);
+    const d = Math.hypot(m.x - me.x, m.z - me.z); engine.shake(Math.max(0.15, 0.9 - d / 30)); sfx.boom(Math.max(0.3, 1 - d / 40));
+    if (p) p.zapT = 0.5; else me.zapT = 0.5;
+  });
+  n.on('erupt', m => {
+    const crater = new THREE.Vector3(VOLCANO.x, LAVA_Y + 2, VOLCANO.z);
+    const fromBoss = [...bots.values()].find(b => b.snap[1] === BotKind.Overlord && b.snap[8]);
+    for (const [x, y, z, delay] of m.bombs) {
+      const from = fromBoss && Math.hypot(x - VOLCANO.x, z - VOLCANO.z) > VOLCANO.r ? new THREE.Vector3(x + (Math.random() - 0.5) * 30, y + 60, z + (Math.random() - 0.5) * 30) : crater;
+      fx.bomb(from, x, y, z, delay, () => { const d = Math.hypot(x - me.x, z - me.z); if (d < 40) { engine.shake(Math.max(0.05, 0.35 - d / 120)); sfx.boom(Math.max(0.15, 0.6 - d / 70)); } });
+    }
+    if (Math.hypot(me.x - VOLCANO.x, me.z - VOLCANO.z) < 140 && !fromBoss) { engine.shake(0.4); sfx.boom(0.8); }
+  });
+  n.on('boss', m => {
+    if (m.state === 'incoming') {
+      sfx.whoosh(); meteorTarget = { x: m.x, z: m.z, until: performance.now() + 600_000 };
+      radio('METEOR OVERLORD', 'A GIANT meteor is falling — something big is inside! Gather your friends!', 'Go to the red marker on the minimap');
+      fx.meteor(m.x, m.y, m.z, m.eta ?? 12, () => { world.addCrater(m.x, m.y, m.z); const d = Math.hypot(me.x - m.x, me.z - m.z); engine.shake(Math.max(0.3, 1.2 - d / 150)); sfx.boom(1); fx.impact(m.x, m.y, m.z); });
+    }
+    if (m.state === 'defeated') { meteorTarget = null; sfx.mission(); for (let i = 0; i < 6; i++) setTimeout(() => fx.burst(m.x + (Math.random() - 0.5) * 12, m.y + 6 + Math.random() * 8, m.z + (Math.random() - 0.5) * 12, [0xffc94a, 0x38e0ff, 0xff5fd8][i % 3], 90, 12, 0.5, 4), i * 300); }
+    if (m.state === 'left') meteorTarget = null;
+  });
+  n.on('colony', m => {
+    base.colony(m.pad ?? 0, m.x, m.y, m.z, true); sfx.whoosh();
+    const lv = rocketLevel(m.lv ?? 1), next = rocketLevel(lv.n + 1);
+    const mineTeam = (m.team ?? 'free') === myTeam();
+    if (mineTeam) radio(`${lv.name.toUpperCase()} INBOUND`, `The colonists are arriving — level ${lv.n} complete! Next order: the ${next.name}.`, levelRules(next).join(' '));
+    else toast(`🏁 Rival [${m.tag}] landed their ${lv.name} (level ${lv.n})!`, 'bad');
+  });
+  n.on('race', m => { ui.set({ race: m.rows }); base.race = m.rows; base.renderReady($('h-ready')); base.placeShips(); });
+  n.on('emote', m => {
+    const who = m.id === myId ? null : remotes.get(m.id);
+    if (who) who.emoteT = 1.4; else if (m.id === myId) me.emoteT = 1.4;
+    if (m.five) {
+      const a = m.id === myId ? myAvatar.root.position : who?.av.root.position;
+      if (a) { fx.burst(a.x, a.y + 2.2, a.z, 0xffe07a, 30, 5, 0.35); }
+    }
+  });
+  n.on('freeze', m => { me.frozen = m.secs; sfx.freeze(); toast('❄️ You are frozen!', 'bad'); });
+  n.on('chat', m => chatLine(`<b style="color:${hex(m.color)}">${esc(m.from)}:</b> ${esc(m.text)}`));
+  n.on('sys', m => chatLine(esc(m.text), true));
+  n.on('board', m => { boardRows = m.rows; ui.set({ board: m.rows }); if (!$('board').classList.contains('hidden')) renderBoard(); });
+  n.on('shield', m => {
+    const el = $('h-shield');
+    if (m.state === 'open') {
+      el.classList.remove('hidden');
+      el.innerHTML = `<div class="k">☄️ Meteor storm in ${Math.floor(m.secsLeft / 60)}:${String(m.secsLeft % 60).padStart(2, '0')}</div><div class="g">Fund the shield together — U = give 5 coins</div>
+        <div class="bar"><div style="width:${Math.min(100, (m.fund / m.target) * 100)}%"></div></div><div class="r">${m.fund}/${m.target} · ${m.givers} giver${m.givers === 1 ? '' : 's'} · you gave ${m.mine}</div>`;
+    } else { el.classList.add('hidden'); toast(m.text ?? '', m.state === 'done' ? 'good' : 'bad'); if (m.state === 'done') sfx.mission(); else sfx.boom(0.6); }
+  });
+  n.on('travel', m => {
+    const el = $('travel');
+    el.textContent = m.planet === 2 ? '🧸 Whoosh! TOY MOON…' : m.planet ? '🚀 Flying to LIBI PLANET…' : '🚀 Flying home to Leo Planet…';
+    el.classList.remove('hidden'); el.style.animation = 'none'; void el.offsetWidth; el.style.animation = '';
+    sfx.whoosh(); engine.shake(0.3);
+    setTimeout(() => el.classList.add('hidden'), 2200);
+    if (m.planet === 2) setTimeout(() => radio('WELCOME TO TOY MOON', 'A safe playground — no monsters here! Walk to a little house and press E to play.', 'Collect 🌟 stickers and hats — and charge your team\'s batteries!'), 2300);
+    else if (m.planet) setTimeout(() => radio('WELCOME TO LIBI PLANET', 'A red crystal desert with low gravity — you jump much higher here! Every deposit on Libi Planet is RICH. What you dig here stays on Libi until a 📦 Cargo Launcher ships it home.', 'Grow your colony: ⛺ Outpost (a Habitat Dome) → 🏘️ Town → 🏙️ City'), 2300);
+  });
+  n.on('progress', m => ui.set({ progress: m }));
+  n.on('arcade', m => { ui.set({ arcade: m, arcadeOn: true }); if (m.state === 'q' && m.last) (m.last.ok ? sfx.coin : sfx.err)(); if (m.state === 'done') (m.win ? sfx.mission : sfx.whoosh)(); });
+  n.on('call', m => { ui.set({ call: { id: m.id, title: m.title, text: m.text } }); sfx.radio(); setTimeout(() => { if (ui.state.call?.id === m.id) answerCall(false); }, 24_000); });
+  n.on('toyRound', m => ui.set({ toyRound: m.round, toyResult: null }));
+  n.on('toyResult', m => { ui.set({ toyResult: m }); if (m.ok) { sfx.mission(); fx.burst(me.x, me.y + 2, me.z, 0xffe14f, 30, 5, 0.35, 4); } });
+  n.on('ping', m => { // 📍 a teammate says "look here!" (or "danger!")
+    pings = [...pings.filter(p => p.until > performance.now()), { x: m.x, z: m.z, until: performance.now() + 6000, color: m.color, danger: m.danger }];
+    const y = heightAt(m.x, m.z);
+    for (let i = 0; i < 3; i++) setTimeout(() => fx.ring(m.x, y + 0.2, m.z, m.danger ? 0xff4f6a : m.color, 5, 0.7), i * 350);
+    fx.floatText(`${m.danger ? '⚠️' : '📍'} ${m.from}`, m.x, y + 3, m.z, m.danger ? '#ff8a9a' : hex(m.color), 1.3);
+    sfx.ping(m.danger);
+    if (m.from.toLowerCase() !== myName.toLowerCase()) chatLine(`${m.danger ? '⚠️' : '📍'} ${esc(m.from)} pinged ${m.danger ? 'DANGER' : 'a spot'} — look at the minimap`);
+  });
+  n.on('cargo', m => fx.cargoRocket(m.x, heightAt(m.x, m.z), m.z));
+  n.on('siege', m => {
+    const el = $('h-siege'), mine = m.team === myTeam(), whose = mine ? 'YOUR base' : `the base of [${m.tag}]`;
+    const mmss = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+    if (m.state === 'warn' || m.state === 'on') {
+      if (el.classList.contains('hidden')) { sfx.alarm(); toast(m.state === 'warn' ? `☠️ MONSTER SIEGE on ${whose} in ${m.secsLeft} s!` : '☠️ The siege has begun!', 'bad'); }
+      siegeAt = { x: m.x, z: m.z };
+      el.classList.remove('hidden'); el.classList.toggle('mine', mine);
+      el.innerHTML = m.state === 'warn'
+        ? `<div class="k">☠️ Monster siege in ${mmss(m.secsLeft)}</div><div class="g">Monsters attack ${whose}! Get ready: turrets, walls, zaps — repairs (E) work during the siege.</div>`
+        : `<div class="k">☠️ SIEGE · survive ${mmss(m.secsLeft)}</div><div class="g">${mine ? 'Defend your base!' : `Help [${m.tag}]!`} Wave ${m.wave}/${m.waves}</div><div class="r">👾 ${m.left} monster${m.left === 1 ? '' : 's'} · 💥 ${m.broken} broken</div>`;
+      siegeNext = m.next ? { x: m.next.x, z: m.next.z } : null; siegeEarly = m.next?.early ?? 0;
+      if (m.next) { // 🔭 wave preview (tower defense): who, from where, when
+        const who = [m.next.mites && `🐜×${m.next.mites}`, m.next.brutes && `🦍×${m.next.brutes}`, m.next.queen && '👑 QUEEN'].filter(Boolean).join(' ');
+        el.innerHTML += `<div class="nextw">Next wave ${m.wave + 1}: ${who} from the <b>${compass(m.next.x - m.x, m.next.z - m.z)}</b> in ${mmss(m.next.secs)}</div>`
+          + (m.next.early ? `<div class="early">⏩ Press <kbd>Y</kbd> to call it NOW: +${m.next.early} coins each</div>` : '');
+      }
+      base.showRanges = mine;
+    } else {
+      el.classList.add('hidden'); siegeAt = null; siegeNext = null; siegeEarly = 0; base.showRanges = false;
+      if (m.stars !== undefined && (m.state === 'won' || m.state === 'lost')) siegeResult(m.stars, m.state === 'won', m.tag);
+      if (m.text) toast(m.text, m.state === 'won' ? 'good' : 'bad');
+      if (m.state === 'won') sfx.mission(); else sfx.boom(0.6);
+    }
+  });
+  n.on('clans', m => { ui.set({ clans: m.clans, rels: m.rels }); base.refreshTags(); base.renderReady($('h-ready')); });
+  n.on('alarm', m => { toast(m.text, 'bad'); sfx.alarm(); alarms = [...alarms.filter(a => a.until > performance.now()), { x: m.x, z: m.z, until: performance.now() + 20_000 }]; });
+  n.on('clanOffer', m => {
+    const now = Date.now();
+    ui.set({ offers: [...ui.state.offers.filter(o => o.exp > now && !(o.clan === m.clan && o.kind === m.kind)), { ...m, exp: now + (m.kind === 'invite' ? 120_000 : 600_000) }] });
+    const c = ui.state.clans.find(x => x.id === m.clan);
+    toast(m.kind === 'invite' ? `📨 ${m.from} invites you to the clan [${c?.tag}] — press K` : m.kind === 'merge' ? `📨 [${c?.tag}] invites your clan to join them — press K` : `📨 [${c?.tag}] offers ${m.kind === 'ally' ? 'an alliance' : 'peace'} — press K`, 'good');
+  });
+}
+
+function addItem([id, kind, x, y, z, value]: ItemSnap) {
+  if (items.has(id)) return;
+  if (kind === ItemKind.Coin) { coins.add(id, x, y, z); items.set(id, { obj: null, kind, x, y, z, ph: 0, value }); return; }
+  const zc = Math.hypot(x - VOLCANO.x, z - VOLCANO.z) < VOLCANO.r ? 0xff7a1a : Math.hypot(x - ICE.x, z - ICE.z) < ICE.r ? 0x8fe0ff : 0xff5fd8;
+  const obj = kind === ItemKind.Crystal ? makeCrystal(zc) : kind === ItemKind.Diamond ? makeDiamondCoin() : kind === ItemKind.Bag ? makeBag() : makeChest();
+  obj.position.set(x, y, z);
+  if (kind === ItemKind.Chest) obj.rotation.y = Math.random() * Math.PI * 2;
+  engine.scene.add(obj);
+  items.set(id, { obj, kind, x, y, z, ph: Math.random() * 6, value });
+}
+
+function applyYou(y: YouState, first = false) {
+  me.fitUntil = performance.now() + y.fitLeft * 1000;
+  const prev = you?.coins ?? y.coins;
+  const delta = y.coins - prev;
+  if (!first && delta > 0) {
+    if (pendingGain > 0) pendingGain = Math.max(0, pendingGain - delta);
+    else { sfx.coin(); fx.floatText(`+${delta}`, me.x, me.y + 2.4, me.z); }
+    const w = document.querySelector('.wallet')!; w.classList.remove('pop'); void (w as HTMLElement).offsetWidth; w.classList.add('pop');
+  }
+  if (you && Object.keys(y.arts).length > Object.keys(you.arts).length) sfx.buy();
+  if (you && you.life !== LifeState.Alive && y.life === LifeState.Alive) sfx.revive();
+  you = y;
+  base.mkOf = y.learn.mk ?? {};
+  ui.set({ you: y });
+  $('h-stars').textContent = String(y.learn.stars);
+  me.setArts(y.arts, y.gearTuned); me.life = y.life;
+  if (me.driving !== y.rover) { me.driving = y.rover; if (!y.rover) { me.vx *= 0.3; me.vz *= 0.3; } }
+  riding = y.ride;
+  const now = performance.now();
+  lifeEndsAt = now + y.lifeUntil * 1000;
+  cdEnds = { freeze: now + y.cd.freeze * 1000, cloak: now + y.cd.cloak * 1000, teleport: now + y.cd.teleport * 1000 };
+  cloakEnds = now + y.cloakLeft * 1000;
+  $('h-coins').textContent = String(y.coins);
+  $('h-vault').textContent = String(y.vault);
+  $('h-hearts').innerHTML = Array.from({ length: y.maxHearts }, (_, i) => `<i class="${i < y.hearts ? 'on' : ''}"></i>`).join('');
+  $('h-fuel').classList.toggle('hidden', !me.st.jetFuel);
+  const sc = y.superCharge;
+  $('h-super').innerHTML = `<div style="width:${sc}%"></div><span>${sc >= 100 ? '💥 SUPER READY — press 1' : `SUPER ${sc}%`}</span>`;
+  $('h-super').classList.toggle('full', sc >= 100);
+  const m = y.mission;
+  $('h-mission').innerHTML = `<div class="k">📡 HQ mission ${m.n <= m.story ? `${m.n}/${m.story}` : '· bonus'}</div><div class="t">${esc(m.title)}</div><div class="g">${esc(m.goal)}</div>
+    <div class="bar"><div style="width:${(m.prog / m.count) * 100}%"></div></div><div class="r">${m.prog}/${m.count} · Reward: ${m.diamond ? '💎 Diamond Levi Coin' : `+${m.reward} LEVI`}</div>`;
+  if (y.team) {
+    $('h-team').classList.remove('hidden');
+    $('h-team').innerHTML = `<div class="k">🤝 Team quest · ${Math.ceil(y.team.secsLeft / 60)} min left</div><div class="g">${esc(y.team.goal)}</div>
+      <div class="bar"><div style="width:${(y.team.prog / y.team.count) * 100}%"></div></div><div class="r">${y.team.prog}/${y.team.count} · +${y.team.reward} LEVI each</div>`;
+  } else $('h-team').classList.add('hidden');
+  if (!$('shop').classList.contains('hidden')) renderShop();
+  if (!$('trade').classList.contains('hidden')) renderTrade();
+  if (crewOpen) renderCrew();
+}
+
+// ---------------- UI helpers ----------------
+function esc(s: string) { return s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!)); }
+function toast(text: string, kind: '' | 'bad' | 'good' = '') {
+  const d = document.createElement('div'); d.className = 'toast ' + kind; d.textContent = text;
+  $('toasts').appendChild(d); setTimeout(() => d.remove(), 3500);
+  while ($('toasts').children.length > 4) $('toasts').firstElementChild!.remove();
+}
+function chatLine(html: string, sys = false) {
+  const d = document.createElement('div'); if (sys) d.className = 'sys'; d.innerHTML = html;
+  $('chatlog').appendChild(d);
+  while ($('chatlog').children.length > 9) $('chatlog').firstElementChild!.remove();
+}
+let radioTimer = 0;
+function radio(title: string, text: string, goal: string, done?: string) {
+  const r = $('radio');
+  r.innerHTML = `${done ? `<div class="done">${esc(done)}</div>` : ''}<div class="k">📡 HOME PLANET HQ</div><div class="t">${esc(title)}</div><div class="rx">${esc(text)}</div><div class="g">▸ ${esc(goal)}</div>`;
+  r.classList.remove('hidden'); r.style.animation = 'none'; void r.offsetWidth; r.style.animation = '';
+  if (done) sfx.mission(); else sfx.radio();
+  clearTimeout(radioTimer); radioTimer = window.setTimeout(() => r.classList.add('hidden'), done ? 9000 : 7000);
+}
+function renderBoard() {
+  const mine = clanOfName(myName);
+  const relTxt: Record<string, string> = { ally: '🤝 ally', neutral: '', war: '⚔️ war' };
+  $('board-rows').innerHTML = '<tr><th>Scout</th><th>Clan</th><th>Where</th><th></th><th>Levi</th></tr>' + [...boardRows].sort((a, b) => b[1] - a[1])
+    .map(([n, c, col, battle, cid, zone]) => {
+      const cl = ui.state.clans.find(x => x.id === cid);
+      const me = n.toLowerCase() === myName;
+      const rel = me ? 'you' : cl && mine ? (cl.id === mine.id ? 'clan mate' : relTxt[relOf(mine.id, cl.id)]) : '';
+      return `<tr class="${me ? 'me' : ''}"><td style="color:${hex(col)}">${battle ? '⚔ ' : ''}${esc(n)}</td><td>${cl ? `<b style="color:${hex(cl.color)}">[${esc(cl.tag)}]</b>` : '<span class="dim">—</span>'}</td>`
+        + `<td>${zone < 0 ? 'Plaza' : BIOME_NAMES[zone] ?? ''}</td><td class="rel">${rel}</td><td>${c}</td></tr>`;
+    }).join('') + '<tr><td colspan="5" class="dim">K — clans and relations</td></tr>';
+}
+let shopTab: 'arts' | 'vault' = 'arts';
+document.querySelectorAll<HTMLButtonElement>('.tabs button').forEach(b => b.onclick = () => {
+  shopTab = b.dataset.tab as any; document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x === b)); renderShop();
+});
+function renderShop() {
+  if (!you) return;
+  const total = you.coins + you.vault;
+  $('shop-coins').textContent = String(you.coins); $('shop-vaultnum').textContent = String(you.vault);
+  $('shop-items').classList.toggle('hidden', shopTab !== 'arts'); $('shop-vault').classList.toggle('hidden', shopTab !== 'vault');
+  if (shopTab === 'vault') {
+    $('shop-vault').innerHTML = `<div class="box"><div>CARRIED</div><div class="num">${you.coins}</div><div class="btns"><button data-v="dep:10">Deposit 10</button><button data-v="dep:50">50</button><button data-v="dep:999999">All</button></div></div>
+      <div class="box"><div>IN VAULT (safe)</div><div class="num">${you.vault}</div><div class="btns"><button data-v="wd:10">Withdraw 10</button><button data-v="wd:50">50</button><button data-v="wd:999999">All</button></div></div>`;
+    $('shop-vault').querySelectorAll<HTMLButtonElement>('button').forEach(b => b.onclick = () => { const [op, n] = b.dataset.v!.split(':'); net?.send({ t: 'vault', op: op as any, amount: +n }); });
+    return;
+  }
+  $('shop-items').innerHTML = ARTIFACTS.map(a => {
+    const lv = you!.arts[a.id] ?? 0;
+    const cost = lv ? (lv < MAX_LEVEL ? levelCost(a, lv + 1) : 0) : a.price;
+    const ms = you!.learn.mastery, block = lv && lv < MAX_LEVEL ? gearBlocker(a.id, lv + 1, you!.learn.nodes, ms, t => TOPIC_BY_ID[t].title) : null; // 🔬 knowledge unlocks better gear
+    const can = cost > 0 && total >= cost && !block;
+    const pips = lv ? '●'.repeat(lv) + '○'.repeat(MAX_LEVEL - lv) : '';
+    const btn = lv >= MAX_LEVEL ? `<button class="buy" disabled>MAX LEVEL</button>`
+      : `<button class="buy" data-act="${lv ? 'upgrade' : 'buy'}" data-id="${a.id}" ${can ? '' : 'disabled'}>${lv ? 'UPGRADE' : 'BUY'} <img src="/assets/levi-coin-icon.png" alt=""/>${cost}</button>`;
+    return `<div class="item ${lv ? 'owned' : ''}"><div class="top"><span class="ic">${a.icon}</span><b>${a.name}</b><span class="pips">${pips}</span></div>
+      <p>${a.desc}${a.key ? ` <b style="color:var(--cyan)">[${a.key}]</b>` : ''}</p>
+      ${lv ? `<div class="now">Now: ${a.levels[lv - 1]}</div>` : `<div class="now">${a.levels[0]}</div>`}
+      ${lv && lv < MAX_LEVEL ? `<div class="next">Next: ${a.levels[lv]}</div>` : ''}${block ? `<div class="next bad">${block}</div>` : ''}
+      <div class="btns">${btn}${lv && (GEAR_TUNABLE as readonly string[]).includes(a.id) ? (you!.gearTuned?.[a.id] ? `<button class="tune" disabled>⚙️ tuned ${Math.ceil(you!.gearTuned[a.id] / 60)} min</button>` : `<button class="tune" data-id="${a.id}" title="A task from your gadget's real numbers — right: ${GEAR_TUNE_BOOST[a.id]?.what} for 30 min">🔧 Tune</button>`) : ''}${lv ? `<button class="sell" data-id="${a.id}" title="Sell back to the shop">Sell ${sellBackValue(a, lv)}</button>` : ''}</div></div>`;
+  }).join('');
+  $('shop-items').querySelectorAll<HTMLButtonElement>('.buy[data-id]').forEach(b => b.onclick = () => net?.send(b.dataset.act === 'upgrade' ? { t: 'upgrade', id: b.dataset.id as ArtifactId } : { t: 'buy', id: b.dataset.id as ArtifactId }));
+  $('shop-items').querySelectorAll<HTMLButtonElement>('.tune[data-id]').forEach(b => b.onclick = () => { closePanels(); net?.send({ t: 'gearTune', id: b.dataset.id! }); });
+  $('shop-items').querySelectorAll<HTMLButtonElement>('.sell').forEach(b => b.onclick = () => net?.send({ t: 'sellback', id: b.dataset.id as ArtifactId }));
+}
+function renderTrade() {
+  if (!you) return;
+  const ps = [...remotes.entries()];
+  const sel = $<HTMLSelectElement>('t-player'); const keep = sel.value;
+  sel.innerHTML = ps.length ? ps.map(([id, r]) => `<option value="${id}">${esc(r.snap[1])}</option>`).join('') : '<option value="">(nobody else online)</option>';
+  if (keep) sel.value = keep;
+  const arts = Object.keys(you.arts) as ArtifactId[];
+  $('t-art').innerHTML = arts.length ? arts.map(id => `<option value="${id}">${ARTIFACT_BY_ID[id].icon} ${ARTIFACT_BY_ID[id].name} (lvl ${you!.arts[id]})</option>`).join('') : '<option value="">(no artifacts yet)</option>';
+}
+$('t-send').onclick = () => {
+  const to = +$<HTMLSelectElement>('t-player').value, id = $<HTMLSelectElement>('t-art').value as ArtifactId, price = +$<HTMLInputElement>('t-price').value;
+  if (!to || !id) return toast('Pick a player and an artifact.', 'bad');
+  if (!(price >= TRADE_TAX)) return toast(`Price must be at least ${TRADE_TAX}.`, 'bad');
+  net?.send({ t: 'offer', to, id, price });
+};
+$('t-givebtn').onclick = () => {
+  const to = remotes.get(+$<HTMLSelectElement>('t-player').value); const n = Math.floor(+$<HTMLInputElement>('t-give').value);
+  if (!to || !(n > 0)) return;
+  net?.send({ t: 'chat', text: `/give ${to.snap[1]} ${n}` });
+};
+$('t-close').onclick = closePanels;
+let currentOffer: { oid: number; price: number } | null = null;
+function answerOffer(accept: boolean) {
+  if ($('offer').classList.contains('hidden') || !currentOffer) return;
+  net?.send({ t: 'offerReply', accept, offer: currentOffer.oid, price: currentOffer.price });
+  currentOffer = null; $('offer').classList.add('hidden');
+}
+$('offer-yes').onclick = () => answerOffer(true);
+$('offer-no').onclick = () => answerOffer(false);
+
+function nearestNpc(maxD: number): number | null {
+  let best: number | null = null, bd = maxD;
+  for (const [id, n] of npcs) { if (!n.snap[10]) continue; const p = n.av.root.position; const d = Math.hypot(p.x - me.x, p.z - me.z); if (d < bd) { bd = d; best = id; } }
+  return best;
+}
+function renderCrew() {
+  const n = npcs.get(crewOpen); if (!n || !you) return;
+  const crew = CREWS[n.snap[1]], f = you.friends[crew.id];
+  const hostile = isHostile(crew.id, f, env.isNight);
+  $('c-name').innerHTML = `<span style="color:${hex(crew.color)}">${crew.name.toUpperCase()}</span> · ${esc(n.snap[2])}`;
+  $('c-desc').textContent = `From planet ${crew.planet}. ${crew.personality}`;
+  const fill = $('c-fill');
+  if (f >= 0) { fill.style.left = '50%'; fill.style.width = `${f / 2}%`; fill.style.background = '#5cff9d'; }
+  else { fill.style.left = `${50 + f / 2}%`; fill.style.width = `${-f / 2}%`; fill.style.background = '#ff4f6a'; }
+  $('c-fnum').innerHTML = `Friendship: <b>${f}</b> ${f >= FRIEND_HELP ? '— 💚 friends' : hostile ? '— ⚠️ <span style="color:var(--red)">they will attack you</span>' : ''}`;
+  const acts = [`<button data-a="gift">🎁 Gift 10 LEVI (+${crew.id === 2 ? 5 : 8})</button>`,
+    `<button data-a="help" ${f >= FRIEND_HELP ? '' : 'disabled'}>🛡 Ask for help (needs ${FRIEND_HELP})</button>`];
+  if (crew.id === 2) acts.push(`<button data-a="protect">💰 Pay 20 to be left alone (+15)</button>`);
+  $('c-acts').innerHTML = acts.join('');
+  $('c-acts').querySelectorAll<HTMLButtonElement>('button').forEach(b => b.onclick = () => net?.send({ t: 'crew', npc: crewOpen, act: b.dataset.a as any }));
+  if (crew.id === 1) {
+    const deals = ARTIFACTS.filter(a => !you!.arts[a.id]).map(a => ({ a, price: traderPrice(a.price, f) }));
+    $('c-deals').innerHTML = deals.length && deals[0].price !== null ? deals.map(({ a, price }) =>
+      `<div class="item"><div class="top"><span class="ic">${a.icon}</span><b>${a.name}</b></div><p>${a.levels[0]} · shop price ${a.price}</p>
+       <div class="btns"><button class="buy" data-id="${a.id}" ${you!.coins + you!.vault >= (price ?? 1e9) ? '' : 'disabled'}><img src="/assets/levi-coin-icon.png" alt=""/>${price}</button></div></div>`).join('')
+      : `<p class="hint">${deals.length ? 'They don\'t trade with enemies. Give gifts first.' : 'You already own everything they sell!'}</p>`;
+    $('c-deals').querySelectorAll<HTMLButtonElement>('.buy').forEach(b => b.onclick = () => net?.send({ t: 'crew', npc: crewOpen, act: 'buy', id: b.dataset.id as ArtifactId }));
+  } else $('c-deals').innerHTML = '';
+}
+$('c-close').onclick = closePanels;
+
+function openPanel(id: 'shop' | 'menu' | 'trade' | 'crewp') {
+  $(id).classList.remove('hidden');
+  if (id === 'shop') renderShop();
+  if (id === 'trade') renderTrade();
+  if (id === 'menu') ($('m-preset') as HTMLSelectElement).value = engine.preset;
+  if (document.pointerLockElement) document.exitPointerLock();
+}
+function closePanels() { ['shop', 'menu', 'trade', 'crewp'].forEach(i => $(i).classList.add('hidden')); crewOpen = 0; lock(); }
+function lock() { engine.renderer.domElement.requestPointerLock?.(); }
+$('shop-close').onclick = closePanels;
+$('m-resume').onclick = closePanels;
+$('m-progress').onclick = () => { closePanels(); openProgress(); if (document.pointerLockElement) document.exitPointerLock(); };
+// 💬 feedback for the playtests: a face + a few words, saved on the server (host: feedback)
+let fbFace = 0;
+$('m-feedback').onclick = () => $('m-fb').classList.toggle('hidden');
+$('m-fb').querySelectorAll<HTMLButtonElement>('.fbfaces button').forEach(b => b.onclick = () => { fbFace = +b.dataset.f!; $('m-fb').querySelectorAll('.fbfaces button').forEach(x => x.classList.toggle('on', x === b)); });
+$('m-fbsend').onclick = () => {
+  const text = $<HTMLTextAreaElement>('m-fbtext').value.trim();
+  if (!fbFace && !text) return;
+  net?.send({ t: 'feedback', face: fbFace, text });
+  $<HTMLTextAreaElement>('m-fbtext').value = ''; fbFace = 0; $('m-fb').classList.add('hidden'); toast('Thank you! 💬', 'good');
+};
+$('m-leave').onclick = () => { session.set(null); net?.ws.close(); location.reload(); };
+$('m-preset').onchange = (e) => { const p = (e.target as HTMLSelectElement).value as Preset; engine.setPreset(p); store.set('preset', p); };
+($('m-sens') as HTMLInputElement).value = String(sens);
+($('m-music') as HTMLInputElement).value = store.get('music') || '0.5';
+$('m-music').oninput = (e) => { const v = (e.target as HTMLInputElement).value; music?.setVolume(+v); store.set('music', v); };
+($('m-hints') as HTMLInputElement).checked = store.get('hints') !== 'off';
+$('m-hints').onchange = (e) => { store.set('hints', (e.target as HTMLInputElement).checked ? 'on' : 'off'); if (!(e.target as HTMLInputElement).checked) ui.set({ hint: null }); };
+$('m-rules').onclick = () => { $('menu').classList.add('hidden'); ui.set({ rulesOpen: true }); };
+$('m-library').onclick = () => { $('menu').classList.add('hidden'); ui.set({ libraryOpen: true }); net?.send({ t: 'library' }); };
+$('m-journal').onclick = () => { $('menu').classList.add('hidden'); ui.set({ journalOpen: true }); };
+$('m-clans').onclick = () => { $('menu').classList.add('hidden'); ui.set({ clanOpen: true }); };
+$('m-sens').oninput = (e) => { sens = parseFloat((e.target as HTMLInputElement).value); store.set('sens', String(sens)); };
+
+// ---------------- abilities bar ----------------
+function renderAbilities() {
+  if (!you) return;
+  const now = performance.now();
+  const lv = (id: ArtifactId) => you!.arts[id] ?? 0;
+  const slot = (icon: string, key: string, opts: { cdEnd?: number; cdTotal?: number; on?: boolean; red?: boolean; level?: number } = {}) => {
+    const left = opts.cdEnd ? Math.max(0, (opts.cdEnd - now) / 1000) : 0;
+    const frac = left > 0 && opts.cdTotal ? Math.min(1, left / opts.cdTotal) : 0;
+    return `<div class="ab ${opts.on ? 'on' : ''} ${opts.red ? 'red' : ''}"><span class="key">${key}</span>${opts.level ? `<span class="lv">${opts.level}</span>` : ''}${icon}
+      ${frac > 0 ? `<div class="cd" style="height:${frac * 100}%"></div><div class="cdt">${Math.ceil(left)}</div>` : ''}</div>`;
+  };
+  const zapLeft = Math.max(0, lastZap + PLAYER.zapCooldown - now / 1000);
+  let html = slot('⚡', 'F', { cdEnd: now + zapLeft * 1000, cdTotal: PLAYER.zapCooldown, level: lv('superzap') });
+  html += slot('💨', 'Q', { cdEnd: me.dashReady * 1000, cdTotal: 1.6 });
+  if (lv('freezeray')) html += slot('❄️', 'R', { cdEnd: cdEnds.freeze, cdTotal: me.st.freezeCd, level: lv('freezeray') });
+  if (lv('cloak')) html += slot('👻', 'G', { cdEnd: cdEnds.cloak, cdTotal: me.st.cloakCd, on: cloakEnds > now, level: lv('cloak') });
+  if (lv('hoverboard')) html += slot('🛹', 'H', { on: !!(myFlags & F.Hover), level: lv('hoverboard') });
+  if (lv('rover')) html += slot('🚙', 'Z', { on: me.driving || !!riding, level: lv('rover') });
+  if (lv('teleport')) html += slot('🔮', 'X', { cdEnd: cdEnds.teleport, cdTotal: me.st.teleportCd, level: lv('teleport') });
+  html += slot('⚔️', 'B', { on: you.battle, red: true });
+  html += slot('✋', 'V');
+  html += slot('🤝', 'T');
+  const el = $('abilities'); if (el.innerHTML !== html) el.innerHTML = html;
+  const safe = Math.hypot(me.x, me.z) < SAFE_RADIUS;
+  const st: string[] = [];
+  if (you.battle) st.push('<span class="battle">⚔ BATTLE MODE</span>');
+  if (safe) st.push('<span class="safe">🛡 SAFE ZONE</span>');
+  if (cloakEnds > now) st.push(`<span>👻 INVISIBLE ${Math.ceil((cloakEnds - now) / 1000)}s</span>`);
+  if (me.frozen > 0) st.push('<span>❄️ FROZEN</span>');
+  const s = st.join(''); if ($('h-status').innerHTML !== s) $('h-status').innerHTML = s;
+}
+
+// ---------------- input ----------------
+const keys = new Set<string>();
+let jumpPressed = false;
+let chatOpen = false;
+let lastZap = 0;
+const panelOpen = () => uiPanelOpen() || ['shop', 'menu', 'trade', 'crewp'].some(i => !$(i).classList.contains('hidden'));
+
+function zap() {
+  if (!inGame || me.life !== LifeState.Alive || me.frozen > 0) return;
+  if (myFlags & F.Hover) { net?.send({ t: 'ability', a: 'hover' }); toast('Hoverboard off — zap ready!'); return; }
+  const now = performance.now() / 1000;
+  if (now - lastZap < PLAYER.zapCooldown) return;
+  lastZap = now;
+  me.zapT = 0.3; me.yaw = me.camYaw;
+  sfx.zap(); engine.shake(0.08);
+  net?.send({ t: 'zap', yaw: me.camYaw });
+  zapsSent++;
+}
+function ability(a: 'freeze' | 'cloak' | 'hover' | 'teleport') {
+  if (!inGame || me.life !== LifeState.Alive) return;
+  const owned = { freeze: 'freezeray', cloak: 'cloak', hover: 'hoverboard', teleport: 'teleport' }[a] as ArtifactId;
+  if (!you?.arts[owned]) { toast(`You need ${ARTIFACT_BY_ID[owned].name} — buy it at the Levi Shop.`, 'bad'); return; }
+  if (a === 'freeze') { me.zapT = 0.3; me.yaw = me.camYaw; }
+  if (a === 'cloak') sfx.cloak();
+  if (a === 'teleport' && cdEnds.teleport <= performance.now()) sfx.teleport();
+  net?.send({ t: 'ability', a, yaw: me.camYaw });
+}
+/** 🧸 Toy Moon: the portal (plaza ↔ Toy Moon) or a play station I am standing at. */
+function toyHere(): { kind: 'go' | 'home' } | { kind: 'game'; game: (typeof TOY_GAMES)[number]['id'] } | null {
+  if (Math.hypot(me.x - TOY_PORTAL.x, me.z - TOY_PORTAL.z) < 3) return { kind: 'go' };
+  if (!onToy(me.x, me.z)) return null;
+  if (Math.hypot(me.x - TOY_HOME_PORTAL.x, me.z - TOY_HOME_PORTAL.z) < 3) return { kind: 'home' };
+  const st = TOY_STATIONS.find(s => Math.hypot(s.x - me.x, s.z - me.z) < 4.5);
+  return st ? { kind: 'game', game: st.game } : null;
+}
+function interact() {
+  const toy = toyHere();
+  if (toy) { if (toy.kind === 'game') { openToyGame(toy.game); if (document.pointerLockElement) document.exitPointerLock(); keys.clear(); } else net?.send({ t: 'toy', act: toy.kind }); return; }
+  if (labNearby()) { openLab(); return; }
+  if (Math.hypot(me.x - SHOP_POS.x, me.z - SHOP_POS.z) < RANGE.shop) { openPanel('shop'); return; }
+  const d = downedNearby();
+  if (d) { net?.send({ t: 'revive', id: d }); return; }
+  const rv = roverNearby();
+  if (rv) { net?.send({ t: 'ride', id: rv }); return; }
+  const rp = repairable();
+  if (rp) { net?.send({ t: 'repair', id: rp.id }); return; }
+  const bc = base.beaconNear(me.x, me.z, myName);
+  if (bc) { net?.send({ t: 'collect', id: bc.id }); return; }
+  const gym = gymNear();
+  if (gym) { net?.send({ t: 'gym', id: gym }); return; }
+  if (flyHere()) { net?.send({ t: 'fly' }); return; }
+  const rf = base.reinforceNear(me.x, me.z);
+  if (rf) { net?.send({ t: 'reinforce', id: rf.id }); return; }
+  const tn = base.tuneNear(me.x, me.z);
+  if (tn && !tn.tuned) { net?.send({ t: 'tune', id: tn.id }); return; }
+  const n = nearestNpc(RANGE.crew - 0.5);
+  if (n) { crewOpen = n; openPanel('crewp'); renderCrew(); }
+}
+/** 🚀 Where E would fly me: from my team's Landing Pad (a ship has landed) to Nova, or from Nova's spaceport home. */
+function flyHere(): 'nova' | 'home' | null {
+  if (onNova(me.x)) return Math.hypot(me.x - NOVA.x, me.z - NOVA.z) < NOVA.portR + 2 ? 'home' : null;
+  if (!base.ready.landed) return null;
+  const t = base.teamOf(myName);
+  for (const e of base.mods.values()) if (e.p.type === 'pad' && e.hp > 0 && base.teamOf(e.p.owner) === t && Math.hypot(e.p.x - me.x, e.p.z - me.z) < 5.5) return 'nova';
+  return null;
+}
+/** 🏃 A working Gym of my team next to me (and I am not training already). */
+const gymNear = () => (you?.training ? null : base.gymNear(me.x, me.z));
+/** A damaged building of mine or my clan's right next to me. */
+const repairable = () => base.repairNear(me.x, me.z, owner => owner === myName || !!clanOfName(myName)?.members.includes(owner));
+let alarms: { x: number; z: number; until: number }[] = [];
+// ---------------- story intro camera, tutorial, smart hints ----------------
+let introT = 0, introPanel = -1, tutorialPending = false;
+const INTRO_TOTAL = INTRO.reduce((s, p) => s + p.secs, 0);
+const introPath = new THREE.CatmullRomCurve3([
+  new THREE.Vector3(260, 420, 620), new THREE.Vector3(120, 260, 380), new THREE.Vector3(180, 120, 120),
+  new THREE.Vector3(60, 40, 70), new THREE.Vector3(24, 10, 26), new THREE.Vector3(8, 4.5, 16),
+]);
+const introLook = new THREE.CatmullRomCurve3([
+  new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 0, 0), new THREE.Vector3(228, 20, -132),
+  new THREE.Vector3(11, 2, 9), new THREE.Vector3(11, 3, 9), new THREE.Vector3(0, 3, 0),
+]);
+function introCamera(dt: number) {
+  introT += dt;
+  if (ui.state.intro !== introPanel) { // a new comic panel: play its effect
+    introPanel = ui.state.intro;
+    introT = INTRO.slice(0, introPanel).reduce((s, p) => s + p.secs, 0);
+    if (ui.state.introSound) { if (introPanel === 2) { sfx.whoosh(); fx.meteor(150, heightAt(150, 60), 60, 4, () => { engine.shake(0.6); sfx.boom(1); }); } if (introPanel === 3) { engine.shake(0.8); sfx.boom(1); } }
+  }
+  const k = Math.min(1, introT / INTRO_TOTAL);
+  const e = k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2; // ease in-out
+  engine.camera.position.copy(introPath.getPoint(e));
+  if (introPanel === 2) engine.camera.position.x += Math.sin(introT * 40) * 0.6;
+  engine.camera.lookAt(introLook.getPoint(e));
+}
+let tut0 = { x: 0, z: 0, coins: 0, zaps: 0 };
+let zapsSent = 0;
+function startTutorial() { tut0 = { x: me.x, z: me.z, coins: you?.coins ?? 0, zaps: zapsSent }; ui.set({ tutorial: 0 }); }
+const hintsOn = () => store.get('hints') !== 'off';
+let hintAcc = 0, hintShownAt = 0;
+const hintLast = new Map<string, number>();
+function showHint(id: string, text: string) {
+  const key = 'hint.' + id, n = parseInt(store.get(key) || '0', 10);
+  if (n >= 3 || (performance.now() - (hintLast.get(id) ?? -1e9)) < 120_000) return false;
+  store.set(key, String(n + 1)); hintLast.set(id, performance.now()); hintShownAt = performance.now();
+  ui.set({ hint: { id, text } });
+  return true;
+}
+function guideTick(dt: number) {
+  // tutorial steps that finish by themselves
+  const st = ui.state.tutorial;
+  if (st === 0 && Math.hypot(me.x - tut0.x, me.z - tut0.z) > 8) { ui.set({ tutorial: 1 }); tut0.coins = you?.coins ?? 0; }
+  if (st === 1 && (you?.coins ?? 0) - tut0.coins >= 3) { ui.set({ tutorial: 2 }); tut0.zaps = zapsSent; }
+  if (st === 2 && zapsSent > tut0.zaps) ui.set({ tutorial: 3 });
+  // smart hints
+  if (ui.state.hint && performance.now() - hintShownAt > 12_000) ui.set({ hint: null });
+  hintAcc += dt; if (hintAcc < 2) return; hintAcc = 0;
+  if (!hintsOn() || !you || ui.state.hint || ui.state.intro >= 0 || ui.state.tutorial >= 0 || panelOpen()) return;
+  const L = you.learn;
+  const mine = [...base.mods.values()].filter(e => e.p.owner === myName);
+  const dark = mine.find(e => MODULE_BY_ID[e.p.type].needsPower && !e.p.powered);
+  const ph = env.current;
+  const checks: [string, boolean, string][] = [
+    ['hearts', you.life === LifeState.Alive && you.hearts <= 2, 'Your hearts are low! Run to the plaza in the middle — it is a safe zone.'],
+    ['carry', you.coins >= 40 && Math.hypot(me.x - SHOP_POS.x, me.z - SHOP_POS.z) > 25, `You carry ${you.coins} coins. If you get knocked out you drop them! Put them in the Vault at the Levi Shop.`],
+    ['night', !isNight(ph) && isNight((ph + 25 / 480) % 1), 'Night comes in about 25 seconds. Shadow Gloops come out — stay with friends or near your turrets.'],
+    ['mission-lab', you.mission.title === 'First Breath' && !L.nodes.includes('oxygen'), 'To build an Oxygen Generator, first research "Making Oxygen" in the Chemistry Lab of the Molly Institute on the plaza.'],
+    ['first-lab', L.nodes.length === 0 && you.mission.n > 16, 'Come to the Molly Institute on the plaza (the golden star), pick a lab and research your first topic. Every right answer gives you ⭐ Molly Stars!'],
+    ['unpowered', !!dark && !env.isNight, dark ? `Your ${MODULE_BY_ID[dark.p.type].name} has no power — it needs ${MODULE_BY_ID[dark.p.type].watts} W. A Solar Panel gives 900 W to machines within 14 m. Press C: the power planner shows the watts.` : ''],
+    ['night-power', !!dark && env.isNight && !mine.some(e => e.p.type === 'battery'), 'At night solar panels sleep. A Battery near a Solar Panel gives 600 W at night (research Electric Power).'],
+    ['research', TECH.some(n => !L.nodes.includes(n.id) && n.cost > 0 && L.stars >= n.cost && n.requires.every(r => L.nodes.includes(r))) && !L.research, `You have ${L.stars} ⭐ — enough for a new research in my Lab!`],
+    ['super', you.superCharge >= 100, 'Your SUPER is ready — press 1 when bots are near you!'],
+    // ✨ new in v2.3–v2.4: help players find them
+    ['tune', L.level >= 0 && !!base.tuneNear(me.x, me.z) && !base.tuneNear(me.x, me.z)!.tuned, 'Press E here: I make a task from YOUR base\'s real numbers. Solve it and this machine works 25% better for 30 minutes!'],
+    ['geartune', Math.hypot(me.x - SHOP_POS.x, me.z - SHOP_POS.z) < RANGE.shop && (GEAR_TUNABLE as readonly string[]).some(g => you!.arts[g as ArtifactId] && !you!.gearTuned?.[g]), 'Your gear can be tuned too: open the shop (E) and press 🔧 Tune next to your Jet Pack, Boots, Hoverboard or Rover.'],
+    ['mk', MK.some(d => L.nodes.includes(TOPIC_NODE[d.topic]) && (L.mk?.[d.topic] ?? 1) < 3 && L.stars >= d.stars[(L.mk?.[d.topic] ?? 1) - 1] && (L.mastery[d.topic] ?? 0) >= d.mastery[(L.mk?.[d.topic] ?? 1) - 1]), 'You have enough ⭐ and know a topic well: buy a Mk II upgrade in my Lab (open the topic) — ALL your buildings of that kind get better!'],
+    ['progress', (you.week?.count ?? 0) >= 1 && store.get('seen.progress') !== '1', 'Press P to see your week: Molly Weeks streak (5 right answers a week), goals, and what to practise.'],
+    ['toycoach', !ui.state.toyMenu && onToy(me.x, me.z) && [...remotes.values()].some(r => Math.hypot(r.snap[3] - me.x, r.snap[5] - me.z) < 8), 'Stand next to a little astronaut while they play: every time they get it right, YOU get a ⭐ (Cadet Coach).'],
+  ];
+  for (const [id, cond, text] of checks) if (cond && showHint(id, text)) break;
+}
+
+/** Dr. Molly's Lab on the plaza, or one of your own Habitat Domes. */
+function labNearby() {
+  if (Math.hypot(me.x - LAB_POS.x, me.z - LAB_POS.z) < RANGE.lab) return true;
+  for (const e of base.mods.values()) if (e.p.type === 'habitat' && e.p.owner === myName && Math.hypot(e.p.x - me.x, e.p.z - me.z) < 4.5) return true;
+  return false;
+}
+function openLab() {
+  ui.set({ labOpen: true, node: null, task: null, result: null });
+  net?.send({ t: 'study', open: true });
+  if (document.pointerLockElement) document.exitPointerLock();
+  keys.clear();
+}
+function roverNearby(): number | null {
+  if (me.driving || riding) return null;
+  for (const [id, r] of remotes) {
+    if (!(r.snap[10] & F.Rover)) continue;
+    if ([...remotes.values()].some(o => o.snap[13] === id)) continue; // seat taken
+    const p = r.av.root.position; if (Math.hypot(p.x - me.x, p.z - me.z) < RANGE.ride) return id;
+  }
+  return null;
+}
+function downedNearby(): number | null {
+  for (const [id, r] of remotes) {
+    if (r.snap[9] !== LifeState.Downed) continue;
+    const s = r.ip.last();
+    if (s && Math.hypot(s.x - me.x, s.z - me.z) < RANGE.revive) return id;
+  }
+  return null;
+}
+
+window.addEventListener('keydown', e => {
+  if (!inGame) return;
+  // typing inside the Lab / Library panels: only Esc is a game key
+  if (uiPanelOpen()) {
+    if (e.code === 'Escape' && (ui.state.toyGame || ui.state.toyAlbum)) { closeToy(); return; }
+    if (ui.state.toyGame || ui.state.toyAlbum || ui.state.toyMenu) return;
+    if (ui.state.newsOpen) { if (e.code === 'Escape' || e.code === 'Enter') closeNews(); return; }
+    if (ui.state.progressOpen) { if (e.code === 'Escape' || (e.code === 'KeyP' && !(e.target as HTMLElement)?.closest?.('input'))) closeProgress(); return; } // 🧸 the toy games use the mouse only
+    if (e.code === 'Escape' || (e.code === 'KeyE' && !(e.target as HTMLElement)?.closest?.('input'))) { if (ui.state.rulesOpen || ui.state.journalOpen || ui.state.clanOpen) { if ((e.target as HTMLElement)?.closest?.('input, select') && e.code === 'KeyE') return; ui.set({ rulesOpen: false, journalOpen: false, clanOpen: false }); lock(); } else if (ui.state.libraryOpen) closeLibrary(); else closeLab(); }
+    return;
+  }
+  if (e.code === 'KeyU' && !chatOpen && !panelOpen() && !$('h-shield').classList.contains('hidden')) { net?.send({ t: 'fund', amount: 5 }); return; }
+  if (e.code === 'KeyK' && !chatOpen && !panelOpen()) { ui.set({ clanOpen: true }); if (document.pointerLockElement) document.exitPointerLock(); return; }
+  if (e.code === 'KeyJ' && !chatOpen && !panelOpen()) { ui.set({ journalOpen: true }); if (document.pointerLockElement) document.exitPointerLock(); return; }
+  if (e.code === 'KeyL' && !chatOpen && !panelOpen()) { ui.set({ libraryOpen: true }); net?.send({ t: 'library' }); if (document.pointerLockElement) document.exitPointerLock(); return; }
+  const chatIn = $<HTMLInputElement>('chatin');
+  if (chatOpen) {
+    if (e.key === 'Enter') { const t = chatIn.value.trim(); if (t) net?.send({ t: 'chat', text: t }); }
+    if (e.key === 'Enter' || e.key === 'Escape') { chatOpen = false; chatIn.value = ''; chatIn.classList.add('hidden'); chatIn.blur(); }
+    return;
+  }
+  if (['INPUT', 'SELECT', 'TEXTAREA'].includes((e.target as HTMLElement)?.tagName) || (e.target as HTMLElement)?.isContentEditable) return;
+  if (e.code === 'Tab') { e.preventDefault(); renderBoard(); $('board').classList.remove('hidden'); return; }
+  const tradeOffer = !$('offer').classList.contains('hidden') && !!currentOffer;
+  if ((e.code === 'KeyY' || e.code === 'KeyN') && !tradeOffer && ui.state.call) { answerCall(e.code === 'KeyY'); return; } // 📻 Molly's call
+  if (e.code === 'KeyY' && !tradeOffer && siegeEarly > 0) { net?.send({ t: 'siegeEarly' }); siegeEarly = 0; return; } // ⏩ call the next wave
+  if (e.code === 'KeyY') return answerOffer(true);
+  if (e.code === 'KeyN') return answerOffer(false);
+  if (e.code === 'KeyE') { if (!$('shop').classList.contains('hidden') || crewOpen) closePanels(); else if (!panelOpen()) interact(); return; }
+  if (e.code === 'KeyP') { openProgress(); if (document.pointerLockElement) document.exitPointerLock(); keys.clear(); return; } // 📈 progress and goals
+  if (e.code === 'KeyT') { if (!$('trade').classList.contains('hidden')) closePanels(); else if (!panelOpen()) openPanel('trade'); return; }
+  if (panelOpen()) return;
+  if (e.code === 'Enter') { chatOpen = true; chatIn.classList.remove('hidden'); setTimeout(() => chatIn.focus(), 0); keys.clear(); return; }
+  if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) jumpPressed = true; }
+  if (!e.repeat) {
+    if (e.code === 'KeyC') { base.setActive(!base.active); document.body.classList.toggle('building', base.active); $('abilities').classList.toggle('hidden', base.active); $('palette').classList.toggle('hidden', !base.active); if (base.active) toast('Build Mode: aim with the camera, click to build.'); }
+    if (base.active) {
+      const dig = /^Digit([0-9])$/.exec(e.code);
+      if (dig) base.sel = dig[1] === '0' ? 9 : +dig[1] - 1;
+      if (e.code === 'Minus') base.sel = 10;
+      if (e.code === 'Equal') base.sel = 11;
+      if (e.code === 'BracketLeft') base.sel = 12;
+      if (e.code === 'BracketRight') base.sel = 13;
+      if (e.code === 'Backslash') base.sel = 14;
+      if (e.code === 'Semicolon') base.sel = 15;
+      if (e.code === 'Quote') base.sel = 16;
+      if (e.code === 'Comma') base.sel = 17;
+      if (e.code === 'Period') base.sel = 18;
+      if (e.code === 'KeyR') base.rot = (base.rot + 1) % 4;
+      if (e.code === 'Backspace' || e.code === 'Delete') { const id = base.mineNear(myName); if (id) net?.send({ t: 'demolish', id }); else toast('Aim at one of your buildings to remove it.', 'bad'); }
+      if (e.code === 'Escape') { base.setActive(false); document.body.classList.remove('building'); $('abilities').classList.remove('hidden'); $('palette').classList.add('hidden'); }
+      keys.add(e.code); return;
+    }
+    if (e.code === 'Digit1') { if ((you?.superCharge ?? 0) >= 100) net?.send({ t: 'super' }); else toast('Super is charging — zap bots to fill it!'); }
+    if (e.code === 'KeyF') zap();
+    if (e.code === 'KeyZ') { if (riding) net?.send({ t: 'ride', id: 0 }); else if (you?.arts.rover) net?.send({ t: 'ability', a: 'rover' }); else toast('You need a Moon Rover — buy it at the Levi Shop.', 'bad'); }
+    if (e.code === 'Space' && riding) net?.send({ t: 'ride', id: 0 });
+    if (e.code === 'KeyQ' && me.dash(performance.now() / 1000)) { sfx.dash(); engine.shake(0.12); }
+    if (e.code === 'KeyR') ability('freeze');
+    if (e.code === 'KeyG') ability('cloak');
+    if (e.code === 'KeyH') ability('hover');
+    if (e.code === 'KeyX') ability('teleport');
+    if (e.code === 'KeyB') net?.send({ t: 'battle', on: !you?.battle });
+    if (e.code === 'KeyV') net?.send({ t: 'emote' });
+    if (e.code === 'KeyM') toast(toggleMute() ? 'Sound off' : 'Sound on');
+    if (e.code === 'KeyI') { const a = aimPoint(); net?.send({ t: 'ping', x: a.x, z: a.z }); } // 📍 ping for my team
+    if (e.code === 'KeyO') { objective.off = !objective.off; store.set('objOff', objective.off ? '1' : ''); toast(objective.off ? '🎯 Objective marker hidden (O)' : '🎯 Objective marker on'); }
+  }
+  keys.add(e.code);
+});
+window.addEventListener('keyup', e => { keys.delete(e.code); if (e.code === 'Tab') $('board').classList.add('hidden'); });
+window.addEventListener('blur', () => keys.clear());
+engine.renderer.domElement.addEventListener('mousedown', e => {
+  if (!inGame || panelOpen()) return;
+  if (document.pointerLockElement !== engine.renderer.domElement) { lock(); return; }
+  if (base.active) {
+    if (e.button === 0) { if (base.target.err) { toast(base.target.err, 'bad'); sfx.err(); } else net?.send({ t: 'build', m: base.selected.id, x: base.target.x, z: base.target.z, rot: base.rot }); }
+    return;
+  }
+  if (e.button === 0) zap();
+  if (e.button === 2) ability('freeze');
+});
+engine.renderer.domElement.addEventListener('contextmenu', e => e.preventDefault());
+document.addEventListener('mousemove', e => {
+  if (document.pointerLockElement !== engine.renderer.domElement) return;
+  me.camYaw -= e.movementX * 0.0025 * sens;
+  me.camPitch = Math.max(-0.35, Math.min(1.25, me.camPitch + e.movementY * 0.0022 * sens));
+});
+window.addEventListener('wheel', e => { if (inGame && !panelOpen()) me.camDist = Math.max(3, Math.min(16, me.camDist + e.deltaY * 0.01)); }, { passive: true });
+document.addEventListener('pointerlockchange', () => {
+  const locked = document.pointerLockElement === engine.renderer.domElement;
+  // the lock can arrive late (after a panel opened): a locked mouse can't click panel buttons, so let it go
+  if (locked && (panelOpen() || chatOpen)) { document.exitPointerLock(); return; }
+  $('crosshair').classList.toggle('hidden', !locked);
+  if (!locked && inGame && !panelOpen() && !chatOpen) openPanel('menu');
+});
+
+// ---------------- minimap ----------------
+const MAP = 200;
+const mapBg = document.createElement('canvas'); mapBg.width = mapBg.height = MAP;
+/** 🎯 places for the objective marker: snowy tops and the inside of each area */
+const PEAKS: Pt[] = [], AREAS: (Pt & { b: number })[] = [];
+{
+  const x = mapBg.getContext('2d')!; const img = x.createImageData(MAP, MAP);
+  for (let j = 0; j < MAP; j++) for (let i = 0; i < MAP; i++) {
+    const wx = -WORLD_HALF + (i / MAP) * WORLD_HALF * 2, wz = -WORLD_HALF + (j / MAP) * WORLD_HALF * 2;
+    const h = heightAt(wx, wz), b = biomeAt(wx, wz);
+    if (i % 3 === 0 && j % 3 === 0) {
+      if (h > 22) PEAKS.push({ x: wx, z: wz });
+      else if (b <= 2 && h > 1.6 && Math.hypot(wx, wz) > 40 && biomeAt(wx + 9, wz) === b && biomeAt(wx - 9, wz) === b && biomeAt(wx, wz + 9) === b && biomeAt(wx, wz - 9) === b) AREAS.push({ x: wx, z: wz, b });
+    }
+    let c = h < -0.3 ? [18, 70, 100] : b === 3 ? [55, 42, 38] : b === 4 ? (h < 0.4 ? [150, 200, 235] : [225, 232, 242]) : h < 1.2 ? [190, 170, 120] : h > 21 ? [225, 230, 240] : b === 1 ? [100, 75, 150] : b === 2 ? [190, 155, 95] : [70, 125, 55];
+    if (b === 3 && Math.hypot(wx - VOLCANO.x, wz - VOLCANO.z) < 9) c = [255, 110, 30];
+    if (h > 1.2 && h < 21 && b < 3) { const k = 0.75 + Math.min(0.45, h / 35); c = c.map(v => Math.min(255, v * k)); }
+    if (h < -0.3) { const k = 1 + Math.max(-0.5, h / 14); c = c.map(v => v * k); }
+    const o = (j * MAP + i) * 4; img.data[o] = c[0]; img.data[o + 1] = c[1]; img.data[o + 2] = c[2]; img.data[o + 3] = 255;
+  }
+  x.putImageData(img, 0, 0);
+}
+// 🪐 Nova's map
+const novaBg = document.createElement('canvas'); novaBg.width = novaBg.height = MAP;
+{
+  const x = novaBg.getContext('2d')!; const img = x.createImageData(MAP, MAP);
+  for (let j = 0; j < MAP; j++) for (let i = 0; i < MAP; i++) {
+    const wx = NOVA.x - NOVA.half + (i / MAP) * NOVA.half * 2, wz = NOVA.z - NOVA.half + (j / MAP) * NOVA.half * 2;
+    const h = heightAt(wx, wz);
+    const c = h < -0.3 ? [60, 20, 70] : h < 0.6 ? [90, 42, 42] : h > 9 ? [224, 160, 184] : [180, 87 + Math.min(40, h * 4), 58];
+    const o = (j * MAP + i) * 4; img.data[o] = c[0]; img.data[o + 1] = c[1]; img.data[o + 2] = c[2]; img.data[o + 3] = 255;
+  }
+  x.putImageData(img, 0, 0);
+}
+const mm = $<HTMLCanvasElement>('minimap').getContext('2d')!;
+/** World → minimap pixels, for the planet I am on. */
+const toMap = (x: number, z: number) => onNova(me.x)
+  ? [((x - NOVA.x + NOVA.half) / (NOVA.half * 2)) * MAP, ((z - NOVA.z + NOVA.half) / (NOVA.half * 2)) * MAP]
+  : [((x + WORLD_HALF) / (WORLD_HALF * 2)) * MAP, ((z + WORLD_HALF) / (WORLD_HALF * 2)) * MAP];
+/** 🏗️ Warcraft-style card of the building I look at: its real numbers, why it (doesn't) work, how knowledge improves it. */
+let bcardHtml = '';
+function renderBuildingCard() {
+  const el = $('bcard');
+  const sel = !base.active && !panelOpen() && me.life === LifeState.Alive && ui.state.intro < 0 && !onToy(me.x, me.z) ? base.selectNear(me.x, me.z, me.camYaw) : null;
+  if (!sel) { if (bcardHtml) { el.classList.add('hidden'); bcardHtml = ''; } return; }
+  const mineTeam = base.teamOf(sel.p.owner) === base.teamOf(myName);
+  const p = { ...sel.p, tunedUntil: sel.tuned ? Date.now() + 1e9 : 0 };
+  const c = buildingCard(p, mineTeam ? base.teamMods(sel.p.owner) : [], env.isNight, mineTeam);
+  const clan = clanOfName(sel.p.owner);
+  const who = sel.p.owner === myName ? 'yours' : `${clan ? `[${clan.tag}] ` : ''}${sel.p.owner}`;
+  const pct = Math.max(0, Math.min(100, sel.hp));
+  const html = `<div class="bh"><span class="ic">${c.icon}</span><b>${esc(c.name)}</b>${c.mk > 1 ? `<span class="mk">Mk ${c.mk === 2 ? 'II' : 'III'}</span>` : ''}<small>${esc(who)}</small></div>`
+    + `<div class="hp"><i style="width:${pct}%;background:${pct > 60 ? '#5cff9d' : pct > 25 ? '#ffd23a' : '#ff4f6a'}"></i><span>${c.hp} / ${c.maxHp} HP</span></div>`
+    + c.lines.map(l => `<div class="ln ${l.tone}">${esc(l.text)}</div>`).join('');
+  if (html !== bcardHtml) { el.innerHTML = html; bcardHtml = html; }
+  el.classList.remove('hidden');
+}
+/** 🎯 What should I do right now? (danger first, then the story mission) */
+function pickTarget() {
+  const now = performance.now(), ev = you?.mission.ev;
+  const planet = onToy(me.x, me.z) ? 2 : onNova(me.x) ? 1 : 0;
+  const alarm = alarms.filter(a => a.until > now).at(-1) ?? null;
+  const meteor = meteorTarget && meteorTarget.until > now ? meteorTarget : null;
+  let boss: Pt | null = null;
+  const bl: (Pt & { kind: number })[] = [];
+  for (const b of bots.values()) if (b.snap[8]) {
+    const p = b.view.root.position;
+    if (b.snap[1] === BotKind.Overlord) boss = { x: p.x, z: p.z }; else bl.push({ x: p.x, z: p.z, kind: b.snap[1] });
+  }
+  const chests: Pt[] = [], crystals: Pt[] = [];
+  if (ev === 'chest' || ev === 'crystal') for (const it of items.values()) { if (it.kind === ItemKind.Chest) chests.push(it); else if (it.kind === ItemKind.Crystal) crystals.push(it); }
+  const players: Pt[] = [];
+  if (ev === 'highfive') for (const r of remotes.values()) if (!(r.snap[10] & F.Invisible)) players.push({ x: r.av.root.position.x, z: r.av.root.position.z });
+  return pickObjective({ me, planet, ev, seen: you?.mission.seen, siege: siegeAt, alarm, meteor, boss, bots: bl, chests, crystals, camps, players, peaks: PEAKS, biomes: AREAS, biomeNames: BIOME_NAMES });
+}
+function drawMinimap() {
+  mm.save(); mm.clearRect(0, 0, MAP, MAP);
+  mm.beginPath(); mm.arc(MAP / 2, MAP / 2, MAP / 2, 0, Math.PI * 2); mm.clip();
+  const nova = onNova(me.x);
+  mm.drawImage(nova ? novaBg : mapBg, 0, 0);
+  if (env.dayFactor < 0.9) { mm.fillStyle = `rgba(5,10,30,${(1 - env.dayFactor) * 0.45})`; mm.fillRect(0, 0, MAP, MAP); }
+  if (!nova) {
+    const [cx, cz] = toMap(0, 0);
+    mm.strokeStyle = 'rgba(92,255,157,0.6)'; mm.lineWidth = 1; mm.beginPath(); mm.arc(cx, cz, (SAFE_RADIUS / (WORLD_HALF * 2)) * MAP, 0, 7); mm.stroke();
+    const [sx, sz] = toMap(SHOP_POS.x, SHOP_POS.z);
+    mm.fillStyle = '#38e0ff'; mm.fillRect(sx - 3, sz - 3, 6, 6);
+  } else {
+    const [px, pz] = toMap(NOVA.x, NOVA.z);
+    mm.strokeStyle = 'rgba(56,224,255,0.8)'; mm.lineWidth = 1.5; mm.beginPath(); mm.arc(px, pz, (NOVA.portR / (NOVA.half * 2)) * MAP, 0, 7); mm.stroke();
+  }
+  for (const it of items.values()) if (it.kind !== ItemKind.Coin) {
+    const [x, y] = toMap(it.x, it.z);
+    mm.fillStyle = it.kind === ItemKind.Chest ? '#ffc94a' : it.kind === ItemKind.Diamond ? '#9ff6ff' : it.kind === ItemKind.Bag ? '#b48cff' : '#ff5fd8';
+    const r = it.kind === ItemKind.Diamond || it.kind === ItemKind.Bag ? 3 : 1.6;
+    mm.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+  for (const b of bots.values()) if (b.snap[8]) {
+    const [x, y] = toMap(b.view.root.position.x, b.view.root.position.z);
+    const k = b.snap[1];
+    mm.fillStyle = k === BotKind.Overlord ? '#ff2a10' : k === BotKind.Mite || k === BotKind.Queen ? '#c8ff3a' : k === BotKind.Brute ? '#b48cff' : k === BotKind.Rocko || k === BotKind.Yeti ? '#ff9040' : k === BotKind.Shadow ? '#c04fff' : '#ff4f6a';
+    mm.beginPath(); mm.arc(x, y, k === BotKind.Overlord ? 6 : k === BotKind.Queen ? 5 : k === BotKind.Rocko || k === BotKind.Yeti || k === BotKind.Brute ? 3 : 2, 0, 7); mm.fill();
+  }
+  for (const d of DEPOSITS) { // ⛏️ deposits
+    const [x, y] = toMap(d.x, d.z);
+    mm.fillStyle = d.kind === 'ore' ? '#ff9a3a' : '#7fe0ff'; mm.fillRect(x - 2.5, y - 2.5, 5, 5);
+  }
+  for (const p of pings) if (p.until > performance.now()) { // 📍 team pings
+    const [x, y] = toMap(p.x, p.z), k = ((performance.now() / 700) % 1);
+    mm.strokeStyle = p.danger ? '#ff4f6a' : hex(p.color); mm.lineWidth = 2.5;
+    mm.globalAlpha = 1 - k; mm.beginPath(); mm.arc(x, y, 4 + k * 14, 0, 7); mm.stroke(); mm.globalAlpha = 1;
+    mm.fillStyle = mm.strokeStyle; mm.beginPath(); mm.arc(x, y, 3, 0, 7); mm.fill();
+  }
+  if (siegeNext) { // 🔭 where the next wave comes from
+    const [x, y] = toMap(siegeNext.x, siegeNext.z);
+    mm.fillStyle = 'rgba(200,255,58,0.85)'; mm.font = 'bold 12px sans-serif'; mm.textAlign = 'center'; mm.textBaseline = 'middle'; mm.fillText('▼', x, y);
+  }
+  if (siegeAt) { // ☠️ the base under siege
+    const [x, y] = toMap(siegeAt.x, siegeAt.z);
+    mm.strokeStyle = '#c8ff3a'; mm.lineWidth = 2.5; mm.beginPath(); mm.arc(x, y, 9 + Math.sin(performance.now() / 200) * 3, 0, 7); mm.stroke();
+  }
+  for (const a of alarms) if (a.until > performance.now()) { // base under attack
+    const [x, y] = toMap(a.x, a.z);
+    mm.strokeStyle = '#ff2a4a'; mm.lineWidth = 2.5; mm.beginPath(); mm.arc(x, y, 6 + Math.sin(performance.now() / 120) * 3, 0, 7); mm.stroke();
+  }
+  if (meteorTarget && meteorTarget.until > performance.now()) {
+    const [x, y] = toMap(meteorTarget.x, meteorTarget.z);
+    mm.strokeStyle = '#ff7a2a'; mm.lineWidth = 2; mm.beginPath(); mm.arc(x, y, 5 + Math.sin(performance.now() / 150) * 2, 0, 7); mm.stroke();
+  }
+  for (const e of base.mods.values()) { const [x, y] = toMap(e.p.x, e.p.z); mm.fillStyle = e.p.owner === myName ? '#38e0ff' : '#c9ced8'; mm.fillRect(x - 1.5, y - 1.5, 3, 3); }
+  camps.forEach((c, i) => { const [x, y] = toMap(c.x, c.z); mm.fillStyle = hex(CREWS[i].color); mm.fillRect(x - 3.5, y - 3.5, 7, 7); mm.strokeStyle = '#000'; mm.lineWidth = 1; mm.strokeRect(x - 3.5, y - 3.5, 7, 7); });
+  for (const n of npcs.values()) {
+    if (!n.snap[10]) continue;
+    const [x, y] = toMap(n.av.root.position.x, n.av.root.position.z);
+    mm.fillStyle = hex(CREWS[n.snap[1]].color); mm.beginPath(); mm.arc(x, y, 2.6, 0, 7); mm.fill();
+  }
+  for (const r of remotes.values()) {
+    if (r.snap[10] & F.Invisible) continue;
+    const [x, y] = toMap(r.av.root.position.x, r.av.root.position.z);
+    mm.fillStyle = hex(r.snap[2]); mm.strokeStyle = r.snap[10] & F.Battle ? '#ff4f6a' : '#fff'; mm.lineWidth = 1.5;
+    mm.beginPath(); mm.arc(x, y, 4, 0, 7); mm.fill(); mm.stroke();
+  }
+  const ot = objective.target;
+  if (ot && !objective.off) { // 🎯 the objective, clamped to the map edge
+    let [x, y] = toMap(ot.x, ot.z); const dx = x - MAP / 2, dy = y - MAP / 2, r = Math.hypot(dx, dy);
+    if (r > MAP / 2 - 8) { x = MAP / 2 + dx / r * (MAP / 2 - 8); y = MAP / 2 + dy / r * (MAP / 2 - 8); }
+    const c = '#' + ot.color.toString(16).padStart(6, '0'), s = 6 + Math.sin(performance.now() / 180) * 1.2;
+    mm.fillStyle = c; mm.strokeStyle = '#000'; mm.lineWidth = 1.5;
+    mm.beginPath(); mm.moveTo(x, y - s); mm.lineTo(x + s, y); mm.lineTo(x, y + s); mm.lineTo(x - s, y); mm.closePath(); mm.fill(); mm.stroke();
+  }
+  const [px, py] = toMap(me.x, me.z);
+  mm.translate(px, py); mm.rotate(Math.PI - me.camYaw);
+  mm.fillStyle = '#fff'; mm.beginPath(); mm.moveTo(0, -7); mm.lineTo(5, 5); mm.lineTo(0, 2); mm.lineTo(-5, 5); mm.closePath(); mm.fill();
+  mm.restore();
+  const h = Math.floor((6 + env.current * 24) % 24);
+  const w = env.weather === Weather.Storm ? '⛈' : env.weather === Weather.Rain ? '🌧' : env.dayFactor > 0.3 ? '☀️' : '🌙';
+  $('h-clock').textContent = `${w} ${String(h).padStart(2, '0')}:00 · ${remotes.size + 1} online`;
+}
+
+// ---------------- main loop ----------------
+const timer = new THREE.Timer();
+const camPos = new THREE.Vector3(30, 20, 30);
+const focus = new THREE.Vector3();
+let lastHurtAt = -99, moodAcc = 0;
+let inputAcc = 0, mapAcc = 0, uiAcc = 0, fpsAcc = 0, fpsFrames = 0, slowWarned = false, dustAcc = 0;
+
+function frame(ts?: number) {
+  const W = window as any;
+  if (TEST_MODE && W.__pause) { if (W.__steps > 0) W.__steps--; else { requestAnimationFrame(frame); return; } }
+  timer.update(ts);
+  const dt = Math.min(0.05, timer.getDelta());
+  const t = timer.getElapsed();
+  world.update(t, dt);
+
+  if (inGame) {
+    me.hover = !!(myFlags & F.Hover);
+    let thrust = false;
+    const drv = riding ? remotes.get(riding) : undefined;
+    if (riding && drv) {
+      const p = drv.av.root.position, yw = drv.av.root.rotation.y;
+      me.x = p.x - Math.sin(yw) * 1.0; me.z = p.z - Math.cos(yw) * 1.0; me.y = p.y; me.yaw = yw; me.anim = Anim.Ride; me.vx = me.vz = me.vy = 0;
+      jumpPressed = false;
+    } else thrust = me.update(dt, chatOpen || panelOpen() || ui.state.intro >= 0 ? new Set() : keys, jumpPressed);
+    jumpPressed = false;
+    if (thrust) for (let i = 0; i < 2; i++) fx.trail(me.x - Math.sin(me.yaw) * 0.45, me.y + 1.1, me.z - Math.cos(me.yaw) * 0.45, i ? 0xff8a3a : 0xffe07a, 0.5);
+    if (me.dashT > 0) for (let i = 0; i < 3; i++) fx.trail(me.x + (Math.random() - 0.5) * 0.6, me.y + 0.4 + Math.random() * 1.4, me.z + (Math.random() - 0.5) * 0.6, 0x38e0ff, 0.45);
+    if (me.hover && Math.random() < 0.6) fx.trail(me.x + (Math.random() - 0.5) * 0.4, me.y + 0.05, me.z + (Math.random() - 0.5) * 0.4, 0x38e0ff, 0.35);
+    const hs = Math.hypot(me.vx, me.vz);
+    dustAcc += dt;
+    if (me.onGround && !me.hover && hs > 9 && dustAcc > 0.09) { dustAcc = 0; fx.dust(me.x, me.y, me.z, 2); }
+    if (me.landed > 0) { fx.dust(me.x, me.y, me.z, Math.round(6 + me.landed * 14)); engine.shake(me.landed * 0.25); me.landed = 0; }
+    myAvatar.root.position.set(me.x, me.y, me.z);
+    myAvatar.root.rotation.y = me.yaw;
+    myAvatar.setGear(me.hover, !!(myFlags & F.Pet), me.frozen > 0 || !!(myFlags & F.Frozen));
+    myAvatar.setRover(me.driving);
+    if (me.driving && Math.abs(me.carSpeed) > 6 && me.onGround && Math.random() < 0.5) fx.dust(me.x - Math.sin(me.yaw) * 1.4, me.y, me.z - Math.cos(me.yaw) * 1.4, 1);
+    const bio = biomeAt(me.x, me.z);
+    fx.ambient(me.x, me.y, me.z, 1 - env.dayFactor, dt, bio);
+    if (bio !== lastBiome && heightAt(me.x, me.z) > 0.1) {
+      if (lastBiome >= 0) {
+        if (bio === 3 || bio === 4) { toast(`${bio === 3 ? '🌋' : '❄️'} DANGER ZONE: ${BIOME_NAMES[bio]} — monsters hunt in PACKS! Coins ×3, a whole pack = a bag of coins. Bring friends!`, 'bad'); sfx.alarm(); }
+        else toast(`📍 ${BIOME_NAMES[bio]}`);
+      }
+      lastBiome = bio;
+    }
+    if (Math.hypot(me.x - VOLCANO.x, me.z - VOLCANO.z) < 260 && Math.random() < 0.6) fx.parts.emit(VOLCANO.x + (Math.random() - 0.5) * 8, LAVA_Y + 2 + Math.random() * 4, VOLCANO.z + (Math.random() - 0.5) * 8, (Math.random() - 0.5) * 1.5, 4 + Math.random() * 3, (Math.random() - 0.5) * 1.5, new THREE.Color(Math.random() < 0.3 ? 0xff5a10 : 0x222222).multiplyScalar(Math.random() < 0.3 ? 1 : 0.35), 5, 3.5, -0.3, 0.2);
+    myAvatar.setGhost(cloakEnds > performance.now());
+    myAvatar.animate(me.anim, t, dt, hs, me.zapT, me.emoteT, me.turn);
+    (($('h-fuel').firstElementChild) as HTMLElement).style.width = `${me.fuel * 100}%`;
+
+    inputAcc += dt;
+    if (inputAcc >= 1 / INPUT_HZ) { inputAcc = 0; net?.send({ t: 'in', x: me.x, y: me.y, z: me.z, yaw: me.yaw, anim: me.anim }); }
+
+    // camera: smooth follow, FOV kick when fast
+    const target = new THREE.Vector3(me.x, me.y + 1.65, me.z);
+    const cp = Math.cos(me.camPitch);
+    const want = new THREE.Vector3(
+      target.x - Math.sin(me.camYaw) * cp * me.camDist,
+      target.y + Math.sin(me.camPitch) * me.camDist,
+      target.z - Math.cos(me.camYaw) * cp * me.camDist);
+    want.y = Math.max(want.y, heightAt(want.x, want.z) + 0.6, 0.5);
+    camPos.lerp(want, 1 - Math.exp(-dt * 16));
+    engine.camera.position.copy(camPos);
+    engine.camera.lookAt(target.x + Math.sin(me.camYaw) * 2, target.y + 0.35, target.z + Math.cos(me.camYaw) * 2);
+    const fovWant = engine.baseFov + Math.min(16, Math.max(0, Math.hypot(me.vx + me.kx, me.vz + me.kz) - 8) * 1.1);
+    engine.camera.fov += (fovWant - engine.camera.fov) * Math.min(1, dt * 4);
+    engine.camera.updateProjectionMatrix();
+    focus.set(me.x, me.y, me.z);
+    if (ui.state.intro >= 0) introCamera(dt);
+    else if (tutorialPending) { tutorialPending = false; startTutorial(); }
+    guideTick(dt);
+
+    const nearShop = Math.hypot(me.x - SHOP_POS.x, me.z - SHOP_POS.z) < RANGE.shop;
+    const dn = downedNearby();
+    const prompt = $('prompt');
+    if (nearShop && !panelOpen()) { prompt.textContent = 'E — LEVI SHOP & VAULT'; prompt.classList.remove('hidden'); }
+    else if (!panelOpen() && toyHere()) { const t = toyHere()!; prompt.textContent = t.kind === 'go' ? 'E — 🧸 GO TO TOY MOON (a playground for little astronauts)' : t.kind === 'home' ? 'E — 🏠 BACK TO THE PLAZA' : (() => { const g = TOY_GAMES.find(x => t.kind === 'game' && x.id === t.game)!; return `E — PLAY ${g.icon} ${g.name.toUpperCase()}`; })(); prompt.classList.remove('hidden'); }
+    else if (!panelOpen() && labNearby()) { prompt.textContent = 'E — MOLLY INSTITUTE · learn & research (you are safe here)'; prompt.classList.remove('hidden'); }
+    else if (dn) { prompt.textContent = `E — REVIVE ${remotes.get(dn)!.snap[1].toUpperCase()}`; prompt.classList.remove('hidden'); }
+    else if (!panelOpen() && roverNearby()) { prompt.textContent = `E — JUMP INTO ${remotes.get(roverNearby()!)!.snap[1].toUpperCase()}'S ROVER`; prompt.classList.remove('hidden'); }
+    else if (!panelOpen() && repairable()) { const rp = repairable()!; const eng = clanOfName(myName)?.roles?.[myName] === 'engineer'; prompt.textContent = `E — REPAIR ${MODULE_BY_ID[rp.p.type].name.toUpperCase()} (${eng ? Math.ceil(repairCost(rp.p) / 2) : repairCost(rp.p)} LEVI${eng ? ' 🔧' : ''})`; prompt.classList.remove('hidden'); }
+    else if (!panelOpen() && base.beaconNear(me.x, me.z, myName)) { prompt.textContent = `E — MOVE ${base.beaconNear(me.x, me.z, myName)!.store} COINS FROM THE BEACON TO YOUR VAULT`; prompt.classList.remove('hidden'); }
+    else if (!panelOpen() && flyHere()) { prompt.textContent = flyHere() === 'home' ? 'E — 🚀 FLY HOME TO LEO PLANET' : `E — 🚀 FLY TO LIBI PLANET (${FLY_FUEL} ⛽ fuel)`; prompt.classList.remove('hidden'); }
+    else if (!panelOpen() && base.reinforceNear(me.x, me.z)) { const rf = base.reinforceNear(me.x, me.z)!; const lv = (rf.p.lvl ?? 1) + 1; prompt.textContent = `E — REINFORCE ${MODULE_BY_ID[rf.p.type].name.toUpperCase()} → LEVEL ${lv} (${REINFORCE_ORE[lv - 1]} ⛏️ ORE)`; prompt.classList.remove('hidden'); }
+    else if (!panelOpen() && you?.training) { prompt.textContent = `🏃 TRAINING… ${you.training} s — stay next to the Gym`; prompt.classList.remove('hidden'); }
+    else if (!panelOpen() && base.tuneNear(me.x, me.z)) { const tn = base.tuneNear(me.x, me.z)!; prompt.textContent = tn.tuned ? `⚙️ ${MODULE_BY_ID[tn.p.type].name.toUpperCase()} IS TUNED — ${TUNABLE[tn.p.type]!.what}` : `E — 🔧 TUNE ${MODULE_BY_ID[tn.p.type].name.toUpperCase()} with Lab knowledge (${TUNABLE[tn.p.type]!.what} for 30 min)`; prompt.classList.remove('hidden'); }
+    else if (!panelOpen() && gymNear()) { prompt.textContent = 'E — TRAIN AT THE GYM (15 s → run 15% faster for 10 min)'; prompt.classList.remove('hidden'); }
+    else if (!panelOpen() && nearestNpc(RANGE.crew - 0.5)) { const n = npcs.get(nearestNpc(RANGE.crew - 0.5)!)!; prompt.textContent = `E — TALK TO ${n.snap[2].toUpperCase()} (${CREWS[n.snap[1]].name.toUpperCase()})`; prompt.classList.remove('hidden'); }
+    else prompt.classList.add('hidden');
+
+    const downed = me.life !== LifeState.Alive;
+    $('down').classList.toggle('hidden', !downed);
+    if (downed) {
+      const s = Math.max(0, Math.ceil((lifeEndsAt - performance.now()) / 1000));
+      $('down-title').textContent = 'YOU ARE DOWN';
+      $('down-text').textContent = `A friend can revive you (E next to you). Otherwise HQ sends a med-kit in ${s}s — but you lose the coins you carry.`;
+    }
+    if (offerEndsAt && performance.now() > offerEndsAt) { $('offer').classList.add('hidden'); offerEndsAt = 0; }
+
+    mapAcc += dt; if (mapAcc > 0.1) { mapAcc = 0; objective.set(pickTarget()); drawMinimap(); world.cullTrees(me.x, me.z); }
+    objective.update(me, t, base.active || panelOpen() || me.life !== LifeState.Alive || ui.state.intro >= 0);
+    base.update(t, dt, me.x, me.z, me.camYaw);
+    if (base.deadlineAt && Math.floor(t) !== Math.floor(t - dt)) base.renderReady($('h-ready')); // ⏳ countdown once a second
+    uiAcc += dt; if (uiAcc > 0.2) { uiAcc = 0; renderAbilities(); renderBuildingCard(); if (base.active && you) base.renderPalette($('palette'), you.coins + you.vault, you.learn.nodes); }
+    moodAcc += dt;
+    if (moodAcc > 0.5 && music) {
+      moodAcc = 0;
+      let danger = performance.now() - lastHurtAt < 8000 || me.life !== LifeState.Alive;
+      for (const b of bots.values()) {
+        if (danger) break;
+        if (!b.snap[8] || b.snap[1] === BotKind.Zip) continue;
+        const p = b.view.root.position;
+        if (Math.hypot(p.x - me.x, p.z - me.z) < (b.snap[10] === 1 ? 18 : 9)) danger = true;
+      }
+      music.setMood(danger ? 'fight' : env.dayFactor < 0.3 ? 'night' : 'day');
+    }
+  } else {
+    const a = t * 0.05;
+    engine.camera.position.set(Math.sin(a) * 46, 14 + Math.sin(t * 0.2) * 2, Math.cos(a) * 46);
+    engine.camera.lookAt(0, 5, 0);
+    focus.set(0, 2, 0);
+  }
+  env.update(dt, engine.camera, focus);
+  engine.followLight(focus.x, focus.y, focus.z, env.lightDir);
+
+  // remote players
+  const rt = performance.now() - 110;
+  for (const r of remotes.values()) {
+    const s = r.ip.sample(rt); if (!s) continue;
+    const flags = r.snap[10];
+    r.av.root.visible = !(flags & F.Invisible);
+    const sp = Math.hypot(s.x - r.lastPos.x, s.z - r.lastPos.z) / Math.max(dt, 0.001);
+    r.lastPos.set(s.x, s.y, s.z);
+    r.av.root.position.set(s.x, s.y, s.z); r.av.root.rotation.y = s.yaw;
+    r.zapT = Math.max(0, r.zapT - dt); r.emoteT = Math.max(0, r.emoteT - dt);
+    const rc = clanOfName(r.snap[1]);
+    r.av.setLabel(!!(flags & F.Battle), rc ? { tag: rc.tag, color: rc.color } : undefined);
+    r.av.setGold(r.snap[11]);
+    r.av.setGear(!!(flags & F.Hover), !!(flags & F.Pet), !!(flags & F.Frozen));
+    r.av.setRover(!!(flags & F.Rover));
+    if ((flags & F.Rover) && sp > 6 && Math.random() < 0.4) fx.dust(s.x - Math.sin(s.yaw) * 1.4, s.y, s.z - Math.cos(s.yaw) * 1.4, 1);
+    r.av.animate(r.snap[7], t, dt, sp, r.zapT, r.emoteT, 0);
+    if ((flags & F.Hover) && Math.random() < 0.4) fx.trail(s.x, s.y + 0.05, s.z, 0x38e0ff, 0.3);
+  }
+  // rival crew astronauts
+  for (const n of npcs.values()) {
+    const s = n.ip.sample(rt); if (!s) continue;
+    n.av.root.visible = n.snap[10] === 1;
+    if (!n.av.root.visible) continue;
+    const sp = Math.hypot(s.x - n.lastPos.x, s.z - n.lastPos.z) / Math.max(dt, 0.001);
+    n.lastPos.set(s.x, s.y, s.z);
+    n.av.root.position.set(s.x, s.y, s.z); n.av.root.rotation.y = s.yaw;
+    n.zapT = Math.max(0, n.zapT - dt);
+    n.av.setLabel(!!you && isHostile(n.snap[1], you.friends[n.snap[1]], env.isNight));
+    n.av.animate(n.snap[7], t, dt, sp, n.zapT, 0, 0);
+  }
+  // bots
+  for (const b of bots.values()) {
+    const s = b.ip.sample(rt); if (!s) continue;
+    b.view.root.visible = b.snap[8] === 1;
+    if (!b.view.root.visible) continue;
+    const moving = Math.hypot(s.x - b.last.x, s.z - b.last.z) > 0.01;
+    b.last.set(s.x, s.y, s.z);
+    b.view.root.position.set(s.x, s.y, s.z);
+    let dy = s.yaw - b.view.root.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+    b.view.root.rotation.y += dy * Math.min(1, dt * 10);
+    const dmg = b.view.update(t, dt, moving, b.snap[6], b.snap[7], b.snap[9], b.snap[10], engine.camera);
+    if (b.prevState === 1 && b.snap[10] === 0) { // attack lands
+      const rocko = b.snap[1] === BotKind.Rocko;
+      fx.ring(s.x, s.y, s.z, rocko ? 0xffa040 : b.snap[1] === BotKind.Shadow ? 0xb04fff : 0x6dffa1, rocko ? 7 : 3, rocko ? 0.5 : 0.3);
+      fx.dust(s.x, s.y, s.z, rocko ? 18 : 6, 0x6a5a4a);
+      const d = Math.hypot(s.x - me.x, s.z - me.z);
+      if (rocko && d < 25) { engine.shake(Math.max(0.1, 0.5 - d / 50)); sfx.boom(0.25); }
+    }
+    b.prevState = b.snap[10];
+    if (dmg > 0) fx.floatText(`-${dmg}`, s.x, s.y + (b.snap[1] === BotKind.Rocko ? 4.2 : 2), s.z, '#ff8a9a', 0.9);
+    if (b.snap[1] === BotKind.Ember && Math.random() < 0.4) fx.trail(s.x + (Math.random() - 0.5) * 0.8, s.y + 1 + Math.random() * 0.5, s.z + (Math.random() - 0.5) * 0.8, 0xff6a1a, 0.5);
+    if (b.snap[1] === BotKind.Overlord && Math.random() < 0.6) fx.trail(s.x + (Math.random() - 0.5) * 5, s.y + 3 + Math.random() * 6, s.z + (Math.random() - 0.5) * 5, 0xff5010, 1.2);
+    if (b.snap[1] === BotKind.Shadow && Math.random() < 0.15) fx.trail(s.x + (Math.random() - 0.5), s.y + 0.6, s.z + (Math.random() - 0.5), 0x8a2fff, 0.6);
+  }
+  const boss = [...bots.values()].find(b => b.snap[1] === BotKind.Overlord && b.snap[8]);
+  $('bossbar').classList.toggle('hidden', !boss || !inGame);
+  if (boss) { ($('bossbar').querySelector('.fill') as HTMLElement).style.width = `${(boss.snap[6] / boss.snap[7]) * 100}%`; ($('bossbar').querySelector('.hp') as HTMLElement).textContent = `${boss.snap[6]} / ${boss.snap[7]}`; }
+  // items
+  coins.update(t);
+  for (const it of items.values()) {
+    if (!it.obj) continue;
+    if (it.kind === ItemKind.Crystal || it.kind === ItemKind.Diamond) {
+      it.obj.rotation.y = t * 1.5 + it.ph; it.obj.position.y = it.y + 0.3 + Math.sin(t * 1.6 + it.ph) * 0.2;
+      if (it.kind === ItemKind.Diamond && Math.random() < 0.3) fx.trail(it.x + (Math.random() - 0.5) * 1.2, it.y + 0.5 + Math.random(), it.z + (Math.random() - 0.5) * 1.2, 0x9ff6ff, 0.3);
+    }
+  }
+  fx.update(dt);
+  engine.render(dt);
+
+  fpsAcc += timer.getDelta() || dt; fpsFrames++;
+  if (fpsAcc > 4) {
+    const fps = fpsFrames / fpsAcc; fpsAcc = 0; fpsFrames = 0;
+    (window as any).__fps = fps;
+    if (inGame && fps < 28 && engine.preset !== 'low' && !slowWarned) { slowWarned = true; toast('Game feels slow? Press Esc → Graphics → Low.'); }
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+if (TEST_MODE) { (window as any).__leo = { me, engine, env, items, bots, remotes, npcs, fx, world, base, models, myAvatar, Avatar, objective }; (window as any).__ui = ui; }

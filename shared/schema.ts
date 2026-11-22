@@ -1,0 +1,83 @@
+// Runtime validation for every message a client can send.
+// The server trusts nothing: ids must be real catalogue ids, numbers must be finite and in range.
+import { z } from 'zod';
+import { ARTIFACTS } from './artifacts';
+import { MODULES } from './buildings';
+import { NEURO_KINDS } from './neuro';
+import { NOVA } from './planets';
+import { TECH } from './learning/tech';
+import { TOPICS } from './learning/topics';
+
+const num = (min: number, max: number) => z.number().finite().min(min).max(max);
+const int = (min: number, max: number) => z.number().int().min(min).max(max);
+// Leo Planet spans ±1000; Libi Planet sits around x = 1200 (up to ~1390)
+const coord = num(-1000, NOVA.x + NOVA.half + 10);
+const yaw = num(-1e4, 1e4);
+const id = int(0, 1e9);
+const artifactId = z.enum(ARTIFACTS.map(a => a.id) as [string, ...string[]]);
+const moduleId = z.enum(MODULES.map(m => m.id) as [string, ...string[]]);
+
+export const ClientMsgSchema = z.discriminatedUnion('t', [
+  z.object({
+    t: z.literal('join'), name: z.string().max(32), pin: z.string().max(12).optional(), token: z.string().max(80).optional(),
+    pass: z.string().max(80), ver: z.number(), suit: int(0, 64).optional(), visor: int(0, 64).optional(), species: int(0, 16).optional(), little: z.boolean().optional(),
+  }),
+  z.object({ t: z.literal('in'), x: coord, y: num(-50, 300), z: coord, yaw, anim: int(0, 32) }),
+  z.object({ t: z.literal('zap'), yaw }),
+  z.object({ t: z.literal('buy'), id: artifactId }),
+  z.object({ t: z.literal('upgrade'), id: artifactId }),
+  z.object({ t: z.literal('sellback'), id: artifactId }),
+  z.object({ t: z.literal('vault'), op: z.enum(['dep', 'wd']), amount: int(1, 1e7) }),
+  z.object({ t: z.literal('battle'), on: z.boolean() }),
+  z.object({ t: z.literal('ability'), a: z.enum(['freeze', 'cloak', 'hover', 'teleport', 'rover']), yaw: yaw.optional() }),
+  z.object({ t: z.literal('ride'), id }),
+  z.object({ t: z.literal('offer'), to: id, id: artifactId, price: int(0, 100000) }),
+  z.object({ t: z.literal('offerReply'), accept: z.boolean(), offer: id.optional(), price: int(0, 100000).optional() }),
+  z.object({ t: z.literal('emote') }),
+  z.object({ t: z.literal('revive'), id }),
+  z.object({ t: z.literal('build'), m: moduleId, x: coord, z: coord, rot: int(0, 3) }),
+  z.object({ t: z.literal('demolish'), id }),
+  z.object({ t: z.literal('super') }),
+  z.object({ t: z.literal('crew'), npc: id, act: z.enum(['gift', 'help', 'protect', 'buy']), id: artifactId.optional() }),
+  z.object({ t: z.literal('chat'), text: z.string().max(400) }),
+  z.object({ t: z.literal('study'), open: z.boolean() }),
+  z.object({ t: z.literal('learnLevel'), level: int(0, 2) }),
+  z.object({ t: z.literal('research'), node: z.enum(TECH.map(n => n.id) as [string, ...string[]]) }),
+  z.object({ t: z.literal('task'), topic: z.enum(TOPICS.map(t => t.id) as [string, ...string[]]).optional(), mode: z.enum(['practice', 'research', 'review']), diff: z.union([z.literal(1), z.literal(2), z.literal(3)]).optional() }),
+  z.object({ t: z.literal('pick'), tid: z.number().int().nonnegative() }),
+  z.object({ t: z.literal('hint'), tid: id }),
+  z.object({ t: z.literal('answer'), tid: id, resp: z.union([num(-1e7, 1e7), z.array(num(-1e7, 1e7)).max(8)]), hint: z.boolean() }),
+  z.object({ t: z.literal('library') }),
+  z.object({ t: z.literal('repair'), id }),
+  z.object({ t: z.literal('gym'), id }),
+  z.object({ t: z.literal('tune'), id }),
+  z.object({ t: z.literal('mk'), topic: z.string().max(16) }),
+  z.object({ t: z.literal('callReply'), id: int(0, 1e9), accept: z.boolean() }),
+  z.object({ t: z.literal('gearTune'), id: z.string().max(16) }),
+  z.object({ t: z.literal('feedback'), face: int(0, 3), text: z.string().max(300) }),
+  z.object({ t: z.literal('progress'), act: z.enum(['view', 'goal', 'parent']), who: z.string().max(16).optional(), tasks: int(1, 200).optional(), reward: z.string().max(80).optional(), parent: z.string().max(16).optional() }),
+  z.object({ t: z.literal('toy'), act: z.enum(['go', 'home', 'start', 'answer', 'hat']), game: z.string().max(16).optional(), id: int(0, 1e9).optional(), a: int(0, 9).optional(), hat: int(0, 9).optional() }),
+  z.object({ t: z.literal('fly') }),
+  z.object({ t: z.literal('reinforce'), id }),
+  z.object({ t: z.literal('collect'), id }),
+  z.object({ t: z.literal('fund'), amount: int(1, 50) }),
+  z.object({ t: z.literal('siegeEarly') }),
+  z.object({ t: z.literal('ping'), x: coord, z: coord }),
+  z.object({ t: z.literal('arcade'), act: z.enum(['start', 'answer', 'end', 'quit']), a: num(-1e7, 1e7).optional() }),
+  z.object({ t: z.literal('neuro'), kind: z.enum(NEURO_KINDS), ts: num(0, 1e15).optional() }),
+  z.object({
+    t: z.literal('clan'), act: z.enum(['create', 'invite', 'join', 'decline', 'leave', 'kick', 'lead', 'rel', 'answer', 'merge', 'role']),
+    name: z.string().max(32).optional(), tag: z.string().max(8).optional(), color: int(0, 64).optional(), clan: id.optional(),
+    rel: z.enum(['ally', 'neutral', 'war']).optional(), yes: z.boolean().optional(), role: z.enum(['engineer', 'defender', 'scientist', 'none']).optional(),
+  }),
+]);
+
+export type ValidClientMsg = z.infer<typeof ClientMsgSchema>;
+
+/** Parse and validate one raw client message. Returns null if anything is wrong. */
+export function parseClientMsg(raw: string): ValidClientMsg | null {
+  let data: unknown;
+  try { data = JSON.parse(raw); } catch { return null; }
+  const r = ClientMsgSchema.safeParse(data);
+  return r.success ? r.data : null;
+}

@@ -1,0 +1,297 @@
+
+import { PLAYER, TICK_HZ, ISLAND_RADIUS, PLAZA_HEIGHT, DAY_SECONDS, BATTLE_BONUS, VOLCANO, ICE, } from '../shared/config';
+import { heightAt, } from '../shared/terrain';
+import { groves, camps, setDynamicSolids } from '../shared/world';
+import { moduleSolids, } from '../shared/buildings';
+import { CREWS, } from '../shared/crews';
+import { log } from './log';
+import { stats, } from '../shared/artifacts';
+import { missionAt, STORY, type TeamQuestDef } from '../shared/missions';
+import { BotKind, ItemKind, LifeState, type Weather, type ItemSnap, type ReadyView, type ServerMsg, type YouState } from '../shared/protocol';
+import type { Store, WorldSave } from './store';
+import { DT, rand, r2, COIN_TARGET, CRYSTAL_TARGET, CHEST_TARGET, ZONE_COINS, ZONE_CRYSTALS, type Player, type Bot, type Npc, type Item } from './world/common';
+import { itemsMethods } from './world/items';
+import { missionsMethods } from './world/missions';
+import { movementMethods } from './world/movement';
+import { combatMethods } from './world/combat';
+import { economyMethods } from './world/economy';
+import { botsMethods } from './world/bots';
+import { buildingMethods } from './world/building';
+import { rocketsMethods } from './world/rockets';
+import { siegeMethods, type Siege } from './world/siege';
+import { planetsMethods } from './world/planets';
+import { toyMethods } from './world/toymoon';
+import { callsMethods } from './world/calls';
+import { progressMethods } from './world/progress';
+import { pingsMethods } from './world/pings';
+import { arcadeMethods } from './world/arcade';
+import { neuroMethods } from './world/neuro';
+import { dangerMethods } from './world/danger';
+import { ZONE_COIN_VALUE } from '../shared/danger';
+import { effectiveStreak, WEEK_TASKS, weekKey } from '../shared/progress';
+import { crewsMethods } from './world/crews';
+import { eventsMethods } from './world/events';
+import { playersMethods } from './world/players';
+import { learningMethods } from './world/learning';
+import { clansMethods, forgetClanPlayer } from './world/clans';
+import { forgetRaidPlayer, raidsMethods } from './world/raids';
+import { teamplayMethods } from './world/teamplay';
+import type { Database } from './store';
+export { newPlayer, type Player } from './world/common';
+
+export class World {
+  /** Set by server.ts: the database (for learning attempts). */
+  database: Database | null = null;
+  /** true while running a catch-up tick that is not the last of its batch (no snapshot then) */
+  skipSnap = false;
+  nextTaskId = 1;
+  players = new Map<number, Player>();
+  bots: Bot[] = [];
+  /** 🌋❄️ danger-zone monster packs */
+  packs: import('./world/danger').Pack[] = [];
+  npcs: Npc[] = [];
+  items = new Map<number, Item>();
+  nextItemId = 1;
+  nextBotId = 1;
+  time = 0;
+  pendingAdd: ItemSnap[] = [];
+  pendingRem: [number, number][] = [];
+  phaseOffset = Number(process.env.LEO_PHASE ?? 0.04) * DAY_SECONDS; // start in the morning (env for tests)
+  night = false;
+  weather: Weather = Number(process.env.LEO_WEATHER ?? 0);
+  nextWeatherAt = rand(120, 240);
+  nextMeteorAt = Infinity;
+  meteor: { x: number; z: number; at: number } | null = null;
+  team: { def: TeamQuestDef; prog: number; who: Set<number>; endsAt: number } | null = null;
+  nextTeamAt = 20;
+  nextEruptAt = Number(process.env.LEO_ERUPT_AT ?? rand(120, 200));
+  bombs: { x: number; z: number; at: number }[] = [];
+  nextBossAt = Number(process.env.LEO_BOSS_AT ?? 600);
+  boss: { bot: Bot | null; x: number; z: number; arriveAt: number; leaveAt: number; nextRain: number; nextSummon: number; hurtBy: Set<number> } | null = null;
+
+  /** 🚀 each team's readiness (team = clan, or 'free' for players without a clan) and its last landing (ms) */
+  readyByTeam = new Map<string, ReadyView>();
+  landingAt = new Map<string, number>();
+  nextIncomeAt = Number(process.env.LEO_INCOME_EVERY ?? 30);
+  turretNext = new Map<number, number>();
+  /** ☄️ Meteor Shield fund (a public good) */
+  shield: { endsAt: number; target: number; fund: Map<string, number>; nextPing: number; team: Set<string> } | null = null;
+  nextShieldAt = -1;
+  /** ☠️ Monster Siege (tower defense) */
+  siege: Siege | null = null;
+  nextSiegeAt = -1;
+  /** when the current (or last) night began, ms since 1970 — wars and clan members count for raids only if older */
+  nightStartMs = 0;
+
+  constructor(public store: Store, public findOnline: (name: string) => Player | undefined, public save: WorldSave) {
+    for (const m of save.data.modules) setDynamicSolids(m.id, moduleSolids(m));
+    this.recompute(false);
+    for (let i = 0; i < 12; i++) { const p = this.randomSpot(40, ISLAND_RADIUS - 15); this.addBot(BotKind.Gloop, p.x, p.z); }
+    for (let i = 0; i < 5; i++) { const p = this.randomSpot(30, ISLAND_RADIUS - 15); this.addBot(BotKind.Zip, p.x, p.z); }
+    for (const g of groves) this.addBot(BotKind.Rocko, g.x, g.z);
+    this.spawnPacks(); // 🌋❄️ monster packs in the Volcano and the Ice Caves
+    for (const z of [VOLCANO, ICE]) {
+      for (let i = 0; i < ZONE_COINS; i++) this.spawnItem(ItemKind.Coin, this.zoneSpot(z, 18, z.r - 16), ZONE_COIN_VALUE);
+      for (let i = 0; i < ZONE_CRYSTALS; i++) this.spawnItem(ItemKind.Crystal, this.zoneSpot(z, 18, z.r - 16), z === VOLCANO ? 15 : 12);
+    }
+    for (let i = 0; i < COIN_TARGET; i++) this.spawnItem(ItemKind.Coin);
+    for (let i = 0; i < CRYSTAL_TARGET; i++) this.spawnItem(ItemKind.Crystal);
+    for (let i = 0; i < CHEST_TARGET; i++) this.spawnItem(ItemKind.Chest);
+    this.spawnItem(ItemKind.Diamond);
+    let nid = 100000;
+    CREWS.forEach((c, ci) => c.names.forEach((name, k) => {
+      const cp = camps[ci], a = k * Math.PI;
+      const x = cp.x + Math.cos(a) * 4, z = cp.z + Math.sin(a) * 4;
+      this.npcs.push({ id: nid++, crew: ci, name, x, y: heightAt(x, z), z, yaw: 0, anim: 0, hp: 6, maxHp: 6, alive: true, respawnAt: 0, carrying: 0,
+        follow: 0, followUntil: 0, nextZap: 0, tx: x, tz: z, retargetAt: 0, vx: 0, vz: 0, frozenUntil: 0 });
+    }));
+    this.pendingAdd = [];
+    // fixed time step that keeps up with REAL time: if the computer runs the timer late (a busy or sleepy Mac),
+    // the missing ticks are run at once (at most 10), so sieges, deadlines and days keep their real length.
+    const STEP = 1000 / TICK_HZ;
+    let last = performance.now(), acc = 0, behind = 0, ticks = 0, lastReport = Date.now();
+    setInterval(() => {
+      const now = performance.now(); acc += Math.min(2000, now - last); last = now;
+      let n = 0;
+      while (acc >= STEP && n < 10) { acc -= STEP; n++; this.skipSnap = acc >= STEP && n < 10; this.tick(); } // a catch-up batch sends one snapshot (the last)
+      this.skipSnap = false;
+      if (acc >= STEP) acc = 0; // too far behind (the Mac slept): skip ahead
+      ticks += n; if (n > 1) behind += n - 1;
+      if (Date.now() - lastReport > 60_000) { if (ticks && behind / ticks > 0.2) log.warn(`[lag] the server ran ${Math.round((behind / ticks) * 100)}% of its ticks late in the last minute (slow or sleepy computer)`); behind = ticks = 0; lastReport = Date.now(); }
+    }, STEP);
+    setInterval(() => this.refill(), 2500);
+    // 📊 one 'min' metric per online player per minute (survives crashes; the host's `stats` adds them up)
+    setInterval(() => {
+      const now = Date.now();
+      for (const p of this.players.values()) {
+        this.metric(p, p.little ? 'min_little' : 'min');
+        const gt = p.profile.gearTuned; // 🔧 gear tuning wears off
+        if (gt && Object.values(gt).some(u => (u ?? 0) <= now)) { for (const [k, u] of Object.entries(gt)) if ((u ?? 0) <= now) delete gt[k as keyof typeof gt]; this.refreshStats(p); this.sendYou(p); }
+      }
+    }, 60_000).unref?.();
+  }
+
+  get phase() {
+    if (process.env.LEO_FREEZE_PHASE) return Number(process.env.LEO_FREEZE_PHASE); // for screenshots/tests only
+    return ((this.time + this.phaseOffset) % DAY_SECONDS) / DAY_SECONDS;
+  }
+
+
+
+
+
+
+
+
+  send(p: Player, msg: ServerMsg) { if (p.ws.readyState === 1) p.ws.send(JSON.stringify(msg)); }
+  broadcast(msg: ServerMsg, except?: number) {
+    const s = JSON.stringify(msg);
+    for (const p of this.players.values()) if (p.id !== except && p.ws.readyState === 1) p.ws.send(s);
+  }
+  sys(text: string) { this.broadcast({ t: 'sys', text }); }
+  err(p: Player, msg: string) { this.send(p, { t: 'err', msg }); }
+
+  refreshStats(p: Player) { const now = Date.now(), t = p.profile.gearTuned ?? {}; p.st = stats(p.profile.arts, Object.fromEntries(Object.entries(t).filter(([, u]) => (u ?? 0) > now).map(([k]) => [k, true]))); }
+  maxHearts(p: Player) { return PLAYER.baseHearts + p.st.extraHearts + (this.roleOf(p.profile.name) === 'defender' ? 2 : 0); }
+
+  you(p: Player): YouState {
+    const t = this.time;
+    const m = missionAt(p.profile.mission.i);
+    return {
+      coins: p.profile.coins, vault: p.profile.vault, arts: p.profile.arts, hearts: p.hearts, maxHearts: this.maxHearts(p),
+      life: p.life, lifeUntil: Math.max(0, p.lifeUntil - t), battle: p.battle,
+      cd: { freeze: Math.max(0, p.cdFreeze - t), cloak: Math.max(0, p.cdCloak - t), teleport: Math.max(0, p.cdTeleport - t) },
+      cloakLeft: Math.max(0, p.cloakUntil - t),
+      mission: { n: p.profile.mission.i + 1, story: STORY.length, title: m.title, goal: m.goal, prog: p.profile.mission.p, count: m.count, reward: m.reward, diamond: m.diamond, ev: m.event, seen: m.event === 'biome_new' ? p.profile.biomes : undefined },
+      friends: p.profile.friends,
+      superCharge: p.profile.superCharge,
+      ride: p.ride, rover: p.rover,
+      learn: this.learnView(p), studying: p.studying,
+      fitLeft: Math.max(0, Math.round(((p.profile.fitUntil ?? 0) - Date.now()) / 1000)), training: p.training ? Math.max(0, Math.ceil(p.training.until - t)) : 0,
+      junior: { right: p.profile.junior?.right ?? 0, hat: p.profile.junior?.hat ?? 0 },
+      week: { count: p.profile.mollyWeek?.week === weekKey() ? p.profile.mollyWeek.count : 0, need: WEEK_TASKS, streak: effectiveStreak(p.profile.mollyWeek) },
+      gearTuned: Object.fromEntries(Object.entries(p.profile.gearTuned ?? {}).filter(([, u]) => (u ?? 0) > Date.now()).map(([k, u]) => [k, Math.round(((u ?? 0) - Date.now()) / 1000)])),
+      team: this.team ? { title: this.team.def.title, goal: this.team.def.goal, prog: this.team.prog, count: this.team.def.count, reward: this.team.def.reward, secsLeft: Math.max(0, Math.round(this.team.endsAt - t)) } : null,
+    };
+  }
+  sendYou(p: Player) { this.send(p, { t: 'you', you: this.you(p) }); }
+  dirty(p: Player) { this.store.markDirty(p.profile.name); this.sendYou(p); }
+
+  spawnPoint() {
+    const a = Math.random() * Math.PI * 2;
+    return { x: Math.cos(a) * 7, y: PLAZA_HEIGHT + 0.5, z: Math.sin(a) * 7 + 3 };
+  }
+
+  addCoins(p: Player, n: number) {
+    let v = n;
+    if (p.battle) { p.coinFrac += n * (BATTLE_BONUS - 1); const extra = Math.floor(p.coinFrac); p.coinFrac -= extra; v += extra; }
+    p.profile.coins += v;
+    p.profile.stats.coins += v;
+    return v;
+  }
+
+
+  // ---------- lifecycle ----------
+  add(p: Player, session = '') {
+    const s = this.spawnPoint();
+    Object.assign(p, s);
+    p.prevX = s.x; p.prevZ = s.z;
+    this.refreshStats(p);
+    p.hearts = this.maxHearts(p);
+    p.lastInputAt = this.time; p.riseLeft = this.riseBudget(p); p.moveAllowance = this.maxSpeed(p) * 1.3 + 3.5;
+    // cooldowns continue where they were when the player left (rejoining doesn't reset them)
+    const cd = p.profile.cd, t = this.time;
+    p.cdFreeze = t + cd.freeze; p.cdCloak = t + cd.cloak; p.cdTeleport = t + cd.teleport;
+    this.players.set(p.id, p);
+    if (this.nextMeteorAt === Infinity) this.nextMeteorAt = this.time + Number(process.env.LEO_FIRST_METEOR ?? 75); // first meteor ~1 min after someone arrives
+    this.send(p, { t: 'welcome', id: p.id, session, you: this.you(p), spawn: [s.x, s.y, s.z], phase: this.phase, weather: this.weather,
+      mods: this.save.data.modules.map(m => this.modSnap(m)), ready: this.readyFor(p),
+      items: [...this.items.values()].map(it => [it.id, it.kind, r2(it.x), r2(it.y), r2(it.z), it.value] as ItemSnap) });
+    const m = missionAt(p.profile.mission.i);
+    this.send(p, { t: 'radio', title: m.title, text: m.radio, goal: m.goal });
+    this.trackTeams();
+    this.sendClans(p); this.offersFor(p); this.sendRace(p);
+    if (this.shield) this.send(p, this.shieldView(p));
+    this.sys(`${p.profile.name} landed on Leo Planet!`);
+  }
+
+  /** 📊 Record a play metric for the balance report (host: stats). */
+  metric(p: Player | string, kind: string, value = 1, info?: string) { this.database?.metric(typeof p === 'string' ? p : p.profile.name, kind, value, info); }
+
+  remove(p: Player) {
+    if (!this.players.has(p.id)) return;
+    // leaving while knocked down counts as a knockout (the carried coins drop) — no escaping by closing the tab
+    if (p.life === LifeState.Downed) this.knockOut(p);
+    const t = this.time;
+    p.profile.cd = { freeze: Math.max(0, p.cdFreeze - t), cloak: Math.max(0, p.cdCloak - t), teleport: Math.max(0, p.cdTeleport - t) };
+    this.players.delete(p.id);
+    forgetClanPlayer(p); forgetRaidPlayer(p);
+    for (const o of this.players.values()) if (o.ride === p.id) { o.ride = 0; this.sendYou(o); }
+    for (const o of this.players.values()) if (o.offer?.fromId === p.id) o.offer = null;
+    this.store.markDirty(p.profile.name);
+    this.sys(`${p.profile.name} left.`);
+  }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  nextOfferId = 1;
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  // ---------- simulation ----------
+  tick() {
+    try { this.tickInner(); } catch (e) { console.error('[error] tick', e); }
+  }
+  tickInner() {
+    this.time += DT;
+    this.updateEnv();
+    this.tickPlayers();
+    this.tickBots();
+    this.tickNpcs();
+    this.tickBuildings();
+    this.tickShield();
+    this.tickSiege();
+    this.tickRockets();
+    this.tickCalls();
+    if (!this.skipSnap) this.sendSnapshots();
+  }
+
+
+
+}
+
+// attach the methods that live in server/world/*.ts
+Object.assign(World.prototype, clansMethods, raidsMethods, teamplayMethods, learningMethods, itemsMethods, missionsMethods, movementMethods, combatMethods, economyMethods, botsMethods, buildingMethods, rocketsMethods, siegeMethods, planetsMethods, toyMethods, callsMethods, progressMethods, pingsMethods, arcadeMethods, neuroMethods, dangerMethods, crewsMethods, eventsMethods, playersMethods);

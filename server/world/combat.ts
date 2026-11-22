@@ -1,0 +1,267 @@
+// World system: combat (methods of World, split out of room.ts)
+import { PLAYER, RANGE, } from '../../shared/config';
+import { heightAt, } from '../../shared/terrain';
+import { onNova } from '../../shared/planets';
+import { onToy } from '../../shared/toymoon';
+import { isHostile, } from '../../shared/crews';
+import { BotKind, ItemKind, LifeState, } from '../../shared/protocol';
+import type { World } from '../room';
+import { r2, inSafe, type Player, type Bot, type Npc, } from './common';
+
+/** Find the closest target in a narrow cone in front of the player. */
+function aim(this: World, p: Player, yaw: number, range: number, players: boolean) {
+  const fx = Math.sin(yaw), fz = Math.cos(yaw);
+  let best: { d: number; bot?: Bot; pl?: Player; npc?: Npc } | null = null;
+  const consider = (tx: number, tz: number, radius: number) => {
+    const ox = tx - p.x, oz = tz - p.z;
+    const along = ox * fx + oz * fz;
+    if (along < 0 || along > range) return -1;
+    const side = Math.abs(ox * fz - oz * fx);
+    return side < radius + 0.6 + along * 0.06 ? along : -1;
+  };
+  for (const b of this.bots) {
+    if (!b.alive) continue;
+    const d = consider(b.x, b.z, b.kind === BotKind.Overlord ? 2.6 : b.kind === BotKind.Rocko || b.kind === BotKind.Yeti ? 1.4 : 0.8);
+    if (d >= 0 && (!best || d < best.d)) best = { d, bot: b };
+  }
+  for (const n of this.npcs) {
+    if (!n.alive) continue;
+    // friendly crew members can only be hit in Battle Mode (no accidents)
+    if (!p.battle && !isHostile(n.crew, p.profile.friends[n.crew], this.night)) continue;
+    const d = consider(n.x, n.z, 0.5);
+    if (d >= 0 && (!best || d < best.d)) best = { d, npc: n };
+  }
+  if (players) for (const o of this.players.values()) {
+    if (o === p || !o.battle || o.life === LifeState.KO || o.invulnUntil > this.time || inSafe(o.x, o.z) || this.friendly(p, o)) continue; // clan mates and allies never hurt each other
+    const d = consider(o.x, o.z, 0.5);
+    if (d >= 0 && (!best || d < best.d)) best = { d, pl: o };
+  }
+  return { best, fx, fz };
+}
+
+function onZap(this: World, p: Player, yaw: number) {
+  if (!Number.isFinite(yaw) || p.life !== LifeState.Alive || p.frozenUntil > this.time || p.hover || p.rover) return;
+  if (this.time - p.lastZap < PLAYER.zapCooldown) return;
+  p.lastZap = this.time; p.yaw = yaw; p.cloakUntil = 0;
+  const range = PLAYER.zapRange * p.st.zapRangeMul;
+  const canPvp = p.battle && !inSafe(p.x, p.z);
+  const { best: aimed, fx, fz } = this.aim(p, yaw, range, canPvp);
+  let best = aimed;
+  // raids: in Battle Mode a zap can hit an enemy clan's building (if it is closer than any creature)
+  const bm = canPvp ? this.aimModule(p, yaw, range) : null;
+  let modHit = false;
+  // a protected building doesn't stop the shot (it flies on to the bot behind it) — it only explains why it is safe
+  if (bm?.why && (!best || bm.d < best.d)) this.sayWhy(p, bm.why);
+  if (bm && !bm.why && (!best || bm.d < best.d)) { best = null; modHit = this.zapModule(p, bm.m); }
+  const from: [number, number, number] = [p.x + fx * 0.6, p.y + 1.2, p.z + fz * 0.6];
+  const end = best ? best.d : modHit && bm ? bm.d : range;
+  const to: [number, number, number] = [p.x + fx * end, p.y + 1.1, p.z + fz * end];
+  if (best?.bot) {
+    const b = best.bot; to[1] = b.y + 0.8;
+    b.hp -= p.st.zapDmg + (this.roleOf(p.profile.name) === 'defender' ? 1 : 0); b.vx += fx * 9; b.vz += fz * 9; b.windupUntil = 0;
+    if (b.siege) (b.hurtBy ??= new Set()).add(p.id);
+    p.profile.stats.zaps++; this.charge(p, b.hp <= 0 ? 25 : 10);
+    if (b.kind === BotKind.Overlord) { this.boss?.hurtBy.add(p.id); b.vx = b.vz = 0; }
+    if (b.hp <= 0) this.killBot(b, p);
+  } else if (best?.npc) {
+    to[1] = best.npc.y + 1.1;
+    this.charge(p, 10);
+    this.hitNpc(best.npc, p, p.st.zapDmg, fx, fz);
+  } else if (best?.pl) {
+    const o = best.pl; to[1] = o.y + 1; this.charge(p, 12);
+    if (o.life === LifeState.Downed) this.knockOut(o, p);
+    else this.hurt(o, p.st.zapDmg, fx * 10, fz * 10, p);
+  }
+  this.broadcast({ t: 'zap', id: p.id, from: from.map(r2) as any, to: to.map(r2) as any, hit: !!best || modHit });
+}
+
+function onAbility(this: World, p: Player, a: string, yaw?: number) {
+  const t = this.time;
+  if (p.life !== LifeState.Alive) return;
+  if (a === 'rover') {
+    if (!p.st.roverSpeed) return this.err(p, 'You need a Moon Rover (Levi Shop).');
+    if (p.ride) { p.ride = 0; return this.sendYou(p); }
+    p.rover = !p.rover; p.hover = false;
+    if (!p.rover) for (const o of this.players.values()) if (o.ride === p.id) { o.ride = 0; this.sendYou(o); }
+    this.broadcast({ t: 'poof', x: p.x, y: p.y + 0.5, z: p.z, color: 0x38e0ff });
+    return this.sendYou(p);
+  }
+  if (a === 'hover') {
+    if (!p.st.hoverMul) return this.err(p, 'You need a Hoverboard (Levi Shop).');
+    p.hover = !p.hover; p.rover = false; return this.sendYou(p);
+  }
+  if (a === 'cloak') {
+    if (!p.st.cloakSecs) return this.err(p, 'You need an Invisibility Cloak (Levi Shop).');
+    if (p.cdCloak > t) return;
+    p.cloakUntil = t + p.st.cloakSecs; p.cdCloak = t + p.st.cloakCd;
+    return this.sendYou(p);
+  }
+  if (a === 'teleport') {
+    if (!p.st.teleportCd) return this.err(p, 'You need a Teleport Stone (Levi Shop).');
+    if (p.cdTeleport > t) return;
+    p.cdTeleport = t + p.st.teleportCd;
+    this.broadcast({ t: 'poof', x: p.x, y: p.y + 1, z: p.z, color: 0xb18cff });
+    this.teleport(p, this.spawnPoint());
+    this.event(p, 'teleport');
+    return this.sendYou(p);
+  }
+  if (a === 'freeze') {
+    if (!p.st.freezeSecs) return this.err(p, 'You need a Freeze Ray (Levi Shop).');
+    if (p.cdFreeze > t || !Number.isFinite(yaw)) return;
+    p.cdFreeze = t + p.st.freezeCd; p.cloakUntil = 0;
+    const { best, fx, fz } = this.aim(p, yaw!, 20, p.battle && !inSafe(p.x, p.z));
+    const end = best ? best.d : 20;
+    const to: [number, number, number] = [r2(p.x + fx * end), r2(p.y + 1.1), r2(p.z + fz * end)];
+    if (best?.bot) { best.bot.frozenUntil = t + p.st.freezeSecs; best.bot.windupUntil = 0; to[1] = r2(best.bot.y + 0.8); }
+    if (best?.npc) { best.npc.frozenUntil = t + p.st.freezeSecs; to[1] = r2(best.npc.y + 1.1); }
+    if (best?.pl) { const o = best.pl; o.frozenUntil = t + p.st.freezeSecs * 0.6; this.send(o, { t: 'freeze', secs: p.st.freezeSecs * 0.6 }); }
+    if (best) this.event(p, 'freeze');
+    this.broadcast({ t: 'zap', id: p.id, from: [r2(p.x + fx * 0.6), r2(p.y + 1.2), r2(p.z + fz * 0.6)], to, hit: !!best, kind: 'freeze' });
+    return this.sendYou(p);
+  }
+}
+
+function onBattle(this: World, p: Player, on: boolean) {
+  if (p.battle === on) return;
+  if (this.time - p.battleToggleAt < 3) return this.err(p, 'Wait a moment before switching Battle Mode again.');
+  p.battleToggleAt = this.time;
+  if (!on && this.time - p.lastHitAt < 10) return this.err(p, 'You were just in a fight — wait 10 seconds.');
+  p.battle = !!on;
+  this.sendYou(p);
+  this.sys(on ? `⚔️ ${p.profile.name} turned Battle Mode ON` : `🕊️ ${p.profile.name} turned Battle Mode off`);
+}
+
+function onEmote(this: World, p: Player) {
+  const t = this.time;
+  if (p.emoteUntil > t) return;
+  p.emoteUntil = t + 1.4;
+  let five: number | undefined;
+  for (const o of this.players.values()) {
+    if (o === p || o.emoteUntil <= t || Math.hypot(o.x - p.x, o.z - p.z) > 3.5) continue;
+    five = o.id;
+    if ((p.lastFive.get(o.id) ?? -99) + 30 < t) {
+      p.lastFive.set(o.id, t); o.lastFive.set(p.id, t);
+      for (const q of [p, o]) { q.profile.coins += 2; this.send(q, { t: 'gain', amount: 2, x: q.x, y: q.y + 2.4, z: q.z, what: 'high five' }); this.event(q, 'highfive'); this.sendYou(q); }
+    }
+    break;
+  }
+  this.broadcast({ t: 'emote', id: p.id, five });
+}
+
+function onRide(this: World, p: Player, id: number) {
+  if (!id) { if (p.ride) { p.ride = 0; this.sendYou(p); } return; }
+  const d = this.players.get(id);
+  if (!d || d === p || !d.rover || p.rover || p.life !== LifeState.Alive) return;
+  if (Math.hypot(d.x - p.x, d.z - p.z) > RANGE.ride + 0.5) return this.err(p, 'Walk next to the rover.');
+  if ([...this.players.values()].some(o => o.ride === id)) return this.err(p, 'The rover is full.');
+  p.ride = id; p.hover = false;
+  this.send(d, { t: 'sys', text: `${p.profile.name} jumped into your rover!` });
+  this.sendYou(p);
+}
+
+function onRevive(this: World, p: Player, id: number) {
+  const o = this.players.get(id);
+  if (!o || o === p || o.life !== LifeState.Downed || p.life !== LifeState.Alive) return;
+  if (Math.hypot(o.x - p.x, o.z - p.z) > RANGE.revive + 0.5) return;
+  o.life = LifeState.Alive; o.hearts = 3; o.invulnUntil = this.time + 2;
+  p.profile.coins += 5; p.profile.stats.revives++;
+  this.event(p, 'revive');
+  this.dirty(o); this.dirty(p);
+  this.send(p, { t: 'gain', amount: 5, x: o.x, y: o.y + 2, z: o.z, what: 'revive bonus' });
+  this.sys(`${p.profile.name} revived ${o.profile.name}! 💚`);
+}
+
+function charge(this: World, p: Player, n: number) {
+  const before = p.profile.superCharge;
+  p.profile.superCharge = Math.min(100, before + n);
+  if (before < 100 && p.profile.superCharge >= 100) this.send(p, { t: 'sys', text: '💥 SUPER READY — press 1!' });
+  if (p.profile.superCharge !== before) this.sendYou(p); // the SUPER bar updates right away
+}
+
+/** Super: a shockwave around the player (Brawl Stars style). */
+function onSuper(this: World, p: Player) {
+  if (p.life !== LifeState.Alive || p.profile.superCharge < 100) return;
+  p.profile.superCharge = 0;
+  const R = 9, dmg = 2 + Math.floor(p.st.zapDmg / 2);
+  this.broadcast({ t: 'super', id: p.id, x: r2(p.x), y: r2(p.y), z: r2(p.z) });
+  for (const b of this.bots) {
+    if (!b.alive) continue;
+    const d = Math.hypot(b.x - p.x, b.z - p.z); if (d > R) continue;
+    const nx = (b.x - p.x) / (d || 1), nz = (b.z - p.z) / (d || 1);
+    b.hp -= dmg; b.vx += nx * 22; b.vz += nz * 22; b.windupUntil = 0;
+    if (b.siege) (b.hurtBy ??= new Set()).add(p.id);
+    if (b.kind === BotKind.Overlord) this.boss?.hurtBy.add(p.id); // the Super counts as hunting the boss too
+    if (b.hp <= 0) this.killBot(b, p);
+  }
+  for (const n of this.npcs) {
+    if (!n.alive || !isHostile(n.crew, p.profile.friends[n.crew], this.night)) continue;
+    const d = Math.hypot(n.x - p.x, n.z - p.z); if (d > R) continue;
+    this.hitNpc(n, p, dmg, (n.x - p.x) / (d || 1), (n.z - p.z) / (d || 1));
+  }
+  if (p.battle && !inSafe(p.x, p.z)) for (const o of this.players.values()) {
+    if (o === p || !o.battle || o.life !== LifeState.Alive || inSafe(o.x, o.z) || o.invulnUntil > this.time || this.friendly(p, o)) continue; // never clan mates or allies
+    const d = Math.hypot(o.x - p.x, o.z - p.z); if (d > R) continue;
+    this.hurt(o, dmg, ((o.x - p.x) / (d || 1)) * 18, ((o.z - p.z) / (d || 1)) * 18, p);
+  }
+  this.event(p, 'super');
+  this.dirty(p);
+}
+
+// ---------- combat ----------
+function hurt(this: World, p: Player, dmg: number, kx: number, kz: number, by?: Player) {
+  if (p.life !== LifeState.Alive || p.invulnUntil > this.time || p.studying) return; // studying at the Lab = shielded
+  if (inSafe(p.x, p.z) && !by) return;
+  if (onToy(p.x, p.z)) return; // 🧸 nobody gets hurt on Toy Moon
+  p.hearts -= dmg;
+  p.invulnUntil = this.time + PLAYER.invulnAfterHit;
+  p.lastHitAt = this.time; p.cloakUntil = 0;
+  if (by) { p.lastHitBy = by.id; by.lastHitAt = this.time; }
+  p.kbBudget = Math.max(p.kbBudget, Math.hypot(kx, kz) * 0.45 + 3);
+  this.send(p, { t: 'kb', vx: kx, vy: 6, vz: kz });
+  if (p.hearts <= 0) {
+    p.hearts = 0; p.hover = false;
+    p.life = LifeState.Downed; p.lifeUntil = this.time + PLAYER.downedSeconds;
+    this.sys(`${p.profile.name} is down! Stand next to them and press E to revive.`);
+  }
+  this.sendYou(p);
+}
+
+/** Knocked out: drop the carried coins in a bag, HQ sends a med-kit, respawn at the plaza. */
+function knockOut(this: World, p: Player, by?: Player) {
+  const lost = p.profile.coins;
+  if (lost > 0) { this.spawnItem(ItemKind.Bag, { x: p.x, z: p.z }, lost); p.profile.coins = 0; }
+  p.nightWatch = false; p.rover = false; p.ride = 0; p.studying = false; p.task = null;
+  for (const o of this.players.values()) if (o.ride === p.id) { o.ride = 0; this.sendYou(o); }
+  const killer = by ?? (this.time - p.lastHitAt < 15 ? this.players.get(p.lastHitBy) : undefined);
+  if (killer && killer !== p && killer.battle) {
+    killer.profile.coins += 10; killer.profile.stats.kos++;
+    this.send(killer, { t: 'gain', amount: 10, x: p.x, y: p.y + 2, z: p.z, what: 'knockout bounty' });
+    this.sendYou(killer);
+    this.sys(`⚔️ ${killer.profile.name} knocked out ${p.profile.name}!`);
+  }
+  this.broadcast({ t: 'poof', x: p.x, y: p.y + 1, z: p.z, color: 0xff4f6a });
+  const home = this.save.data.modules.find(m => m.type === 'habitat' && m.owner === p.profile.name.toLowerCase() && onNova(m.x) === onNova(p.x)); // no free flights by dying
+  const s = home ? { x: home.x + 2.8, y: heightAt(home.x + 2.8, home.z) + 0.5, z: home.z } : this.spawnPoint();
+  p.life = LifeState.Alive; p.hearts = this.maxHearts(p); p.invulnUntil = this.time + 3;
+  this.teleport(p, s);
+  this.send(p, { t: 'sys', text: lost > 0 ? `💊 HQ sent a med-kit. You lost ${lost} carried coins — they're in a bag where you fell. Go get it!` : '💊 HQ sent a med-kit. You are back at the base.' });
+  this.dirty(p);
+}
+
+declare module '../room' {
+  interface World {
+    aim: typeof aim;
+    onZap: typeof onZap;
+    onAbility: typeof onAbility;
+    onBattle: typeof onBattle;
+    onEmote: typeof onEmote;
+    onRide: typeof onRide;
+    onRevive: typeof onRevive;
+    charge: typeof charge;
+    onSuper: typeof onSuper;
+    hurt: typeof hurt;
+    knockOut: typeof knockOut;
+  }
+}
+
+export const combatMethods = { aim, onZap, onAbility, onBattle, onEmote, onRide, onRevive, charge, onSuper, hurt, knockOut };

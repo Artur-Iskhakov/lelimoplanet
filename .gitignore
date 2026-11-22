@@ -1,0 +1,16 @@
+node_modules/
+data/
+.runtime/
+*.log
+.DS_Store
+test-results/
+playwright-report/
+
+# build output (rebuilt by CI / Docker)
+dist/
+
+# secrets: never commit
+.env
+.env.*
+*.key
+*.pem

@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Neuro Lab · Leo Planet</title>
+  <meta name="description" content="A real fruit-fly brain, 138,639 neurons wired from the FlyWire connectome, learning live in your browser." />
+  <link rel="icon" href="/assets/molly/molly-star-48.png" />
+  <link rel="preload" href="/assets/fonts/rajdhani-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/assets/fonts/exo-2-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="/src/neuro/neuro.css" />
+</head>
+<body>
+  <div id="app" class="nl">
+    <header id="top" class="nl-top"></header>
+    <main class="nl-main">
+      <section class="nl-panel nl-arena" aria-label="Arena">
+        <canvas id="arena-canvas" title="Pick a tool, then click the floor. Drag to look around, scroll to zoom."></canvas>
+        <div id="arena-ui" class="nl-overlay"></div>
+      </section>
+      <section class="nl-panel nl-brain" aria-label="Brain">
+        <canvas id="brain-canvas" title="Drag to turn the brain. Scroll to zoom. Click a dot to inspect a neuron."></canvas>
+        <div id="brain-ui" class="nl-overlay"></div>
+      </section>
+    </main>
+    <footer class="nl-bottom">
+      <section class="nl-panel nl-mb" aria-label="Learning centre">
+        <div id="mb-head" class="nl-head"></div>
+        <canvas id="mb-canvas"></canvas>
+      </section>
+      <section class="nl-panel nl-curve" aria-label="Learning curve">
+        <div id="curve-head" class="nl-head"></div>
+        <canvas id="curve-canvas"></canvas>
+      </section>
+      <section class="nl-panel nl-motor" aria-label="Motor output">
+        <div id="motor-head" class="nl-head"></div>
+        <canvas id="motor-canvas"></canvas>
+        <canvas id="raster-canvas"></canvas>
+      </section>
+    </footer>
+    <div id="layer"></div>
+  </div>
+
+  <div id="loading" class="nl-loading">
+    <div class="nl-load-card">
+      <img class="nl-load-molly" src="/assets/molly/molly-avatar-256.png" alt="Professor Dr. Molly" />
+      <h1 id="load-title">Waking up a real fly brain</h1>
+      <p class="nl-load-sub">FlyWire connectome v783 · 138,639 neurons · 15,091,983 connections</p>
+      <div class="nl-load-bar"><i id="load-bar"></i></div>
+      <p id="load-msg" class="nl-load-msg">Starting…</p>
+      <div class="nl-fact">
+        <b id="fact-k">Did you know?</b>
+        <p id="fact"></p>
+      </div>
+    </div>
+  </div>
+  <script type="module" src="/src/neuro/main.ts"></script>
+</body>
+</html>

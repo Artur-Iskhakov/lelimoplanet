@@ -1,0 +1,372 @@
+# Changelog
+
+## v2.9 — 2026-11-22 — "🪰 Neuro Lab" (a real fruit-fly brain)
+- **New page `/neurolab.html`**, opened from a card in Dr. Molly's Lab (new tab, the game keeps running). A real *Drosophila* brain — 138,639 neurons, 15.1 million connections from the FlyWire v783 connectome — runs live in the browser and drives a 3D fly. You are the scientist: set a goal (cards or text), change the world (sugar, smells, shadow, air puff), give 🍬 reward / ⚡ punishment dopamine, and watch the brain light up and the fly learn.
+- Two layers, honestly labelled: the whole-brain spiking model (Shiu et al. 2024, ported from FLY67; checked against the authors' Brian2 model: r = 0.9991) for reflexes, and a learning centre (mushroom body) on the real PN→KC→MBON wiring with dopamine-gated plasticity and APL sparsening.
+- Goals: find the sugar, teach Blue = treat (T-maze, Performance Index), teach Orange = danger, escape the shadow, clean your antennae, explore. The child gives the dopamine at the "🍬 NOW!" moment (Molly helps after two misses). Experiments drawer: the APL experiment (Blue vs Teal), learning rate, forgetting, optogenetics on any cell type (with an overload guard), save a trained fly.
+- EN/RU, credits and licences (FlyWire CC-BY 4.0, FLY67 MIT, Shiu MIT). Optional `/api/fly-goal` (Claude) only when `ANTHROPIC_API_KEY` is set.
+- Docs: `docs/FLY_MODE.md` (research + plan), `docs/NEURO_LAB_SPEC.md` (build spec), screenshots in `docs/neurolab-shots/`.
+
+## v2.8 — 2026-11-04 — "Danger Zones" (Lev's request)
+- **🌋❄️ The Volcano and the Ice Caves now SWARM with monster packs.** Each zone has 6 packs of 5: a leader (🌋 a glowing Magma Golem / ❄️ a Yeti, bigger) and 4 members (🔥 Embers / 🧊 Frost Gloops). Zone monsters have +50% HP and see 40% farther.
+  - **They attack in groups:** hit one member — or let one see you — and the WHOLE pack hunts you for 10 seconds, far across their zone (not just near home).
+  - **Much richer:** zone monsters drop ×3 coins (in fewer, bigger coins); the zone's treasure coins are worth 3 each; a Magma Golem drops a 15-coin magma crystal; **wiping out a whole pack drops a bag of 30 coins**. A wiped pack comes back together after ~75 seconds.
+  - Entering a zone shows a red **DANGER ZONE** warning. The volcano and ice missions warn about the packs and pay more (60–70).
+  - Host: `packs` — every pack: where, how many alive, hunting, coming back; `stats` shows packs wiped.
+- **📡 Less traffic:** each player now gets only the living monsters within 160 m (siege monsters and the boss always) — the danger zones would otherwise have doubled the snapshot size.
+
+## v2.7 — 2026-11-03 — "Molly Arcade"
+- **⚡ Molly Arcade (Synthesis-style):** a card in the Lab — "RACE MOLLY". 60 seconds of quick maths at your level (Cadet: times tables, adding, sharing, panels × 100 W; Engineer: watts, P = V × I, percent; Scientist: squares, kW → W, efficiency, distance = speed × time). Two race lanes: you and Molly's ghost. Molly always answers ONE more than your personal best, so to beat her you must beat yourself. A win pays 2 ⭐ (up to 3 wins a day); a 🏆 Family best board; a server message for a new record of 10+. Answers are checked on the server (spam ignored). It is speed practice — it does not count as a Lab task, so the Saturday metric stays honest. Host `stats` shows arcade races, early waves and pings.
+- The What's new card lists the Arcade and building cards.
+
+## v2.6 — 2026-11-03 — "Ready for Saturday" (sprint 12)
+- **🏗️ Building card (Warcraft-style selection):** look at a building (or stand next to it) and a card shows its real numbers: HP, what it makes or needs in watts, its grid ("900 W made, 500 W used by 3 machines → 400 W spare"), and WHY a machine is dark ("no Solar Panel within 14 m", "its grid has only 100 W spare — add a panel", "no Battery for the night"), greenhouse growth and what slows it, turret reach, shield radius. For your own buildings it also says how knowledge makes it better: 🔧 E = tune with a Lab task, ⬆️ the next Mk in the Lab with its price and perk.
+- **🆕 What's new card:** after an update, a returning player sees the new things once (big icons, the key to press, 🔊 read aloud). New players get the story instead.
+- **🎬 Saturday rehearsal:** a 3-player soak test (bots, meteors, siege, Molly calls, Toy Moon, pings, Lab tasks, building) — no server errors, game time = real time, memory flat (~165 MB), ~45 KB/s per player; and a browser leak test (siege, pings, construction, build mode on/off) — GPU memory and scene stay flat.
+- Range circles are rebuilt only when a turret/shield changes (not on every HP/power update) and now show the real Mk reach.
+- Host: `players` also prints the game time.
+
+## v2.5 — 2026-11-02 — "Like the Greats" (sprint 11: quality after GTA, tower defense, Warcraft and Synthesis)
+- **🎯 GTA-style objective marker:** a light beam over where you should go, a floating marker on screen (an arrow at the screen edge when it is behind you), a pill at the top with the name and the distance, and a ◆ on the minimap. It points at the most urgent thing: a siege on a base → a base under attack → the Meteor Overlord → the place your HQ mission needs (Lab, Levi Shop, volcano rim, Ice Caves, the nearest chest/crystal/Zipbot, a crew camp, a snowy mountain top, the area you have not visited yet) → a fallen meteor. **O** hides it.
+- **☠️ Tower-defense siege polish:**
+  - 🔭 **wave preview:** the siege card shows the next wave — 🐜 Mites, 🦍 Brutes, 👑 Queen — the side it comes from (NORTH-EAST…) and when; a ▼ on the minimap marks the spot.
+  - ⏩ **call the next wave early** (Kingdom Rush): when the wave is all zapped, **Y** brings the next one now — the siege ends sooner and every defender gets up to +20 coins if the base survives.
+  - ★ **rating** at the end: survived ★, nothing broken ★★, every monster zapped ★★★ — a big card with the stars and a tip how to get more.
+  - 🎯 **range circles:** in Build Mode your team's turrets (red) and shields (blue) show their reach on the ground, and the building you are placing shows its own (turret, shield, solar panel/battery power range). During a siege on your base the turret circles are on.
+  - The siege card is now on top of the right column (it was cut off on small screens).
+- **🏗️ Warcraft touches:**
+  - **construction:** a new building rises out of a golden scaffold with dust, then sparkles.
+  - **📍 team pings (I):** point at a spot and press I — your team sees rings there, a pulsing circle on the minimap and a line in the chat; next to monsters it becomes a ⚠️ DANGER ping. At most one every 2 seconds.
+- **🔬 Molly's challenge (Synthesis-style explorable lessons):** the Explore tab of a lesson now asks for something to *do* with the slider — "the SMALLEST number of panels that runs every machine", "exactly 3 O₂ molecules", "just enough water so it is not the limiting factor", "warm the ice to exactly its melting point", "hit the flag" (and then: try the other angle!)… When the slider rests on a right answer Molly explains the idea; "next →" glows. You can still skip.
+
+## v2.4 — 2026-11-02 — "Saturday" (sprint 10)
+- **📊 Balance metrics:** the server now remembers minutes played, coins spent on gear and buildings, Molly Stars spent, Toy Moon answers, tunings and sieges (a new `metrics` table, schema 3). Host console: `stats [days]` — per player: play time, Lab tasks right/tried, **tasks per 10 minutes** (⚠️ when below 1), stars earned/spent, coins on gear vs buildings, Toy Moon, tuning, sieges won/lost.
+- **📻 Dr. Molly calls at the moment of need:** when something goes wrong at your base, Molly calls (a card with her photo; **Y** = help, **N** = later). 🌙 *Blackout* — machines dark at night: "they need 750 W, a Battery gives 600 W — how many?" → right: emergency power (+25% batteries for 5 min) and 35 coins for a new Battery. 🌱 *Slow greenhouse* — "what limits it: light, water or CO₂?" → right: Molly tunes it (+25% coins for 30 min) and says how to fix it for good. At most one call every 6 minutes, never during a siege, in the Lab or on Toy Moon.
+- **🔧 Gear tuning:** in the Levi Shop, owned Speed Boots, Jet Pack, Hoverboard and Moon Rover get a **🔧 Tune** button: a task from the gadget's real numbers (your running speed and the distance to your base; how far the hoverboard/rover gets in N seconds; what percent of the jet-pack tank is left) → right: boots/hoverboard +25% boost, jet pack +25% fuel, rover +15% speed for 30 minutes.
+- **📈 Progress panel (P) — for the player and, if they want, a parent:** this week in numbers (minutes played, right Lab answers, answers per 10 minutes of play, Molly Stars, coins on gear, Toy Moon stars, tunings, Molly calls), mastery of every topic, the topics to practise again (most mistakes), and an **EN / RU** switch for parents.
+  - **🗓️ Molly Weeks — a WEEKLY streak** (they play on weekends): 5 right Lab answers in a week keep it; a 🧊 freeze saves one missed week (one to start, +1 every 4 weeks); badges 🥉 2 · 🥈 4 · 🥇 8 · 🏆 16 weeks.
+  - **🎯 Goal for this week:** "N right Lab answers → reward" (a real-world reward like pizza night). The player sets it — or a **linked parent**: the child types the parent's callsign in the panel; the parent then sees the child under "My kids", can set the goal, and gets a message when it is reached.
+- **🧑‍🏫 Cadet Coach:** a big player standing next to a little astronaut on Toy Moon gets +1 ⭐ every time the little one answers right (up to 20 a day) — big siblings earn by helping.
+- **🔊 Read aloud:** in the Lab every task is read aloud for Cadets (like Synthesis); everyone can switch it on/off with the 🔊 button in the Lab.
+- **💬 Feedback:** Esc menu → "Tell us what you think": 😀 😐 🙁 and a few words. Host: `feedback`. The Esc menu also opens Progress.
+- **📻 New Molly call — damage report:** after a siege, raid or meteors, with 2+ damaged buildings near you: "a repair costs half the price × how much is broken — what is the whole bill?" → right: HQ pays half of it (once per damage, up to 150 coins).
+- **✨ Smart hints for the new things:** Dr. Molly points out tuning (next to your machine), 🔧 Tune in the shop, Mk II when you have enough stars and mastery, the Progress panel (P), and Cadet Coach on Toy Moon.
+- **Fixes after an independent code review:** an unanswered Molly call no longer switches calls off for the rest of the session (Molly hangs up after 25 s; pressing Y too late says so); the blackout coins come once per player per game night and emergency power is capped at 10 minutes; Cadet Coach stars only for helping a real little astronaut (and not while playing yourself), at most 10 a day; `18,000` reads as eighteen thousand; typing in the feedback box no longer triggers Y/N/P; a reconnect doesn't pull a player back to Toy Moon after they left it; gear is tuned only at the Levi Shop and the boots task varies; the Progress panel and the HUD show the same streak (a freeze still counts); faster Progress queries; feedback text is cleaned of control characters; a catch-up batch of ticks sends one snapshot instead of up to ten.
+- **✏️ Kind number input:** answers are read the way children type them — `1,5` and `1.5`, `18 000`, `3 panels`, `25 %`, `½`, `1½`, `3/4`, `−2`. The box is a normal text box now (a number box in some browsers refused `1,5`), and it says "Type a number, like 12 or 1,5" if it can't read it. Audit: every task with a non-whole answer has a rounding tolerance.
+
+## v2.3 — 2026-11-02 — "Fair Fights & Real Upgrades" (sprint 9)
+- **☠️ Fairer sieges** (real games: 1–2 defenders lost 3 sieges out of 3): smaller waves for small teams, bigger waves only when more defenders are online; the Hive Queen comes from rocket level 2; a team's **first siege is a practice siege** (half the monsters, no Queen, HQ tips); a lost siege still pays **brave defenders** a quarter of the reward.
+- **🧸 Little astronaut mode:** a tick box on the login screen ("Little astronaut, 5–7 years"). The child starts right on Toy Moon and gets a big picture menu of the 5 games — just tap, no keyboard, no walking (works on a tablet too). ✕ in a game goes back to the menu; a small link leads to the big world.
+- **⬆️ What Molly Stars are for** (after a look at learning games — learning must pay in what you already want):
+  - **Mk II / Mk III upgrades** in the Lab (open a researched topic): spend Molly Stars (12 / 25) when you know the topic well (50% / 80% mastery) — and ALL your buildings of that kind get better for good: ⚡ Solar Panels 1100 / 1300 W and Batteries 750 / 900 W; 🫧 Oxygen Generators need only 150 / 110 W; 🔥 Water Pumps 230 / 170 W; 🌱 Greenhouses +1 / +2 coins; 🎯 Turrets reach 19 / 22 m; 📐 Domes, walls and gates +25% / +50% HP. New buildings get your Mk too.
+  - **Gear needs knowledge:** coins still buy gear, but **level 2** of a gadget needs its matching research and **level 3** needs 50% mastery of that topic (Jet Pack, Hoverboard, Speed Boots, Spring Shoes, Teleport → Aim & Motion; Rover, Magnets, Super Zapper → Electric Power; Heart Amulet → Plants; Freeze Ray → Heat; Pet Drone → Teamwork; Cloak → Inventor's Workshop; Golden Helmet → Area). The shop says what is missing. Gear you already have stays.
+  - Host: `mastery <name> <topic> <0-100>`.
+- **Fix: game time keeps real time.** One siege lasted 24 minutes instead of 3.5 — the Mac ran the server's timer late. The server now catches up missed ticks (and logs `[lag]` when the computer is too slow), and the start script keeps the Mac awake on power with the display off (`caffeinate -ims`).
+
+## v2.2 — 2026-10-29 — "Toy Moon" (sprint 8, in progress)
+- **🧸 TOY MOON — a playground for the youngest astronauts (5–7 years).** A small candy-coloured island in the sea south of the plaza. Walk into the rainbow portal on the plaza (E) — and back home through the portal on Toy Moon.
+  - **Safe:** no monsters, no coins to fight for, no raids, no damage, no building — and no Molly Stars needed.
+  - **5 play houses, almost no reading** (a voice reads everything, 🔊 repeats it; big picture buttons): 👽 Feed the Aliens (counting), 🚀 Build the Rocket (shapes), 🧺 Sort the Carts (sorting), 💡 Rocket Lights (patterns), ⚖️ Which Has More? (more / fewer). Numbers go up to 5 at first, then up to 10. A wrong answer just says "Almost!" and the next one comes.
+  - **🌟 Stickers:** every right answer is a star; every 3 stars bring a new sticker for the album (📒, 24 stickers).
+  - **🎩 Hats** for your astronaut (everyone sees them, on animals too): 🎉 Party Hat (5 ⭐), 🌼 Flower (15), 🧢 Propeller Cap (30), 👑 Crown (50).
+  - **Helps the family:** every 5 right answers charge the batteries of the little one's team: **+25% battery power at night for 10 minutes** (the team gets a message).
+- **🔧 Use what you learned — tuning.** Press **E** next to a machine of your team: Dr. Molly gives you a task made from the **real numbers of your base** — how many panels your machines really need (Solar Panel / Battery), how many more Oxygen Generators fill the stage, how much ice the pump melts with its 300 W, what limits your greenhouse (light / water / CO₂), how fast a laser bolt reaches your dome (Turret), how much your Mine digs in an hour, how much fuel your team's ice makes.
+  - Right answer → that machine works **25% better for 30 minutes** (panels/batteries +25% watts, oxygen/pumps count more for readiness, greenhouses +25% coins, turrets reach 20 m, mines dig +1, fuel plants work twice as fast), a golden ⚙️ floats over it, and you get Molly Stars and mastery.
+  - New repeatable HQ mission: Field Engineer (tune 2 buildings). The Rules (?) explain tuning and Toy Moon.
+
+ — "Libi Planet" (sprint 7, in progress)
+- **🪐 The second planet is now LIBI PLANET** — named by Lev.
+- **🐸 Animal astronauts** (Lev's idea): pick your hero on the login screen — the classic astronaut, 🐸 Finn the Frog, 🦩 Fernando the Flamingo, 🐝 Barbara the Bee or 🦊 Rae the Red Panda. They walk, run, jump, wave (V), punch when you zap and fall when knocked out. Shown on Medium and High graphics (CC0 models by Quaternius); Low graphics shows the classic astronaut. Everyone sees your animal.
+- **🚩 Libi colonies grow** (Lev picked the ideas): ⛺ **Outpost** (a Habitat Dome on Libi) → 🏘️ **Town** (8 buildings, 2 domes, a Crystal Refinery) → 🏙️ **City** (20 buildings, 3 domes, a Cargo Launcher). Every stage pays each player once (100 / 150 / 300 coins; the very first colony on the planet pays the Outpost twice). The Clan panel race shows every team's Libi stage; the HUD shows your stage and what the next one needs.
+- **⚗️ Crystal Refinery** (new, Libi only, key `,`): melts Libi's pink crystals into rocket fuel — 1 ⛽ every 30 s, no ice needed.
+- **📦 Cargo Launcher** (new, Libi only, key `.`): what you dig or make on Libi stays in your **Libi storage** — every 30 s a small cargo rocket flies up to 8 ore, ice or fuel home to your team's storage (you can watch it take off). Both are unlocked by the ⛽ Rocket Fuel research.
+- **🧮 Growing price instead of a building limit:** your first 60 buildings cost the normal price; every next one costs 2% more (the 70th +20%, the 110th double). The build bar shows the real price. One player can't cheaply fill the whole planet; there is still no hard limit.
+- **⏱️ Level times for tuning:** the server remembers how many minutes of play each team needed for every rocket level (and when level 5 ran out of time). Host console: `times` (averages per level + the last 15).
+- **Fix:** on Libi Planet you could not walk or build (the server refused positions beyond x = 1000) — now you can. Found by the new colony test.
+
+## v2.0 — 2026-10-28 — "Rocket Race" (sprint 6, in progress)
+- **🏁 Every clan builds its own rocket.** Readiness, rocket level and Landing Pad belong to a team: a clan, or all players without a clan ("Free Colonists"). Power works only inside a team (a clan's panels never feed another clan's machines).
+  - The Clan panel (K) shows the race: every team's rocket level and readiness. The HUD shows your two closest rivals.
+  - The first team to land each ship gets +50%. The landing reward is paid once per player per level (switching clans doesn't pay twice).
+  - **🔗 Merging:** allied clans can merge — the leader invites the other clan to join (if together they are at most 4). The merged clan keeps the higher rocket level.
+  - The old shared rocket became the Free Colonists' rocket.
+- **💥 Buildings and damage:** walls (150 HP), turrets (90) and the Landing Pad (160) are tougher. HP bars show numbers; damaged buildings spark, broken ones lean, sink and smoke. The rocket HUD counts your broken buildings, and raid alarms say how much readiness you lost.
+- **☠️ Monster Sieges (tower defense):** about every 25 minutes monsters attack the base of one team (6+ buildings, someone online) for 3 minutes after a 30-second warning.
+  - 3 waves: 🐜 Mites chew machines, 🦍 Brutes smash walls and turrets (double damage), 👑 the Hive Queen goes for the Landing Pad. Waves come from different sides.
+  - Turrets shoot them, walls slow them (they smash walls in the way), everyone can zap them, repairs work during the siege.
+  - The base survives if the Landing Pad (or Command Beacon) stands and fewer than half the buildings are broken: defenders and helpers get 40 + 10 × rocket level coins (+50% if every monster is zapped). Bigger sieges for higher rocket levels.
+  - Siege card on the HUD (timer, wave, monsters left, broken), a green ring on the minimap. New missions: Siege Breaker, Monster Smasher.
+- **⚡ Faster with big bases:** all buildings of a kind are drawn together (GPU instancing): 300 buildings went from ~2,350 to ~450 draw calls.
+- **💡 Lev's levels:**
+  - **Level 4 Galaxy Liner:** the colony needs a 🏫 **School** (new building), and a ☄️ **meteor storm** hits the base every night.
+  - **Level 5 Mothership:** the Oxygen stage needs **30 Oxygen Generators**, and there is a ⏳ **deadline** — 60 minutes of play (counted while someone of the team is online). Too slow → the team falls back to level 3.
+  - **🏃 Gym** (new building): press E next to a working Gym of your team and train for 15 s → you run 15% faster for 10 minutes.
+  - School and Gym are unlocked by the 🤝 Teamwork & Strategy research (keys `=` and `[` in build mode).
+- **🎭 Clan roles:** the clan leader gives each member a role in the Clan panel (K); a role can change every 10 minutes.
+  - 🔧 **Engineer:** buildings cost 10% less, repairs cost half.
+  - 🛡️ **Defender:** +2 hearts; zaps hit bots and monsters harder (+1).
+  - 🔬 **Scientist:** 50% more Molly Stars in the Lab.
+- **🧱 Stronger defenses** (new research 🛡️ Force Fields, after Aim & Motion):
+  - **Reinforce walls and gates with ore:** E next to your team's full-health wall → level 2 (5 ore, ×2 HP, armour plates), level 3 (10 ore, ×3.3 HP, spikes).
+  - **Gate** (new, key `;`): a wall that your team and your allies walk through; monsters and enemies are blocked.
+  - **Shield Generator** (new, key `'`, 500 W): a force-field dome — your team's buildings within 12 m take only half damage (raids, monsters, meteors).
+  - Host: `ore TAG 20`, `ice TAG 20` (like `fuel`).
+- **💡 Inventor's Workshop (TRIZ)** — a new Lab topic in the 🧠 Mind branch (after Teamwork & Strategy, 4 ⭐). How inventors solve "impossible" problems: two wishes fight (the Landing Pad must be BIG and SMALL) — don't settle for a compromise, find a trick that gives both (a folding pad!).
+  - Lessons for every level: Cadet — contradiction vs compromise; Engineer — Altshuller's principles and technical contradictions; Scientist — physical contradictions, separation in time/space/condition/parts and the Ideal Final Result.
+  - 13 inventor's puzzles from Leo Planet itself (pad, solar panel at night, gates, rocket stages, space suit, turret friend-detector…). Tasks: pick the trick, spot the compromise, find Bolt-9's mistake, put the inventor's method in order.
+  - An interactive picture: move the pad-size slider — the compromise never gives both 100%, the folding pad does.
+- **Fixes after an independent code review:** a Nova colony reward is paid once per player and once per Habitat Dome (clan-hopping can't farm it); Landing Pads can't be built on Nova and "fly home" always lands on Leo Planet; dying no longer flies you between planets for free; monsters smash Gates like walls (a gate-only fence no longer stops a siege); roles are removed when a member leaves or is kicked (ex-Defenders lose the extra hearts), and a new Defender gets the +2 hearts at once; Scientists get exactly +50% stars; four TRIZ answers that could be argued were fixed (other fair tricks are never shown as "wrong").
+- **🎨 New graphics:**
+  - **Medium and High:** professional stylized 3D models (all CC0, see `client/public/models/CREDITS.txt`): KayKit space-base buildings (habitats, solar roofs, landing pad, drill, fuel lander, school dome…), Kenney turret and pump, a geodesic greenhouse dome; stylized trees (Quaternius Nature MegaKit) and colourful alien trees in the Violet Woods; animated monsters — slimes (Gloops, Shadow and Ember variants), crabs (Mites), a big alien (Brutes), the Mushroom Queen and a Yeti — that walk, idle and bite. Model trees are drawn in 100 m chunks (far chunks hidden). The models load in the background (~5 MB) and replace the hand-made ones when ready.
+  - **Low (older laptops):** keeps the light hand-made models and gets soft round shadows under trees, rocks and buildings (no real shadows on Low).
+  - Fewer draw calls for ore/ice deposits (one per deposit).
+- **🪐 A new planet — NOVA!** A red crystal desert with pink mesas, craters and stone arches under a pink-amber sky.
+  - **Fly there in your team's rocket:** E next to your team's Landing Pad (after your first ship has landed) — a flight costs 5 ⛽ rocket fuel. On Nova, E at the spaceport flies you home for free (to your team's pad).
+  - **Low gravity:** you jump much higher on Nova.
+  - **Rich deposits:** 3 ice and 3 ore deposits, all RICH (double digging) — a reason to build there.
+  - **Colonize it:** you can build on Nova. The first working Habitat Dome of a team founds its colony: +100 coins for the team (+200 for the very first colony).
+  - Nova has its own coins and crystals, its own minimap, and a spaceport with a rocket.
+- **⛏️ Resources to fight for:** 8 deposits on the map (ore on the volcano slopes and the island, ice in the Ice Caves and one ice spring in the Violet Woods; some are RICH). Glowing crystals with labels, squares on the minimap.
+  - **Mine** (new): only ON a deposit, one per deposit — every 30 s it digs 1 (rich: 2) into the team's storage. Enemy clans can break it at night in war.
+  - **Fuel Plant** (new, electrolysis): every 30 s turns 2 ice into 1 ⛽ rocket fuel.
+  - **Level 4 and up needs rocket fuel** (10 per level above 3); the ship tanks up when it lands. Storage is shown under the rocket bar. Merged clans add up their storage.
+  - New research ⛽ Rocket Fuel (after Making Oxygen and Heat & Melting) unlocks Mine and Fuel Plant (keys `]` and `\`).
+- **⭐ Dr. Molly's Lab — choose your challenge:** every task request offers three tasks: ★ easy (×1 stars), ★★ medium (×2), ★★★ hard (×3). ★ comes from the level below (or the easiest of your level), ★★★ from the level above (or the hardest).
+- **Fair play (code review):** a team lands at most one ship per 10 minutes; each level's landing reward is paid once per player (players of the old shared Colony Ship already got level 1); rewards need 10+ minutes in the team; sieges remember the base and the players from when they started; monsters only smash walls of the besieged base; no boss during a siege; a build spam guard (12 tries per 3 s).
+- **Host:** `tp Name nova`, `fuel TAG 10`; `level` shows every team, `level TAG 3` sets one; `siege` / `siege TAG` starts a siege.
+
+## v1.9 — 2026-10-28 — "Bigger Ships"
+- **🔗 Permanent friends link:** if Tailscale is installed on the host Mac, the start file turns on Tailscale Funnel and the link never changes (`https://<mac>.<tailnet>.ts.net/#pass=…`). Without Tailscale it falls back to the Cloudflare link as before. In Funnel mode the server reads the visitor address safely and the host console stays closed to the internet.
+- **🚀 Rocket levels:** when the ship lands, the game goes on — HQ orders a bigger ship, and the Planet Readiness bar starts again for the next level. Your buildings stay.
+  - Every level needs more: 5 → 8 → 11 → 14… working buildings per stage (+15 points per level).
+  - **Level 2 Big Ship — 🌙 Night shift:** machines count only if they ALSO run at night (Battery next to the Solar Panels).
+  - **Level 3 Star Freighter and up — 🛡️ Guarded pad:** the last 5% needs a working Laser Turret within 14 m of the Landing Pad.
+  - Reward on landing: 100 × level Levi Coins for everyone online. The HUD shows the level, the stage and its rules; the radio explains the next order.
+  - A world whose Colony Ship has already landed continues with Level 2.
+- **No more building limit per player** (was 40). Only a technical safety cap for the whole planet (2000).
+- **Host:** `level` shows the rocket level, `level 3` sets it.
+
+## v1.8 — 2026-10-26 — "Clans & Defense" (sprint 5)
+- **🏴 Clans (K):** found a clan (name, tag, colour), invite friends (up to 4), leave, remove players, hand over leadership. Clan tags show over heads.
+- **Diplomacy:** clan leaders choose relations — 🤝 alliance and 🕊️ peace need both clans to agree; ⚔️ war can be declared by one side. A relation can change only every 5 minutes. NPC crews are shown in the same table.
+- **Allies never hurt each other** (same clan or allied clans), even in Battle Mode.
+- **Tab — who is online:** clan, where they are (Plaza, Mint Meadows…), your relation, coins.
+- **Raids and defense:**
+  - Buildings have hit points. In Battle Mode a zap can damage a building of a clan you are at WAR with.
+  - Rules: only at night; only while someone from that clan is online; never more attackers than defenders + 1; new players are shielded for 3 days (until they attack); the Vault is always safe.
+  - Broken buildings stop working (no power, no readiness; broken walls open) until repaired: **E next to it**, half the price × the damage.
+  - Laser Turrets shoot enemy raiders. **🚨 Alarms:** toast, siren and a red ping on the minimap when your base is attacked.
+- **📡 Command Beacon** (new building, key `-`, one per player; unlocked by the new research 🤝 Teamwork & Strategy): greenhouse coins collect in it with +50% (up to 300). Press **E** next to it to move them to your Vault.
+  - **Capture:** if raiders break your beacon, they take 30% of the stored coins and occupy your base for one game day (8 minutes): they get half of its greenhouse income. Repairing the beacon frees the base at once.
+- **🏴‍☠️ Void Raider night raids:** at nightfall the Raiders may walk to the base of an online player who isn't their friend (4+ buildings) and zap the buildings. Turrets, walls, friends — or friendship with the Raiders — stop them.
+- **🧠 New Lab topic — Teamwork & Strategy (game theory):** public goods and free riders (Cadet), payoff tables and dominant strategies (Engineer), Nash equilibria, the stag hunt and tit-for-tat (Scientist). New picture: the public-goods game (what everyone gives and has at the end). New task: design a FAIR plan for the shield.
+- **☄️ Meteor Shield (a positive-sum team game):** HQ warns of a meteor storm; press **U** to give 5 coins. If the team reaches the target in time, HQ multiplies the fund ×1.6 and shares it with everyone online — givers and free riders alike (the message explains the dilemma). If not, everyone gets their coins back but meteors hit buildings. New bonus mission "Shield Maker".
+- **🦌 Stag hunt:** the Meteor Overlord prize grows +25% for every extra hunter (up to ×2).
+- **Fair-play fixes (security review):**
+  - A war declared tonight allows raids only from the **next** night (no surprise attacks); players who join a clan during the night can raid only from the next one.
+  - No repairing or emptying the beacon while the base is under attack (20 s after the last hit); no demolishing buildings to dodge a raid (a demolished beacon sends its coins to the Vault).
+  - "Attackers ≤ defenders + 1" now counts raiders from ALL clans at war with the defenders.
+  - Nobody can leave or be removed from a clan at war during the night.
+  - Only clan leaders can answer alliance/peace proposals; proposals expire after 10 minutes; at most 8 clan actions per 10 s.
+  - A leader away for 3+ days passes leadership to another member.
+  - Super Zap no longer hurts allies.
+  - Meteor Shield: only players online at the warning can give, and the fund cannot exceed the target (no coin printing). Stag-hunt bonus counts different players, not extra accounts.
+  - Disbanding a clan ends its occupations.
+- **Host:** `clans`, `disband <TAG>`, `npcraid <name>` (test a base's defenses at night), `beacon <name> <coins>`.
+
+## v1.7 — 2026-10-26 — "Smarter learning" (overnight sprint)
+Based on research into learning games (see LEARNING_DESIGN.md): the science should be part of the game, not a quiz in front of it.
+- **New kinds of tasks** — "think, not just calculate":
+  - **🔭 Predict, then see:** guess what will happen; the picture shows the real result after you answer.
+  - **🤖 Find the mistake:** Robot Bolt-9 solved a problem — tap the line where it FIRST went wrong.
+  - **🔢 Put in order:** tap the steps of a method in the right order.
+  - **✏️ Design:** problems with several right answers (power for day and night on a budget, a floor plan, two cannon angles that hit, a greenhouse mix).
+  - At least one "think" task in every research; the same kind is not given twice in a row.
+- **Feedback that explains:** a wrong answer now says what probably went wrong (rounded down, added instead of multiplied, minutes vs hours, radius vs diameter, forgot melting…).
+- **Hint ladder:** 💡 thinking hint (free) → 🪜 first step (−1 ⭐). The step hint never gives the whole answer away.
+- **Mastery 0–100%** for every topic (in the tree, the Library and after each task). It slowly fades without practice.
+- **🔁 Daily review** in the Lab: 3 mixed tasks from your topics, weakest first, double ⭐. New repeatable HQ mission "Daily Review".
+- **Lessons start with Explore** (play with the picture first), then Idea → Formula → Example.
+- **Real watts in the game:**
+  - Solar Panel 900 W by day, Battery 600 W at night. Oxygen Generator 200 W, Greenhouse 250 W, Pump 300 W, Turret 150 W.
+  - Panels that reach the same machines form a grid and share watts: panels needed = total watts ÷ 900, rounded up — the same maths as in the Lab.
+  - Build mode shows a **⚡ power planner** for the spot you aim at (watts in range, day and night).
+- **📡 Mission journal (J or the menu):** all HQ story missions — done, current (with the radio message and progress) and still secret.
+- **🌱 Greenhouses use the limiting factor:** growth = the smallest of light (power), water (a working Pump within 14 m) and CO₂ (a Habitat within 14 m). All three → 2 coins every 30 s instead of 1. The build planner shows which input is missing.
+- **Level tips:** when you master 3 topics, Dr. Molly suggests the next level; when tasks keep going wrong, an easier one.
+- **New HQ missions:** "Smart Grid" (run 4 machines from ONE panel) and "Night Shift" (keep 2 machines running at night). Old saves are moved forward automatically.
+- **Content review** (every task generator checked): fixed a wrong Bolt-9 line, tasks with two right answers, ambiguous step orders, game numbers in power tasks, "V" for voltage (UK/IB), clearer Cadet wording.
+- **Fixes:** the HQ radio message was squeezed into a narrow column; the HUD now hides during the story intro; the intro can be advanced with a click, Space or Enter; the Lab header stays visible while scrolling; better layout on small screens.
+- **Host:** new command `mission <name> <id>` (move a player to a story mission).
+- **Tests:** a full automated playthrough (first lesson → all research → base with real watts → readiness 100% → Colony Ship), every task widget clicked in a real browser, a UI harness for screenshots (`client/harness.html`, dev only).
+
+## v1.6 — 2026-10-25 — "Dr. Molly's Lab" (sprint 4, part 2)
+- **Professor Dr. Molly's Lab** on the plaza (the golden star). Study there, or inside your own Habitat Dome.
+  - While studying you are shielded and can't move — but your base is not.
+- **Levels:** choose Cadet (Grades 1–5), Engineer (6–9) or Scientist (10+). You can change it any time.
+- **⭐ Molly Stars** — the knowledge currency.
+  - Every right answer gives 2–4 stars (hints and second tries give less).
+  - Bigger research costs stars.
+- **Tech tree** with 7 research topics: Electric Power, Making Oxygen, Area & Volume (free), How Plants Grow, Heat & Melting, Aim & Motion, Landing Pad.
+  - Research = lesson + 3 tasks.
+  - It unlocks buildings: Battery, Oxygen Generator, Habitat Dome, Greenhouse, Water Pump, Laser Turret, Landing Pad.
+  - Solar Panels, Walls and Lamps stay free. Buildings you already own keep working.
+- **Lessons** for every topic and level, in 4 parts:
+  - **Idea:** simple words, with a 🔊 read-aloud button.
+  - **See it work:** an interactive picture with a slider.
+  - **Formula:** the formula, with every symbol explained.
+  - **Example:** a worked example, step by step.
+- **Tasks:**
+  - Made fresh every time, with new numbers; answers are checked on the server.
+  - About 70% are interactive: sliders with a picture (panels and machines, splitting water, plant growth, heating ice, floor plans and domes, turret angles, laser bolts, cannon shots) and atom tiles for balancing equations.
+  - The rest: about 25% number answers and about 5% multiple choice.
+  - Two tries, then Dr. Molly shows the full solution.
+  - The hint also teaches a **TRIZ thinking trick** (Segmentation, The other way round, Feedback…).
+- **Battery** (new building) and **night power:**
+  - At night solar panels stop, and a Battery near a panel keeps 3 machines running.
+  - Readiness counts the daytime setup, so it doesn't drop at night.
+- **Library (L):** what you learned (ideas and formulas) and every task you solved, with your mistakes to retry.
+- **Story intro** for new players: a comic-style flight to Leo Planet, with optional sound (read aloud) and a Skip button. You can watch it again from Rules & Help.
+- **Tutorial** for new players: 6 short steps (move, coins, zap, Vault, Lab and building, missions).
+- **Rules & Help** in the menu (Esc), and **smart hints** from Dr. Molly (low hearts, many carried coins, night coming, buildings without power, research available…), which can be turned off in the menu.
+- **New HQ missions:** Lab Partner and First Research (before "Power Up"); bonus mission Science Practice. Saves are moved to the right mission automatically.
+- **Host commands:** `teach <name> <research|all>`, `stars <name> <n>`, `progress <name>` (what a player learned: tasks right/total per topic), `tp <name> <x> <z>`.
+- **Under the hood:**
+  - The server is split into modules (`server/world/*`).
+  - The Lab UI uses Preact; formulas use KaTeX.
+  - New tests: 300 random tasks per topic and level are checked to be correct, and every chemical equation is checked to be balanced.
+  - The Lab is tested in a real browser.
+  - The server allows ~30 s for a lagging connection before dropping it.
+
+## v1.5 — 2026-10-25 — "Foundations" (sprint 4, part 1)
+Under-the-hood work that makes the next big features safe to build.
+- **Saves → SQLite database** (`data/leo.db`, built into the runtime, nothing to install).
+  - Old `players.json` / `world.json` are imported automatically on first start (originals kept as `*.migrated`).
+  - **Backups:** one copy at every start, every hour (last 24 kept) and one per day (last 14 days kept) in `data/backups/`.
+  - A damaged save now stops the server with a clear message instead of silently resetting everyone.
+- **Security:**
+  - Every message from a browser is checked against a strict schema.
+  - Movement anti-cheat: no teleport, speed or flying hacks; server teleports are handled safely.
+  - Room password is longer (3 words + 3 digits) — it changes once on the first start of this version.
+  - Wrong passwords: 5 tries per address, then a 10-minute wait.
+  - Wrong PINs lock only the guesser's address, never the owner.
+  - Limits on new names, idle connections and spam (Battle Mode toggle, trade offers).
+  - Trade offers have an id: the price can't be changed at the last second.
+  - Leaving while knocked down counts as a knockout; cooldowns survive rejoining.
+- **Connection:**
+  - Heartbeat: dead connections are noticed in ~20 s.
+  - Logging in again takes over an old stuck session.
+  - **Automatic reconnect** without typing the PIN again (session token).
+- **Host console** in the Terminal window: `players`, `kick`, `ban`, `resetpin` (forgot PIN), `give`, `say`, `newplayers on/off`, `newpassword`, `buildings`, `removebuilding`, `backup`.
+- **Logs** in `data/logs/` (14 days): joins, buys, trades, gives, errors.
+- **Start script:** Bun and cloudflared are pinned versions and their downloads are checked against the official SHA-256 checksums.
+- **Performance:** removed players, bots, items, buildings and craters now free their GPU memory.
+- **Quality:**
+  - 25 automatic tests: security, economy, movement, sessions, migration, fuzzing with random messages, and a real-browser smoke test.
+  - Biome lint.
+  - GitHub Actions CI and Dependabot.
+- **Art:** Professor Dr. Molly portrait and avatar, and the ⭐ Molly Star coin (used by the learning system in the next update).
+
+## v1.4.1 — 2026-10-25 — security hotfix
+- Fixed: a crafted message could give a player unlimited coins (fake artifact ids such as "constructor").
+- Fixed: a crafted "build" message could save a broken building that stopped everyone from joining.
+- Fixed: one bad web address could stop the server.
+- The server now logs and survives unexpected errors instead of stopping. Damaged coins, artifacts and buildings are repaired on start.
+
+## v1.4 — 2026-10-25 — "Fire & Ice"
+- **Bigger world:** two new zones connected to the island by land bridges.
+  - 🌋 **Volcano** (east): a black basalt cone with glowing lava rivers, obsidian shards and a lava lake in the crater (it hurts!). It erupts every 2–3 minutes and throws lava bombs; some leave a magma crystal behind.
+  - ❄️ **Ice Caves** (west): snowy hills, frozen lakes (slippery!), ice spikes and frozen arches. Water Pumps work next to ice.
+  - Each zone has its own coins (20) and rare crystals (6) that refill, its own fog mood and its own bots: **Ember Gloops** (volcano) and **Yetis** (ice, freeze you for a moment).
+- **Boss — Meteor Overlord:** arrives about every 10 minutes with a warning. HP grows with the number of players. It calls meteor rain and shadow minions and leaves after 7 minutes if nobody beats it. Win: 3 💎 Diamonds and 40 coins for the finisher, +50 for every helper. A boss health bar is shown at the top.
+- **Moon Rover (new artifact, 220, key Z):** drive at 20 / 24 / 28 m/s, ram bots (more damage to the boss). A friend can press E to ride along.
+- **Cheaper colony:** all modules cost about 35% less.
+- **New missions:** Into the Fire, Magma Miner, Frozen Frontier, Ready for the Colony, Meteor Overlord (25 story missions now), plus bonus missions Fire Fighter and Yeti Hunter.
+- Biome toasts when you enter a zone, zone colors on the minimap.
+
+## v1.3 — 2026-10-25 (night) — "Colonize"
+- **Base building (C = Build Mode):** 9 modules placed on a 2 m grid.
+  - Modules: Solar Panel, Oxygen Generator, Water Pump, Greenhouse, Habitat Dome, Landing Pad, Laser Turret, Wall, Light Post.
+  - A see-through preview turns green or red, and the reason is shown.
+  - R rotates, click builds, Backspace removes your own building (50% refund).
+  - Everything is saved in `data/world.json` and shared by all players.
+- **Power:** each Solar Panel powers its 3 nearest machines within 14 m. Unpowered machines show a red light and don't count.
+- **Planet Readiness 0 → 100%:** 4 stages that unlock in order — 🫧 Oxygen → 💧 Water (pumps must stand near water) → 🌱 Life → 🏠 Colony (the last 5% needs a Landing Pad). It is shown under the minimap.
+- **Colony Ship:** at 100% it lands on the Landing Pad with fireworks, and everyone gets +100. The rocket to the next planet is the next step.
+- **What buildings do:**
+  - Greenhouses pay their owner +1 coin to the Vault every 30 s.
+  - Habitat Domes become your respawn point.
+  - Laser Turrets zap bots and enemy astronauts.
+- **SUPER (key 1, Brawl Stars style):** zap hits charge the bar. When it is full, a 9 m shockwave hits bots, enemy astronauts and Battle Mode players.
+- New HQ missions: Power Up, First Breath, Super Scout, Stage Complete. New bonus mission "Builder".
+- Lighter distance fog, clearer sky.
+
+## v1.2 — 2026-10-25 (evening)
+- **Rival astronaut crews** (the designer's "bots are astronauts too"). Three crews, each with a camp, a flag and 2 astronauts:
+  - **Terra Builders** (green): peaceful. When you are friends, they fight next to you for 90 s.
+  - **Nebula Traders** (orange): sell artifacts 10% cheaper, 30% cheaper to friends. They won't trade with enemies.
+  - **Void Raiders** (red): attack at night and steal 3 coins per hit. Pay them 20 to be left alone.
+- **How crews work:**
+  - They collect the same coins as you and carry them to their camp.
+  - **Friendship −100…+100 per crew**, saved in your profile. Press E next to an astronaut to talk: gift, ask for help, trade, pay protection.
+  - Zapping a crew member lowers friendship. At −50 or lower they attack you.
+  - You can only hit friendly crews in Battle Mode, so there are no accidents.
+- **Hero look:** choose suit color (8) and visor color (5) on the login screen. Saved in your profile, visible to everyone.
+- Network: WebSocket compression (about 70% less traffic for friends playing over the internet).
+- New HQ missions "First Contact" (give a gift) and "Diplomat" (friendship 50). New bonus mission "Raider Trouble".
+
+## v1.1 — 2026-10-25
+**Gameplay**
+- **Missions:**
+  - 15 story missions from Home Planet HQ, with radio messages. After the story, endless bonus missions.
+  - Team quests: every player who helps gets the reward.
+- **One world** instead of separate Co-op and Battle worlds:
+  - Battle Mode toggle (B), +20% coins while it is on.
+  - The plaza is a safe zone.
+  - You can't turn Battle Mode off for 10 s after you were hit.
+- **Day and night:**
+  - 8-minute day.
+  - Shadow Gloops come out at night and leave at sunrise.
+  - "Survive the night" mission.
+- **Weather:** clear, rain, storm with lightning and thunder.
+- **Meteors:**
+  - Warning, then a falling fireball and a crater.
+  - Inside: crystals, coins, and a 30% chance of a 💎 Diamond Levi Coin (100).
+  - The impact pushes players around.
+- **Vault and death:**
+  - When you are knocked out, the coins you carry drop in a bag that anyone can pick up. Vault coins are safe.
+  - Friends can revive you within 12 s.
+- **Artifacts:**
+  - 13 artifacts (new: Hoverboard, Pet Drone, Invisibility Cloak, Freeze Ray, Teleport Stone, Mega Magnet).
+  - 3 levels each.
+  - Sell back for 50%. Trade with players: 5 LEVI tax, money goes to the seller's Vault.
+- **Movement and social:** dash (Q), high five (V, +2 coins each), trade panel (T), Diamond Levi Coin.
+- **Bots:**
+  - They wind up before they attack (they glow red), so you can dodge.
+  - Gloops lunge. Rocko slams the ground with a shockwave.
+  - Bots won't enter the plaza.
+
+**Look and feel**
+- New realistic sky with sun, clouds, stars and a night glow.
+- Smooth terrain with detail texture, wind in grass and trees, flowers, better water.
+- New detailed astronaut (gold visor, backpack, knees and elbows).
+- Hoverboard, pet drone, ice block when frozen, rainbow gold helmet at level 3.
+- **Effects:**
+  - Hit flashes, damage numbers, sparks, dust, shockwaves.
+  - Coins fly to you.
+  - Fireflies at night.
+  - Camera shake, speed FOV, colour grading, vignette.
+- **Generative music:** calm by day, mysterious at night, driving in fights. Music volume is in the menu.
+- **New sci-fi HUD:**
+  - Wallet and Vault, heart bar.
+  - Mission and team quest cards, radio panel.
+  - Ability bar with cooldowns.
+  - Minimap with day/night tint and meteor marker.
+
+**Tech**
+- Coins drawn as one instanced mesh, with on-demand rendering hooks for automated tests.
+- Old v1 saves migrate automatically: old coins move to the Vault.
+- Fonts: Rajdhani + Exo 2 (SIL OFL, from fontsource).
+
+## v1.0 — 2026-10-25
+First playable version: island world, Levi Coins, crystals, chests, 3 bot types, Levi Shop with 7 artifacts, Co-op/Battle worlds, chat, Cloudflare friends link.
