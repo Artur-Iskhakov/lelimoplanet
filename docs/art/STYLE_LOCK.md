@@ -1,6 +1,6 @@
 # STYLE_LOCK: vertical slice (Finn, Barbara, Molly, plaza, Molly Institute, Neuro Lab)
 
-Status: **draft v0.1**, art-director, 2026-11-22 (week tasks 2.1 + 2.2). Next: gap images run (2.3, Tue), accept + finalize (2.4, Wed), Artur approves the hero faces (2.5, Thu).
+Status: **draft v0.2**, art-director, 2026-11-22 (week tasks 2.1 + 2.2). v0.2 applies the science-gate ruling on the [SG] items (`science/reviews/2026-11-22-science-gate-style-lock.md`): fly exhibit and arena fly anatomy, scale card, CO₂ pad, plaza plants, sky, moon/ring lighting. Next: gap images run (2.3, Tue), accept + finalize (2.4, Wed), Artur approves the hero faces (2.5, Thu).
 Artur's decisions already reflected (spec §10, 2026-11-22): **Q1 = b** (Institute = 3D interior view on entry: lab, fly exhibit, 3D Molly at her microscope; **no player avatar inside**, so no indoor hero models in the slice). **Q2 = a** (hero fallback: 2 tech-artist sessions per hero; without art-director ACCEPT, the improved CC0 Quaternius base is the slice final, so every hero checklist box marked **(both)** must be achievable on that base).
 Scope: the slice only (`docs/ops/DECISIONS.md` 2026-11-22). Fernando, Rae, the kids, the robot, biomes and the other 7 lab wings are **not locked here**; their sheets are listed only where they serve as a construction reference (for example Rae's sealed tail sleeve).
 Sources of truth: `docs/art/ART_DIRECTION.md` (**AD** §1–§5), art bible rules **R1–R5** in `docs/art/ART_critique.md`, verdicts in `docs/art/concepts/PROVENANCE.md`. If this file and AD disagree, AD wins and this file gets fixed.
@@ -29,10 +29,10 @@ Sources of truth: `docs/art/ART_DIRECTION.md` (**AD** §1–§5), art bible rule
 | §Finn | **BLOCKED** (Artur: face OK, task 2.5) | Nothing visual (own model and Quaternius fallback rules both defined). Emotion *display method* is an open Artur decision (blocks VS-11 only). | Artur's OK on Thursday → LOCKED |
 | §Barbara | **DRAFT** | Sealed antenna sleeves and wing covers: `turn-barbara-v2`, `emo-barbara-v2` (queued) | Both ACCEPT (Wed) + Artur's OK (Thu) |
 | §Molly | **DRAFT** → then **BLOCKED** | 3D-ready sheet in indoor crew clothes (`molly-turn-v2`, new); she is built in 3D (Q1 = b) | ACCEPT (Wed) + Artur picks outfit and OKs face (Thu) |
-| §Plaza | **DRAFT** | Noon is locked. Night and sunset of the round-2 layout are missing (`plaza-night-v1`, `plaza-sunset-v2`, new). Science flag on outdoor plants (to science-gate). | Night ACCEPT; sunset ACCEPT or moved to next week |
+| §Plaza | **DRAFT** | Noon is locked (with a production FIX: no cacti/sprouts on the regolith). Night and sunset of the round-2 layout are missing (`plaza-night-v1`, `plaza-sunset-v2`). Plants, sky and moon/ring lighting rules set by [SG] (2026-11-22). | Night ACCEPT; sunset ACCEPT or moved to next week |
 | §Institute | **DRAFT** | Only a far view exists; close exterior with entrance/airlock missing (`institute-exterior-v1`, new) | ACCEPT (Wed) |
-| §Molly Lab | **LOCKED** (room, entry view, Q1 = b); giant fly exhibit waits for [SG] | References complete (`04_molly_lab_combined.jpg`, `04_fly_exhibit_v2.jpg`, both ACCEPT). Molly herself: see §Molly. | Exhibit: [SG] on haltere size and scale-card value |
-| §Neuro Lab | **LOCKED** (panel look, palette, Lab-Glow rule) | Arena fly anatomy follows §Molly Lab fly rules, so that sub-part waits for [SG] | — |
+| §Molly Lab | **LOCKED** (room, entry view, Q1 = b, CO₂ pad on the microscope stage). Giant fly exhibit: **LOCKED pending the registry primary source for body length** | Exhibit rules set by [SG] (2026-11-22); `04_fly_exhibit_v2.jpg` now FIX (haltere knob, "3 mm" card), the rule text overrides the sheet. Registry entry `neuro-arena-scale` still lacks a primary source (Patterson 1943 or Chyb & Gompel atlas). Molly herself: see §Molly. | Modelling may start now; the scale card ships only after `neuro-arena-scale` has its primary source |
+| §Neuro Lab | **LOCKED** (panel look, palette, Lab-Glow rule). Arena fly: **LOCKED pending the registry primary source for body length** | Arena fly rule set by [SG]; code changes go to VS-14 (build frozen this week) | `neuro-arena-scale` primary source (for the 2.5 mm value) |
 
 ---
 
@@ -76,7 +76,7 @@ Sources of truth: `docs/art/ART_DIRECTION.md` (**AD** §1–§5), art bible rule
 ### Light (outdoor)
 - One outdoor **CC0 HDRI** (Poly Haven) for the world instead of `RoomEnvironment`; tone-mapping choice (ACES vs AgX/Neutral) is decided by the VS-04 A/B on goldens, not here.
 - One sun, warm key; sky and HDRI give the fill. No volumetric light, no SSAO; `fog` for depth.
-- **One ringed planet at a fixed azimuth** (upper left of the canonical plaza view, as in `round2/01_plaza_noon_A+detail.jpg`), rings tilted 20°, plus one small ringless moon to its right. Only its lighting changes with time of day. (Today `client/src/env.ts` sets the ring by `rotation.set(-1.2, 0.3, 0.4)`; VS-04 aligns it to this rule.)
+- **One ringed planet at a fixed azimuth** (upper left of the canonical plaza view, as in `round2/01_plaza_noon_A+detail.jpg`), rings tilted 20°, plus one small ringless moon to its right. Only its lighting changes with time of day; **moon and ringed planet are lit from the same side as the sun** (at night: the side where the sun set) [GS], per [SG] 2026-11-22. (Today `client/src/env.ts` sets the ring by `rotation.set(-1.2, 0.3, 0.4)`; VS-04 aligns it to this rule.)
 
 ### Silhouette test (R4, 64 px)
 Render the asset as a flat black shape on white, orthographic, front and three-quarter, scaled so its height is 64 px. **Pass** = a reviewer names it correctly among the slice set (Finn, Barbara, today's capsule astronaut, Institute, Levi Shop, Toy Moon portal, landing pod) without colour. Every asset has **one unique protrusion** (hook) named in its section.
@@ -265,7 +265,7 @@ Boxes marked **(both)** apply to the own model and to the Quaternius fallback.
 ### References
 | File | Verdict | Use |
 |---|---|---|
-| `docs/art/concepts/round2/01_plaza_noon_A+detail.jpg` | ACCEPT (basis approved by Artur 22.11) | Layout, building silhouettes, palette, clean detail level, ringed planet position, noon light. |
+| `docs/art/concepts/round2/01_plaza_noon_A+detail.jpg` | ACCEPT (basis approved by Artur 22.11); **FIX for production: remove cacti/sprouts on regolith, pot into sealed planter or inside glass** ([SG] 2026-11-22) | Layout, building silhouettes, palette, clean detail level, ringed planet position, noon light. Not a reference for open-air plants. |
 | `docs/art/concepts/round2/01_plaza_street_sunset.jpg` | FIX (layout) → **usable for props and sunset light only** | Rover, charger with cable coil, solar panels, tyre and boot tracks, crates, sunset colours. **Layout invalid:** it shows two Institutes with stars. |
 | `plaza-night-v1`, `plaza-sunset-v2` results | pending (queue, new) | Night (R3) and sunset of the noon layout. |
 **Do not use:** `01_plaza_noon/sunset/night_A.jpg` (round 1: box buildings, planet moves between shots, every building neon at night, against critique §1 and R3), `01_plaza_noon_B-cinematic.jpg` (dirt, style B rejected), `01_plaza_noon_C-diorama.jpg` (style C rejected).
@@ -278,7 +278,7 @@ Boxes marked **(both)** apply to the own model and to the Quaternius fallback.
 | Paths, plaza paving | `#EFCFB3`, edge `#D9B79A` |
 | Sky noon zenith / horizon | `#8DB9DE` / `#E8D9CC` |
 | Sky sunset zenith / horizon | `#3C5A97` / `#F7C27A` |
-| Sky night zenith / horizon | `#0A1230` / `#2A2E55` (target; confirm on `plaza-night-v1`) |
+| Sky night zenith / horizon | `#0A1230` ([SG] OK) / `#2A2E55` (target; confirm on `plaza-night-v1`) |
 | Ringed planet body / bands / ring | `#EDE3CF` / `#D9C7A6` / `#CFC6B6` |
 | Solar panels | `#3D5BA8` cells, `#D9DCE2` frames |
 | Lab wing colours on buildings (20–30 % muted vs UI colours in `shared/learning/labs.ts`) | energy `#E8C23C`, chemistry `#3FB5A0`, life = greenhouse glass, neuro `#E58DBE`, physics `#4FC6D6`, engineering `#EE9A3E`, space `#8C97E6`, strategy `#A88BE0` |
@@ -288,8 +288,10 @@ Boxes marked **(both)** apply to the own model and to the Quaternius fallback.
 - Ground: one tiling regolith material + decals for **tyre tracks and boot prints as relief only** (normal + ≤ 10 % value shift), never as dark stains.
 - Props allowed (clean): rover, charger + cable, solar arrays, crates, hatches, cable trays, beacon pylons. Instance repeated props.
 - Night (R3): emission only on interactive things: Institute windows and gold star, Levi Shop sign, Toy Moon portal, landing pod lights, safe-zone edge. Non-interactive wings are dark (maybe one dim navigation light each). Bloom radius narrow.
-- **Outdoor plants (science flag):** the noon reference shows small green plants outdoors on the regolith. With non-breathable air (spec S11, O₂ 0 %) open-air plants need a stated reason. **Rule until science-gate decides:** greenery only inside the greenhouse wing or in sealed transparent planters. Reversible; science-gate to confirm or justify.
-- Blue day sky over red ground is FICTION that needs a stated physical reason in the registry (learning-science-designer, not this file).
+- **Plants:** no leafy plants, grasses, shrubs or cacti in open air (O₂ 0 %, little CO₂: roots and seeds need O₂; registry `plaza-no-outdoor-plants`). Greenery only inside the greenhouse wing, the Institute atrium, or **sealed transparent planters** (visible seals and a small pipe/valve). Optional later (Artur/Lev decision): flat dark blue-green microbial crust patches on damp ground near water/ice, labelled "pioneer microbes" (registry `plaza-pioneer-crust`). Outdoor plants may appear only as Planet Readiness passes the Oxygen stage (a future feature, not in the slice).
+  - Noon reference needs a FIX for production: remove cacti/sprouts on the regolith; the pot near the greenhouse goes into a sealed planter or inside the glass.
+- **Sky:** blue noon sky (`#8DB9DE` → `#E8D9CC`) is justified by registry `plaza-sky-blue`: thick (about Earth-pressure), clear, nitrogen-rich air with no haze and little dust, so molecules scatter blue light (Rayleigh). Sunset: orange/gold low near the sun and horizon (as the palette). Twilight zenith slightly paler than Earth's (no ozone). Red ground = iron-oxide (rust) dust, as on Mars. Dust storms (future weather) turn the sky butterscotch, Mars-like; not in the slice.
+- Registry entries `plaza-no-outdoor-plants`, `plaza-pioneer-crust`, `plaza-sky-blue` are drafted in the [SG] ruling; adding them to `science/claims.json` is learning-science-designer work, not this file.
 
 ### Silhouette rules (64 px)
 - **Institute** = tallest building, pointed glass arch with swept glass wings + star on top.
@@ -305,10 +307,12 @@ Boxes marked **(both)** apply to the own model and to the Quaternius fallback.
 ### Final-quality checklist
 - [ ] Noon, sunset, night goldens match the locked references (layout from noon). [GS]
 - [ ] Ringed planet: fixed azimuth, rings 20°, only lighting changes. [PW]+[GS]
+- [ ] Moon and ringed planet lit from the same side as the sun (noon, sunset, night). [GS]
+- [ ] Sky colours as the palette (blue noon, orange/gold low near the sun at sunset, night `#0A1230`); no butterscotch dust sky in the slice. [GS]
 - [ ] Night: only interactive things emit. [GS]
 - [ ] Institute, Levi Shop, Toy Moon portal, landing pod each identified at 64 px. [GS]
 - [ ] Tracks as relief decals; no dirt textures anywhere. [GS]
-- [ ] No open-air plants unless science-gate approved a reason. [GS]+[SG]
+- [ ] No leafy plants, grasses, shrubs or cacti in open air; greenery only in the greenhouse wing, the atrium or sealed transparent planters with visible seals and a pipe/valve. [GS]+[SG]
 - [ ] Grayscale + deuteranopia check on the noon golden. [GS]
 - [ ] Budgets per [§Budgets](#budgets) (plaza rows) and global budgets in the stress scene. [PW]+[VT]
 
@@ -353,15 +357,15 @@ Boxes marked **(both)** apply to the own model and to the Quaternius fallback.
 ---
 
 ## §Molly Lab
-**Status: LOCKED** for the room (Q1 = b: a 3D interior **entry view**, no player avatar inside, the 8-lab hub opens on top). The giant fly exhibit sub-part waits for science-gate. Molly: see §Molly.
+**Status: LOCKED** for the room (Q1 = b: a 3D interior **entry view**, no player avatar inside, the 8-lab hub opens on top). Giant fly exhibit: **LOCKED pending the registry primary source for body length** (science-gate ruled 2026-11-22; registry `neuro-arena-scale` still needs a primary source: Patterson 1943 or the Chyb & Gompel 2013 atlas scale bars, to be checked by a human). Modelling may start; the scale card value ships only after that source is in the registry. Molly: see §Molly.
 - Camera: one composed entry view (like `04_molly_lab_combined.jpg`): Molly at the microscope in the foreground, the working lab around her, the fly exhibit visible; a slow idle drift/parallax is allowed, free walking is not (production, Q1 = a later).
 - The hub panel must not cover Molly's face or the exhibit at 1280×720 (place them in the parts of the frame left free by the hub, or dim the 3D view behind the hub).
 
 ### References
 | File | Verdict | Use |
 |---|---|---|
-| `docs/art/concepts/round3/04_molly_lab_combined.jpg` | ACCEPT | The lab: stereo microscope, CO₂ pad with hose, fly vials with food and cotton plugs, Petri dishes, pipettes, incubator, fume hood, fridge, laptop with neuron activity, monitor with a fly brain (two optic lobes), whiteboard, camera on tripod. |
-| `docs/art/concepts/round3/04_fly_exhibit_v2.jpg` | ACCEPT (haltere size and scale-card value to [SG]) | Giant fly exhibit in a case with a real-size card. |
+| `docs/art/concepts/round3/04_molly_lab_combined.jpg` | ACCEPT (build note: CO₂ pad goes on the microscope stage, [SG] 2026-11-22) | The lab: stereo microscope, CO₂ pad with hose (in 3D: on the microscope stage, see Rules), fly vials with food and cotton plugs, Petri dishes, pipettes, incubator, fume hood, fridge, laptop with neuron activity, monitor with a fly brain (two optic lobes), whiteboard, camera on tripod. |
+| `docs/art/concepts/round3/04_fly_exhibit_v2.jpg` | **FIX** ([SG] 2026-11-22: haltere knob about 2× too thick; "3 mm" card wrong) → usable for everything except haltere size and the card text | Giant fly exhibit in a case with a real-size card. Where the sheet and the exhibit rule below differ, the rule wins (haltere proportions, card text, leg colour, band thickness). Fixed in the 3D build; no regeneration. |
 | `docs/art/concepts/round3/07_indoor_v2_with_bottoms.jpg` | ACCEPT | Atrium mood only (glass dome, plants indoors, orrery mobile), if a glimpse of the atrium is in the entry view. Heroes in it are not used (no avatar inside). The Finn and boy in the lab shot are not built either. |
 **Do not use:** `04_neuro_lab_fly_A.jpg` (round 1, anatomy errors, critique §4), `round2/04_fly_exhibit.jpg` (superseded by v2), `round2/04_molly_lab_bench.jpg` and `04_molly_lab_wide.jpg` (superseded by the combined shot), `round2/07_indoor_crew_clothes_atrium.jpg` for heroes.
 
@@ -374,19 +378,24 @@ Boxes marked **(both)** apply to the own model and to the Quaternius fallback.
 | Instruments (white) | `#F3F4F6` |
 | Fly food in vials | `#C99A3A`; cotton plugs `#F4F1EA` |
 | Screens | dark `#0B1424` with Neuro Lab glow colours |
-| Fly exhibit: eyes / body / tergite bands / bristles | `#B83A2E` / `#D7A85A` / `#3A2A1E` (thin) / `#1A1410` |
+| Fly exhibit: eyes / body and legs / tergite bands / bristles | `#B83A2E` / `#D7A85A` (legs the same tan; thorax may be a shade darker) / `#3A2A1E` (thin) / `#1A1410` |
+| Fly exhibit: halteres | pale whitish-yellow (no hex sampled: the sheet's haltere is FIX; tech-artist proposes, art-director checks on the golden) |
 
 ### Rules
 - **A real working lab** (AD §3): every item in the AD §3 list is present and placed where it would be used.
 - **No glowing rainbow liquid** in the fume-hood flask (decorative fiction in the reference; AD §4). Liquids are plain clear or lightly tinted.
 - Lab-Glow only on screens (brain, neuron traces). No holograms in the room.
 - No heroes in the room in the slice (Q1 = b). If a hero appears later: no suit, crew clothes with a bottom (AD §2).
-- **Giant fly exhibit** (R5, spec S7/S8): brick-red compound eyes covering most of the head with a facet pattern (normal map), short antennae **with arista**, exactly two wings with veins, **halteres** behind the wings, six legs with tarsal segments and claws, thoracic macrochaetae, **thin** dark bands at the rear edge of each abdominal segment (not wasp stripes). The haltere in the sheet looks oversized: keep its scale a separate parameter until [SG] sets it. Real-size card next to the case: the value comes from the registry (spec S7 says 2.5 mm; the sheet shows "3 mm"), [SG] decides. Case = Fresnel/alpha material, no refraction.
-- Thorax colour may be slightly darker than the abdomen if [SG] asks; otherwise as the sheet.
+- **CO₂ pad** ([SG] 2026-11-22): CO₂ pad on the microscope stage with sleeping flies on it; hose to the CO₂ line.
+- **Giant fly exhibit = adult female *D. melanogaster*** (thin bands to the tip, no sex combs). Anatomy (S8): brick-red compound eyes covering most of the head side, facet normal map; 3 small ocelli on the vertex (optional at slice LOD); short antennae with a **feathery (branched) arista**; proboscis; **exactly two wings**, clear, folded flat over the abdomen at rest and reaching past its tip (a raised "display" pose is allowed), venation = long veins L1–L5 plus 2 cross-veins, no extra cells; **halteres**: one each side, attached to the hind thorax **just behind and below the wing base**, pale whitish-yellow, total length about **1/5 of wing length**, knob diameter **no more than 1/4 of compound-eye height** (parameter `haltereScale`, default per this rule); six legs, **same tan colour as the body**, each with 5 tarsal segments ending in **2 small claws** (and pads); black bristles, a few large ones on the thorax and scutellum (not a random fur); abdomen tan with a **thin** dark band at the rear edge of each tergite (not wasp stripes). Thorax may be a shade darker tan than the abdomen. ([SG] 2026-11-22; registry draft `neuro-fly-anatomy`; haltere proportion is an estimate, not a measurement, see the ruling's "Still open".)
+- **Scale card:** Real-size card next to the case: "Real fruit fly: about 2.5 mm long" with a millimetre ruler and a 2.5 mm fly silhouette on it (value from registry `neuro-arena-scale`). The "3 mm" in the reference sheet is not used. (Card text is UI-layer text, not baked into the art. **Pending:** `neuro-arena-scale` needs its primary source before the card ships.)
+- Case = Fresnel/alpha material, no refraction.
 
 ### Final-quality checklist
 - [ ] AD §3 equipment list present; no rainbow liquid; no holograms in the room. [GS]
-- [ ] Fly exhibit passes the S8 anatomy list and [SG]; scale card value from the registry. [GS]+[SG]
+- [ ] CO₂ pad on the microscope stage with sleeping flies, hose to the CO₂ line. [GS]
+- [ ] Fly exhibit passes the exhibit anatomy rule: adult female, feathery arista, two wings (L1–L5 + 2 cross-veins), haltere length ≈ 1/5 wing length and knob ≤ 1/4 eye height, tan legs with 5 tarsal segments and 2 claws, thin rear-edge bands, no random bristle fur. [GS]+[SG]
+- [ ] Scale card reads "Real fruit fly: about 2.5 mm long" with a mm ruler and a 2.5 mm silhouette; value from `neuro-arena-scale`, which has a primary source; no "3 mm" anywhere. [GS]+[SG]
 - [ ] Monitor brain shows two optic lobes (fly brain shape). [GS]
 - [ ] Entry view composed as the reference: Molly foreground, lab around, exhibit visible, no avatar; the hub does not hide Molly's face or the exhibit at 1280×720. [GS]+[PW]
 - [ ] Interior scene within budgets. [PW]+[VT]
@@ -394,14 +403,14 @@ Boxes marked **(both)** apply to the own model and to the Quaternius fallback.
 ---
 
 ## §Neuro Lab
-**Status: LOCKED** for panel look, palette and glow rules (the current in-game look is the lock). Arena fly anatomy follows §Molly Lab exhibit rules and waits for [SG].
+**Status: LOCKED** for panel look, palette and glow rules (the current in-game look is the lock). Arena fly: **LOCKED pending the registry primary source for body length** (`neuro-arena-scale`; [SG] ruled the anatomy 2026-11-22). The code changes the ruling lists for `client/src/neuro/flyView.ts` (feathery arista, add halteres and claws, legs `dark` → `chitin`, bands 7 % → 3–4 % on the rear edge) go to VS-14; build frozen this week.
 
 ### References
 | File | Use |
 |---|---|
 | `docs/neurolab-shots/neurolab-arena-overview.png` | Layout, panels, honesty chips, arena look. |
 | `docs/neurolab-shots/neurolab-learning-reward.png`, `neurolab-now-banner.png`, `neurolab-1280-ru-punish.png` | Reward/punish states, banner, RU layout. |
-| `docs/art/concepts/round3/04_fly_exhibit_v2.jpg` | Arena fly anatomy (halteres, aristae, claws, tergite bands). |
+| `docs/art/concepts/round3/04_fly_exhibit_v2.jpg` (FIX) | Arena fly anatomy (aristae, claws, tergite bands); haltere size and leg colour from the §Molly Lab exhibit rule, not from the sheet. |
 
 ### Palette (exact, from `client/src/neuro/neuro.css`)
 | Token | Hex |
@@ -419,13 +428,13 @@ Fonts: Rajdhani (UI), Exo 2 (display). New colours need a reason here first.
 - Honesty chips REAL WIRING · FlyWire / MODEL on every panel.
 - Every odour has an icon/shape as well as a colour (R2); odour clouds in the arena keep their tool icon visible near them.
 - Molly portrait = the approved Molly face (re-render after task 2.5 if the face changes).
-- Arena fly: halteres, aristae, tarsal claws, thin tergite bands, scale bar (spec §5.3).
+- **Arena fly** ([SG] 2026-11-22): Arena fly follows the §Molly Lab exhibit anatomy at arena LOD: halteres (same proportions), feathery arista, tan legs with 2 claws per leg, thin rear-edge tergite bands, about 2.5 mm long in world units (1 unit = 1 mm), 5 mm scale bar visible.
 - Kids' path (VS-13): big picture cards, ≥ 44 px targets, no text-only step.
 
 ### Final-quality checklist
 - [ ] Golden `?mock=1&quality=high` matches the current look; no new colours outside the palette. [GS]
 - [ ] Honesty chips on every panel. [PW]
-- [ ] Arena fly passes S8 and [SG]; scale bar visible. [GS]+[SG]
+- [ ] Arena fly passes the arena fly rule: halteres (exhibit proportions), feathery arista, tan legs (not dark) with 2 claws, thin rear-edge bands, about 2.5 units long; 5 mm scale bar visible. [GS]+[SG]
 - [ ] Odour clouds carry an icon/shape cue. [GS]
 - [ ] No Lab-Glow on non-science UI. [GS]
 
@@ -455,11 +464,11 @@ Final numbers for the slice (replace the spec §11.4 proposal). Global scene bud
 ---
 
 ## Reference register (verdicts for round 1–2 files used or excluded here)
-Round 3 verdicts are in `PROVENANCE.md`. Round 1–2 files had no per-file verdict; these are added here and should be copied into PROVENANCE in task 2.4.
+Round 3 verdicts are in `PROVENANCE.md`. Round 1–2 files had no per-file verdict; these are added here and were copied into PROVENANCE (round 1–2 verdicts section) on 2026-11-22 as task 2.4 prep.
 
 | File | Verdict | Rule |
 |---|---|---|
-| `round2/01_plaza_noon_A+detail.jpg` | ACCEPT | AD §1, §2 header (basis approved by Artur) |
+| `round2/01_plaza_noon_A+detail.jpg` | ACCEPT; FIX for production: remove cacti/sprouts on regolith, pot into sealed planter or inside glass | AD §1, §2 header (basis approved by Artur); AD §4 + [SG] 2026-11-22 (plants) |
 | `round2/01_plaza_street_sunset.jpg` | FIX (props and light only) | two Institutes in one layout |
 | `round2/07_indoor_crew_clothes_atrium.jpg` | REJECT for heroes | AD §2: Finn is a toad, some heroes without bottoms |
 | `round2/04_molly_lab_bench.jpg`, `04_molly_lab_wide.jpg` | superseded | replaced by `round3/04_molly_lab_combined.jpg` (AD §2 "combine two shots") |
@@ -480,6 +489,7 @@ New items in `art/queue.yaml` (4 images; total this week 11 + 4 = **15 = cap**):
 | `plaza-night-v1` | §Plaza (+ Toy Moon portal, Levi Shop at night) | P1 | 1 |
 | `plaza-sunset-v2` | §Plaza | P2 | 1 |
 Already queued and needed for the slice: `turn-barbara-v2` (2), `emo-barbara-v2` (1).
+After the [SG] ruling (2026-11-22) the prompts and acceptance of `plaza-night-v1`, `plaza-sunset-v2`, `institute-exterior-v1` (plants only in glass or sealed planters, sky colours, moon and ring lit from the sun side) and `molly-turn-v2` (CO₂ pad on the microscope stage in the microscope panel) were updated; image count unchanged.
 **If a re-roll is needed** (an image fails review), slots are freed in this order, and those items move to next week: `turn-fernando-v2` (not in slice) → `lineup-v4` (not in slice) → `plaza-sunset-v2`. If Artur has not picked the kid faces by the Tuesday run, the 6 kid images (`kids-turn-v4`, `emo-boy-v2`, `emo-girl-v2`) do not run and their slots are free for re-rolls.
 No image is needed for: Finn (crop views 1–4 of the existing sheet, no generation), Molly Lab, Neuro Lab.
 

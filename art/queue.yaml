@@ -187,6 +187,9 @@ items:
   # 4 images; week total 11 + 4 = 15 (cap). Artur decisions applied: Q1 = b (3D Molly at the microscope, no avatar
   # inside), Q2 = a (hero fallback). If a re-roll is needed, free slots in this order and move the item to next week:
   # turn-fernando-v2 -> lineup-v4 -> plaza-sunset-v2. Kid items do not run until Artur picks the kid faces.
+  # Updated 2026-11-22 after the science-gate ruling (science/reviews/2026-11-22-science-gate-style-lock.md):
+  # no open-air plants (glass or sealed planters only), sky colours, moon and ring lit from the sun side,
+  # CO2 pad on the microscope stage. Prompts/acceptance only; image count unchanged (15 = cap).
 
   - id: molly-turn-v2
     priority: P0
@@ -201,7 +204,8 @@ items:
       images: exactly the same face, blue-grey eyes, long blonde hair with two thin braids, navy headband with a navy
       bow, small glowing golden star badge on the lab coat. Top row: front, three-quarter, side (facing right), back,
       relaxed A-pose, neutral friendly face. Last panel: the same Molly sitting at a white stereo microscope, eyes at
-      the eyepieces, one hand on the focus knob. Outfit: indoor colony crew clothes under a white knee-length lab
+      the eyepieces, one hand on the focus knob; on the microscope stage a flat white CO2 pad with a few tiny
+      sleeping fruit flies on it and a thin hose running from the pad to a gas line on the bench. Outfit: indoor colony crew clothes under a white knee-length lab
       coat: a navy crew polo with a small round colony mission patch on the left chest, a navy pleated skirt with
       dark leggings, comfortable closed lab sneakers in navy and white. Safety glasses pushed up on the headband. No
       space suit, no hologram, no tablet. Clean fabric, no dirt. Neutral light grey background. No text, no logos.
@@ -214,6 +218,7 @@ items:
       - Crew clothes with patch, a bottom, closed comfortable shoes, white lab coat (AD §2)
       - Large navy block visible (not a white blob), side view faces right
       - Microscope pose readable; no hologram or fantasy props
+      - CO2 pad lies on the microscope stage (not elsewhere on the bench), hose attached (science-gate 2026-11-22)
       - Clean, no dirt; no text
 
   - id: institute-exterior-v1
@@ -230,15 +235,21 @@ items:
       door, a small glass chamber, and an inner door, with steps and a gentle ramp. Next to the door a pictogram sign
       (a star and a microscope symbol, no letters). Behind on the right, the pink domed Neuroscience wing joined to
       the Institute by a short sealed glass corridor. Clean detail: panel seams, bolts, cable trays, a service hatch,
-      boot prints and tyre tracks pressed into the regolith path. No plants outdoors, no dirt, no rust. Noon light,
-      the ringed planet in the upper left of the sky as in the reference. No text, no logos.
+      boot prints and tyre tracks pressed into the regolith path. No plants, grass, shrubs, cacti or sprouts on the
+      open ground: any greenery only behind glass (inside the Institute atrium or a greenhouse) or in a sealed
+      transparent planter with visible seals and a small pipe and valve. No dirt, no rust. Noon light: clear blue
+      sky, paler near the horizon, no haze or dust in the air, red iron-oxide ground. The ringed planet in the upper
+      left of the sky as in the reference, with the small moon to its right, both lit from the same side as the sun.
+      No text, no logos.
     references:
-      - "docs/art/concepts/round2/01_plaza_noon_A+detail.jpg"  # approved plaza basis (Artur, 22.11)
+      - "docs/art/concepts/round2/01_plaza_noon_A+detail.jpg"  # approved plaza basis (Artur, 22.11); do NOT copy its cacti/sprouts on the regolith
     acceptance:
       - Same building design as the noon plaza (arch, swept wings, star, gold door)
       - Airlock entrance readable; sign is a pictogram only
       - Tallest, most distinctive silhouette; reads as a black shape at 64 px
-      - Clean detail without dirt; no open-air plants; ringed planet upper left
+      - Clean detail without dirt; ringed planet upper left
+      - No leafy plants, grass, shrubs or cacti in open air; greenery only behind glass or in sealed planters (science-gate 2026-11-22)
+      - Clear blue noon sky without haze; moon and ringed planet lit from the same side as the sun (science-gate 2026-11-22)
 
   - id: plaza-night-v1
     priority: P1
@@ -249,19 +260,24 @@ items:
     note: "Slice (VS-04/05 night golden). Defines the Toy Moon portal look at plaza scale."
     prompt: >-
       [STYLE] The same colony plaza as in the reference image, same layout, same camera, same buildings, at night
-      under a starry sky. The ringed planet stays in exactly the same place in the upper left, lit from the side,
-      with the small moon to its right. Only interactive places give light: the Molly Institute (warm windows and the
+      under a clear starry deep navy sky. The ringed planet stays in exactly the same place in the upper left, with
+      the small moon to its right; both are lit from the same side, the side where the sun has set (a lit crescent
+      edge on that side), never from opposite sides. Only interactive places give light: the Molly Institute (warm windows and the
       glowing golden star), the small Levi Shop kiosk with a striped awning (lit sign), the landing pad with the
       rocket (small pad lights), a round Toy Moon portal arch with a small toy-like moon on top (soft glow), and a
       soft glowing ring at the edge of the central plaza. All other buildings are dark with at most one tiny
-      navigation light. No neon outlines, no glowing crystals, no plants outdoors. Clean, no dirt. No text, no logos.
+      navigation light. No neon outlines, no glowing crystals. No plants, grass, shrubs, cacti or sprouts on the open
+      ground; greenery only inside the greenhouse glass or in sealed transparent planters. Clean, no dirt. No text,
+      no logos.
     references:
-      - "docs/art/concepts/round2/01_plaza_noon_A+detail.jpg"  # approved plaza basis; layout and planet position
+      - "docs/art/concepts/round2/01_plaza_noon_A+detail.jpg"  # approved plaza basis; layout and planet position; do NOT copy its cacti/sprouts on the regolith
     acceptance:
       - Same layout and planet position as the noon reference
       - Light only on the interactive places listed (rule R3)
       - Institute, Levi Shop, Toy Moon portal, landing pad each readable as a silhouette
-      - Clean, no dirt, no open-air plants
+      - Clean, no dirt
+      - No leafy plants, grass, shrubs or cacti in open air; greenery only behind glass or in sealed planters (science-gate 2026-11-22)
+      - "Night sky deep navy (target zenith #0A1230); moon and ringed planet lit from the same side, the side of the set sun (science-gate 2026-11-22)"
 
   - id: plaza-sunset-v2
     priority: P2
@@ -273,14 +289,19 @@ items:
     replaces: docs/art/concepts/round2/01_plaza_street_sunset.jpg  # layout only; props stay usable from the old file
     prompt: >-
       [STYLE] The same colony plaza as in the first reference image, same layout, same camera, ONE Molly Institute,
-      at sunset: warm low sun from the right, long soft shadows, sky from deep blue above to warm gold at the
-      horizon as in the second reference. The ringed planet stays in exactly the same place in the upper left. Clean
-      props from the second reference: a rover at a charging post with a coiled cable, solar panels, crates, tyre
-      tracks and boot prints pressed into the ground. No rails, no plants outdoors, no dirt. No text, no logos.
+      at sunset: warm low sun from the right, long soft shadows, sky from deep blue above (slightly paler than an
+      Earth sunset) to orange and warm gold low near the sun and the horizon, clear air without dust haze. The ringed
+      planet stays in exactly the same place in the upper left, with the small moon to its right; both are lit on
+      their RIGHT side, facing the sun. Clean props from the second reference: a rover at a charging post with a
+      coiled cable, solar panels, crates, tyre tracks and boot prints pressed into the ground. No rails, no dirt. No
+      plants, grass, shrubs, cacti or sprouts on the open ground; greenery only inside the greenhouse glass or in
+      sealed transparent planters. No text, no logos.
     references:
-      - "docs/art/concepts/round2/01_plaza_noon_A+detail.jpg"  # layout, buildings, planet position
+      - "docs/art/concepts/round2/01_plaza_noon_A+detail.jpg"  # layout, buildings, planet position; do NOT copy its cacti/sprouts on the regolith
       - docs/art/concepts/round2/01_plaza_street_sunset.jpg    # sunset colours and props only (layout invalid: two Institutes)
     acceptance:
       - Exactly one Institute; layout and planet position as the noon reference
-      - Sunset light consistent with the noon scene
-      - Clean props, no dirt, no open-air plants
+      - Sunset light consistent with the noon scene; orange/gold low near the sun and horizon, no butterscotch dust sky
+      - Moon and ringed planet lit from the sun side (right) (science-gate 2026-11-22)
+      - Clean props, no dirt
+      - No leafy plants, grass, shrubs or cacti in open air; greenery only behind glass or in sealed planters (science-gate 2026-11-22)
