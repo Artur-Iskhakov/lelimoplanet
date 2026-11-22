@@ -49,7 +49,7 @@ Sources of truth: `docs/art/ART_DIRECTION.md` (**AD** §1–§5), art bible rule
 ### Sealed-suit physics (AD §2, applies outdoors only)
 - The helmet is **one closed shell + visor**, closed from every angle and in every animation frame. Nothing (hair, ears, antennae, tails, wings, feathers) passes through helmet or suit except inside a **purpose-built sealed sleeve or cover** joined with a visible seal ring. Construction reference: Rae's ears as shell protrusions and tail in a transparent sleeve (`round3/02_turn_rae.jpg`, ACCEPT, views 1–5 only; the silhouette row is an artefact).
 - Gloves and boots are sealed to the suit (cuff rings).
-- **Indoors** (Institute, Molly Lab): no suits, crew clothes, everybody wears a bottom (trousers, shorts or skirt). Reason (FICTION, justified): the Institute is a pressurised habitat with breathable air; outside the O₂ is not breathable yet (spec S11/S12). In the slice only Molly is indoors (Q1 = b, no player avatar inside); indoor hero versions are production work, not slice.
+- **Indoors** (Institute, Molly Lab): no suits, crew clothes, everybody wears a bottom (trousers, shorts or skirt). Reason (FICTION, justified): the Institute is a sealed habitat with an airlock and breathable air (registry `habitat-breathable-air`); outside the O₂ is not breathable yet (spec S11/S12). In the slice only Molly is indoors (Q1 = b, no player avatar inside); indoor hero versions are production work, not slice.
 
 ### Shared suit palette (Finn and Barbara)
 | Role | Hex | Notes |

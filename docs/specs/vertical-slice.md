@@ -1,17 +1,17 @@
 # Vertical slice v1: plaza + Molly Institute + Neuro Lab + Finn and Barbara in final quality
 
 Status: **draft v1** (game-designer, 2026-11-22, week task 3.1). Next: learning-science review and claim ids (task 3.2), ux5-gate and safety-gate read (3.3), freeze v1 and v1.1 after the Saturday playtest (3.4). Builder work starts only after v1.1 (week risk R5).
-Sign-off: game-designer — draft · learning-science-designer — _pending (3.2)_ · ux5-gate — _pending_ · safety-gate — _pending_.
+Sign-off: game-designer — draft · learning-science-designer — reviewed 2026-11-22 (3.2: claim ids in §4, science text fixes, "Why so?" card rules in §3; 7 new registry drafts wait for science-gate) · ux5-gate — _pending_ · safety-gate — _pending_.
 
 Inputs honoured: `CLAUDE.md` (current goal), `GAME_DESIGN.md` (pillars unchanged, Lev's heroes Finn and Barbara, Molly Institute), `docs/NEURO_LAB_SPEC.md` + `docs/FLY_MODE.md` (Neuro Lab contract and kid flow), `docs/art/ART_DIRECTION.md`, `docs/art/ART_critique.md` (rules R1–R5), `docs/art/concepts/PROVENANCE.md` round 3 verdicts, `docs/research/J0_core_loop_motivation.md`, `docs/research/J6_visuals.md`, `.claude/skills/perf-budget`, `.claude/skills/golden-screenshot`.
-Art reference for every visual item below: **`docs/art/STYLE_LOCK.md` (not written yet; week tasks 2.1–2.5)**. Where this spec says "STYLE_LOCK §X", the section name is a placeholder until that file exists.
+Art reference for every visual item below: **`docs/art/STYLE_LOCK.md`** (draft v0.2, 2026-11-22, includes the science-gate ruling `science/reviews/2026-11-22-science-gate-style-lock.md`; finalised in week tasks 2.3–2.5). Where a STYLE_LOCK section is still DRAFT, its rules apply but may change.
 
 ---
 
 ## 1. Goal / player fantasy
 **Goal.** One small piece of Leo Planet at the quality of the finished game, so we can judge look, feel, performance and learning before building more. The slice is the gate between concept and production (`docs/GAMEDEV_STUDIO.md` §1). No new mechanics, no new pillars: the slice polishes what already exists along one path.
 
-**Player fantasy.** "I am Finn the Frog (or Barbara the Bee), a space scout. I land on a bright, clean colony plaza, I see a golden star over a real science institute, I walk in, and Professor Dr. Molly lets me teach a **real fly brain** something new. I watch the brain light up and the fly learn because of me."
+**Player fantasy.** "I am Finn the Frog (or Barbara the Bee), a space scout. I land on a bright, clean colony plaza, I see a golden star over a real science institute, I walk in, and Professor Dr. Molly lets me teach a fly brain built from a **real brain map** something new. I watch the brain light up and the fly learn because of me." (Science wording: the wiring is real, the activity is a model; registry `neuro-flywire-real-brain`. The on-screen subtitle "a model of a real fruit-fly brain" waits for Artur, review R3.)
 
 **Who.** A 5-year-old with no reading (pictures, voice, one key at a time), Lev (about 9), and an adult. All three can do the whole path **alone**; nothing needs a second player.
 
@@ -23,10 +23,10 @@ One Saturday session through the slice, about 10–15 minutes, repeatable:
 | 0–1 | Login | Taps a big picture of Finn or Barbara (voice says the name) | Their own hero appears and waves |
 | 1–2 | Plaza | Walks toward the spinning golden star (beacon + objective marker already exist) | The Institute is the tallest, most unusual silhouette; it glows |
 | 2–4 | Institute | Presses E (key picture + voice), sees Molly's lab and the 8 lab doors as pictures, picks 🧠 Neuroscience | The giant fly exhibit and Molly at her microscope (scope: Q1 = b, decided 2026-11-22) |
-| 4–6 | Neuro Lab | **Spark** (no failure): wave a shadow, the fly jumps, the brain flashes | "Wow" moment: 138,639 real neurons flash |
+| 4–6 | Neuro Lab | **Spark** (no failure): wave a shadow, the fly jumps, the brain flashes | "Wow" moment: the brain model flashes across 138,639 neurons from a real map (chips REAL WIRING + MODEL) |
 | 6–11 | Neuro Lab | Teach the fly: Blue smell + 🍬 dopamine, watch memory lines fade | The fly does something because of *you* (intrinsic integration, J0 §2) |
 | 11–13 | Neuro Lab | T-maze test: the fly picks Blue; a learning curve grows | Visible result; "teach it the opposite" invites a repeat |
-| 13–15 | Plaza | Back in the game tab; the existing ⭐ toast (no new rewards) | Next week: the fly remembers (saved fly already exists) |
+| 13–15 | Plaza | Back in the game tab; the existing ⭐ toast (no new rewards) | Next week: the fly remembers (saved fly already exists; a game rule: the save pauses forgetting, a real fly forgets a one-time lesson in about a day, `neuro-saved-fly-memory`) |
 
 Reward rules are **unchanged**: no new currency, no streaks, no timers. The open J0 question about ⭐ for experiments (A/B) is not decided here.
 
@@ -36,32 +36,36 @@ Rule for every screen of the slice: **a non-reader can find the next step from p
 - **Plaza:** the golden star is visible on screen from every spawn point; the objective beam already points to the Institute (`shared/objective.ts`, `kind: 'lab'`). The E prompt shows a key picture **E** + an Institute icon, and is spoken once.
 - **Institute:** first visit must not start with the text-heavy level picker (`LevelPick` in `client/src/ui/app.tsx` shows grades and formulas). Little astronauts (the existing `little` flag) and first-time visitors get Cadet by default with a picture "change later" chip; the picker stays one tap away for Lev and adults.
 - **Lab cards:** each of the 8 labs is an icon + colour; 🔊 reads the name when the card is focused or hovered. Targets ≥ 44 px.
-- **Neuro Lab "little scientist" path:** three big picture cards (🦅 shadow → jump, 🍬 sugar → eat, 🔵 teach Blue), voice narration on by default, **no typing** (the text goal box is hidden in this path), and **no fail state**: if the child misses the 🍬 NOW! window twice, Molly gives the dopamine and says so (the existing "Molly helps after 2 misses" behaviour, made the default here). No countdown numbers on screen.
+- **Neuro Lab "little scientist" path:** three big picture cards (🦅 shadow → jump, 🍬 sugar → eat, 🔵 teach Blue), voice narration on by default, **no typing** (the text goal box is hidden in this path), and **no fail state**: if the child misses the 🍬 NOW! window twice, Molly gives the dopamine and says so (the existing "Molly helps after 2 misses" behaviour, made the default here). No countdown numbers on screen. Each card first shows what happens (the fly jumps, eats, walks to Blue) and only then names it in one spoken sentence ("That was a reflex: no learning needed"); the child is never asked to read or answer before the fly does something. The 🔵 card shows the smell as a picture with a shape (not colour only) and Molly says once that Blue is a made-up smell (`neuro-made-up-smells`). After the T-maze, Molly says the result in words a 5-year-old can check on screen ("The fly went to Blue 5 times out of 6"), not "learned perfectly" (`neuro-tmaze-achievement-pi`).
+- **"Why so?" card** (VS-15, `ART_DIRECTION.md` §4): always optional, opened only by tapping a ? chip on a science object; it never pops up by itself during an experiment and never blocks the next step (no quiz, no "read this first"). Layout for non-readers: one picture + one spoken sentence first; the label as icon + word (🔬 real / 🧮 model / ✨ made-up, the icons are a proposal for art-director); the source and the simplification sit under a "for grown-ups" fold. Closing the card goes back to exactly where the child was. One card per claim id, text from `science/claims.json`.
 - **Emotions on heroes:** happy, laughing, surprised, thinking, sad, angry, readable without text. *How* they are shown is an **open art decision with Artur** (see §10).
 - **Sound cues** for: E available, door open, dopamine given, memory written, T-maze choice. Existing `client/src/ui/speak.ts` voice; no child voices are generated.
 - **Colour is never the only cue** (R2): every lab, hero and odour also has an icon or shape.
 
 ## 4. Science content + claims (ids in `science/claims.json`)
-Do not edit `science/claims.json` from this spec. Ids are filled by task 3.2. Labels below are **proposed** and must be confirmed by learning-science-designer and science-gate.
+Ids filled by learning-science-designer (task 3.2, 2026-11-22). Labels are the registry labels. Ids marked **\*** have `needs_human_review: true`: they are drafts or have an open question, and their text does not ship until science-gate PASS (and, where noted, a human source check). The registry wording wins over this table; the "where" keys in the registry point back to S-numbers.
 
-| # | Statement on screen or in the art | Proposed label | Claim ids |
+| # | Statement on screen or in the art | Label (registry) | Claim ids |
 |---|---|---|---|
-| S1 | The fly brain has 138,639 neurons and about 15.1 million connections (FlyWire v783) | REAL | claims: TBD (task 3.2) |
-| S2 | Reflex: a looming shadow fires the Giant Fiber and the fly jumps; no learning needed | REAL (L1 model output on real wiring; label as MODEL where the number is simulated) | claims: TBD (task 3.2) |
-| S3 | Memory is written when smell and dopamine come together; active KC→MBON synapses weaken | REAL biology, MODEL implementation (L2) | claims: TBD (task 3.2) |
-| S4 | "Blue", "Orange", "Teal" smells are made-up training odours | FICTION (labelled "made-up mixture" in the UI) | claims: TBD (task 3.2) |
-| S5 | Performance Index PI = (n_blue − n_orange)/n, as in real T-maze labs | REAL (method) | claims: TBD (task 3.2) |
-| S6 | Navigation glue and course trim | MODEL | claims: TBD (task 3.2) |
-| S7 | The real fruit fly is about 2.5 mm long (scale card next to the giant exhibit) | REAL | claims: TBD (task 3.2) |
-| S8 | Fly exhibit anatomy: red compound eyes, arista on the antenna, halteres instead of hind wings, 6 legs with tarsi and claws, thin dark bands on the abdomen | REAL | claims: TBD (task 3.2) |
-| S9 | The flies in the Neuro Lab were mapped partly by citizen proofreaders (FlyWire grew out of EyeWire) | REAL | claims: TBD (task 3.2) |
-| S10 | Molly's lab equipment (stereo microscope, CO₂ pad, fly vials with food, incubator, Petri dishes, fume hood) is what a real fly lab uses | REAL | claims: TBD (task 3.2) |
-| S11 | Heroes wear **sealed** suits outdoors because the plaza air is not yet breathable (Planet Readiness starts at Oxygen 0%) | FICTION, justified by a stated chemical difference (low O₂) | claims: TBD (task 3.2) |
-| S12 | No suits inside the Institute: it is a pressurised habitat with breathable air | FICTION, justified | claims: TBD (task 3.2) |
-| S13 | The ringed planet in the sky | FICTION | claims: TBD (task 3.2) |
-| S14 | A frog and a bee as astronauts | FICTION (character choice, no science claim) | claims: TBD (task 3.2) |
+| S1 | The brain in the lab has 138,639 neurons (FlyWire v783 as packaged by Shiu et al. 2024; the paper counts 139,255, "about 140,000") and about 15.1 million connections (pairs of neurons joined by at least one synapse; about 50 million synapses) | REAL | `neuro-flywire-real-brain`, `neuro-flywire-neuron-count`\*, `neuro-flywire-connection-count`\*, `neuro-fact-50m-synapses-hundreds-of-people` |
+| S2 | Reflex: a looming shadow is seen by shadow detectors behind the eyes (LC4, LPLC2), the Giant Fiber fires and the fly jumps; no learning needed | REAL biology; the spikes on screen are MODEL | REAL: `neuro-loom-shadow-detectors`, `neuro-giant-fiber-escape-reflex`, `learn-neuro-reflex-vs-learned`, `neuro-fact-giant-fiber-fastest`\*; MODEL: `neuro-whole-brain-spiking-model` |
+| S3 | Memory is written when smell and dopamine come together: the Kenyon cell → MBON synapses that were just active get weaker (sugar = reward dopamine) | REAL biology; MODEL rule and numbers (L2); GAME_RULE for Molly's help | REAL: `neuro-mb-circuit-kc-mbon`, `neuro-dopamine-teacher-signal`, `neuro-dopamine-weakens-kc-mbon`\*, `neuro-pam-reward-ppl1-punish`, `neuro-sugar-is-reward`, `neuro-conditioning-timing`; MODEL: `neuro-learning-rule-model`, `learn-neuro-halving-and-trace-model`; GAME_RULE: `neuro-dopamine-buttons-coach` |
+| S4 | "Blue", "Orange", "Teal" are made-up training smells (UI: "made-up smell") with no meaning from birth | FICTION (justified: imagined molecules on 4 named glomeruli each); innate meaning of real smells is MODEL | `neuro-made-up-smells`, `neuro-innate-valence-model` |
+| S5 | Score PI = (choices of the trained smell − choices of the other) / all choices, the score real T-maze labs use; real labs test groups of about 100 flies, the game tests one fly 6 times | REAL (method); GAME_RULE for the achievement threshold | REAL: `neuro-tmaze-performance-index`, `learn-neuro-pi-chance-wobble`, `learn-neuro-tully-quinn-invented-tmaze`\*; GAME_RULE: `neuro-tmaze-achievement-pi`\* |
+| S6 | Navigation glue and course trim: how a smell memory turns into steering | MODEL (the walking and turning neurons themselves are REAL) | MODEL: `neuro-navigation-is-model`; REAL: `neuro-walk-turn-backup-neurons` |
+| S7 | A real adult fruit fly (female) is about 2.5 mm long, males a bit smaller (scale card next to the giant exhibit; 5 mm scale bar in the arena) | REAL | `neuro-arena-scale`\* (primary source for body length still missing: the card text ships only after a human adds it; STYLE_LOCK §Molly Lab) |
+| S8 | Fly exhibit anatomy (adult female): brick-red compound eyes, a **feathery** arista on each antenna, **two** wings, two halteres (small balance knobs instead of hind wings; length about 1/5 of the wing, knob no bigger than 1/4 of eye height), 6 **tan** legs with 5 tarsal segments and 2 claws, a thin dark band at the rear edge of each abdomen segment | REAL | `neuro-fly-anatomy`\* |
+| S9 | The brain in the Neuro Lab (one adult female fly) was traced by AI and checked by scientists and volunteer citizen scientists online (FlyWire, which grew out of the EyeWire game) | REAL | `neuro-flywire-citizen-proofreaders`\* (new), `neuro-fact-50m-synapses-hundreds-of-people`, `neuro-fact-7000-slices` |
+| S10 | Molly's lab equipment (stereo microscope with the CO₂ pad on its stage, fly vials with food and plugs, incubator at about 25 °C, Petri dishes, fume hood) is what a real fly lab uses | REAL | `lab-fly-lab-equipment`\* (new) |
+| S11 | Heroes wear **sealed** suits outdoors because the plaza air has **no** oxygen (0 % O₂, mostly nitrogen, about Earth pressure; Planet Readiness starts at Oxygen 0 %). Frogs also breathe through their skin and bees through spiracles along the body, so the whole suit is sealed, not only the helmet | FICTION, justified by a stated chemical difference (O₂ = 0 %) | `hero-sealed-suit-outdoors`\* (new), `plaza-sky-blue` |
+| S12 | No suits inside the Institute: it is a **sealed** habitat with an airlock; machines make oxygen by splitting water (as on the ISS), so the air inside is breathable. (Not "pressurised": outside pressure is already about Earth's.) | FICTION, justified (O₂ added indoors by electrolysis) | `habitat-breathable-air`\* (new) |
+| S13 | The ringed planet stays at a fixed place in the sky and is lit from the sun's side: our world is its tidally locked moon (like Earth seen from our Moon), on an orbit tilted about 20° to its rings | FICTION, justified by a stated physical setup | `sky-ringed-planet-fixed`\* (new; world-lore choice for Artur and Lev) |
+| S14 | A frog and a bee as astronauts | FICTION (character choice, no science claim) | `hero-animal-astronauts`\* (new) |
+| S15 | Blue noon sky over red ground: about 1 bar of clear nitrogen air scatters blue light (Rayleigh); red ground = iron-oxide dust, as on Mars | FICTION, justified | `plaza-sky-blue` |
+| S16 | No leafy plants in the open air of the plaza; greenery only in the greenhouse, the Institute atrium or sealed planters (roots and seeds need O₂) | FICTION, justified | `plaza-no-outdoor-plants` |
+| S17 | The saved fly still remembers next week | GAME_RULE (a real fly forgets a one-time lesson in about a day) | `neuro-saved-fly-memory`\* (new) |
 
-Rule: no new on-screen science text ships without an id in the registry ("No source, no merge", `CLAUDE.md`).
+Rule: no new on-screen science text ships without an id in the registry ("No source, no merge", `CLAUDE.md`). Ids with **\*** ship only after science-gate PASS on that entry.
 
 ## 5. Definition of final quality (per element)
 An element is **final** when every box in its list is checked. Test tags: **[PW]** Playwright, **[VT]** vitest, **[PB]** perf-budget skill, **[GS]** golden-screenshot skill (art-director ACCEPT), **[SAT]** named Saturday playtest observation.
@@ -71,7 +75,8 @@ Global budgets (from `.claude/skills/perf-budget`, main preset, modern laptop): 
 ### 5.1 Plaza
 - [ ] Matches STYLE_LOCK §Plaza: style A + clean detail (panel seams, bolts, cables, hatches, tyre and boot tracks), **no dirt, rust or soot** (`ART_DIRECTION.md` §1). [GS] noon, sunset, night.
 - [ ] Buildings have unique silhouette caps; Institute, Levi Shop, Toy Moon portal and landing pod are each identifiable from a black silhouette at 64 px (R4). [GS] silhouette render.
-- [ ] One ringed planet at a fixed azimuth with rings tilted 20°, only lighting changes with time of day (`ART_critique.md` §1). [PW] reads the sky object transform at three day phases; [GS].
+- [ ] One ringed planet at a fixed azimuth with rings tilted 20°, only lighting changes with time of day (`ART_critique.md` §1); moon and ringed planet lit from the same side as the sun (S13, `sky-ringed-planet-fixed`). [PW] reads the sky object transform at three day phases; [GS].
+- [ ] No leafy plants, grass, shrubs or cacti on open ground; greenery only in the greenhouse, the Institute atrium or sealed planters (S16, `plaza-no-outdoor-plants`). [GS] + science-gate.
 - [ ] At night only interactive things emit light (R3). [GS] night.
 - [ ] Lighting from an outdoor HDRI (CC0, Poly Haven) instead of `RoomEnvironment` for the world. [PW] `scene.environment` source flag; [GS].
 - [ ] From every spawn point the golden star is inside the 1280×720 view and not occluded. [PW] project star position + raycast.
@@ -81,10 +86,10 @@ Global budgets (from `.claude/skills/perf-budget`, main preset, modern laptop): 
 - [ ] p95 frame ≤ 20 ms on the family MacBook (HUD reading). [SAT].
 
 ### 5.2 Molly Institute (scope: Q1 = b — 3D interior view on entry, no player avatar inside, 8-lab hub on top)
-- [ ] Exterior per STYLE_LOCK §Institute: the most distinctive building on the plaza, unique wing silhouettes (`ART_DIRECTION.md` §1), golden Molly Star kept as the beacon; the sign works as an icon, not only text. [GS].
+- [ ] Exterior per STYLE_LOCK §Institute: the most distinctive building on the plaza, unique wing silhouettes (`ART_DIRECTION.md` §1), golden Molly Star kept as the beacon; the sign works as an icon, not only text; the entrance is a visible airlock (double door), the reason suits come off inside (S12). [GS].
 - [ ] Interaction unchanged: E within `RANGE.lab` of the entrance opens the Institute; collision updated in `shared/world.ts` solids. [VT] server range test; [PW] prompt appears.
-- [ ] Interior (Q1 = b: entry view, no avatar inside) per STYLE_LOCK §Molly Lab: a real working lab, `ART_DIRECTION.md` §3 equipment list present; **no** glowing rainbow liquid (PROVENANCE round 3 note on `04_molly_lab_combined.jpg`). [GS].
-- [ ] Giant fly exhibit per S8 checklist and `round3/04_fly_exhibit_v2.jpg` (ACCEPT; haltere size to be confirmed by science-gate), with a real-size 2.5 mm scale card (R5). [GS] + science-gate.
+- [ ] Interior (Q1 = b: entry view, no avatar inside) per STYLE_LOCK §Molly Lab: a real working lab, `ART_DIRECTION.md` §3 equipment list present (S10), CO₂ pad on the microscope stage with sleeping flies and a hose to the CO₂ line; **no** glowing rainbow liquid (PROVENANCE round 3 note on `04_molly_lab_combined.jpg`). [GS].
+- [ ] Giant fly exhibit per S8 and the STYLE_LOCK §Molly Lab exhibit rule. `round3/04_fly_exhibit_v2.jpg` is FIX (science-gate 2026-11-22: haltere knob about 2× too thick, "3 mm" card wrong): usable for everything except haltere size and the card text; the rule wins. Real-size scale card "Real fruit fly: about 2.5 mm long" with a mm ruler (R5, S7); the card text ships only after `neuro-arena-scale` has a primary source. [GS] + science-gate.
 - [ ] Molly matches the approved face (week task 2.5, Artur) and wears indoor crew clothes with a lab coat. [GS].
 - [ ] If heroes appear indoors: no suits, crew clothes with bottoms (`ART_DIRECTION.md` §2). [GS].
 - [ ] Hub: 8 lab cards, each with icon + colour, targets ≥ 44 px, hub fits 1280×720 without scrolling (extends `tests/e2e/institute-shot.spec.ts`). [PW].
@@ -95,8 +100,8 @@ Global budgets (from `.claude/skills/perf-budget`, main preset, modern laptop): 
 ### 5.3 Neuro Lab
 - [ ] Everything in `docs/NEURO_LAB_SPEC.md` §9 stays green (`tests/e2e/neurolab.spec.ts`, `tests/neuro/*`). [PW]+[VT].
 - [ ] Honesty chips REAL WIRING · FlyWire / MODEL on every panel (existing checks for brain, arena, MB head extended to all panels). [PW].
-- [ ] Every science string on screen (EN and RU) maps to a claim id; a test fails on an unknown id. [VT] (ids: claims: TBD (task 3.2)).
-- [ ] Arena fly anatomy per S8 and STYLE_LOCK §Neuro Lab: halteres and tarsal claws added, arista made feathery (today `client/src/neuro/flyView.ts` has eyes, wings, legs, a plain arista rod at l.138, but no halteres or claws), legs tan like the body (today dark `0x2c2724`, l.160–162 — WRONG), thin rear-edge tergite bands (today 7 %, l.50 → 3–4 %), scale bar visible. [GS] + science-gate (`science/reviews/2026-11-22-science-gate-style-lock.md`).
+- [ ] Every science string on screen (EN and RU) maps to a claim id; a test fails on an unknown id. [VT] (ids: §4 S1–S6, S9, S17 plus the Neuro Lab `where` keys already in `science/claims.json`).
+- [ ] Arena fly anatomy per S8 and STYLE_LOCK §Neuro Lab: halteres and tarsal claws added, arista made feathery (today `client/src/neuro/flyView.ts` has eyes, wings, legs, a plain arista rod at l.138, but no halteres or claws), legs tan like the body (today dark `0x2c2724`, l.160–162 — WRONG), thin rear-edge tergite bands (today 7 %, l.50 → 3–4 %), fly about 2.5 units long (1 unit = 1 mm), 5 mm scale bar visible. [GS] + science-gate (`science/reviews/2026-11-22-science-gate-style-lock.md`).
 - [ ] Visual style matches STYLE_LOCK §Neuro Lab (dark lab glass panels, Lab-Glow only on science objects, `ART_DIRECTION.md` §1). [GS] with `?mock=1&quality=high` for a stable frame.
 - [ ] Little-scientist path (§3): three picture cards, voice on, no text input, no fail state. [PW].
 - [ ] Loading screen shows real progress and a picture (not only text). [PW].
@@ -139,8 +144,8 @@ Global budgets (from `.claude/skills/perf-budget`, main preset, modern laptop): 
 | Barbara | `shared/species.ts` index 3 → `astro_bee.glb` (same kit, same limits) | Accepted concept (sealed antennae/wings), then the same as Finn |
 | Hero picker | Emoji buttons + text name in `client/src/main.ts` (`f-species`) | Portrait buttons, spoken name |
 | Telemetry | Local SQLite `metrics` table: `server/store.ts` `metric()`, `server/room.ts`; kinds incl. `neuro`, `neuro_stars`; host command `stats` | Kinds for the slice path (§8) |
-| Science registry | `science/claims.json` = `[]` (being written in task 4.1) | Ids for S1–S14 |
-| Style lock | — | `docs/art/STYLE_LOCK.md` (tasks 2.1–2.5) |
+| Science registry | `science/claims.json`: 60 entries checked by science-gate (2026-11-22) + 7 drafts from task 3.2 (S9–S14, S17) | science-gate PASS on the 7 drafts; human sources for the \* ids in §4 (body length, haltere ratio, neuron-count gap) |
+| Style lock | `docs/art/STYLE_LOCK.md` draft v0.2 (2026-11-22) | Finalise (tasks 2.3–2.5) |
 
 ## 7. Builder-sized features, in order (one feature per session)
 Lanes: **E** = engine/code builder, **A** = tech-artist (Blender MCP or procedural three.js). At most 2 sessions in parallel (one E + one A). Every feature: `npm run check` green, CHANGELOG entry if player-visible, `GAME_VERSION` bump if the protocol changes, PROVENANCE rows for assets, art-director ACCEPT on changed goldens.
@@ -161,7 +166,7 @@ Lanes: **E** = engine/code builder, **A** = tech-artist (Blender MCP or procedur
 | VS-12 | **Picture-first entry.** Portrait hero picker with spoken names; Cadet default for little/first visit; E prompt key picture + voice; 🔊 on lab cards | VS-09 (portraits can start with concept crops) | [PW] targets ≥ 44 px, no text-only screen before the lab cards when `little`; [PW] speak() called on focus (stubbed); [SAT] little one reaches the Neuroscience Lab alone ≤ 3 min |
 | VS-13 | **Neuro Lab little-scientist path.** 3 picture cards, voice default on, text box hidden, Molly catches missed NOW! windows, no countdown | — (can run in lane E early) | [PW] path reaches the T-maze with zero key presses after the card tap (`?mock=1`); [PW] no `input` element visible; [SAT] little one makes the fly jump |
 | VS-14 | **Neuro Lab fly anatomy + arena polish.** Halteres, feathery arista, tarsal claws, tan legs, thin tergite bands, scale bar; panel look per lock | STYLE_LOCK §Neuro Lab | [GS] arena golden ACCEPT + science-gate S8; [PW] existing Neuro Lab e2e green; [PB] no regression |
-| VS-15 | **Claim ids on screen.** Every Neuro Lab science string carries a claim id (EN + RU); `?` opens a "Why?" card with REAL / MODEL / FICTION + source | tasks 3.2 and 4.3 | [VT] every id exists in `science/claims.json` and every listed `where` key exists in code; [PW] "Why?" card opens from a chip |
+| VS-15 | **Claim ids on screen.** Every Neuro Lab science string carries a claim id (EN + RU); `?` opens a "Why so?" card with REAL / MODEL / FICTION (+ GAME_RULE) + source, laid out per §3 (optional, picture + voice first, source under a grown-ups fold) | tasks 3.2 and 4.3 | [VT] every id exists in `science/claims.json` and every listed `where` key exists in code; [PW] "Why?" card opens from a chip |
 | VS-16 | **Slice telemetry** (§8) | — | [VT] metric written per event; [VT] zod rejects unknown kinds; [PW] Neuro Lab → game tab → server path |
 | VS-17 | **Slice walk-through + gate pack.** One e2e: login as Finn → plaza → Institute → Neuroscience Lab → Neuro Lab (`?mock=1`) → T-maze result → back; final goldens; perf numbers in the PR | all above | [PW] green; [GS] all slice goldens ACCEPT; [PB] all budgets; gates: qa-skeptic, ux5-gate, science-gate, safety-gate PASS; Artur's OK on the slice |
 
