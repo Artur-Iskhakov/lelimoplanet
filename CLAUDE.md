@@ -27,3 +27,11 @@ A 3D browser game with learning built in: a shared multiplayer world (Levi Coins
 - Artur: reply in Russian, direct and precise; challenge weak spots; bring strategic choices as options with a recommendation. Never write anything in his name.
 - Lev: simple English, guide him with questions and good suggestions.
 - Always write model names in English ("Claude", "GPT").
+
+## Studio, current goal and ops (decided by Artur, 2026-11-22)
+- **Current goal: the vertical slice only** — plaza + Molly Institute + Neuro Lab + Finn and Barbara in final quality. Everything else is frozen in `BACKLOG.md` (NeuroMechFly body included). Neuro Lab Lite (portals, Show HN) only after the public beta.
+- Budget for tools is 0 (free / open-source with commercial rights). Team: Artur + agents; kids playtest on Saturdays. Focus 80% product / 20% promotion.
+- Agent roles: `.claude/agents/` (producer orchestrates; authors vs gate agents: qa-skeptic, code-reviewer, science-gate and safety-gate with veto, ux5-gate). Procedures: `.claude/skills/`. Overview: `docs/GAMEDEV_STUDIO.md`. Max 2 builders in parallel, one feature per session.
+- Ops files: `docs/ops/WEEK.md` (plan of the week, Artur approves), `PROGRESS.md`, `DECISIONS.md`, `QUOTAS.md`. Gemini queue: `art/queue.yaml`; every generated asset goes to `docs/art/concepts/PROVENANCE.md`.
+- Art direction: `docs/art/ART_DIRECTION.md` (style A + clean detail, morphology-specific **sealed** suits, 7 heroes, science realism: fiction must be justified by a stated physical/chemical/biological change).
+- Science claims registry: `science/claims.json` (REAL / MODEL / FICTION / GAME_RULE + source). No source, no merge.
