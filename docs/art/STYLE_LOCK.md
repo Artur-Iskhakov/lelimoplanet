@@ -28,7 +28,7 @@ Sources of truth: `docs/art/ART_DIRECTION.md` (**AD** §1–§5), art bible rule
 |---|---|---|---|
 | §Finn | **BLOCKED** (Artur: face OK, task 2.5) | Nothing visual (own model and Quaternius fallback rules both defined). Emotion display decided (Artur 2026-11-23): two channels, see [§Emotion display](#emotion-display-all-heroes). | Artur's OK on Thursday → LOCKED |
 | §Barbara | **DRAFT** → ready to model | Canon since 2026-11-23 (Artur): `02_turn_barbara` + `03_emotions_barbara`. Sealed collars are a 3D rule, no regeneration (`turn-barbara-v2`, `emo-barbara-v2` cancelled). | Artur's OK on the face (Thu) |
-| §Molly | **DRAFT** → then **BLOCKED** | 3D-ready sheet in indoor crew clothes (`molly-turn-v2`, new); she is built in 3D (Q1 = b) | ACCEPT (Wed) + Artur picks outfit and OKs face (Thu) |
+| §Molly | **DRAFT** → then **BLOCKED** | 3D-ready sheet in indoor crew clothes (`molly-turn-v2`, new); she is built in 3D (Q1 = b) | ACCEPT (Wed) + outfit decided 23.11 (crew clothes + lab coat); face must match canon |
 | §Plaza | **DRAFT** | Noon is locked (with a production FIX: no cacti/sprouts on the regolith). Night and sunset of the round-2 layout are missing (`plaza-night-v1`, `plaza-sunset-v2`). Plants, sky and moon/ring lighting rules set by [SG] (2026-11-22). | Night ACCEPT; sunset ACCEPT or moved to next week |
 | §Institute | **DRAFT** | Only a far view exists; close exterior with entrance/airlock missing (`institute-exterior-v1`, new) | ACCEPT (Wed) |
 | §Molly Lab | **LOCKED** (room, entry view, Q1 = b, CO₂ pad on the microscope stage). Giant fly exhibit: **LOCKED pending the registry primary source for body length** | Exhibit rules set by [SG] (2026-11-22); `04_fly_exhibit_v2.jpg` now FIX (haltere knob, "3 mm" card), the rule text overrides the sheet. Registry entry `neuro-arena-scale` still lacks a primary source (Patterson 1943 or Chyb & Gompel atlas). Molly herself: see §Molly. | Modelling may start now; the scale card ships only after `neuro-arena-scale` has its primary source |
@@ -224,6 +224,8 @@ Boxes marked **(both)** apply to the own model and to the Quaternius fallback.
 
 ## §Molly
 **Status: DRAFT** (no 3D-ready sheet in indoor crew clothes; `molly-turn-v2` is queued with the canon face as reference) → then **BLOCKED** on Artur (face and outfit, task 2.5). Q1 = b: Molly is built **in 3D, seated or standing at her stereo microscope** in the entry view of the Institute (VS-08). The 2D portrait/avatar stays for the hub and Neuro Lab and is re-rendered from the approved 3D/sheet.
+
+**Outfit (decided 2026-11-23):** indoor crew clothes with bottoms (as `round3/07_indoor_v2_with_bottoms.jpg`) + a white lab coat on top; face = canon `03_molly_A-from-reference.jpg`. Max 2 generation tries: if the face is not identical, keep the current game outfit (`art/molly-sheet.jpg`) and close `molly-turn-v2`.
 
 ### References
 | File | Verdict | Use |
@@ -519,7 +521,7 @@ Already decided by Artur and reflected above: Q1 = b (entry view, 3D Molly, no a
 
 1. ~~Emotion display~~ **Decided by Artur 2026-11-23:** two channels, see [§Emotion display](#emotion-display-all-heroes). VS-11 unblocked.
 2. ~~Canonical kid faces~~ **Decided by Artur 2026-11-23:** round3 sheets are canon, see §Kids.
-3. **Molly outfit (new, Thursday):** current game outfit (`art/molly-sheet.jpg`, as in the ACCEPTed lab shot) vs crew-clothes version (`molly-turn-v2`). Recommendation: crew clothes, **only if** the face is identical; otherwise keep the current outfit.
+3. ~~Molly outfit~~ **Decided 2026-11-23:** indoor crew clothes with bottoms (as `round3/07_indoor_v2_with_bottoms.jpg`) + a lab coat on top, see §Molly. Fallback: if `molly-turn-v2` face is not identical to the canon after 2 tries, keep the current game outfit (`art/molly-sheet.jpg`).
 
 ## Approval (task 2.5, filled by the main session from Artur's answer)
 - Finn face: _pending_
