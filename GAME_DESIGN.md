@@ -22,7 +22,7 @@ Inspired by: Fortnite, GTA, Minecraft, Brawl Stars, Roblox, Warcraft, Civilizati
 ### 💡 The goal: Planet Readiness 0 → 100%
 | Stage | What you do | Unlocks |
 |---|---|---|
-| 1. Oxygen (0–25%) | Build oxygen generators, plant home-planet moss | Greenhouse |
+| 1. Oxygen (0–25%) | Build oxygen generators, plant home-planet moss in sealed planters (no O₂ outside yet; `science/claims.json` plaza-no-outdoor-plants) | Greenhouse |
 | 2. Water (25–50%) | Pump water, melt ice from Ice Caves | Farms, first animals |
 | 3. Life (50–75%) | Breed organisms from home (plants → small animals → big animals) | Pets, mounts |
 | 4. Colony (75–100%) | Build a landing pad, a city, and defenses | Colony Ship lands (big celebration!) → HQ orders a **bigger ship** (next level) |

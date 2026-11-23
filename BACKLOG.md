@@ -142,6 +142,10 @@ Last update: 2026-11-22 (vision and big bets J1–J7; v2.9 🪰 Neuro Lab; Molly
 | E4 | **Rules & Help** in the menu: goal, controls, economy, clans, safe zones, learning | README only, not in game | P0 | ✅ v1.6 |
 | E5 | **Library**: everything the player / clan learned: topics, formulas, worked examples, own solved tasks, own mistakes to retry, inventions, game-theory cards | — | P0 | ✅ v1.6 (v1) |
 | E6 | Progress report for parents (topics learned, accuracy, time) | — | P2 | S5 |
+| E7 | **"My project" meta-loop, Exhibition, Elo adaptivity, ⭐ A/B** (from `docs/research/J0_core_loop_motivation.md`) | Research only; frozen until the vertical slice is done | P2 | frozen |
+| E8 | **Recorded Molly voice** (adult voice talent or CC0/TTS, never a child) replacing browser TTS | Browser TTS varies by device | P2 | after slice |
+| E9 | **Fixed-phrase chat** (enum ids, no free text) | Free-text chat is turned off in the slice (safety-gate veto 2026-11-23) | P2 | after slice |
+| E10 | **`stats --anon` host command** printing P-codes instead of callsigns | Manual P1/P2 replacement before sharing | P2 | after slice |
 
 ## F. Content already planned
 | ID | Item | Pri | Sprint |

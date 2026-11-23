@@ -1,2 +1,307 @@
 # Gemini queue (see .claude/skills/gemini-art-queue). purpose: product|promo
 # Done 2026-11-22/23: emo-rae, emo-boy, emo-girl, emo-robot, kids-turn-v3 (side view of the boy mirrored by hand) -> docs/art/concepts/round3/
+#
+# Added 2026-11-22 by art-director (task 1.2), from the round-3 verdicts in docs/art/concepts/PROVENANCE.md.
+# Every prompt starts with the STYLE block from docs/ART_PROMPTS_GEMINI.md.
+# References: approved (ACCEPT) files only; where a FIX sheet is listed, only the named panels are used and the
+# rest of the sheet must be cropped out before upload. Never attach a previous generation of the same item.
+# Total in this batch: 11 images (P0 6, P1 3, P2 2). Cap 15.
+# P0 kid items need Artur's OK on the canonical kid faces BEFORE the run (faces rule).
+
+items:
+  - id: kids-turn-v4
+    priority: P0
+    purpose: product
+    images: 2
+    aspect: "16:9"
+    owner: gemini-operator
+    blocked_by: "Artur picks canonical kid faces (boy: blue eyes as in v3/indoor; girl: freckles, ponytail as in indoor)"
+    replaces: docs/art/concepts/round3/02_turn_boy_girl_v3_same-direction.jpg
+    prompt: >-
+      [STYLE] Character turnaround sheet of two child astronauts, a boy (blue accents) and a girl (purple accents),
+      same suits and faces as in the reference images. Top row boy, bottom row girl; each row: front, three-quarter,
+      side, back. BOTH side views face to the RIGHT of the image (we see the character's right side); draw the side
+      views, do not mirror. The helmet is fully closed in every view: one solid shell with a clear visor, no opening
+      at the back. All hair stays inside the helmet: the boy's short hair under a soft comm cap, the girl's ponytail
+      tied into a low bun inside the helmet, the bun visible through the visor in three-quarter and side view. The
+      rectangular shoulder patch is on the LEFT upper arm only, so it is not visible in the right-side view. Same
+      backpack, same hose from chest unit to backpack on both kids. Gloves and boots sealed to the suit. Clean
+      surfaces, no dirt. Neutral light grey background. No text, no logos.
+    references:
+      - docs/art/concepts/round3/02_turn_boy_girl_v3_same-direction.jpg  # front, 3/4 and back panels only
+      - docs/art/concepts/round3/07_indoor_v2_with_bottoms.jpg            # faces and hair of the kids only
+    acceptance:
+      - Both side views face right, generated (not mirrored)
+      - Helmet closed in all 8 views; no hair outside; girl's bun visible inside the helmet
+      - Boy's shoulder patch on the left arm in every view where it is visible; not shown on the right side
+      - Hose to backpack present on both kids in side view
+      - Boy and girl tell apart in a grey-scale thumbnail (not only by colour)
+      - Clean detail, no dirt or wear; faces match the Artur-approved faces
+
+  - id: emo-boy-v2
+    priority: P0
+    purpose: product
+    images: 2
+    aspect: "16:9"
+    owner: gemini-operator
+    blocked_by: "Artur picks canonical boy face"
+    replaces: docs/art/concepts/round3/03_emotions_boy.jpg
+    prompt: >-
+      [STYLE] Expression sheet of the same child astronaut boy as in the first reference image, same face, same BLUE
+      eyes, same suit with blue accents. Six helmet close-ups in a 3x2 grid, same layout and framing as the second
+      reference image: happy, laughing, surprised, thinking (glove near the chin, not touching the visor), sad,
+      angry. Each emotion must be clear from the face alone for a five-year-old. Helmet closed, hair inside under a
+      soft comm cap. Small glowing emotion icon on the helmet shell as in the second reference. Clean, no dirt.
+      Neutral light grey background. No text, no logos.
+    references:
+      - docs/art/concepts/round3/02_turn_boy_girl_v3_same-direction.jpg  # boy front and 3/4 panels only
+      - docs/art/concepts/round3/03_emotions_rae.jpg                      # layout, framing, icon placement
+    acceptance:
+      - Blue eyes and face match the approved turnaround
+      - Six emotions read without text (check with a child on Saturday)
+      - Helmet closed, no hair outside, suit sealed
+      - Clean detail, no dirt
+
+  - id: emo-girl-v2
+    priority: P0
+    purpose: product
+    images: 2
+    aspect: "16:9"
+    owner: gemini-operator
+    blocked_by: "Artur picks canonical girl face"
+    replaces: docs/art/concepts/round3/03_emotions_girl.jpg
+    prompt: >-
+      [STYLE] Expression sheet of the same child astronaut girl as in the first reference image, same face with
+      freckles and brown eyes, same suit with purple accents. She must look clearly different from the boy: her own
+      face shape, her hair tied in a low bun visible inside the helmet, a small purple hair tie. Six helmet close-ups
+      in a 3x2 grid, same layout and framing as the second reference image: happy, laughing, surprised, thinking
+      (glove near the chin, not touching the visor), sad, angry. Each emotion clear from the face alone for a
+      five-year-old. Helmet closed, no hair outside. Small glowing emotion icon on the helmet shell as in the second
+      reference. Clean, no dirt. Neutral light grey background. No text, no logos.
+    references:
+      - docs/art/concepts/round3/07_indoor_v2_with_bottoms.jpg            # girl's face and hair only
+      - docs/art/concepts/round3/03_emotions_rae.jpg                      # layout, framing, icon placement
+    acceptance:
+      - Girl is told apart from the boy in a grey-scale thumbnail (face, bun), not only by purple
+      - Six emotions read without text
+      - Helmet closed, bun inside the helmet, suit sealed
+      - Clean detail, no dirt
+
+  - id: turn-barbara-v2
+    priority: P1
+    purpose: product
+    images: 2
+    aspect: "16:9"
+    owner: gemini-operator
+    note: "Slice hero. Can run in the same window as the 2.3 gap batch."
+    replaces: docs/art/concepts/round3/02_turn_barbara.jpg
+    prompt: >-
+      [STYLE] Character turnaround sheet (front, three-quarter, side, back, plus one cheerful flying pose) of
+      Barbara the bee astronaut, same body, face, suit and yellow accents as in the first reference image. Physically
+      sealed suit: each antenna sits inside its own flexible transparent sealed sleeve that is part of the helmet,
+      with a rounded cap at the tip, the same way the red panda's tail sits in a transparent sealed sleeve in the
+      second reference. The wings sit inside thin transparent sealed wing covers joined to the suit at the back with
+      a visible seal ring; nothing passes through the helmet or suit without a sealed sleeve. Round fluffy body, big
+      friendly eyes, happy. Only one row of views, nothing below. Clean, no dirt. Neutral light grey background. No
+      text, no logos.
+    references:
+      - docs/art/concepts/round3/02_turn_barbara.jpg  # views 1-4 only (face, body, suit); crop the silhouette row
+      - docs/art/concepts/round3/02_turn_rae.jpg      # sealed-sleeve solution (tail); views 1-5 only
+    acceptance:
+      - Antennae and wings in sealed transparent sleeves/covers in every view
+      - Helmet closed in all views, no fur outside
+      - No silhouette row or other artefacts
+      - Barbara looks cheerful; same proportions as round-3 sheet
+
+  - id: emo-barbara-v2
+    priority: P1
+    purpose: product
+    images: 1
+    aspect: "16:9"
+    owner: gemini-operator
+    note: "Run only after turn-barbara-v2 is ACCEPT; then use it as the reference instead of the round-3 sheet."
+    replaces: docs/art/concepts/round3/03_emotions_barbara.jpg
+    prompt: >-
+      [STYLE] Expression sheet of the same bee astronaut as in the first reference image: six helmet close-ups in a
+      3x2 grid, same layout as the second reference image: happy, laughing, surprised, thinking, sad, angry.
+      Antennae in sealed transparent sleeves and wings in sealed covers exactly as in the first reference. Each
+      emotion clear from the face alone for a five-year-old. Clean, no dirt. Neutral light grey background. No
+      text, no logos.
+    references:
+      - "turn-barbara-v2 result (after ACCEPT)"
+      - docs/art/concepts/round3/03_emotions_rae.jpg  # layout and framing
+    acceptance:
+      - Antennae and wings sealed in all six frames
+      - Six emotions read without text
+      - Clean detail, no dirt
+
+  - id: turn-fernando-v2
+    priority: P2
+    purpose: product
+    images: 1
+    aspect: "16:9"
+    owner: gemini-operator
+    note: "Fernando is outside the vertical slice; run only if quota is left."
+    replaces: docs/art/concepts/round3/02_turn_fernando.jpg
+    prompt: >-
+      [STYLE] Character turnaround sheet (front, three-quarter, side, back, one playful pose) of Fernando the
+      flamingo astronaut, same neck tube, beak helmet, suit and coral accents as in the first reference image. The
+      tail feathers are fully inside the suit: a rounded sealed tail cover on the back of the suit, the same idea as
+      the red panda's sealed tail sleeve in the second reference. No feathers outside the suit or helmet in any view.
+      Clean, no dirt. Neutral light grey background. No text, no logos.
+    references:
+      - docs/art/concepts/round3/02_turn_fernando.jpg  # neck tube, helmet, legs, colours
+      - docs/art/concepts/round3/02_turn_rae.jpg       # sealed-sleeve solution; views 1-5 only
+    acceptance:
+      - No feathers outside the suit in any view
+      - Neck tube and beak helmet unchanged
+      - Clean detail, no dirt
+
+  - id: lineup-v4
+    priority: P2
+    purpose: product
+    images: 1
+    aspect: "16:9"
+    owner: gemini-operator
+    note: "Run after kids-turn-v4 and turn-barbara-v2 are ACCEPT; replaces the rejected lineup v3."
+    replaces: docs/art/concepts/round3/02_lineup_v3_7heroes.jpg
+    prompt: >-
+      [STYLE] Lineup of seven heroes side by side in sealed space suits, front three-quarter view, to compare
+      heights and silhouettes: Finn the frog (slim, sporty, mid-jump, helmet closed), Fernando the flamingo
+      (tallest), Barbara the bee, Rae the red panda, the boy, the girl, and the robot (no suit). Every helmet closed;
+      no hair, fur, antennae, tails or feathers outside a sealed sleeve. Same designs as the reference images.
+      Second row: the seven silhouettes as flat black shapes. Clean, no dirt. Neutral light grey background. No
+      text, no logos.
+    references:
+      - "kids-turn-v4 result (after ACCEPT)"
+      - "turn-barbara-v2 result (after ACCEPT)"
+      - docs/art/concepts/round3/02_turn_finn.jpg   # views 1-4 only
+      - docs/art/concepts/round3/02_turn_rae.jpg    # views 1-5 only
+      - docs/art/concepts/round3/02_turn_robot.jpg
+    acceptance:
+      - All helmets closed, everything sealed
+      - Each hero recognisable from the black silhouette at 64 px (rule 4)
+      - Clean detail, no dirt
+
+  # Added 2026-11-22 by art-director (task 2.2): style-lock gaps for the vertical slice (docs/art/STYLE_LOCK.md).
+  # 4 images; week total 11 + 4 = 15 (cap). Artur decisions applied: Q1 = b (3D Molly at the microscope, no avatar
+  # inside), Q2 = a (hero fallback). If a re-roll is needed, free slots in this order and move the item to next week:
+  # turn-fernando-v2 -> lineup-v4 -> plaza-sunset-v2. Kid items do not run until Artur picks the kid faces.
+  # Updated 2026-11-22 after the science-gate ruling (science/reviews/2026-11-22-science-gate-style-lock.md):
+  # no open-air plants (glass or sealed planters only), sky colours, moon and ring lit from the sun side,
+  # CO2 pad on the microscope stage. Prompts/acceptance only; image count unchanged (15 = cap).
+
+  - id: molly-turn-v2
+    priority: P0
+    purpose: product
+    images: 1
+    aspect: "16:9"
+    owner: gemini-operator
+    note: "Slice (VS-08, 3D Molly). Needed for Artur's face + outfit OK on Thursday (task 2.5). Same window as 1.3."
+    replaces: docs/art/concepts/03_molly_A-from-reference.jpg
+    prompt: >-
+      [STYLE] Character turnaround sheet for 3D modelling of Prof. Dr. Molly, the same girl as in the reference
+      images: exactly the same face, blue-grey eyes, long blonde hair with two thin braids, navy headband with a navy
+      bow, small glowing golden star badge on the lab coat. Top row: front, three-quarter, side (facing right), back,
+      relaxed A-pose, neutral friendly face. Last panel: the same Molly sitting at a white stereo microscope, eyes at
+      the eyepieces, one hand on the focus knob; on the microscope stage a flat white CO2 pad with a few tiny
+      sleeping fruit flies on it and a thin hose running from the pad to a gas line on the bench. Outfit: indoor colony crew clothes under a white knee-length lab
+      coat: a navy crew polo with a small round colony mission patch on the left chest, a navy pleated skirt with
+      dark leggings, comfortable closed lab sneakers in navy and white. Safety glasses pushed up on the headband. No
+      space suit, no hologram, no tablet. Clean fabric, no dirt. Neutral light grey background. No text, no logos.
+    references:
+      - art/molly-sheet.jpg                                   # game identity sheet: face, hair, bow, badge, proportions
+      - client/public/assets/molly/molly-portrait.jpg         # face close-up
+      - docs/art/concepts/round3/04_molly_lab_combined.jpg    # ACCEPT; Molly crop only (pose at the microscope, coat)
+    acceptance:
+      - Face, eyes, hair, braids, bow and star badge identical to the game sheet
+      - Crew clothes with patch, a bottom, closed comfortable shoes, white lab coat (AD §2)
+      - Large navy block visible (not a white blob), side view faces right
+      - Microscope pose readable; no hologram or fantasy props
+      - CO2 pad lies on the microscope stage (not elsewhere on the bench), hose attached (science-gate 2026-11-22)
+      - Clean, no dirt; no text
+
+  - id: institute-exterior-v1
+    priority: P1
+    purpose: product
+    images: 1
+    aspect: "16:9"
+    owner: gemini-operator
+    note: "Slice (VS-06). Only reference = the approved round-2 plaza."
+    prompt: >-
+      [STYLE] Three-quarter view from the plaza, eye level of a small astronaut, of the Molly Institute exactly as
+      the central building in the reference image: tall pointed glass arch in a white ceramic frame, two swept glass
+      wings, a big golden star on top above the entrance. The entrance is an airlock: an outer gold-framed arched
+      door, a small glass chamber, and an inner door, with steps and a gentle ramp. Next to the door a pictogram sign
+      (a star and a microscope symbol, no letters). Behind on the right, the pink domed Neuroscience wing joined to
+      the Institute by a short sealed glass corridor. Clean detail: panel seams, bolts, cable trays, a service hatch,
+      boot prints and tyre tracks pressed into the regolith path. No plants, grass, shrubs, cacti or sprouts on the
+      open ground: any greenery only behind glass (inside the Institute atrium or a greenhouse) or in a sealed
+      transparent planter with visible seals and a small pipe and valve. No dirt, no rust. Noon light: clear blue
+      sky, paler near the horizon, no haze or dust in the air, red iron-oxide ground. The ringed planet in the upper
+      left of the sky as in the reference, with the small moon to its right, both lit from the same side as the sun.
+      No text, no logos.
+    references:
+      - "docs/art/concepts/round2/01_plaza_noon_A+detail.jpg"  # approved plaza basis (Artur, 22.11); do NOT copy its cacti/sprouts on the regolith
+    acceptance:
+      - Same building design as the noon plaza (arch, swept wings, star, gold door)
+      - Airlock entrance readable; sign is a pictogram only
+      - Tallest, most distinctive silhouette; reads as a black shape at 64 px
+      - Clean detail without dirt; ringed planet upper left
+      - No leafy plants, grass, shrubs or cacti in open air; greenery only behind glass or in sealed planters (science-gate 2026-11-22)
+      - Clear blue noon sky without haze; moon and ringed planet lit from the same side as the sun (science-gate 2026-11-22)
+
+  - id: plaza-night-v1
+    priority: P1
+    purpose: product
+    images: 1
+    aspect: "16:9"
+    owner: gemini-operator
+    note: "Slice (VS-04/05 night golden). Defines the Toy Moon portal look at plaza scale."
+    prompt: >-
+      [STYLE] The same colony plaza as in the reference image, same layout, same camera, same buildings, at night
+      under a clear starry deep navy sky. The ringed planet stays in exactly the same place in the upper left, with
+      the small moon to its right; both are lit from the same side, the side where the sun has set (a lit crescent
+      edge on that side), never from opposite sides. Only interactive places give light: the Molly Institute (warm windows and the
+      glowing golden star), the small Levi Shop kiosk with a striped awning (lit sign), the landing pad with the
+      rocket (small pad lights), a round Toy Moon portal arch with a small toy-like moon on top (soft glow), and a
+      soft glowing ring at the edge of the central plaza. All other buildings are dark with at most one tiny
+      navigation light. No neon outlines, no glowing crystals. No plants, grass, shrubs, cacti or sprouts on the open
+      ground; greenery only inside the greenhouse glass or in sealed transparent planters. Clean, no dirt. No text,
+      no logos.
+    references:
+      - "docs/art/concepts/round2/01_plaza_noon_A+detail.jpg"  # approved plaza basis; layout and planet position; do NOT copy its cacti/sprouts on the regolith
+    acceptance:
+      - Same layout and planet position as the noon reference
+      - Light only on the interactive places listed (rule R3)
+      - Institute, Levi Shop, Toy Moon portal, landing pad each readable as a silhouette
+      - Clean, no dirt
+      - No leafy plants, grass, shrubs or cacti in open air; greenery only behind glass or in sealed planters (science-gate 2026-11-22)
+      - "Night sky deep navy (target zenith #0A1230); moon and ringed planet lit from the same side, the side of the set sun (science-gate 2026-11-22)"
+
+  - id: plaza-sunset-v2
+    priority: P2
+    purpose: product
+    images: 1
+    aspect: "16:9"
+    owner: gemini-operator
+    note: "Slice sunset golden. First slice item to move to next week if a re-roll needs the slot."
+    replaces: docs/art/concepts/round2/01_plaza_street_sunset.jpg  # layout only; props stay usable from the old file
+    prompt: >-
+      [STYLE] The same colony plaza as in the first reference image, same layout, same camera, ONE Molly Institute,
+      at sunset: warm low sun from the right, long soft shadows, sky from deep blue above (slightly paler than an
+      Earth sunset) to orange and warm gold low near the sun and the horizon, clear air without dust haze. The ringed
+      planet stays in exactly the same place in the upper left, with the small moon to its right; both are lit on
+      their RIGHT side, facing the sun. Clean props from the second reference: a rover at a charging post with a
+      coiled cable, solar panels, crates, tyre tracks and boot prints pressed into the ground. No rails, no dirt. No
+      plants, grass, shrubs, cacti or sprouts on the open ground; greenery only inside the greenhouse glass or in
+      sealed transparent planters. No text, no logos.
+    references:
+      - "docs/art/concepts/round2/01_plaza_noon_A+detail.jpg"  # layout, buildings, planet position; do NOT copy its cacti/sprouts on the regolith
+      - docs/art/concepts/round2/01_plaza_street_sunset.jpg    # sunset colours and props only (layout invalid: two Institutes)
+    acceptance:
+      - Exactly one Institute; layout and planet position as the noon reference
+      - Sunset light consistent with the noon scene; orange/gold low near the sun and horizon, no butterscotch dust sky
+      - Moon and ringed planet lit from the sun side (right) (science-gate 2026-11-22)
+      - Clean props, no dirt
+      - No leafy plants, grass, shrubs or cacti in open air; greenery only behind glass or in sealed planters (science-gate 2026-11-22)
