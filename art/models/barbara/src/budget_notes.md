@@ -1,0 +1,26 @@
+
+## Size and wiring
+- Measured LOD0 bounding box: 1.46 wide (wings), 2.43 high (antenna tips), 0.88 deep. **Helmet top is at 2.08 = 0.8 x Finn (2.60)**; the antenna club tips add 0.35. `fitModel(obj, {height})` on the whole bounding box would scale Barbara to Finn's height: the game must scale Barbara with Finn's factor times 0.8 (or fit on the `Head` bone height), not fit her bbox separately.
+- Wings stick out 0.33 on each side of the widest body point (body 0.80 wide at the belly), i.e. +41 % of body width per side (STYLE_LOCK asks >= 25 %).
+- Antennae: 0.36 long on a 1.0 helmet height (36 %, asked >= 20 %).
+- Shoulder pad to pad 0.91 x 0.8; helmet 1.04 x 0.8 wide: **helmet / shoulders = 1.14** (Finn lesson: >= 1.0).
+
+## What was built (session 1 of max 2)
+- Same pipeline as Finn (`barbara_model.py` = procedural geometry on the shared `barbara_lib.py`, `barbara_build.py` = bpy rig + morphs + clips, `barbara_post.sh` = patch + gltf-transform dedup + prune). Skeleton = Finn's 20 bones (same names, scaled 0.8) + `Wing.L`, `Wing.R`; the 8 Quaternius CC0 UAL clips are retargeted onto it by the unchanged `barbara_retarget.py` (wing bones are not driven by the source clips).
+- **Wings**: 4 flat two-layer wings (2 fore + 2 hind, real bee: 4 wings, 6 legs; the legs stay 2 as agreed, FICTION), material 2 (BLEND, same as the visor, vein pattern from a cell of the 1024 atlas), weighted to `Wing.L/R`. Each wing root passes through a **visible sealed collar** on the suit back: yellow ring + grey seal ring. Idle, Walk, Run, Jump_Idle and Wave get a simple rigid flutter on the wing bones (amplitude 0.12-0.35 rad). The wings are therefore not static, but they are rigid flat shapes, no membrane deformation.
+- **Antennae**: 2 tapered stems with a club and a dark tip, each leaving the helmet shell through a yellow collar ring + grey seal ring (STYLE_LOCK sealed-collar rule). No sleeve (optional in the lock).
+- Pear body (no waist), large white gloves with grey fingers, yellow belt piping + two front pouches, chest unit, yellow knee pads, boots with yellow toe cap and grey sole, white backpack with a yellow stripe, yellow ear discs and collar ring.
+- Face: yellow fur colour with a dark crown gradient on top, big dark eyes with a white catch-light, small dark nose, open smile (happy is the neutral shape), lids for the emotions, 8 morph targets identical in role to Finn's.
+
+## Notes, deviations and honest gaps
+- **No fur normal map** (flat colour, as the STYLE_LOCK fallback allows). The face is smooth plastic-looking yellow, not fluffy. The dark crown stripe is a top-to-front gradient on the head, not the V-shaped stripe running down the forehead of the sheet.
+- **Eyes** are big and dark but, through the tinted visor in the path-tracer review renders, look grey-brown with a strong reflection; the sheet eyes are nearly black and glossier. The face is not a "cuter" 40 % fill of the visor measured numerically (it fills the visor visually, no area measurement was done).
+- **No vertical helmet seam** (the sheet has one). Dropped on purpose: the Finn art-director fix list asks to remove the helmet-top peg, and the antennae collars now sit there. One horizontal seam ring remains on the back half.
+- **Hands** have 4 grey fingers and no separate thumb (sheet: thumb visible). **Wing shapes**: simple teardrops with a regular vein grid, the sheet wings are more angular and detailed, and the sheet has 2 visible wings per side only in some views; the hind pair is smaller and lies behind the fore pair.
+- **Texture**: the 1024 atlas is flat colour cells (as Finn), plus one cell for the wing veins and one gradient cell for the fur; no normal map; ORM 256. Emotion atlas 512 is the Finn atlas (same glyph shapes and colours; glyph quads on the visor are about 25-30 % larger than Finn's). The emote-icon-above-the-head idea of the Finn fix list is a wiring job (client), not in the model.
+- **Retarget**: same limitations as Finn (hinge clamp, no foot IK; Barbara is shorter so stride and foot slide were not measured). Run / Jump / Punch / Death cycles were checked at single frames only (`renders/barbara_poses.png`). Wing flutter was not checked in motion.
+- **Legibility**: see the 64 px and 128 px checks in `renders/`. At 64 px the faces are not told apart (same physical limit as Finn); the silhouette (two antennae + wings) is the hook, see `barbara_silhouette_64px_*`.
+- Not done: Toy Moon hat attach check (the antennae sit where a hat would, a hat must be placed between or behind them; `Head` bone exists), 8-angle x 4-pose turntable (4 angles of the rest pose + 8 poses rendered), in-game perf run (frozen until 30.11), KTX2 (no `toktx`).
+
+## Reproduce
+`art/models/barbara/src/barbara_post.sh` (needs Blender 5.3 as a Python module at `/tmp/claude-0/bpyenv`, Pillow, numpy, `npx @gltf-transform/cli`) rebuilds `barbara_v1.glb`; it decodes the meshopt animation data of `client/public/models/astro_frog.glb` (Quaternius CC0 clips) into `build/` (not committed). Renders: `python src/barbara_render.py barbara_v1.glb renders <turntable|emotions|px64|silhouette|poses|walk> [lod]` (`PX=128` for the 128 px check), `barbara_compare.py` (sheet vs render), `barbara_cvd.py` (grayscale / deuteranopia). This file: `python src/barbara_measure.py barbara_v1.glb BUDGET.md`.
