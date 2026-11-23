@@ -80,9 +80,11 @@ export class Client {
   wait(pred: (m: Msg) => boolean, since = 0, ms = 8000): Promise<Msg> {
     const found = this.msgs.slice(since).find(pred);
     if (found) return Promise.resolve(found);
+    // created now, so a timeout points at the test line that waited (not at this timer)
+    const err = new Error(`timeout waiting for message (${ms} ms): ${pred.toString().slice(0, 160)}`);
     return new Promise((res, rej) => {
       const w = { pred, res: (m: Msg) => { clearTimeout(t); res(m); } };
-      const t = setTimeout(() => { this.waiters.splice(this.waiters.indexOf(w), 1); rej(new Error('timeout waiting for message')); }, ms);
+      const t = setTimeout(() => { this.waiters.splice(this.waiters.indexOf(w), 1); rej(err); }, ms);
       this.waiters.push(w);
     });
   }
