@@ -210,6 +210,8 @@ items:
   # CO2 pad on the microscope stage. Prompts/acceptance only; image count unchanged (15 = cap).
 
   - id: molly-turn-v2
+    status: done
+    result: "docs/art/concepts/round4/03_molly_turn_v2.jpg (try 2 of 2, 2026-11-23); try 1 rejected (panels overlap)"
     priority: P0
     purpose: product
     images: 1
