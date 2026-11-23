@@ -30,7 +30,7 @@ jobs:
           if [ -z "$AWS_ACCESS_KEY_ID" ] || [ -z "$R2_BUCKET" ] || [ -z "$R2_ACCOUNT_ID" ]; then echo "::notice::R2 secrets are not set yet, skipping (see docs/DEPLOY.md)"; echo "ok=false" >> "$GITHUB_OUTPUT"
           else echo "ok=true" >> "$GITHUB_OUTPUT"; echo "R2=https://$R2_ACCOUNT_ID.r2.cloudflarestorage.com" >> "$GITHUB_ENV"; fi
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         if: steps.ready.outputs.ok == 'true'
         with:
           fetch-depth: 0
@@ -50,7 +50,7 @@ jobs:
       - name: Back up the game database
         if: steps.ready.outputs.ok == 'true' && env.FLY_API_TOKEN != ''
         run: |
-          src=$(flyctl ssh console -a "$APP" -C "sh -c 'ls -1 /data/backups/leo-*.db | sort | tail -n 1'" | tr -d '\r' | tail -n 1)
+          src=$(flyctl ssh console -a "$APP" -C "sh -c 'ls -1t /data/backups/leo-*.db | head -n 1'" | tr -d '\r' | tail -n 1)
           case "$src" in /data/backups/leo-*.db) ;; *) echo "::error::no snapshot found on the volume: '$src'"; exit 1;; esac
           flyctl ssh console -a "$APP" -C "base64 -w0 $src" | tr -d '\r\n' | base64 -d > leo.db
           test "$(sqlite3 leo.db 'PRAGMA integrity_check;')" = ok

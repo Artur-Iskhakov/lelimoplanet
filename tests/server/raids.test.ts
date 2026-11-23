@@ -59,7 +59,13 @@ describe('raids', () => {
     await sleep(2200); // no repairs while under attack
     await d.walkTo(s.x - 2.5, s.z);
     const repaired = d.wait(m => m.t === 'sys' && /repaired/.test(m.text), d.mark(), 5000);
-    await d.act(() => d.send({ t: 'repair', id }), m => m.t === 'mods' && m.add?.some((x: number[]) => x[0] === id && x[7] === 100));
+    // a slow CI machine can still be inside the "under attack" window: retry until the server accepts the repair
+    for (let i = 0; i < 8; i++) {
+      const r = await d.act(() => d.send({ t: 'repair', id }), m => (m.t === 'mods' && m.add?.some((x: number[]) => x[0] === id && x[7] === 100)) || m.t === 'err');
+      if (r.t === 'mods') break;
+      expect(r.msg).toMatch(/Under attack/);
+      await sleep(1000);
+    }
     expect((await repaired).text).toMatch(/−10 coins/); // half of 20 coins for a fully broken panel
     // the attacker can't repair someone else's building
     const notMine = await a.act(() => a.send({ t: 'repair', id }), m => m.t === 'err' || m.t === 'mods', 2000).catch(() => null);

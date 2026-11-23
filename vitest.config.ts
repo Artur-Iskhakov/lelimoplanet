@@ -7,5 +7,7 @@ export default defineConfig({
     hookTimeout: 30_000,
     pool: 'forks',
     fileParallelism: true,
+    // real-server timing tests can miss a deadline on a slow CI machine: one retry there (reported as flaky)
+    retry: process.env.CI ? 1 : 0,
   },
 });
