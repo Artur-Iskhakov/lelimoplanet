@@ -1,0 +1,234 @@
+"""Atlas generation for Finn: 1024 body/visor palette atlas (+ ORM) and 512 emotion-glyph atlas.
+Procedural, baked to PNG with Pillow. Pictograms only (no letters). Run directly to (re)write the PNGs.
+"""
+import math, os, sys
+import numpy as np
+from PIL import Image, ImageDraw, ImageFilter
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+OUT = os.path.join(HERE, "..", "build")
+N_CELLS = 8          # 8 x 8 cells of 128 px in the 1024 atlas
+CELL = 128
+
+
+def hx(s, a=255):
+    s = s.lstrip("#")
+    return (int(s[0:2], 16), int(s[2:4], 16), int(s[4:6], 16), a)
+
+
+# name: (kind, spec..., roughness, metallic)
+SPEC = [
+    ("suit",      "flat", hx("ECE8E2"), 0.42, 0.0),
+    ("seam",      "flat", hx("C9C4BC"), 0.50, 0.0),
+    ("glove",     "flat", hx("8C918D"), 0.65, 0.0),
+    ("accent",    "flat", hx("6BAA5A"), 0.60, 0.0),
+    ("accent_dk", "flat", hx("4C8A43"), 0.60, 0.0),
+    ("skin",      "flat", hx("8CC46E"), 0.55, 0.0),
+    ("throat",    "flat", hx("E4E6A8"), 0.55, 0.0),
+    ("eyewhite",  "flat", hx("EFE8C8"), 0.15, 0.0),
+    ("pupil",     "flat", hx("141414"), 0.08, 0.0),
+    ("glint",     "flat", hx("FFFFFF"), 0.10, 0.0),
+    ("badge",     "flat", hx("2F5FA8"), 0.40, 0.0),
+    ("metal",     "flat", hx("5A6064"), 0.35, 0.9),
+    ("inner",     "flat", hx("3B4247"), 0.80, 0.0),
+    ("nostril",   "flat", hx("3F6B34"), 0.60, 0.0),
+    ("lip",       "flat", hx("5E9A4A"), 0.50, 0.0),
+    ("skin_throat", "vgrad", hx("8CC46E"), hx("E4E6A8"), 0.55, 0.0),   # skin (top) -> throat (bottom)
+    ("mouth",     "vgrad", hx("A8434F"), hx("E07F86"), 0.35, 0.0),     # dark roof -> pink
+    ("visor",     "flat", hx("DCE9F2", 40), 0.05, 0.0),                # 22 % opacity tint
+    ("visor_hl",  "radial", 0.55, 0.05, 0.0),                          # soft white highlight blob (alpha)
+]
+CELLS = {s[0]: i for i, s in enumerate(SPEC)}
+
+
+def cell_rc(name):
+    i = CELLS[name]
+    return i % N_CELLS, i // N_CELLS  # col, row from top
+
+
+def cell_uv(name, t=0.5):
+    """UV (Blender convention, v up) of a point inside a cell. t = 0..1 top->bottom for gradient cells."""
+    c, r = cell_rc(name)
+    return ((c + 0.5) / N_CELLS, 1.0 - (r + 0.12 + 0.76 * t) / N_CELLS)
+
+
+def cell_uv_box(name, x0, y0, x1, y1):
+    """UV for a point at fractional (x, y-from-top) inside a cell, with a 6 % safety margin."""
+    c, r = cell_rc(name)
+    m = 0.06
+    fx = m + (1 - 2 * m) * x0
+    fy = m + (1 - 2 * m) * y0
+    return ((c + fx) / N_CELLS, 1.0 - (r + fy) / N_CELLS)
+
+
+def make_body_atlas():
+    img = np.zeros((1024, 1024, 4), np.uint8)
+    img[:] = hx("FF00FF", 0)
+    orm = np.zeros((1024, 1024, 3), np.uint8)
+    orm[:] = (255, 200, 0)
+    for i, s in enumerate(SPEC):
+        c, r = i % N_CELLS, i // N_CELLS
+        y0, x0 = r * CELL, c * CELL
+        kind = s[1]
+        if kind == "flat":
+            img[y0:y0 + CELL, x0:x0 + CELL] = s[2]
+            rough, met = s[3], s[4]
+        elif kind == "vgrad":
+            a, b = np.array(s[2], float), np.array(s[3], float)
+            for y in range(CELL):
+                t = np.clip((y - 12) / (CELL - 24), 0, 1)
+                t = t * t * (3 - 2 * t)
+                img[y0 + y, x0:x0 + CELL] = (a + (b - a) * t).astype(np.uint8)
+            rough, met = s[4], s[5]
+        else:  # radial alpha blob
+            yy, xx = np.mgrid[0:CELL, 0:CELL]
+            d = np.hypot(xx - CELL / 2, yy - CELL / 2) / (CELL * 0.46)
+            a = np.clip(1 - d, 0, 1) ** 1.6 * s[2]
+            blob = np.zeros((CELL, CELL, 4), np.uint8)
+            blob[..., :3] = 255
+            blob[..., 3] = (a * 255).astype(np.uint8)
+            img[y0:y0 + CELL, x0:x0 + CELL] = blob
+            rough, met = s[3], s[4]
+        orm[y0:y0 + CELL, x0:x0 + CELL] = (255, int(rough * 255), int(met * 255))  # R = AO (none baked), G = rough, B = metal
+    # unused cells: neutral (suit colour) so mip bleed never shows magenta
+    for i in range(len(SPEC), N_CELLS * N_CELLS):
+        c, r = i % N_CELLS, i // N_CELLS
+        img[r * CELL:(r + 1) * CELL, c * CELL:(c + 1) * CELL] = hx("ECE8E2")
+    return Image.fromarray(img, "RGBA"), Image.fromarray(orm, "RGB").resize((256, 256), Image.NEAREST)  # cells are flat: 256 px is enough, same UVs
+
+
+# ---------------- emotion glyph atlas (512 x 512, 3 x 2 cells of 170 x 256) ----------------
+EMOTIONS = ["happy", "laugh", "surprised", "thinking", "sad", "determined"]
+MINT = (125, 255, 190)
+SS = 4
+
+
+def _canvas(w, h):
+    im = Image.new("L", (w * SS, h * SS), 0)
+    return im, ImageDraw.Draw(im)
+
+
+def _lw(w, f=0.10):
+    return max(2, int(w * SS * f))
+
+
+def _line(d, pts, w):
+    d.line(pts, fill=255, width=w, joint="curve")
+    for p in (pts[0], pts[-1]):
+        d.ellipse([p[0] - w / 2, p[1] - w / 2, p[0] + w / 2, p[1] + w / 2], fill=255)
+
+
+def _arc(d, box, a0, a1, w):
+    d.arc(box, a0, a1, fill=255, width=w)
+    cx, cy = (box[0] + box[2]) / 2, (box[1] + box[3]) / 2
+    rx, ry = (box[2] - box[0]) / 2, (box[3] - box[1]) / 2
+    for a in (a0, a1):
+        x, y = cx + (rx - w / 2) * math.cos(math.radians(a)), cy + (ry - w / 2) * math.sin(math.radians(a))
+        d.ellipse([x - w / 2, y - w / 2, x + w / 2, y + w / 2], fill=255)
+
+
+def g_top(name, w, h):
+    im, d = _canvas(w, h); W, H = w * SS, h * SS; lw = _lw(min(w, h), 0.14)
+    cx, cy = W / 2, H / 2
+    if name == "happy":      # smile arc
+        _arc(d, [W * .2, H * .02, W * .8, H * 1.0], 25, 155, lw)
+    elif name == "laugh":    # > smile <
+        _line(d, [(W * .08, H * .22), (W * .26, H * .5), (W * .08, H * .78)], lw)
+        _line(d, [(W * .92, H * .22), (W * .74, H * .5), (W * .92, H * .78)], lw)
+        _arc(d, [W * .34, H * .15, W * .66, H * .85], 25, 155, lw)
+    elif name == "surprised":  # exclamation mark
+        _line(d, [(cx, H * .06), (cx, H * .56)], int(lw * 1.4))
+        r = lw * 0.85; d.ellipse([cx - r, H * .86 - r, cx + r, H * .86 + r], fill=255)
+    elif name == "thinking":   # question mark
+        _arc(d, [cx - W * .16, H * .02, cx + W * .16, H * .52], 180, 450, lw)
+        _line(d, [(cx + W * .0, H * .52), (cx, H * .66)], lw)
+        r = lw * 0.85; d.ellipse([cx - r, H * .88 - r, cx + r, H * .88 + r], fill=255)
+    elif name == "sad":        # tear drop
+        r = H * .27; ccy = H * .66
+        d.ellipse([cx - r, ccy - r, cx + r, ccy + r], fill=255)
+        d.polygon([(cx, H * .04), (cx - r * .92, ccy - r * .35), (cx + r * .92, ccy - r * .35)], fill=255)
+    else:                      # determined: brow chevron pointing down
+        _line(d, [(W * .12, H * .22), (cx, H * .78), (W * .88, H * .22)], int(lw * 1.2))
+    return im
+
+
+def g_side(name, w, h, side):
+    """side = -1 (left of face as seen by the viewer) or +1"""
+    im, d = _canvas(w, h); W, H = w * SS, h * SS; lw = _lw(min(w, h), 0.17)
+    cx, cy = W / 2, H / 2
+    s = side
+    if name == "happy":      # ( and )
+        if s < 0: _arc(d, [W * .35, H * .1, W * 1.25, H * .9], 120, 240, lw)
+        else:     _arc(d, [-W * .25, H * .1, W * .65, H * .9], -60, 60, lw)
+    elif name == "laugh":    # three burst strokes pointing away from the face
+        for ang in (-35, 0, 35):
+            a = math.radians(ang)
+            ix, iy = cx - s * W * .30, cy + H * .10 * math.sin(a)
+            ox, oy = cx + s * W * .38 * math.cos(a), cy + H * .46 * math.sin(a)
+            _line(d, [(ix, iy), (ox, oy)], lw)
+    elif name == "surprised":  # ring with dot
+        r = min(W, H) * .40
+        d.ellipse([cx - r, cy - r, cx + r, cy + r], outline=255, width=lw)
+        r2 = lw * .75; d.ellipse([cx - r2, cy - r2, cx + r2, cy + r2], fill=255)
+    elif name == "thinking":   # three dots going up diagonally
+        r = lw * .75
+        for k in range(3):
+            x = cx + s * (k - 1) * W * .20; y = cy + (1 - k) * H * .26
+            d.ellipse([x - r, y - r, x + r, y + r], fill=255)
+    elif name == "sad":        # two falling dashes
+        for k in range(2):
+            x = cx + (k - .5) * W * .45
+            _line(d, [(x - s * W * .12, cy - H * .38 + k * H * .12), (x + s * W * .12, cy + H * .05 + k * H * .12)], lw)
+    else:                      # determined: down arrow
+        _line(d, [(cx, H * .06), (cx, H * .92)], lw)
+        _line(d, [(cx - W * .3, H * .64), (cx, H * .94), (cx + W * .3, H * .64)], lw)
+    return im
+
+
+def make_emotion_atlas():
+    big = Image.new("L", (512, 512), 0)
+    for k, name in enumerate(EMOTIONS):
+        c, r = k % 3, k // 3
+        x0, y0 = c * 171, r * 256  # cell origin (cells 170 wide; texture offset uses exactly 1/3)
+        cw, ch = 170, 256
+        m = 4
+        # sub regions (px, inside the cell): top glyph, left glyph, right glyph
+        tw, th = int((cw - 2 * m) * 1.0), int(ch * .46)
+        top = g_top(name, tw, th).resize((tw, th), Image.LANCZOS)
+        sw, sh = int(cw * .44), int(ch * .44)
+        lft = g_side(name, sw, sh, -1).resize((sw, sh), Image.LANCZOS)
+        rgt = g_side(name, sw, sh, +1).resize((sw, sh), Image.LANCZOS)
+        big.paste(top, (x0 + m, y0 + 6))
+        big.paste(lft, (x0 + 4, y0 + int(ch * .52)))
+        big.paste(rgt, (x0 + cw - 4 - sw, y0 + int(ch * .52)))
+    core = np.asarray(big, float) / 255
+    glow = np.asarray(big.filter(ImageFilter.GaussianBlur(3)), float) / 255
+    a = np.clip(np.maximum(core, 0.45 * glow), 0, 1)
+    out = np.zeros((512, 512, 4), np.uint8)
+    out[..., 0], out[..., 1], out[..., 2] = MINT
+    # whiten the very core a bit (hot centre of an emissive stroke)
+    hot = core ** 3
+    for i in range(3):
+        out[..., i] = np.clip(np.array(MINT[i]) + (255 - MINT[i]) * hot * .6, 0, 255).astype(np.uint8)
+    out[..., 3] = (a * 255).astype(np.uint8)
+    return Image.fromarray(out, "RGBA")
+
+
+# sub-region fractions (of the 170 x 256 cell) used for decal quad UVs (x0, y0, x1, y1; y from top)
+GLYPH_REGIONS = {
+    "top": (4 / 170, 6 / 256, 166 / 170, (6 + int(256 * .46)) / 256),
+    "left": (4 / 170, int(256 * .52) / 256, (4 + int(170 * .44)) / 170, (int(256 * .52) + int(256 * .44)) / 256),
+    "right": ((170 - 4 - int(170 * .44)) / 170, int(256 * .52) / 256, 166 / 170, (int(256 * .52) + int(256 * .44)) / 256),
+}
+
+
+def write_all(outdir=OUT):
+    os.makedirs(outdir, exist_ok=True)
+    body, orm = make_body_atlas()
+    body.save(os.path.join(outdir, "finn_atlas_1024.png"))
+    orm.save(os.path.join(outdir, "finn_orm_256.png"))
+    make_emotion_atlas().save(os.path.join(outdir, "finn_emote_512.png"))
+
+
+if __name__ == "__main__":
+    write_all(sys.argv[1] if len(sys.argv) > 1 else OUT)
