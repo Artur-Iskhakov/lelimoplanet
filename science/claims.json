@@ -1056,13 +1056,13 @@
     "source_url": "https://www.csb.gov/assets/1/20/sb-nitrogen-6-11-03.pdf",
     "source_title": "US Chemical Safety Board (2003) Safety Bulletin 2003-10-B: Hazards of nitrogen asphyxiation (nitrogen-rich air without enough oxygen makes people unconscious quickly, without warning); Feder M.E. & Burggren W.W. (1985) Cutaneous gas exchange in vertebrates: design, patterns, control and implications. Biol Rev 60:1-45 (doi 10.1111/j.1469-185X.1985.tb00416.x) (amphibian skin is a major site of gas exchange); Harrison J.F. et al. (2013) How locusts breathe. Physiology 28:18-27 (doi 10.1152/physiol.00043.2012) (insects breathe through valved spiracles on thorax and abdomen into tracheae); Cockell C.S. et al. (2000) The ultraviolet environment of Mars: biological implications past, present, and future. Icarus 146:343-359 (Mars surface DNA-weighted UV about 1000x Earth's); Bailey L. (1954) (honeybee thoracic spiracle ventilation; cited via J Exp Biol)",
     "checked_at": "2026-11-23",
-    "simplification": "Real breathing biology; the planet air is invented. Air pressure is about Earth's (plaza-sky-blue), so the suits are gas-tight but not pressure suits. Locusts stand in for bees for the general insect tracheal plan; Bailey 1954 covers honeybee spiracles (cited via J Exp Biol, not read in full). UV is the stated reason for full suits on human, red panda and flamingo (pending Artur/Lev confirmation). The 1000x UV figure (Cockell 2000) is for Mars (0.006 bar CO2); 1 bar of N2 scatters more UV, so the plaza value is lower but still far above Earth's; not quantified. Rejected reasons: cold (conflicts with seasons), dust (conflicts with plaza-sky-blue), planetary protection (policy, conflicts with colonisation lore). 'Planet Readiness: Oxygen 0 %' (GAME_DESIGN.md) matches O2 = 0 % here; the spec's earlier wording 'low O2' was corrected to 'no O2'. Drafted by learning-science-designer (task 3.2), fixed per science-gate 2026-11-23.",
+    "simplification": "Real breathing biology; the planet air is invented. Air pressure is about Earth's (plaza-sky-blue), so the suits are gas-tight but not pressure suits. Locusts stand in for bees for the general insect tracheal plan; Bailey 1954 covers honeybee spiracles (cited via J Exp Biol, not read in full). UV is the stated reason for full suits on human, red panda and flamingo (decided 2026-11-23, DECISIONS, option A; Lev may change). The 1000x UV figure (Cockell 2000) is for Mars (0.006 bar CO2); 1 bar of N2 scatters more UV, so the plaza value is lower but still far above Earth's; not quantified. Rejected reasons: cold (conflicts with seasons), dust (conflicts with plaza-sky-blue), planetary protection (policy, conflicts with colonisation lore). 'Planet Readiness: Oxygen 0 %' (GAME_DESIGN.md) matches O2 = 0 % here; the spec's earlier wording 'low O2' was corrected to 'no O2'. Drafted by learning-science-designer (task 3.2), fixed per science-gate 2026-11-23.",
     "fiction_justification": "Chemical change: the planet air has O2 = 0 % (about 1 bar, mostly N2, low CO2; the same air as plaza-sky-blue and plaza-no-outdoor-plants). Consequence: every oxygen-breathing visitor needs a gas-tight suit with its own oxygen outdoors; because frog skin and insect spiracles exchange gas over the whole body, the frog and bee suits must seal the whole body (morphology-specific sealed suits, ART_DIRECTION §2). Indoors the habitat makes oxygen (habitat-breathable-air), so no suits there. Second consequence of O2 = 0 %: no O2 → no ozone (O3 forms from O2), so UV-B/UV-C reach the ground; all suited heroes need covered skin and a UV-filter visor. In O2-free air frog skin would lose O2 from the blood outward, so the frog suit must cover all skin.",
     "where": [
       "docs/art/STYLE_LOCK.md#Sealed-suit physics",
       "docs/specs/vertical-slice.md#S11"
     ],
-    "needs_human_review": true
+    "needs_human_review": false
   },
   {
     "id": "habitat-breathable-air",
@@ -1087,7 +1087,7 @@
     "source_url": "https://science.nasa.gov/moon/tidal-locking/",
     "source_title": "NASA Science: Tidal locking (the Moon spins once per orbit and keeps one face to Earth; seen from the Moon, Earth stays in about the same place in the sky, with a small libration wobble); NASA/JPL PIA01272 Edge-on view of Saturn's rings (rings look like a thin line when seen from their own plane); NASA Science: Titan (a moon of a ringed planet with thick nitrogen air, orbit about 16 Earth days); NASA/JPL/Space Science Institute PIA08387 'The View from Iapetus' (Cassini, 2007-10-15; https://photojournal.jpl.nasa.gov/catalog/PIA08387; Saturn's rings appear tilted because Iapetus has an unusually inclined orbit)",
     "checked_at": "2026-11-23",
-    "simplification": "Simplifications: ring tilt fixed (really ±20° and edge-on twice per orbit); no libration; day length 8 min instead of one orbit (days or weeks); giant drawn larger than a 20°-inclined orbit would allow; no solar eclipses by the giant; small moon fixed if it is fixed in code. (At an Iapetus-like distance the giant would be about 1.9° wide, about 4 full Moons; a huge disc implies a close, equatorial orbit with the rings edge-on. The small ringless moon would really move and show phases on its own period.) The game still calls our world a planet (Leo Planet, Planet Readiness). World lore 'we are a tidally locked moon of a ringed giant' is recommended, pending Artur/Lev (spec §10). Drafted by learning-science-designer (task 3.2), fixed per science-gate 2026-11-23.",
+    "simplification": "Simplifications: ring tilt fixed (really ±20° and edge-on twice per orbit); no libration; day length 8 min instead of one orbit (days or weeks); giant drawn larger than a 20°-inclined orbit would allow; no solar eclipses by the giant; small moon fixed if it is fixed in code. (At an Iapetus-like distance the giant would be about 1.9° wide, about 4 full Moons; a huge disc implies a close, equatorial orbit with the rings edge-on. The small ringless moon would really move and show phases on its own period.) The game still calls our world a planet (Leo Planet, Planet Readiness). World lore 'we are a tidally locked moon of a ringed giant' decided 2026-11-23 (DECISIONS, option A; Lev may change). Drafted by learning-science-designer (task 3.2), fixed per science-gate 2026-11-23.",
     "fiction_justification": "Physical setup: the colony world is a large moon of a ringed giant planet, tidally locked to it (spins once per orbit) on an orbit tilted about 20° to the giant's ring plane. Consequence: the giant stands at a fixed azimuth and height over the plaza, its rings look tilted, and the giant and its rings are lit from the side where the sun is; only the lighting changes with the time of day. Real precedent: Iapetus (Saturn), tidally locked, orbit ~15.5° to Saturn's equator, sees the rings open (JPL PIA08387). Consequence: the giant's phase follows the time of day — crescent near noon, nearly full at night.",
     "where": [
       "docs/art/STYLE_LOCK.md#Plaza (ringed planet)",
@@ -1119,12 +1119,40 @@
     "source_url": null,
     "source_title": null,
     "checked_at": "2026-11-23",
-    "simplification": "Game rule, not biology. While the lab runs, the model forgets slowly (Forgetting setting, default 2 % per minute, client/src/neuro/mushroom.ts); a save stores the KC->MBON weights and pauses forgetting. One 'danger' (shock) session: memory mostly fades within a day (Tully & Quinn 1985; neuro-fact-one-trial-learning). One 'treat' (sugar) session: a hungry fly can remember for a few days (Krashes & Waddell 2008, J Neurosci 28:3103, doi 10.1523/JNEUROSCI.5333-07.2008). Spaced repeated shock training: at least 7 days (Tully T. et al. (1994) Genetic dissection of consolidated memory in Drosophila. Cell 79:35-47, doi 10.1016/0092-8674(94)90398-0). One lesson lasting a week is not shown in real flies. The Neuro Lab has both treat and danger goals (client/src/neuro/experiments.ts). If the game says the fly remembers next week, the Why card adds, EN: ‘A real fly forgets a one-time “danger” lesson in about a day, and a “treat” lesson in a few days. Your saved fly is paused, like a photo.’ RU: «Настоящая мушка забывает урок „опасно“ примерно за день, а урок „вкусно“ — за несколько дней. Твоя сохранённая мушка на паузе, как фото.» 'Paused like a photo' (no forgetting between Saturdays) is recommended, pending Artur/Lev (spec §10). Drafted by learning-science-designer (task 3.2), fixed per science-gate 2026-11-23.",
+    "simplification": "Game rule, not biology. While the lab runs, the model forgets slowly (Forgetting setting, default 2 % per minute, client/src/neuro/mushroom.ts); a save stores the KC->MBON weights and pauses forgetting. One 'danger' (shock) session: memory mostly fades within a day (Tully & Quinn 1985; neuro-fact-one-trial-learning). One 'treat' (sugar) session: a hungry fly can remember for a few days (Krashes & Waddell 2008, J Neurosci 28:3103, doi 10.1523/JNEUROSCI.5333-07.2008). Spaced repeated shock training: at least 7 days (Tully T. et al. (1994) Genetic dissection of consolidated memory in Drosophila. Cell 79:35-47, doi 10.1016/0092-8674(94)90398-0). One lesson lasting a week is not shown in real flies. The Neuro Lab has both treat and danger goals (client/src/neuro/experiments.ts). If the game says the fly remembers next week, the Why card adds, EN: ‘A real fly forgets a one-time “danger” lesson in about a day, and a “treat” lesson in a few days. Your saved fly is paused, like a photo.’ RU: «Настоящая мушка забывает урок „опасно“ примерно за день, а урок „вкусно“ — за несколько дней. Твоя сохранённая мушка на паузе, как фото.» 'Paused like a photo' (no forgetting between Saturdays) was decided 2026-11-23 (DECISIONS, option A; Lev may change). Drafted by learning-science-designer (task 3.2), fixed per science-gate 2026-11-23.",
     "fiction_justification": null,
     "where": [
       "client/src/neuro/main.ts#saves",
       "docs/specs/vertical-slice.md#2 Loop (13-15 min)"
     ],
     "needs_human_review": true
+  },
+  {
+    "id": "bee-six-legs-four-wings",
+    "claim": "A real honeybee has six legs and four wings.",
+    "label": "REAL",
+    "source_url": "https://www.biodiversitylibrary.org/bibliography/87234",
+    "source_title": "Snodgrass R.E. (1910) The anatomy of the honey bee. USDA Bureau of Entomology, Technical Series 18 (public domain); Eraghi S.H. et al. (2021) Wing coupling in bees and wasps: from the underlying science to bioinspired engineering. Advanced Science 8(16):2004383, doi 10.1002/advs.202004383, PMC8373159",
+    "checked_at": "2026-11-23",
+    "simplification": "Adult honeybees (Apis mellifera) have 3 pairs of legs and 2 pairs of wings, all on the thorax; in flight tiny hooks (hamuli) on each hind wing catch the forewing so each pair beats as one; at rest a bee can look 2-winged. Snodgrass page number to be added. RU: «У настоящей пчелы шесть лапок и четыре крыла.»",
+    "fiction_justification": null,
+    "where": [
+      "docs/specs/why-cards-world.md#WHY-03"
+    ],
+    "needs_human_review": false
+  },
+  {
+    "id": "neuro-fact-sugar-memory-days",
+    "claim": "After one sugar ('treat') lesson, a hungry fruit fly can remember the smell for a few days.",
+    "label": "REAL",
+    "source_url": "https://doi.org/10.1523/JNEUROSCI.5333-07.2008",
+    "source_title": "Krashes M.J. & Waddell S. (2008) Rapid consolidation to a radish and protein synthesis-dependent long-term memory after single-session appetitive olfactory conditioning in Drosophila. J Neurosci 28(12):3103-3113, PMC2516741",
+    "checked_at": "2026-11-23",
+    "simplification": "Tested to 36 h in the paper; 'a few days' as in the abstract ('lasts for days'); hungry flies only.",
+    "fiction_justification": null,
+    "where": [
+      "docs/specs/why-cards-world.md#WHY-04"
+    ],
+    "needs_human_review": false
   }
 ]
