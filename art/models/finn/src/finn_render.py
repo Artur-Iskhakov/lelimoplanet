@@ -142,26 +142,26 @@ def tile(paths, out, labels=None, bg=(190, 190, 190)):
 
 
 def do_turntable():
-    sc = fresh(); world(sc); lights((0, 0, 1.0))
+    sc = fresh(); world(sc); lights((0, 0, 1.3))
     setup_cycles(sc, 560, 900)
     reset_pose()
     set_emotion("happy")
     outs = []
     for name, ang in (("front", 0), ("three_quarter", 38), ("side", 90), ("back", 180)):
         a = math.radians(ang)
-        camera((5.8 * math.sin(a), -5.8 * math.cos(a), 1.02), (0, 0, 1.0), lens=75)
+        camera((7.4 * math.sin(a), -7.4 * math.cos(a), 1.33), (0, 0, 1.30), lens=75)
         p = os.path.join(outdir, f"_tt_{name}.png"); render(sc, p); outs.append(p)
     tile(outs, os.path.join(outdir, f"finn_turntable_lod{LOD}.png"), ["front", "3/4", "side", "back"])
     for p in outs: os.remove(p)
 
 
 def do_emotions():
-    sc = fresh(); world(sc); lights((0, 0, 1.6))
+    sc = fresh(); world(sc); lights((0, 0, 2.2))
     setup_cycles(sc, 520, 520, SAMPLES + 24)
     reset_pose()
     outs = []
     names = ["happy", "laugh", "surprised", "thinking", "sad", "determined"]
-    camera((0.0, -2.7, 1.70), (0, 0, 1.66), lens=85)
+    camera((0.0, -3.4, 2.34), (0, 0, 2.26), lens=85)
     for n in names:
         set_emotion(n)
         p = os.path.join(outdir, f"_em_{n}.png"); render(sc, p); outs.append(p)
@@ -183,19 +183,21 @@ def do_emotions():
 def do_px64():
     """character exactly 64 px tall (ortho), 6 emotions side by side, plus a x5 nearest-neighbour copy and a greyscale copy"""
     from PIL import Image
-    sc = fresh(); world(sc); lights((0, 0, 1.0))
+    sc = fresh(); world(sc); lights((0, 0, 1.3))
     reset_pose()
-    setup_cycles(sc, 96, 96, 48)
-    camera((0, -9.0, 1.0), (0, 0, 1.0), ortho=2.0 * 96 / 64)
+    PX = int(os.environ.get('PX', '64')); FR = int(PX * 1.5)
+    setup_cycles(sc, FR, FR, 48)
+    camera((0, -9.0, 1.3), (0, 0, 1.3), ortho=2.6 * FR / PX)
     names = ["happy", "laugh", "surprised", "thinking", "sad", "determined"]
-    row = Image.new("RGB", (96 * 6, 96))
+    row = Image.new("RGB", (FR * 6, FR))
     for k, n in enumerate(names):
         set_emotion(n)
         p = os.path.join(outdir, f"_s_{n}.png"); render(sc, p)
-        row.paste(Image.open(p).convert("RGB"), (k * 96, 0)); os.remove(p)
-    row.save(os.path.join(outdir, "finn_emotions_64px_check.png"))
-    row.resize((row.width * 4, row.height * 4), Image.NEAREST).save(os.path.join(outdir, "finn_emotions_64px_check_x4.png"))
-    row.convert("L").resize((row.width * 4, row.height * 4), Image.NEAREST).save(os.path.join(outdir, "finn_emotions_64px_check_x4_grey.png"))
+        row.paste(Image.open(p).convert("RGB"), (k * FR, 0)); os.remove(p)
+    z = 4 if PX <= 64 else 2
+    row.save(os.path.join(outdir, f"finn_emotions_{PX}px_check.png"))
+    row.resize((row.width * z, row.height * z), Image.NEAREST).save(os.path.join(outdir, f"finn_emotions_{PX}px_check_x{z}.png"))
+    row.convert("L").resize((row.width * z, row.height * z), Image.NEAREST).save(os.path.join(outdir, f"finn_emotions_{PX}px_check_x{z}_grey.png"))
 
 
 def do_silhouette():
@@ -215,7 +217,7 @@ def do_silhouette():
     outs = []
     for name, ang in (("front", 0), ("three_quarter", 38), ("side", 90)):
         a = math.radians(ang)
-        camera((10 * math.sin(a), -10 * math.cos(a), 1.0), (0, 0, 1.0), ortho=2.08)
+        camera((10 * math.sin(a), -10 * math.cos(a), 1.3), (0, 0, 1.3), ortho=2.7)
         p = os.path.join(outdir, f"_sil_{name}.png"); render(sc, p); outs.append(p)
         for o in [o for o in bpy.data.objects if o.type == "CAMERA"]: bpy.data.objects.remove(o)
     ims = [Image.open(p).convert("L") for p in outs]
@@ -226,14 +228,48 @@ def do_silhouette():
     for p in outs: os.remove(p)
 
 
-def do_poses():
+
+def do_walk():
+    """retargeted Walk next to the Quaternius original (decoded copy), side view, 6 frames"""
+    from PIL import Image
     sc = fresh(); world(sc); lights((0, 0, 1.0))
+    before = set(bpy.data.objects)
+    qa_before = set(bpy.data.actions)
+    bpy.ops.import_scene.gltf(filepath=os.path.join(os.path.dirname(glb), "build", "astro_frog_plain.glb"))
+    newobjs = [o for o in bpy.data.objects if o not in before]
+    newacts = [a for a in bpy.data.actions if a not in qa_before]
+    q_arm = [o for o in newobjs if o.type == "ARMATURE"][0]
+    q_root = [o for o in newobjs if o.parent is None][0]
+    q_root.location.y = 2.6
+    f_arm = [o for o in before if o.type == "ARMATURE"][0]
+    sc.render.resolution_x, sc.render.resolution_y = 560, 520
+    setup_cycles(sc, 700, 560, 24)
+    fa = bpy.data.actions["Walk"]
+    qa = [a for a in newacts if a.name.startswith("Walk")][0]
+    for ob, act in ((f_arm, fa), (q_arm, qa)):
+        ad = ob.animation_data or ob.animation_data_create(); ad.action = act
+        if hasattr(ad, "action_slot") and len(act.slots): ad.action_slot = act.slots[0]
+    outs = []
+    for k, t in enumerate((0.0, 0.2, 0.4, 0.5, 0.7, 0.9)):
+        sc.frame_set(int(round(t * 30)))
+        for o in [o for o in bpy.data.objects if o.type == "CAMERA"]: bpy.data.objects.remove(o)
+        camera((12.0, 1.3, 1.2), (0, 1.3, 1.15), lens=70)
+        p = os.path.join(outdir, f"_w{k}.png"); render(sc, p); outs.append(p)
+    ims = [Image.open(p).convert("RGB") for p in outs]
+    sheet = Image.new("RGB", (700 * 3, 560 * 2))
+    for k, im in enumerate(ims): sheet.paste(im, ((k % 3) * 700, (k // 3) * 560))
+    sheet.save(os.path.join(outdir, "finn_walk_retarget_vs_quaternius.png"))
+    for p in outs: os.remove(p)
+
+
+def do_poses():
+    sc = fresh(); world(sc); lights((0, 0, 1.2))
     setup_cycles(sc, 420, 700, max(24, SAMPLES - 8))
     set_emotion("happy")
     outs, labels = [], []
     for act, fr in (("Idle", 0), ("Walk", 0), ("Walk", 22), ("Run", 5), ("Jump_Idle", 10), ("Wave", 9), ("Punch", 4), ("Death", 36)):
         set_pose(act, fr)
-        camera((5.0, -7.0, 1.0), (0, 0, 0.9), lens=70)
+        camera((6.5, -9.0, 1.3), (0, 0, 1.15), lens=70)
         p = os.path.join(outdir, f"_po_{act}_{fr}.png"); render(sc, p); outs.append(p); labels.append(f"{act} f{fr}")
         for o in [o for o in bpy.data.objects if o.type == "CAMERA"]: bpy.data.objects.remove(o)
     from PIL import Image
@@ -244,5 +280,5 @@ def do_poses():
     for p in outs: os.remove(p)
 
 
-{"turntable": do_turntable, "emotions": do_emotions, "px64": do_px64, "silhouette": do_silhouette, "poses": do_poses}[mode]()
+{"turntable": do_turntable, "emotions": do_emotions, "px64": do_px64, "walk": do_walk, "silhouette": do_silhouette, "poses": do_poses}[mode]()
 print("done", mode)

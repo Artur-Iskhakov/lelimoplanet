@@ -172,9 +172,13 @@ class MB:
     def __init__(self):
         self.v, self.uv, self.w, self.f, self.fm = [], [], [], [], []
         self.ranges = {}
+        self.xf = None   # optional vertex transform applied in add() (used for the helmet group)
 
     def add(self, name, V, F, uv, w, mat=0, ref=None, invert=False, orient=True):
         V = np.asarray(V, float)
+        if self.xf is not None:
+            V = self.xf(V)
+            if ref is not None: ref = self.xf(np.asarray(ref, float))
         off = len(self.v)
         n = len(V)
         if orient and len(F):

@@ -58,7 +58,7 @@ Limits: `docs/art/STYLE_LOCK.md` §Budgets (hero row). Everything below is read 
 | Materials | **{len(j['materials'])}**: {', '.join(m[0] + ' (' + m[1] + ')' for m in mat_info)} | <= 3 | {ok(len(j['materials']) <= 3)} |
 | Draw calls per LOD (primitives) | **{l0[3]}** (LOD0), **{l1[3]}** (LOD1); only one LOD is drawn at a time | <= 3 per pass | {ok(l0[3] <= 3 and l1[3] <= 3)} |
 | Skinned meshes / skins | {len(j['meshes'])} meshes sharing {len(j['skins'])} skin | | |
-| Bones | **{bones}** (reduced skeleton, no finger bones) | UAL skeleton + <= 6 extra | see notes (not UAL-compatible) |
+| Bones | **{bones}** (own upright skeleton, hand = one bone, Quaternius clips retargeted) | UAL skeleton + <= 6 extra | 0 extra; not the UAL rest pose, see notes |
 | Face morph targets (LOD0) | **{l0[4]}**: {', '.join(j['meshes'][0].get('extras', {}).get('targetNames', []))} | <= 8 | {ok(l0[4] <= 8)} |
 | Morph targets (LOD1) | {l1[4]} | 0 | {ok(l1[4] == 0)} |
 | Animation clips | {', '.join(f'{a} ({t:.2f} s)' for a, t in anims)} | n/a | 30 fps |

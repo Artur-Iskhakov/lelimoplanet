@@ -30,13 +30,13 @@ SPEC = [
     ("glint",     "flat", hx("FFFFFF"), 0.10, 0.0),
     ("badge",     "flat", hx("2F5FA8"), 0.40, 0.0),
     ("metal",     "flat", hx("5A6064"), 0.35, 0.9),
-    ("inner",     "flat", hx("3B4247"), 0.80, 0.0),
+    ("inner",     "flat", hx("EEF2F4"), 0.80, 0.0),
     ("nostril",   "flat", hx("3F6B34"), 0.60, 0.0),
     ("lip",       "flat", hx("5E9A4A"), 0.50, 0.0),
     ("skin_throat", "vgrad", hx("8CC46E"), hx("E4E6A8"), 0.55, 0.0),   # skin (top) -> throat (bottom)
     ("mouth",     "vgrad", hx("A8434F"), hx("E07F86"), 0.35, 0.0),     # dark roof -> pink
-    ("visor",     "flat", hx("DCE9F2", 40), 0.05, 0.0),                # 22 % opacity tint
-    ("visor_hl",  "radial", 0.55, 0.05, 0.0),                          # soft white highlight blob (alpha)
+    ("visor",     "flat", hx("E4F0F8", 52), 0.05, 0.0),                # 22 % opacity tint
+    ("visor_hl",  "radial", 0.92, 0.05, 0.0),                          # soft white highlight blob (alpha)
 ]
 CELLS = {s[0]: i for i, s in enumerate(SPEC)}
 
@@ -100,6 +100,8 @@ def make_body_atlas():
 # ---------------- emotion glyph atlas (512 x 512, 3 x 2 cells of 170 x 256) ----------------
 EMOTIONS = ["happy", "laugh", "surprised", "thinking", "sad", "determined"]
 MINT = (125, 255, 190)
+EMO_RGB = {"happy": (255, 200, 60), "laugh": (255, 170, 50), "surprised": (70, 225, 255), "thinking": (95, 215, 255),
+           "sad": (95, 150, 255), "determined": (255, 90, 50)}
 SS = 4
 
 
@@ -128,7 +130,7 @@ def _arc(d, box, a0, a1, w):
 
 
 def g_top(name, w, h):
-    im, d = _canvas(w, h); W, H = w * SS, h * SS; lw = _lw(min(w, h), 0.14)
+    im, d = _canvas(w, h); W, H = w * SS, h * SS; lw = _lw(min(w, h), 0.17)
     cx, cy = W / 2, H / 2
     if name == "happy":      # smile arc
         _arc(d, [W * .2, H * .02, W * .8, H * 1.0], 25, 155, lw)
@@ -154,7 +156,7 @@ def g_top(name, w, h):
 
 def g_side(name, w, h, side):
     """side = -1 (left of face as seen by the viewer) or +1"""
-    im, d = _canvas(w, h); W, H = w * SS, h * SS; lw = _lw(min(w, h), 0.17)
+    im, d = _canvas(w, h); W, H = w * SS, h * SS; lw = _lw(min(w, h), 0.20)
     cx, cy = W / 2, H / 2
     s = side
     if name == "happy":      # ( and )
@@ -167,7 +169,7 @@ def g_side(name, w, h, side):
             ox, oy = cx + s * W * .38 * math.cos(a), cy + H * .46 * math.sin(a)
             _line(d, [(ix, iy), (ox, oy)], lw)
     elif name == "surprised":  # ring with dot
-        r = min(W, H) * .40
+        r = min(W, H) * .42
         d.ellipse([cx - r, cy - r, cx + r, cy + r], outline=255, width=lw)
         r2 = lw * .75; d.ellipse([cx - r2, cy - r2, cx + r2, cy + r2], fill=255)
     elif name == "thinking":   # three dots going up diagonally
@@ -186,13 +188,13 @@ def g_side(name, w, h, side):
 
 
 def make_emotion_atlas():
-    big = Image.new("L", (512, 512), 0)
+    out = np.zeros((512, 512, 4), np.uint8)
     for k, name in enumerate(EMOTIONS):
+        big = Image.new("L", (512, 512), 0)
         c, r = k % 3, k // 3
-        x0, y0 = c * 171, r * 256  # cell origin (cells 170 wide; texture offset uses exactly 1/3)
+        x0, y0 = c * 171, r * 256
         cw, ch = 170, 256
         m = 4
-        # sub regions (px, inside the cell): top glyph, left glyph, right glyph
         tw, th = int((cw - 2 * m) * 1.0), int(ch * .46)
         top = g_top(name, tw, th).resize((tw, th), Image.LANCZOS)
         sw, sh = int(cw * .44), int(ch * .44)
@@ -201,16 +203,16 @@ def make_emotion_atlas():
         big.paste(top, (x0 + m, y0 + 6))
         big.paste(lft, (x0 + 4, y0 + int(ch * .52)))
         big.paste(rgt, (x0 + cw - 4 - sw, y0 + int(ch * .52)))
-    core = np.asarray(big, float) / 255
-    glow = np.asarray(big.filter(ImageFilter.GaussianBlur(3)), float) / 255
-    a = np.clip(np.maximum(core, 0.45 * glow), 0, 1)
-    out = np.zeros((512, 512, 4), np.uint8)
-    out[..., 0], out[..., 1], out[..., 2] = MINT
-    # whiten the very core a bit (hot centre of an emissive stroke)
-    hot = core ** 3
-    for i in range(3):
-        out[..., i] = np.clip(np.array(MINT[i]) + (255 - MINT[i]) * hot * .6, 0, 255).astype(np.uint8)
-    out[..., 3] = (a * 255).astype(np.uint8)
+        core = np.asarray(big, float) / 255
+        glow = np.asarray(big.filter(ImageFilter.GaussianBlur(3)), float) / 255
+        a_ = np.clip(np.maximum(core, 0.40 * glow), 0, 1)
+        hot = core ** 3
+        col = EMO_RGB[name]
+        cell = (slice(y0, y0 + ch), slice(x0, x0 + cw))
+        for i in range(3):
+            ch_ = np.clip(col[i] + (255 - col[i]) * hot * .55, 0, 255)
+            out[..., i][cell] = ch_[cell].astype(np.uint8)
+        out[..., 3][cell] = (a_[cell] * 255).astype(np.uint8)
     return Image.fromarray(out, "RGBA")
 
 

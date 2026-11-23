@@ -140,99 +140,35 @@ mb1 = fm.build(1)
 ob1 = make_mesh_obj("Finn_LOD1", mb1)
 print("LOD0 tris", mb0.tris(), "verts", len(mb0.v), "| LOD1 tris", mb1.tris(), "verts", len(mb1.v))
 
-# ------------------------------------------------------------------ animation (own clips, same names the game asks for)
-RB = {n: arm_data.bones[n].matrix_local.to_3x3() for n in fm.BONES}
+# ------------------------------------------------------------------ animation: Quaternius UAL clips retargeted onto Finn (see finn_retarget.py)
+import finn_retarget as rt
+SRC_GLB = os.path.join(BUILD, "astro_frog_plain.glb")   # CC0 Quaternius clips, meshopt-decoded by finn_post.sh (animation data only is read)
+src = rt.Source(SRC_GLB)
+RB = {n: np.array(arm_data.bones[n].matrix_local.to_3x3()) for n in fm.BONES}
+PAR = {n: fm.BONES[n][2] for n in fm.BONES}
+ORDER = list(fm.BONES.keys())
 bpy.context.view_layer.objects.active = arm
 bpy.ops.object.mode_set(mode="POSE")
 for pb in arm.pose.bones:
     pb.rotation_mode = "QUATERNION"
-
-
-def quat_for(bone, rx=0, ry=0, rz=0):
-    Rw = Matrix.Rotation(math.radians(rz), 3, "Z") @ Matrix.Rotation(math.radians(ry), 3, "Y") @ Matrix.Rotation(math.radians(rx), 3, "X")
-    return (RB[bone].inverted() @ Rw @ RB[bone]).to_quaternion()
-
-
-def loc_for(bone, d):
-    return RB[bone].inverted() @ Vector(d)
-
-mir = lambda s: s.replace(".L", ".TMP").replace(".R", ".L").replace(".TMP", ".R")
-
-
-def mirror_pose(p):
-    out = {}
-    for k, v in p.items():
-        if k == "Hips@" or k.endswith("@"):
-            out[k] = v; continue
-        a, b, c = v
-        out[mir(k)] = (a, -b, -c)   # mirror across the sagittal plane: swing (X) stays, abduction/twist flip
-    return out
-
-ND = (0, 0, 0)
-
-
-def clip(name, length, keyposes, loop=True, rate=1.0):
-    act = bpy.data.actions.new(name)
+FPS = 30.0
+for clipname in ("Idle", "Walk", "Run", "Jump_Idle", "Wave", "Punch", "Death", "HitReact"):
+    keys = rt.retarget_clip(src, clipname, ORDER, RB, PAR, hips_height=fm.BONES["Hips"][0][2])
+    act = bpy.data.actions.new(clipname)
     ad = arm.animation_data or arm.animation_data_create()
     ad.action = act
-    used = set()
-    for f, p in keyposes:
-        used |= set(p.keys())
-    for pb in arm.pose.bones:
-        pb.rotation_quaternion = (1, 0, 0, 0); pb.location = (0, 0, 0)
-    for f, p in keyposes:
-        for b in used:
-            pb_name = b.rstrip("@")
-            pb = arm.pose.bones[pb_name]
-            v = p.get(b, ND)
-            if b.endswith("@"):   # location in world metres
-                pb.location = loc_for(pb_name, v)
-                pb.keyframe_insert("location", frame=f)
-            else:
-                pb.rotation_quaternion = quat_for(pb_name, *v)
-                pb.keyframe_insert("rotation_quaternion", frame=f)
+    for t, kb in keys.items():
+        fr = t * FPS
+        for bn, (q, loc) in kb.items():
+            pb = arm.pose.bones[bn]
+            pb.rotation_quaternion = tuple(float(x) for x in q)
+            pb.keyframe_insert("rotation_quaternion", frame=fr)
+            if loc is not None:
+                pb.location = tuple(float(x) for x in loc)
+                pb.keyframe_insert("location", frame=fr)
     ad.action = None
-    tr = ad.nla_tracks.new(); tr.name = name
-    st = tr.strips.new(name, 0, act)
-    return act
-
-
-def walk_like(L, A, K, E, bob, lean, twist, n):
-    # keyframes at 0, n/4, n/2, 3n/4, n for a symmetric gait; L=leg swing, A=arm swing, K=knee flex, E=elbow
-    h = n // 2
-    def pose(ph):  # ph 0: left leg forward ; 1: passing (left swinging) ; 2: right leg forward ; 3: passing (right swinging)
-        if ph == 0:  lu, ll, ru, rl_, bo = -L, 4, L, 6, -bob
-        elif ph == 1: lu, ll, ru, rl_, bo = L * .1, 6, L * .1, K, 0
-        elif ph == 2: lu, ll, ru, rl_, bo = L, 6, -L, 4, -bob
-        else:        lu, ll, ru, rl_, bo = L * .1, K, L * .1, 6, 0
-        sgn = 1 if ph in (0, 1) else -1
-        return {"UpperLeg.L": (lu, 0, 0), "LowerLeg.L": (ll, 0, 0), "UpperLeg.R": (ru, 0, 0), "LowerLeg.R": (rl_, 0, 0),
-                "UpperArm.L": (A * (1 if ph == 0 else -1 if ph == 2 else 0), 0, 0), "UpperArm.R": (A * (-1 if ph == 0 else 1 if ph == 2 else 0), 0, 0),
-                "LowerArm.L": (-E, 0, 0), "LowerArm.R": (-E, 0, 0),
-                "Torso": (lean, 0, twist * (1 if ph == 0 else -1 if ph == 2 else 0)), "Hips@": (0, 0, bo), "Head": (-lean * .5, 0, 0)}
-    return [(int(n * i / 4), pose(i % 4)) for i in range(5)]
-
-wk = walk_like(22, 20, 48, 18, 0.02, 3, 5, 30)
-clip("Walk", 30, wk)
-rn = walk_like(42, 42, 95, 80, 0.045, 12, 8, 20)
-clip("Run", 20, rn)
-idle = lambda a, b: {"Torso": (a, 0, 0), "Head": (-a * 1.5, b, 0), "UpperArm.L": (0, -3 * a, 0), "UpperArm.R": (0, 3 * a, 0), "LowerArm.L": (-4 - a, 0, 0), "LowerArm.R": (-4 - a, 0, 0)}
-clip("Idle", 60, [(0, idle(0, 0)), (30, idle(1.8, 2.5)), (60, idle(0, 0))])
-jp = {"UpperLeg.L": (-28, 0, 0), "LowerLeg.L": (55, 0, 0), "UpperLeg.R": (-14, 0, 0), "LowerLeg.R": (40, 0, 0), "UpperArm.L": (-20, -65, 0), "UpperArm.R": (-20, 65, 0),
-      "LowerArm.L": (-25, 0, 0), "LowerArm.R": (-25, 0, 0), "Torso": (4, 0, 0), "Head": (-6, 0, 0), "Foot.L": (-18, 0, 0), "Foot.R": (-18, 0, 0)}
-jp2 = dict(jp, **{"UpperArm.L": (-20, -75, 0), "UpperArm.R": (-20, 75, 0), "Hips@": (0, 0, 0.02)})
-clip("Jump_Idle", 20, [(0, jp), (10, jp2), (20, jp)])
-wv = lambda a: {"UpperArm.L": (0, -145, 0), "LowerArm.L": (0, a, 0), "Torso": (0, 0, 3), "Head": (0, -8, 0), "UpperArm.R": (0, 4, 0)}
-clip("Wave", 36, [(0, wv(-22)), (9, wv(22)), (18, wv(-22)), (27, wv(22)), (36, wv(-22))])
-pu = lambda r, l, t: {"UpperArm.R": (r, 0, 0), "LowerArm.R": (-8 if r < -30 else -60, 0, 0), "UpperArm.L": (l, 0, 0), "LowerArm.L": (-8 if l < -30 else -60, 0, 0),
-                      "Torso": (4, 0, t), "Head": (0, 0, -t * .5)}
-clip("Punch", 20, [(0, pu(-10, -10, 0)), (4, pu(-85, 10, -10)), (9, pu(-10, -10, 0)), (13, pu(10, -85, 10)), (20, pu(-10, -10, 0))])
-d0 = {"Root": (0, 0, 0)}
-d1 = {"Root": (-40, 0, 0), "UpperLeg.L": (-30, 0, 0), "LowerLeg.L": (40, 0, 0), "UpperLeg.R": (-20, 0, 0), "LowerLeg.R": (30, 0, 0), "UpperArm.L": (10, -50, 0), "UpperArm.R": (10, 50, 0), "Head": (-10, 0, 0)}
-d2 = {"Root": (-88, 0, 0), "UpperLeg.L": (-6, 0, 0), "LowerLeg.L": (8, 0, 0), "UpperLeg.R": (-3, 0, 0), "LowerLeg.R": (6, 0, 0), "UpperArm.L": (6, -70, 0), "UpperArm.R": (6, 70, 0), "Head": (-6, 0, 0), "Root@": (0, 0.0, 0)}
-clip("Death", 36, [(0, {"Root": (0, 0, 0), "Root@": (0, 0, 0)}), (14, dict(d1, **{"Root@": (0, 0, 0)})), (36, d2)])
-hr = lambda a: {"Torso": (-a, 0, 0), "Head": (a * 1.4, 0, 0), "UpperArm.L": (0, -a, 0), "UpperArm.R": (0, a, 0)}
-clip("HitReact", 14, [(0, hr(0)), (4, hr(14)), (14, hr(0))])
+    tr = ad.nla_tracks.new(); tr.name = clipname
+    tr.strips.new(clipname, 0, act)
 for pb in arm.pose.bones:
     pb.rotation_quaternion = (1, 0, 0, 0); pb.location = (0, 0, 0)
 bpy.ops.object.mode_set(mode="OBJECT")
