@@ -1,46 +1,76 @@
-# Vertical slice v1: plaza + Molly Institute + Neuro Lab + Finn and Barbara in final quality
+# Vertical slice v1.1: plaza + Molly Institute + Neuro Lab + Finn and Barbara in final quality
 
-Status: **draft v1** (game-designer, 2026-11-22, week task 3.1). Next: learning-science review and claim ids (task 3.2), ux5-gate and safety-gate read (3.3), freeze v1 and v1.1 after the Saturday playtest (3.4). Builder work starts only after v1.1 (week risk R5).
-Sign-off: game-designer — draft · learning-science-designer — reviewed 2026-11-22 (3.2: claim ids in §4, science text fixes, "Why so?" card rules in §3; 7 new registry drafts wait for science-gate) · ux5-gate — _pending_ · safety-gate — _pending_.
+Status: **v1.1 (gate fixes, 2026-11-23)**. Next: safety-gate re-read of v1.1 and Artur's answer to Q-S1 (§10), then freeze. The post-Saturday update (task 3.4) becomes **v1.2**. Builder work starts after the freeze (week risk R5); VS-00a/b may start as soon as safety-gate lifts the veto.
+Sign-off: game-designer — v1.1 · learning-science-designer — reviewed 2026-11-22 (§4, §10 science items, "Why so?" rules) · ux5-gate — PASS WITH FIXES 2026-11-22, all 20 fixes applied in v1.1 · safety-gate — FAIL (veto) 2026-11-23, issues 1–16 written into v1.1; veto lifts after re-read + Artur's Q-S1 answer.
 
-Inputs honoured: `CLAUDE.md` (current goal), `GAME_DESIGN.md` (pillars unchanged, Lev's heroes Finn and Barbara, Molly Institute), `docs/NEURO_LAB_SPEC.md` + `docs/FLY_MODE.md` (Neuro Lab contract and kid flow), `docs/art/ART_DIRECTION.md`, `docs/art/ART_critique.md` (rules R1–R5), `docs/art/concepts/PROVENANCE.md` round 3 verdicts, `docs/research/J0_core_loop_motivation.md`, `docs/research/J6_visuals.md`, `.claude/skills/perf-budget`, `.claude/skills/golden-screenshot`.
+**Changelog**
+| Version | Date | Change |
+|---|---|---|
+| v1 | 2026-11-22 | Draft (game-designer); §4 claim ids and science fixes (learning-science-designer, 3.2) |
+| v1.1 | 2026-11-23 | ux5-gate #1–#20 and safety-gate #1–#16 applied (`docs/specs/reviews/2026-11-22-ux5-gate-vertical-slice.md`, `docs/specs/reviews/2026-11-23-safety-gate-vertical-slice.md`): §2 no return-pressure copy; §3 rewritten as numbered rules U1–U22 (TTS + captions, input contract, target sizes, untimed NOW!, shape cards, result as 6 pictures, back button, sound + limiter, Calm lights, AI line, chat off, little profile → little path); §5 testable criteria + Saturday observations VS-*; §7 new VS-00a/b/c, VS-18, VS-19, extended VS-11/12/13/15/16/17; §8 own `tm` message, allowed values, retention, `forget`; §9 risks 13–16; §10 Q-S1–Q-S3, emotion UX preference, provenance rule; §12 chat exists and is off. §4 unchanged. |
+
+Inputs honoured: `CLAUDE.md` (current goal), `GAME_DESIGN.md` (pillars unchanged, Lev's heroes Finn and Barbara, Molly Institute), `docs/NEURO_LAB_SPEC.md` + `docs/FLY_MODE.md` (Neuro Lab contract and kid flow), `docs/art/ART_DIRECTION.md`, `docs/art/ART_critique.md` (rules R1–R5), `docs/art/concepts/PROVENANCE.md` round 3 verdicts, `docs/research/J0_core_loop_motivation.md`, `docs/research/J6_visuals.md`, `.claude/skills/perf-budget`, `.claude/skills/golden-screenshot`, `docs/ops/DECISIONS.md` (Slice input contract, 2026-11-22), the two gate reviews above.
 Art reference for every visual item below: **`docs/art/STYLE_LOCK.md`** (draft v0.2, 2026-11-22, includes the science-gate ruling `science/reviews/2026-11-22-science-gate-style-lock.md`; finalised in week tasks 2.3–2.5). Where a STYLE_LOCK section is still DRAFT, its rules apply but may change.
 
 ---
 
 ## 1. Goal / player fantasy
-**Goal.** One small piece of Leo Planet at the quality of the finished game, so we can judge look, feel, performance and learning before building more. The slice is the gate between concept and production (`docs/GAMEDEV_STUDIO.md` §1). No new mechanics, no new pillars: the slice polishes what already exists along one path.
+**Goal.** One small piece of Leo Planet at the quality of the finished game, so we can judge look, feel, performance and learning before building more. The slice is the gate between concept and production (`docs/GAMEDEV_STUDIO.md` §1). No new mechanics, no new pillars: the slice polishes what already exists along one path, and makes that path safe for children (§3, §8).
 
 **Player fantasy.** "I am Finn the Frog (or Barbara the Bee), a space scout. I land on a bright, clean colony plaza, I see a golden star over a real science institute, I walk in, and Professor Dr. Molly lets me teach a fly brain built from a **real brain map** something new. I watch the brain light up and the fly learn because of me." (Science wording: the wiring is real, the activity is a model; registry `neuro-flywire-real-brain`. The on-screen subtitle "a model of a real fruit-fly brain" waits for Artur, review R3.)
 
-**Who.** A 5-year-old with no reading (pictures, voice, one key at a time), Lev (about 9), and an adult. All three can do the whole path **alone**; nothing needs a second player.
+**Who.** A 5-year-old with no reading (pictures, voice with captions, one click or one key at a time), Lev (about 9), and an adult. All three can do the whole path **alone**; nothing needs a second player.
 
 ## 2. Loop (minutes)
 One Saturday session through the slice, about 10–15 minutes, repeatable:
 
 | Min | Where | What the player does | What makes it want the next step |
 |---|---|---|---|
-| 0–1 | Login | Taps a big picture of Finn or Barbara (voice says the name) | Their own hero appears and waves |
+| 0–1 | Login | Clicks a big picture of Finn or Barbara (voice + caption say the name) | Their own hero appears and waves |
 | 1–2 | Plaza | Walks toward the spinning golden star (beacon + objective marker already exist) | The Institute is the tallest, most unusual silhouette; it glows |
-| 2–4 | Institute | Presses E (key picture + voice), sees Molly's lab and the 8 lab doors as pictures, picks 🧠 Neuroscience | The giant fly exhibit and Molly at her microscope (scope: Q1 = b, decided 2026-11-22) |
-| 4–6 | Neuro Lab | **Spark** (no failure): wave a shadow, the fly jumps, the brain flashes | "Wow" moment: the brain model flashes across 138,639 neurons from a real map (chips REAL WIRING + MODEL) |
-| 6–11 | Neuro Lab | Teach the fly: Blue smell + 🍬 dopamine, watch memory lines fade | The fly does something because of *you* (intrinsic integration, J0 §2) |
-| 11–13 | Neuro Lab | T-maze test: the fly picks Blue; a learning curve grows | Visible result; "teach it the opposite" invites a repeat |
-| 13–15 | Plaza | Back in the game tab; the existing ⭐ toast (no new rewards) | Next week: the fly remembers (saved fly already exists; a game rule: the save pauses forgetting, a real fly forgets a one-time lesson in about a day, `neuro-saved-fly-memory`) |
+| 2–4 | Institute | Presses E (pulsing key picture + voice), sees Molly's lab and the 8 lab doors as pictures, picks 🧠 Neuroscience | The giant fly exhibit and Molly at her microscope (scope: Q1 = b, decided 2026-11-22) |
+| 4–6 | Neuro Lab | **Spark** (no failure): wave a shadow, the fly jumps, the brain flashes (Calm lights cap, U17) | "Wow" moment: the brain model flashes across 138,639 neurons from a real map (chips REAL WIRING + MODEL) |
+| 6–11 | Neuro Lab | Teach the fly: Blue smell + 🍬 dopamine (untimed in the little path), watch memory lines fade | The fly does something because of *you* (intrinsic integration, J0 §2) |
+| 11–13 | Neuro Lab | T-maze test: the fly picks Blue; 6 choice pictures fill in | Visible result; "teach it the opposite" invites a repeat |
+| 13–15 | Plaza | "Back to the plaza" button; the existing ⭐ toast (no new rewards) | The saved fly is still there next time (GAME_RULE: the save pauses forgetting; a real fly forgets a one-time lesson in about a day, `neuro-saved-fly-memory`) |
 
 Reward rules are **unchanged**: no new currency, no streaks, no timers. The open J0 question about ⭐ for experiments (A/B) is not decided here.
 
+**No return pressure on the slice path** (safety #11, J0, Children's Code std 13):
+| Rule | Test |
+|---|---|
+| No copy about coming back: no "tomorrow", "today left", "N more today", "in a row", "see you tomorrow" on any slice screen | [VT] slice-path strings (EN + RU) do not match `/tomorrow\|today\|in a row\|завтра\|сегодня\|подряд/i` |
+| Neuro star-cap toast reads: "You did it! Stars are full for now. Experiments are still fun." (replaces "(N more today)" / "more tomorrow!" in `shared/neuro.ts:63–64`) | [VT] toast string |
+| "Molly Weeks" streak and Daily review hidden for little and first-visit players (streak itself: Q-S3) | [PW] no `.streak`/daily-review element with `little=true` |
+| S17 wording never says "your fly will forget you" / "misses you"; no notifications; no decay while away | [VT] string check; science-gate on S17 text |
+
 ## 3. UX for a 5-year-old (no reading)
-Rule for every screen of the slice: **a non-reader can find the next step from pictures, motion and voice alone.**
-- **Hero pick:** large portrait buttons (not emoji only), the name is spoken on tap. Selected hero waves on the login screen.
-- **Plaza:** the golden star is visible on screen from every spawn point; the objective beam already points to the Institute (`shared/objective.ts`, `kind: 'lab'`). The E prompt shows a key picture **E** + an Institute icon, and is spoken once.
-- **Institute:** first visit must not start with the text-heavy level picker (`LevelPick` in `client/src/ui/app.tsx` shows grades and formulas). Little astronauts (the existing `little` flag) and first-time visitors get Cadet by default with a picture "change later" chip; the picker stays one tap away for Lev and adults.
-- **Lab cards:** each of the 8 labs is an icon + colour; 🔊 reads the name when the card is focused or hovered. Targets ≥ 44 px.
-- **Neuro Lab "little scientist" path:** three big picture cards (🦅 shadow → jump, 🍬 sugar → eat, 🔵 teach Blue), voice narration on by default, **no typing** (the text goal box is hidden in this path), and **no fail state**: if the child misses the 🍬 NOW! window twice, Molly gives the dopamine and says so (the existing "Molly helps after 2 misses" behaviour, made the default here). No countdown numbers on screen. Each card first shows what happens (the fly jumps, eats, walks to Blue) and only then names it in one spoken sentence ("That was a reflex: no learning needed"); the child is never asked to read or answer before the fly does something. The 🔵 card shows the smell as a picture with a shape (not colour only) and Molly says once that Blue is a made-up smell (`neuro-made-up-smells`). After the T-maze, Molly says the result in words a 5-year-old can check on screen ("The fly went to Blue 5 times out of 6"), not "learned perfectly" (`neuro-tmaze-achievement-pi`).
-- **"Why so?" card** (VS-15, `ART_DIRECTION.md` §4): always optional, opened only by tapping a ? chip on a science object; it never pops up by itself during an experiment and never blocks the next step (no quiz, no "read this first"). Layout for non-readers: one picture + one spoken sentence first; the label as icon + word (🔬 real / 🧮 model / ✨ made-up, the icons are a proposal for art-director); the source and the simplification sit under a "for grown-ups" fold. Closing the card goes back to exactly where the child was. One card per claim id, text from `science/claims.json`.
-- **Emotions on heroes:** happy, laughing, surprised, thinking, sad, angry, readable without text. *How* they are shown is an **open art decision with Artur** (see §10).
-- **Sound cues** for: E available, door open, dopamine given, memory written, T-maze choice. Existing `client/src/ui/speak.ts` voice; no child voices are generated.
-- **Colour is never the only cue** (R2): every lab, hero and odour also has an icon or shape.
+Rule for every screen of the slice: **a non-reader can find the next step from pictures, motion and voice alone; voice is never the only cue.** "Little path" = Neuro Lab with `?path=little` or a `little` profile (U9). Review refs: ux = ux5-gate #, sg = safety-gate #.
+
+| # | Rule | Ref |
+|---|---|---|
+| U1 | **Voice = browser TTS** (`client/src/ui/speak.ts`, en-GB if available) in v1. Every spoken line also exists as a short caption **and** a picture or motion, so a muted, silent or blocked-speech device still works. Little path: read-aloud on by default (today `autoSpeak: false`). Recorded Molly voice → BACKLOG (adult voice talent or CC0/TTS, never a child, sg #15). | ux1 |
+| U2 | **Input contract** (DECISIONS 2026-11-22): mouse/trackpad click and single key presses only; no hold, no chord, no timing. Touch stays BACKLOG I7 unless Saturday shows the little one cannot move on the MacBook (then a question for Artur). | ux10 |
+| U3 | **Hero pick:** large portrait buttons (not emoji only), name spoken + captioned on click; selected hero waves. Login shows a hint for grown-ups: "Don't use your real name." | sg4 |
+| U4 | **Plaza E prompt:** a pulsing key picture **E** ≥ 64 px + Institute icon; the visual cue alone is enough. Spoken once on entering range; after ≥ 10 s in range without E it pulses harder and voice repeats once (max 2 spoken per visit). The golden star is on screen from every spawn; the objective beam points to the Institute (`shared/objective.ts`, `kind: 'lab'`). | ux11 |
+| U5 | **Chat is off** in the slice and any public build: Enter does not open chat, no chat input on the plaza; the server drops `chat` text except `/give`. Any later chat = fixed phrases (enum ids), never free text. | sg1 |
+| U6 | **Institute first visit / little:** Cadet applied silently (no `LevelPick` / `.levelpick`, no level text on the first screen); header shows Molly, ⭐, 🔊, ✕ only, all ≥ 44 px; Level and Library behind "⋯". Intro paragraph, LevelTip, Daily review and streak hidden or collapsed. At 1280×720 the Neuroscience card is fully visible without scrolling and ≥ 120×120 px; pink + brain icon is the cue; voice says "Brain lab". Adults change level from the header pill as today. | ux8, ux9, ux20, sg11 |
+| U7 | **Lab cards:** each of the 8 labs is icon + colour, targets ≥ 44 px; the name is spoken on keyboard focus or click of 🔊; hover speaks only after 600 ms dwell (one call per dwell). | ux19 |
+| U8 | **Target sizes:** little path ≥ 64×64 px at 1280×720 and 1440×900 for the 3 picture cards, NOW!, 🔊, close, Back to the plaza, Calm lights; ≥ 44 px for every other visible control in the slice; little-path text ≥ 18 px. Hidden controls don't count. | ux2 |
+| U9 | **Little profile → little path:** the game tab sends `little` in `neuroPong`; a little profile always opens the Neuro Lab in the little path. Switching to the full lab sits behind the "for grown-ups" fold. | sg8 |
+| U10 | **Three picture cards** (shadow → jump, sugar → eat, teach Blue): each card is a still picture of the **result** (fly jumps / eats / walks to a shape), not of the cause. Smell icons are 3 distinct shapes (Blue = circle, Orange = triangle, Teal = square), readable in grayscale. No typing: the text goal box is not rendered in the little path. | ux4 |
+| U11 | **Untimed NOW!** In the little path the dopamine window is untimed or ≥ 8 s; no countdown number, no shrinking bar, no "missed"/"wrong" text, no red state. After 1 miss Molly nudges (NOW! pulses); after 2 she gives the dopamine and says so (existing "Molly helps" behaviour, default here). | ux3 |
+| U12 | **Show, then name:** each card first shows what happens and only then names it in one spoken + captioned sentence ("That was a reflex: no learning needed"); the child is never asked to read or answer first. Molly says once that Blue is a made-up smell (`neuro-made-up-smells`). | v1 |
+| U13 | **Result = 6 pictures**, one per T-maze choice, filled for the trained smell's shape and outlined for the other; Molly's spoken count ("The fly went to Blue 5 times out of 6") matches the filled count. No % or PI in the little path; never "learned perfectly" (`neuro-tmaze-achievement-pi`). | ux7 |
+| U14 | **"Why so?" card** (VS-15, `ART_DIRECTION.md` §4): opened only by the "?" chip on a science object; never pops up by itself, never blocks the next step (next-step button stays clickable while open), no quiz. Chip ≥ 44 px, Tab-reachable, Enter/Space opens, Esc closes, focus returns to the chip. Layout: one picture + one sentence, spoken only on click of the card or its 🔊; label = icon + word + shape (🔬 real / 🧮 model / ✨ made-up, icons proposed to art-director); source and simplification under a "for grown-ups" fold. One card per claim id, text from `science/claims.json`. | ux6, v1 |
+| U15 | **Back to the plaza:** little path shows a ≥ 64 px home-icon button that closes the tab (`window.close()`); if the browser blocks it, a big picture of the game tab to click (never a keyboard shortcut picture). | ux12, sg13 |
+| U16 | **Sound cues** for E available, door open, dopamine given, memory written, T-maze choice: short non-speech sounds (CC0 or Web Audio synth, PROVENANCE row), each paired with a visual flash or motion. Master volume + mute (≥ 44 px) in the Esc menu and the Neuro Lab bar. Limiter (DynamicsCompressor) on the master bus; peak ≤ −12 dBFS; no cue > 6 dB above the music bed; no sudden loud sound. | ux13, sg10 |
+| U17 | **Calm lights:** brain/arena/game flashes ≤ 3 per second over a large area; a "Calm lights" toggle (≥ 44 px, **on by default in the little path**) and `prefers-reduced-motion` turn bloom off, cap spike heat and stop camera drift. Red hit flash ≤ 1 per 500 ms, not saturated red, off with reduced motion. | ux18, sg9 |
+| U18 | **AI disclosure:** the Claude goal helper is off unless the host sets the key; the text box exists only in the full path. Whenever the helper is on, a line ≥ 18 px under the box (EN/RU): "🤖 A computer helper (Claude AI) reads your words only to pick a card. Don't write names." Credits and the grown-ups page name Anthropic. | sg6 |
+| U19 | **No off-origin links in the little path** (citations as plain text). Full lab: outside links only in credits, inspector and the "Why so?" grown-ups fold, marked "↗ leaves Leo Planet", `rel="noopener noreferrer"`. | sg12 |
+| U20 | **Loading:** progress is a filling fly outline (no %); after 10 s without progress, spoken + captioned "Still loading…". | ux17 |
+| U21 | **Emotions on heroes:** happy, laughing, surprised, thinking, sad, angry; each a distinct silhouette (not colour), ≥ 3:1 against suit/visor, visible at 64 px character height; icon and face always agree; "angry" shape ≠ fire/hot. Display method: §10. | ux5, ux15 |
+| U22 | **Colour is never the only cue** (R2): every lab, hero, odour and emotion also has an icon or shape. Little feedback (Esc → feedback) offers faces only, no text box. | R2, sg5 |
 
 ## 4. Science content + claims (ids in `science/claims.json`)
 Ids filled by learning-science-designer (task 3.2, 2026-11-22). Labels are the registry labels. Ids marked **\*** have `needs_human_review: true`: they are drafts or have an open question, and their text does not ship until science-gate PASS (and, where noted, a human source check). The registry wording wins over this table; the "where" keys in the registry point back to S-numbers.
@@ -68,9 +98,26 @@ Ids filled by learning-science-designer (task 3.2, 2026-11-22). Labels are the r
 Rule: no new on-screen science text ships without an id in the registry ("No source, no merge", `CLAUDE.md`). Ids with **\*** ship only after science-gate PASS on that entry.
 
 ## 5. Definition of final quality (per element)
-An element is **final** when every box in its list is checked. Test tags: **[PW]** Playwright, **[VT]** vitest, **[PB]** perf-budget skill, **[GS]** golden-screenshot skill (art-director ACCEPT), **[SAT]** named Saturday playtest observation.
+An element is **final** when every box in its list is checked. Test tags: **[PW]** Playwright, **[VT]** vitest, **[PB]** perf-budget skill, **[GS]** golden-screenshot skill (art-director ACCEPT), **[SAT]** Saturday observation, **observed and recorded** (not pass/fail; n is tiny), named VS-* in §5.6.
 
 Global budgets (from `.claude/skills/perf-budget`, main preset, modern laptop): p95 frame ≤ 20 ms, draw calls ≤ 400, triangles ≤ 1M, textures ≤ 384 MB; the fallback preset must still run. Golden scenes are captured in SwiftShader at 1280×720 into `tests/golden/` (`.claude/skills/golden-screenshot`). SwiftShader cannot measure real frame time, so p95 is read on a real MacBook from the perf HUD (one number, ≤ 1 min, Saturday).
+
+Definitions used below: **text-only screen** = a screen with no picture target ≥ 64 px or with any paragraph > 12 words. **Little path** = `?path=little` or `little` profile (U9).
+
+### 5.0 Slice-wide UX and safety (every slice screen)
+| Box | Test |
+|---|---|
+| [ ] Contrast: all slice UI text and icon-only controls meet WCAG 2.1 AA (1.4.3, 1.4.11); `--faint` not used for text; no icon control at opacity < 1 | [PW] `@axe-core/playwright` (MPL-2.0) on login, plaza `#prompt`, hub, one lab page, Neuro Lab `?mock=1`, little path: zero `color-contrast` violations; exceptions only < 12 px icon-paired, listed in the test |
+| [ ] Target sizes per U8 | [PW] `getBoundingClientRect` on every visible button/link (`.nl` with `?path=little`; hub; login) |
+| [ ] Silent device works (U1) | [PW] `speechSynthesis` stubbed silent: little path reaches the T-maze result; every `speak()` call has a visible caption |
+| [ ] Input contract (U2): no hold, chord or timed input needed anywhere on the path | [PW] slice walk-through (VS-17) uses only `click` and single `press` |
+| [ ] Flashes (U17): in any 1 s ≤ 3 general flashes and 0 saturated-red flashes over > 25 % of the frame | [PW] scripted runs at 30 fps luminance sampling: `?mock=1` shadow ×5, opto max, memory; game: 5 hits in 2 s. Calm lights on → bloom off, spike heat capped ([PW] flag) |
+| [ ] Sound (U16): limiter on master; peak ≤ −12 dBFS; no cue > 6 dB above the music bed; every cue paired with a visual class | [VT] OfflineAudioContext render peak check; [PW] stubbed Web Audio node + visual class per event; mute ≥ 44 px in Esc menu and Neuro Lab bar |
+| [ ] Chat off (U5) | [VT] server: `chat` text other than `/give` is not broadcast; [PW] Enter on the plaza opens no chat input, no chat element in the DOM |
+| [ ] No return-pressure copy (§2) | [VT] string check (§2 table) |
+| [ ] No off-origin links in the little path (U19) | [PW] no `a[href]` whose origin ≠ `location.origin` in the little path; full path: every outside link has `rel="noopener noreferrer"` and "↗" |
+| [ ] AI disclosure (U18) | [PW] the AI line is visible whenever `/api/fly-goal` is not 404; [PW] no `input`/`textarea` in `.nl` in the little path |
+| [ ] Telemetry never changes rewards (§8) | [VT] a `tm` message never changes stars or neuro state |
 
 ### 5.1 Plaza
 - [ ] Matches STYLE_LOCK §Plaza: style A + clean detail (panel seams, bolts, cables, hatches, tyre and boot tracks), **no dirt, rust or soot** (`ART_DIRECTION.md` §1). [GS] noon, sunset, night.
@@ -80,10 +127,12 @@ Global budgets (from `.claude/skills/perf-budget`, main preset, modern laptop): 
 - [ ] At night only interactive things emit light (R3). [GS] night.
 - [ ] Lighting from an outdoor HDRI (CC0, Poly Haven) instead of `RoomEnvironment` for the world. [PW] `scene.environment` source flag; [GS].
 - [ ] From every spawn point the golden star is inside the 1280×720 view and not occluded. [PW] project star position + raycast.
+- [ ] E prompt per U4: pulsing key picture ≥ 64 px + Institute icon as children of `#prompt`; spoken at most twice per visit. [PW] icon child + size; stub counts ≤ 2 `speak()` calls with a 10 s idle in range.
+- [ ] No chat input on the plaza (U5). [PW] (see 5.0).
 - [ ] Safe-zone edge readable without text (existing glow ring kept or replaced per STYLE_LOCK). [GS].
 - [ ] Every new or changed asset: glTF through the pipeline (meshopt + KTX2), CC0 or own, row in `docs/art/concepts/PROVENANCE.md`. [VT] asset budget check.
 - [ ] Plaza stress scene (6 players incl. Finn and Barbara, bots on, Medium): draw calls ≤ 400, triangles ≤ 1M, textures ≤ 384 MB. [PW]+[PB]. Low preset loads with no errors. [PW].
-- [ ] p95 frame ≤ 20 ms on the family MacBook (HUD reading). [SAT].
+- [ ] p95 frame on the family MacBook recorded from the HUD (target ≤ 20 ms). [SAT] VS-PERF-PLAZA.
 
 ### 5.2 Molly Institute (scope: Q1 = b — 3D interior view on entry, no player avatar inside, 8-lab hub on top)
 - [ ] Exterior per STYLE_LOCK §Institute: the most distinctive building on the plaza, unique wing silhouettes (`ART_DIRECTION.md` §1), golden Molly Star kept as the beacon; the sign works as an icon, not only text; the entrance is a visible airlock (double door), the reason suits come off inside (S12). [GS].
@@ -93,9 +142,10 @@ Global budgets (from `.claude/skills/perf-budget`, main preset, modern laptop): 
 - [ ] Molly matches the approved face (week task 2.5, Artur) and wears indoor crew clothes with a lab coat. [GS].
 - [ ] If heroes appear indoors: no suits, crew clothes with bottoms (`ART_DIRECTION.md` §2). [GS].
 - [ ] Hub: 8 lab cards, each with icon + colour, targets ≥ 44 px, hub fits 1280×720 without scrolling (extends `tests/e2e/institute-shot.spec.ts`). [PW].
-- [ ] Little astronaut or first visit: no text-only screen before the lab cards (Cadet default). [PW].
+- [ ] Little or first visit (U6): no `.levelpick`; first screen is not a text-only screen; Neuroscience card fully in viewport and ≥ 120×120 px at 1280×720; intro, LevelTip, Daily review, streak hidden; header = Molly, ⭐, 🔊, ✕ (≥ 44 px) + "⋯". [PW] boundingBox + screenshot.
+- [ ] Lab-card voice (U7): one `speak()` per keyboard focus or 🔊 click; hover speaks once after 600 ms dwell, not before. [PW] stub call counter.
 - [ ] Interior scene within global budgets. [PW]+[PB].
-- [ ] The little one (5–7) gets from spawn into the Neuroscience Lab page without adult help in ≤ 3 min. [SAT].
+- [ ] Time from spawn to the Neuroscience Lab page and number of adult hints recorded for the little one (reference: ≤ 3 min, no hints). [SAT] VS-FIRST-E, VS-HUB-FIND, VS-LEVEL-FIRST.
 
 ### 5.3 Neuro Lab
 - [ ] Everything in `docs/NEURO_LAB_SPEC.md` §9 stays green (`tests/e2e/neurolab.spec.ts`, `tests/neuro/*`). [PW]+[VT].
@@ -103,11 +153,18 @@ Global budgets (from `.claude/skills/perf-budget`, main preset, modern laptop): 
 - [ ] Every science string on screen (EN and RU) maps to a claim id; a test fails on an unknown id. [VT] (ids: §4 S1–S6, S9, S17 plus the Neuro Lab `where` keys already in `science/claims.json`).
 - [ ] Arena fly anatomy per S8 and STYLE_LOCK §Neuro Lab: halteres and tarsal claws added, arista made feathery (today `client/src/neuro/flyView.ts` has eyes, wings, legs, a plain arista rod at l.138, but no halteres or claws), legs tan like the body (today dark `0x2c2724`, l.160–162 — WRONG), thin rear-edge tergite bands (today 7 %, l.50 → 3–4 %), fly about 2.5 units long (1 unit = 1 mm), 5 mm scale bar visible. [GS] + science-gate (`science/reviews/2026-11-22-science-gate-style-lock.md`).
 - [ ] Visual style matches STYLE_LOCK §Neuro Lab (dark lab glass panels, Lab-Glow only on science objects, `ART_DIRECTION.md` §1). [GS] with `?mock=1&quality=high` for a stable frame.
-- [ ] Little-scientist path (§3): three picture cards, voice on, no text input, no fail state. [PW].
-- [ ] Loading screen shows real progress and a picture (not only text). [PW].
-- [ ] p95 ≤ 20 ms at 1440×900 on the family MacBook with the real brain; the existing adaptive drop (`client/src/neuro/main.ts`, > 20 ms for 2 s) does not trigger during a 2-minute run. [SAT] HUD reading.
-- [ ] P1 runs one experiment to a T-maze result alone and can say what the fly learned (`docs/PLAYTEST_SATURDAY.md` success line). [SAT].
-- [ ] The little one makes the fly jump with the shadow and says or shows what happened. [SAT].
+- [ ] Little path entry (U9): a `little` profile in `neuroPong` opens the little path; full lab only behind the grown-ups fold. [PW] little profile → no `input` in `.nl`.
+- [ ] Little path flow (U10, U12): 3 picture cards, read-aloud setting on, no text input, reaches the T-maze with zero key presses after the card click (`?mock=1`). [PW].
+- [ ] Untimed NOW! (U11): with a mock clock advanced 60 s and no input, the path still reaches the result; no countdown number, shrinking bar, "missed"/"wrong" text or red state in the DOM; NOW! gets the pulse class after miss 1; Molly gives dopamine after miss 2. [PW].
+- [ ] Smell shapes (U10): circle / triangle / square distinct in grayscale and deuteranopia. [GS].
+- [ ] Result (U13): 6 choice pictures; filled count = number in Molly's caption; no `%` or "PI" text in the little path. [PW].
+- [ ] Back to the plaza (U15): ≥ 64 px, visible, calls `window.close()`; when blocked, the fallback picture appears and contains no shortcut text. [PW].
+- [ ] Calm lights (U17): toggle ≥ 44 px, on by default in the little path; `prefers-reduced-motion` emulated → bloom off, no camera drift. [PW].
+- [ ] "Why so?" (U14): keyboard open/close, focus return, next-step button clickable while open, never opens without a click. [PW].
+- [ ] Loading (U20): filling fly outline, no `%`; on a throttled network "Still loading…" is spoken + captioned after 10 s without progress. [PW].
+- [ ] p95 at 1440×900 on the family MacBook with the real brain recorded from the HUD (target ≤ 20 ms; the adaptive drop in `client/src/neuro/main.ts`, > 20 ms for 2 s, should not trigger in 2 minutes). [SAT] VS-PERF-NEURO.
+- [ ] P1 runs one experiment to a T-maze result alone; what P1 says the fly learned is recorded (`docs/PLAYTEST_SATURDAY.md` success line). [SAT] VS-P1-TMAZE.
+- [ ] Whether the little one makes the fly jump with the shadow and what they say or show is recorded. [SAT] VS-SPARK, VS-NOW-WINDOW, VS-RESULT-COUNT.
 
 ### 5.4 Finn the Frog
 - [ ] Modelled from `round3/02_turn_finn.jpg` views 1–4 only (view 5 has no helmet: FIX = crop, no regeneration). [GS] turntable review.
@@ -118,7 +175,7 @@ Global budgets (from `.claude/skills/perf-budget`, main preset, modern laptop): 
 - [ ] Budget (proposed until STYLE_LOCK sets it): LOD0 ≤ 10k triangles, LOD1 ≤ 4k, ≤ 3 materials, 1 atlas 1024 KTX2, ≤ 3 draw calls. [VT] asset budget check.
 - [ ] Animations play: Idle, Walk, Run, Jump_Idle, Death (KO), Punch (zap), Wave (same clip names as today's `animateSkin` in `client/src/models.ts`). [PW].
 - [ ] Shown on **all** presets including Low (today Low falls back to the capsule astronaut). [PW].
-- [ ] Six emotions readable (display method: open decision). The little one names at least 4 of 6 from a screenshot. [SAT].
+- [ ] Emotions (U21): six distinct silhouettes, ≥ 3:1 against suit/visor, visible at 64 px character height (or the face carries it); grayscale + deuteranopia pass. [GS]. Which of 6 printed shots the little one names unprompted is recorded. [SAT] VS-EMOTIONS.
 - [ ] Toy Moon hats still attach to the head. [PW].
 
 ### 5.5 Barbara the Bee
@@ -126,9 +183,33 @@ Global budgets (from `.claude/skills/perf-budget`, main preset, modern laptop): 
 - [ ] Round fuzzy body via normal map or 2–3 shell cards, no fur shader (`ART_critique.md` §2.3); more cheerful (`ART_DIRECTION.md` §2). [GS].
 - [ ] Shorter than Finn (R4 heights); wings readable as the silhouette hook at 64 px. [GS].
 - [ ] Yellow accent rule, grayscale and deuteranopia check, as for Finn. [GS].
-- [ ] Same budget, glass, animation, all-preset, emotion and hat checks as Finn. [VT]+[PW]+[SAT].
+- [ ] Same budget, glass, animation, all-preset, emotion and hat checks as Finn. [VT]+[PW]+[GS]+[SAT] VS-EMOTIONS.
 
-## 6. What exists vs what is missing (verified in the repo, 2026-11-22, main = 9b45b3e)
+### 5.6 Saturday observations (observed and recorded, not pass/fail)
+Protocol goes into `docs/PLAYTEST_SATURDAY.md` (producer; not this spec): clock from spawn, count adult hints, stop at the Neuro Lab tab; emotions from 6 printed shots, open question; callsigns → P1/P2 before sending. Observe only what the frozen build has.
+
+| Id | What is recorded |
+|---|---|
+| VS-HERO-PICK | Picks a hero alone? seconds |
+| VS-FIRST-E | Seconds in range before pressing E; hints |
+| VS-LEVEL-FIRST | Did a level/text screen appear first; reaction |
+| VS-HUB-FIND | Seconds spawn → Neuroscience Lab; adult hints |
+| VS-KEYBOARD-MAC | Can the little one move and press E on the MacBook (input contract, U2) |
+| VS-TTS-UNDERSTOOD | Does the child understand the TTS voice; any line repeated by an adult |
+| VS-NEW-TAB | Lost after the tab switch? found the way back? |
+| VS-SPARK | Makes the fly jump; what they say or show |
+| VS-NOW-WINDOW | Any frustration at NOW!; Molly-help count |
+| VS-RESULT-COUNT | Can the child show the count on the 6 pictures |
+| VS-WHY-CHIP | Opens a "?" chip unprompted? |
+| VS-EMOTIONS | Which of 6 emotions named unprompted |
+| VS-SOUND-CUES | Notices cues; any startle |
+| VS-FLASH | Any discomfort with brain flashes (Calm lights state noted) |
+| VS-READABILITY-720 | Adult/Lev can read all text at 1280×720 |
+| VS-LOADING | Waits through the Neuro Lab load? |
+| VS-P1-TMAZE | P1 reaches a T-maze result alone; what P1 says the fly learned |
+| VS-PERF-PLAZA / VS-PERF-NEURO | HUD p95 on the family MacBook |
+
+## 6. What exists vs what is missing (verified in the repo, 2026-11-22, main = 9b45b3e; safety rows from the 2026-11-23 review)
 
 | Element | Exists (path) | Missing for final quality |
 |---|---|---|
@@ -136,56 +217,83 @@ Global budgets (from `.claude/skills/perf-budget`, main preset, modern laptop): 
 | Sky and light | `client/src/env.ts` (Preetham `Sky`, ringed planet + moons, day/night); `client/src/engine.ts` (ACES, PCF shadows, `RoomEnvironment` IBL, `UnrealBloomPass`, manual presets low/medium/high) | Outdoor HDRI, ring tilt/azimuth per lock, tone-mapping A/B (J6 §4.3) |
 | Perf measurement | `tests/e2e/perf.spec.ts` (300 buildings, draw-call ceiling 700, `LEO_PERF=1` only) | Perf HUD (no `renderer.info` use in `client/`), slice stress scene, budgets 400 / 1M / 384 MB as assertions, texture-memory readout |
 | Golden screenshots | Ad-hoc shots: `tests/e2e/*-shot.spec.ts` (write PNGs only with `LEO_SHOTS`), `docs/institute-shots/`, `docs/neurolab-shots/`; `LEO_FREEZE_PHASE` in `server/room.ts` for stable light | `tests/golden/` folder, compare step, thresholds |
+| Accessibility checks | None (no axe, no target-size test) | `@axe-core/playwright` harness, target-size helper (VS-18) |
 | Asset pipeline | Meshopt decoder in the loader (`client/src/modelLib.ts`, per J6 §2.5); CC0 models in `client/public/models/` | `gltf-transform` script (not in `package.json`), KTX2, per-asset budget check in `npm run check` |
-| Molly Institute | Holo-desk with Molly hologram sprite, spinning Molly Star and canvas sign: `worldView.ts` `buildLab()`; E prompt `client/src/main.ts`; server safe study `server/world/learning.ts`; 8-lab hub and lab pages `client/src/ui/app.tsx`, data `shared/learning/labs.ts`; tests `tests/e2e/institute-shot.spec.ts`, `tests/shared/labs.test.ts` | A building (exterior), interior view (Q1 = b), 3D Molly at the microscope (Q1 = b), fly exhibit, picture-first first visit (today `LevelPick` text first), voice on lab cards |
+| Molly Institute | Holo-desk with Molly hologram sprite, spinning Molly Star and canvas sign: `worldView.ts` `buildLab()`; E prompt (plain text) `client/src/main.ts:1247`; server safe study `server/world/learning.ts`; 8-lab hub and lab pages `client/src/ui/app.tsx` (`LevelPick` first when `level < 0`), data `shared/learning/labs.ts`; tests `tests/e2e/institute-shot.spec.ts`, `tests/shared/labs.test.ts` | A building (exterior), interior view (Q1 = b), 3D Molly at the microscope (Q1 = b), fly exhibit, picture-first first visit (U6), voice on lab cards (U7), E key picture (U4) |
 | Molly | 2D only: `client/public/assets/molly/molly-avatar-256.png`, `molly-portrait.jpg`, star sprites | 3D at her microscope (Q1 = b); indoor crew clothes; face approval (task 2.5) |
-| Neuro Lab | Full v1: `client/neurolab.html`, `client/src/neuro/*` (L1 `engine.ts`, L2 `mushroom.ts`, worker, `world.ts`, `experiments.ts`, `goals.ts`, `brainView.ts`, `flyView.ts`, `mbView.ts`, `ui.tsx`, `i18n.ts`), achievements → stars `shared/neuro.ts` + `server/world/neuro.ts`; `?quality=low|high`, `?mock=1`; adaptive quality in `client/src/neuro/main.ts`; tests `tests/neuro/*`, `tests/e2e/neurolab.spec.ts`, `tests/e2e/neurostars.spec.ts` | Claim ids on screen (`science/claims.json` seeded 22.11), halteres/claws, feathery arista and tan legs on the arena fly, little-scientist path (text box and 2.5 s window are default today), golden shot, STYLE_LOCK pass |
+| Neuro Lab | Full v1: `client/neurolab.html`, `client/src/neuro/*` (L1 `engine.ts`, L2 `mushroom.ts`, worker, `world.ts`, `experiments.ts`, `goals.ts`, `brainView.ts`, `flyView.ts`, `mbView.ts`, `ui.tsx`, `i18n.ts`), achievements → stars `shared/neuro.ts` + `server/world/neuro.ts`; `?quality=low|high`, `?mock=1`; adaptive quality in `client/src/neuro/main.ts`; tests `tests/neuro/*`, `tests/e2e/neurolab.spec.ts`, `tests/e2e/neurostars.spec.ts` | Claim ids on screen, halteres/claws, feathery arista and tan legs, little path (today: text box always visible `ui.tsx:137`, 2.5 s NOW!, `autoSpeak: false`, targets 19–42 px, off-site links `ui.tsx:358,499`, HDR spike flashes `brainView.ts:72,204,227`), golden shot, STYLE_LOCK pass |
 | Finn | `shared/species.ts` index 1 → `client/public/models/astro_frog.glb` (Quaternius Ultimate Space Kit, CC0), loaded by `Avatar.setSpecies()` in `client/src/models.ts`, Medium/High only | Own model per lock (sealed suit, slim frog), LODs, Low preset, emotions, budget check |
 | Barbara | `shared/species.ts` index 3 → `astro_bee.glb` (same kit, same limits) | Accepted concept (sealed antennae/wings), then the same as Finn |
-| Hero picker | Emoji buttons + text name in `client/src/main.ts` (`f-species`) | Portrait buttons, spoken name |
-| Telemetry | Local SQLite `metrics` table: `server/store.ts` `metric()`, `server/room.ts`; kinds incl. `neuro`, `neuro_stars`; host command `stats` | Kinds for the slice path (§8) |
+| Hero picker | Emoji buttons + text name in `client/src/main.ts` (`f-species`) | Portrait buttons, spoken name, "Don't use your real name" hint |
+| Chat | Free-text global chat ≤ 140 chars with callsign: `shared/protocol.ts:91`, `server/world/economy.ts:128–138` `onChat`; Enter opens it anywhere (`client/src/main.ts:946`); Fly runs `LEO_OPEN = "1"` (`fly.toml`); `Guard.newPlayersLocked` false, in memory only | Off server + client (U5); `newplayers` persisted (VS-00a) |
+| Claude helper | `server/flygoal.ts` (`/api/fly-goal`, sentence only, 10/min/IP, 100/day); still asks for and returns `explanation_en/ru` (l.16–21, 35) | Output schema `{kind, odor}` only; AI disclosure line (U18) |
+| Audio and flashes | `client/src/audio.ts` master gain 0.35, no limiter; full-screen red hit flash `engine.ts:29`, `main.ts:362` | Limiter, mute, cue pairing (U16); flash cap + Calm lights (U17) |
+| Telemetry and data | Local SQLite `metrics` table: `server/store.ts` `metric()`, `server/room.ts`; kinds incl. `neuro`, `neuro_stars`; host command `stats`; `metrics.player` = callsign; rows and `backups/` kept forever; feedback 300 chars free text (`server/server.ts:291`) | Own `tm` message (§8), retention, `forget <name>` |
+| Return-pressure copy | "Molly Weeks" streak (`shared/progress.ts`, `ui/progress.tsx`); Daily review "see you tomorrow!" (`app.tsx:114,407`); neuro toast "(N more today)" / "more tomorrow!" (`shared/neuro.ts:63–64`) | §2 rule |
 | Science registry | `science/claims.json`: 60 entries checked by science-gate (2026-11-22) + 7 drafts from task 3.2 (S9–S14, S17), fixed per science-gate 2026-11-23 (PASS WITH FIXES, `science/reviews/2026-11-23-science-gate-spec-drafts.md`; 2 cleared, 5 still `needs_human_review`) | Artur/Lev answers on the 4 open items in §10; human sources for the \* ids in §4 (body length, haltere ratio, neuron-count gap) |
 | Style lock | `docs/art/STYLE_LOCK.md` draft v0.2 (2026-11-22) | Finalise (tasks 2.3–2.5) |
 
 ## 7. Builder-sized features, in order (one feature per session)
-Lanes: **E** = engine/code builder, **A** = tech-artist (Blender MCP or procedural three.js). At most 2 sessions in parallel (one E + one A). Every feature: `npm run check` green, CHANGELOG entry if player-visible, `GAME_VERSION` bump if the protocol changes, PROVENANCE rows for assets, art-director ACCEPT on changed goldens.
+Lanes: **E** = engine/code builder, **A** = tech-artist (Blender MCP or procedural three.js). At most 2 sessions in parallel (one E + one A). Every feature: `npm run check` green, CHANGELOG entry if player-visible, `GAME_VERSION` bump if the protocol changes, PROVENANCE rows for assets, art-director ACCEPT on changed goldens. **S** = touches server code: keeps zod validation, `server/guard.ts` rate limits, localhost-only admin, no secrets or child text in logs, and needs **code-reviewer + safety-gate** PASS before merge.
 
 | # | Feature | Lane | Depends on | Acceptance (all testable) |
 |---|---|---|---|---|
-| VS-01 | **Perf HUD + slice stress scene.** `?perf=1` HUD: p50/p95 frame ms, draw calls, triangles, texture MB (game and Neuro Lab). New `tests/e2e/perf-slice.spec.ts`: plaza, 6 avatars, bots on, Medium | — | [PW] asserts calls ≤ 400, tris ≤ 1M, textures ≤ 384 MB and records today's baseline in the PR; [PW] HUD visible only with `?perf=1`; [SAT] Artur reads p95 on the MacBook |
-| VS-02 | **Golden screenshot harness.** `tests/e2e/golden.spec.ts`, SwiftShader 1280×720, `LEO_FREEZE_PHASE` noon/sunset/night, bloom and particles seeded; scenes: plaza ×3, Institute, Neuro Lab (`?mock=1`), hero turntables; pixel-diff threshold; baseline = today ("before") | — | [PW] two runs on the same commit differ below threshold; [GS] baseline accepted as "before" by art-director |
-| VS-03 | **Asset pipeline + budget check.** `gltf-transform` dev dependency (MIT; review per project rules), script meshopt + KTX2 + resize, per-asset budget file; runs in `npm run check` | — | [VT] fails on an over-budget fixture, passes on current models; KTX2 decoder loads in [PW] smoke at Low and Medium |
-| VS-04 | **Light and sky per lock.** Outdoor CC0 HDRI for the world, tone-mapping A/B, ring planet tilt 20° and fixed azimuth | VS-01, VS-02, STYLE_LOCK | [PW] env source and ring transform; [GS] 3 plaza goldens ACCEPT; [PW]+[PB] no budget regression |
-| VS-05 | **Plaza rebuild.** Floor, pylons, landing pod, Levi Shop exterior, safe-zone edge, clean-detail props, silhouette caps | VS-03, VS-04 | [GS] noon/sunset/night + 64 px silhouettes ACCEPT; [PW] star visible from every spawn; [PW]+[PB] budgets; PROVENANCE rows |
-| VS-06 | **Institute exterior.** Building replaces the holo-desk, Molly Star beacon kept, entrance, collision in `shared/world.ts` | VS-03, VS-04 | [VT] study range and collision tests; [PW] E prompt with key picture at the entrance; [GS] ACCEPT |
-| VS-07 | **Institute interior** (Q1 = b, entry view, no player avatar inside): atrium + Neuroscience wing, lab equipment, fly exhibit with scale card; the Preact hub opens on top | VS-06, science-gate on exhibit | [GS] ACCEPT + science-gate on S8/S10; [PW]+[PB] budgets; [PW] hub still fits 1280×720 |
-| VS-08 | **Molly**: 3D at her microscope (Q1 = b) | task 2.5 face approval | [GS] ACCEPT; [VT] budget; Molly face matches approved sheet (art-director) |
-| VS-09 | **Finn final model** from views 1–4, rigged on CC0 animations (Quaternius UAL), LOD0/LOD1, all presets | VS-03, STYLE_LOCK §Finn | §5.4 boxes [GS] [VT] [PW] |
-| VS-10 | **Barbara final model** | Barbara FIX resolved (queue 1.3/1.4 ACCEPT), VS-09 rig reused | §5.5 boxes |
-| VS-11 | **Hero emotions** on game events (coin = happy, meteor = surprised, Lab task = thinking, KO = sad, high five = laughing; angry only on demand, see risk 7) | Artur's emotion-display decision, VS-09 | [VT] event → emotion map; [PW] emotion switches on a test event; [SAT] little one names ≥ 4 of 6 |
-| VS-12 | **Picture-first entry.** Portrait hero picker with spoken names; Cadet default for little/first visit; E prompt key picture + voice; 🔊 on lab cards | VS-09 (portraits can start with concept crops) | [PW] targets ≥ 44 px, no text-only screen before the lab cards when `little`; [PW] speak() called on focus (stubbed); [SAT] little one reaches the Neuroscience Lab alone ≤ 3 min |
-| VS-13 | **Neuro Lab little-scientist path.** 3 picture cards, voice default on, text box hidden, Molly catches missed NOW! windows, no countdown | — (can run in lane E early) | [PW] path reaches the T-maze with zero key presses after the card tap (`?mock=1`); [PW] no `input` element visible; [SAT] little one makes the fly jump |
-| VS-14 | **Neuro Lab fly anatomy + arena polish.** Halteres, feathery arista, tarsal claws, tan legs, thin tergite bands, scale bar; panel look per lock | STYLE_LOCK §Neuro Lab | [GS] arena golden ACCEPT + science-gate S8; [PW] existing Neuro Lab e2e green; [PB] no regression |
-| VS-15 | **Claim ids on screen.** Every Neuro Lab science string carries a claim id (EN + RU); `?` opens a "Why so?" card with REAL / MODEL / FICTION (+ GAME_RULE) + source, laid out per §3 (optional, picture + voice first, source under a grown-ups fold) | tasks 3.2 and 4.3 | [VT] every id exists in `science/claims.json` and every listed `where` key exists in code; [PW] "Why?" card opens from a chip |
-| VS-16 | **Slice telemetry** (§8) | — | [VT] metric written per event; [VT] zod rejects unknown kinds; [PW] Neuro Lab → game tab → server path |
-| VS-17 | **Slice walk-through + gate pack.** One e2e: login as Finn → plaza → Institute → Neuroscience Lab → Neuro Lab (`?mock=1`) → T-maze result → back; final goldens; perf numbers in the PR | all above | [PW] green; [GS] all slice goldens ACCEPT; [PB] all budgets; gates: qa-skeptic, ux5-gate, science-gate, safety-gate PASS; Artur's OK on the slice |
+| VS-00a | **Safety baseline: strangers and AI** (S). Chat off: server drops `chat` text except `/give`, client hides the input and Enter does nothing; `newplayers` lock persisted in `LEO_DATA` config (survives restart); `/api/fly-goal` model schema `{kind, odor}` only; AI disclosure line (U18); helper off unless key set | E | spec v1.1 freeze; Q-S1 answer for the Fly config | [VT] chat text not broadcast, `/give` still works; [VT] `newplayers off` survives a restart; [VT] fly-goal returns only `kind`, `odor`, never reads cookies/session, logs never contain the text; [PW] no chat input on the plaza; [PW] AI line visible when the endpoint is not 404; code-reviewer + safety-gate |
+| VS-00b | **Safety baseline: data retention** (S). Prune metrics > 90 days, feedback text > 30 days, `backups/` > 30 days, at start and daily; host command `forget <name>` (localhost only) deletes profile, metrics, attempts, feedback; little feedback = faces only | E | VS-00a | [VT] prune with a fake clock; [VT] `forget` removes every row for the callsign and nothing else; [VT] `forget` not reachable through the proxy; [PW] little feedback has no text box; code-reviewer + safety-gate |
+| VS-16 | **Slice telemetry** (S, protocol): own `tm` message per §8, `neuroTm` BroadcastChannel type, `inst_open` written server-side | E | VS-00a | [VT] metric written per event; [VT] zod rejects strings and unknown `k`/`v`; [VT] `tm` never changes stars or neuro state, never goes through `NEURO_KINDS`/`onNeuro`; [VT] > 1/s or > 100/session dropped; [PW] Neuro Lab → game tab → server path; `GAME_VERSION` bump; code-reviewer + safety-gate |
+| VS-00c | **Calm lights + sound limiter.** Flash cap ≤ 3/s, red hit flash ≤ 1/500 ms not saturated, Calm lights toggle + `prefers-reduced-motion` (U17); master limiter, peak ≤ −12 dBFS, mute ≥ 44 px in Esc menu and Neuro Lab bar (U16) | E | — | §5.0 flash and sound rows [PW]+[VT]; safety-gate reads the flash test |
+| VS-01 | **Perf HUD + slice stress scene.** `?perf=1` HUD: p50/p95 frame ms, draw calls, triangles, texture MB (game and Neuro Lab). New `tests/e2e/perf-slice.spec.ts`: plaza, 6 avatars, bots on, Medium | E | — | [PW] asserts calls ≤ 400, tris ≤ 1M, textures ≤ 384 MB and records today's baseline in the PR; [PW] HUD visible only with `?perf=1`; [SAT] VS-PERF-PLAZA |
+| VS-02 | **Golden screenshot harness.** `tests/e2e/golden.spec.ts`, SwiftShader 1280×720, `LEO_FREEZE_PHASE` noon/sunset/night, bloom and particles seeded; scenes: plaza ×3, Institute, Neuro Lab (`?mock=1`), hero turntables; pixel-diff threshold; baseline = today ("before") | E | — | [PW] two runs on the same commit differ below threshold; [GS] baseline accepted as "before" by art-director |
+| VS-18 | **Accessibility harness.** `@axe-core/playwright` (MPL-2.0, dev only; license note in the PR), shared target-size helper, silent-`speechSynthesis` stub, `speak()` call counter | E | — | [PW] runs on login, hub, a lab page, Neuro Lab `?mock=1`; today's violations listed in the PR as the baseline (fixed in VS-12/VS-13) |
+| VS-03 | **Asset pipeline + budget check.** `gltf-transform` dev dependency (MIT; review per project rules), script meshopt + KTX2 + resize, per-asset budget file; runs in `npm run check` | E | — | [VT] fails on an over-budget fixture, passes on current models; KTX2 decoder loads in [PW] smoke at Low and Medium |
+| VS-04 | **Light and sky per lock.** Outdoor CC0 HDRI for the world, tone-mapping A/B, ring planet tilt 20° and fixed azimuth | E | VS-01, VS-02, STYLE_LOCK, §10 lore item 2 | [PW] env source and ring transform; [GS] 3 plaza goldens ACCEPT; [PW]+[PB] no budget regression |
+| VS-05 | **Plaza rebuild.** Floor, pylons, landing pod, Levi Shop exterior, safe-zone edge, clean-detail props, silhouette caps | A | VS-03, VS-04 | [GS] noon/sunset/night + 64 px silhouettes ACCEPT; [PW] star visible from every spawn; [PW]+[PB] budgets; PROVENANCE rows |
+| VS-06 | **Institute exterior.** Building replaces the holo-desk, Molly Star beacon kept, entrance, collision in `shared/world.ts` | A | VS-03, VS-04 | [VT] study range and collision tests; [PW] E prompt at the entrance; [GS] ACCEPT |
+| VS-07 | **Institute interior** (Q1 = b, entry view, no player avatar inside): atrium + Neuroscience wing, lab equipment, fly exhibit with scale card; the Preact hub opens on top | A | VS-06, science-gate on exhibit | [GS] ACCEPT + science-gate on S8/S10; [PW]+[PB] budgets; [PW] hub still fits 1280×720 |
+| VS-08 | **Molly**: 3D at her microscope (Q1 = b) | A | task 2.5 face approval | [GS] ACCEPT; [VT] budget; Molly face matches approved sheet (art-director) |
+| VS-09 | **Finn final model** from views 1–4, rigged on CC0 animations (Quaternius UAL), LOD0/LOD1, all presets | A | VS-03, STYLE_LOCK §Finn | §5.4 boxes [GS] [VT] [PW] |
+| VS-10 | **Barbara final model** | A | Barbara FIX resolved (queue 1.3/1.4 ACCEPT), VS-09 rig reused | §5.5 boxes |
+| VS-11 | **Hero emotions** on game events (coin = happy, meteor = surprised, Lab task = thinking, KO = sad, high five = laughing; angry only on demand, risk 7), per U21 | A | Artur's emotion-display decision (§10), VS-09 | [VT] event → emotion map; [PW] emotion switches on a test event; [GS] 6 silhouettes, ≥ 3:1, grayscale + deuteranopia; [SAT] VS-EMOTIONS |
+| VS-13 | **Neuro Lab little path** (U8–U15, U19, U20): little profile via `neuroPong`, `?path=little`, 3 result-picture cards with shapes, read-aloud on + captions, no text box, untimed NOW! with nudge, 6-picture result, Back to the plaza, no off-origin links, fly-outline loading | E | VS-00c, VS-18 | §5.3 little-path rows [PW]; §5.0 contrast, targets, silent device, links rows [PW]; [GS] shapes grayscale; [SAT] VS-SPARK, VS-NOW-WINDOW, VS-NEW-TAB |
+| VS-15 | **Claim ids on screen + "Why so?"** Every Neuro Lab science string carries a claim id (EN + RU); "?" chip per U14; full-lab outside links marked "↗" with `noopener noreferrer` (U19) | E | tasks 3.2 and 4.3, VS-18 | [VT] every id exists in `science/claims.json` and every listed `where` key exists in code; [PW] keyboard open/close, focus return, next step clickable while open; [PW] link attributes |
+| VS-12 | **Picture-first entry** (U3, U4, U6, U7, §2 copy): portrait hero picker with spoken names and the real-name hint; E key picture ≥ 64 px with pulse and capped voice; little/first-visit hub (Cadet silent, header, card ≥ 120 px, hidden intro/LevelTip/Daily review/streak); lab-card voice rules; star-cap toast text | E | VS-18, VS-09 (portraits can start with concept crops) | §5.1 E-prompt row, §5.2 little/first-visit and lab-voice rows [PW]; §2 string check [VT]; axe on login + hub [PW]; [SAT] VS-HERO-PICK, VS-FIRST-E, VS-HUB-FIND |
+| VS-14 | **Neuro Lab fly anatomy + arena polish.** Halteres, feathery arista, tarsal claws, tan legs, thin tergite bands, scale bar; panel look per lock | A | STYLE_LOCK §Neuro Lab | [GS] arena golden ACCEPT + science-gate S8; [PW] existing Neuro Lab e2e green; [PB] no regression |
+| VS-19 | **"For grown-ups" page** (draft text by safety-gate + game-designer, **Artur publishes**): what is stored, where (one Fly.io server, Frankfurt), how long (§8), no ads/analytics/selling, Claude helper (Anthropic) when on, how to delete; linked from login and Neuro Lab credits | E | VS-00b, Artur's text OK | [PW] link visible on login and credits, page same-origin; required before any non-family child plays (risk 9.10) |
+| VS-17 | **Slice walk-through + gate pack.** One e2e: login as Finn → plaza → Institute → Neuroscience Lab → Neuro Lab (`?mock=1`, little path) → T-maze result → Back to the plaza; clicks and single key presses only; axe on every step; final goldens; perf numbers in the PR | E | all above | [PW] green; [GS] all slice goldens ACCEPT; [PB] all budgets; gates: qa-skeptic, ux5-gate, science-gate, safety-gate PASS; Artur's OK on the slice |
 
-Suggested start (after spec v1.1): lane E runs VS-01 → VS-02 → VS-03 → VS-13 → VS-16; lane A runs VS-09 as soon as STYLE_LOCK §Finn exists. VS-10, VS-11 and VS-07/08 wait for their decisions; nothing else blocks on them.
+**Sequence (after spec v1.1 freeze and the veto lifted):**
+| Lane | Order |
+|---|---|
+| E | VS-00a → VS-00b → VS-16 → VS-00c → VS-01 → VS-02 → VS-18 → VS-03 → VS-13 → VS-15 → VS-12 → VS-04 → VS-19 → VS-17 |
+| A | VS-09 as soon as STYLE_LOCK §Finn exists (needs VS-03 for the budget check; until then work in Blender) → VS-14 → VS-05 → VS-06 → VS-07 → VS-08 → VS-10 → VS-11 |
+VS-10, VS-11, VS-07/08 wait for their decisions; nothing else blocks on them. VS-00a ships the Fly config change only after Artur's Q-S1 answer; its code does not depend on it.
 
 ## 8. Telemetry (local only)
-Written with the existing `metric()` into the server's own SQLite (`server/store.ts`), read with the host command `stats`. No external service, no free text, no typed goal text, no screenshots. Callsigns are replaced by P1/P2 before anything leaves the Mac or Fly (`docs/PLAYTEST_SATURDAY.md`).
+Written with the existing `metric()` into the server's own SQLite (`server/store.ts`), read with the host command `stats`. No external service, no free text, no typed goal text, no screenshots. Data is **never used to change what a child sees, gets or is offered** (Children's Code std 12). Callsigns are replaced by P1/P2 before anything leaves the Mac or Fly (`docs/PLAYTEST_SATURDAY.md`).
 
-| Kind | When | Value / info |
+**Transport** (safety #2): own client message `{t:'tm', k, v}`, zod enums only, **never** through `NEURO_KINDS` / `onNeuro` / `neuroAward`; never changes stars; no visible feedback to the player; ≤ 1/s and ≤ 100 per session (extra dropped, `server/guard.ts` limits apply unchanged). The Neuro Lab tab has no server connection: it posts a BroadcastChannel message of type `neuroTm`, enum-checked in `parseNeuroBus` (`shared/neuro.ts`), and the game tab forwards it as `tm`. New message → bump `GAME_VERSION`.
+
+| `k` | When | Written by | Allowed `v` (enum) |
+|---|---|---|---|
+| `inst_open` | Institute opened (first time only) | server, `server/world/learning.ts` (no client message) | seconds since join, bucketed server-side |
+| `lab_open` | A lab page opened | client `tm` | lab id enum from `shared/learning/labs.ts` |
+| `neuro_open` | Neuro Lab tab linked to the game tab | client `tm` via `neuroTm` | `little` \| `full` |
+| `neuro_goal` | Goal card picked | client `tm` via `neuroTm` | goal kind enum × source `card` \| `parser` \| `helper` (never the text) |
+| existing `neuro`, `neuro_stars` | Experiment achieved | unchanged | unchanged |
+
+`/api/fly-goal` is not linked to a player (no callsign, session or cookie).
+
+**Retention and deletion** (safety #3; numbers are a reversible decision, producer logs):
+| Data | Kept | Mechanism |
 |---|---|---|
-| `inst_open` | Institute opened | 1 / seconds since join (first time only) |
-| `lab_open` | A lab page opened | 1 / lab id from `shared/learning/labs.ts` |
-| `neuro_open` | Neuro Lab tab linked to the game tab | 1 / `little` or `full` path |
-| `neuro_goal` | Goal card picked | 1 / goal kind enum (never the text) |
-| existing `neuro`, `neuro_stars` | Experiment achieved | unchanged |
+| `metrics` rows | 90 days | pruned at server start and daily (VS-00b) |
+| Feedback text | 30 days | pruned at start and daily |
+| `backups/` | 30 days | pruned at start and daily; bounds how long a `forget` survives in backups |
+| One player | until asked | host command `forget <name>` (localhost only): profile, metrics, attempts, feedback |
 
-The Neuro Lab tab has no server connection: new kinds go over the existing BroadcastChannel (`shared/neuro.ts`, validated by `parseNeuroBus`) and the game's zod-checked `neuro` message. New kinds change the protocol → bump `GAME_VERSION`. Rate limits in `server/guard.ts` apply unchanged.
+**Feedback exception** (safety #5): the existing Esc → feedback text (300 chars, with callsign) stays for Lev and adults; little astronauts get faces only (U22). Text is kept 30 days and names are scrubbed before it leaves the server (manual per the playtest checklist now; `stats --anon` later).
 
-Saturday questions the data answers: did the little one reach the Institute (`inst_open` seconds), which lab first (`lab_open`), did the little path get used (`neuro_open`), which goal (`neuro_goal`).
+Saturday questions the data answers: did the little one reach the Institute (`inst_open` seconds), which lab first (`lab_open`), did the little path get used (`neuro_open`), which goal and how it was chosen (`neuro_goal`).
 
 ## 9. Risks / safety notes
 1. **Scope creep to 7 heroes and 8 labs.** Only Finn, Barbara, Molly and the Neuroscience wing are in. Everything else stays as it is (week risk R5).
@@ -193,19 +301,28 @@ Saturday questions the data answers: did the little one reach the Institute (`in
 3. **Barbara is blocked** until the sealed-cover concept is ACCEPTed; Finn goes first.
 4. **Golden flakiness in SwiftShader** (bloom, particles, wind). Mitigation: frozen phase, seeded effects, thresholds, `?mock=1` brain.
 5. **Real frame time is not measurable in CI.** CI checks draw calls, triangles and texture memory; p95 is a Saturday HUD reading.
-6. **Time pressure for 5-year-olds** (2.5 s NOW! window). Mitigation: the little path never fails; Molly catches misses.
-7. **"Angry" emotion** and the "fire" icon may read as "hot" (PROVENANCE note on kids' and Rae's sheets). Keep angry off automatic events; check on Saturday.
-8. **New tab for the Neuro Lab** may lose a 5-year-old. Watch on Saturday; a same-tab option is a v1.1 question, not a v1 change.
-9. **Child ↔ LLM.** The little path has no text box; the optional Claude goal helper stays as specified (one sentence → fixed card, schema-checked).
-10. **Data.** Only the four metric kinds above; no new personal data, no profiling, no chat, no rewards for disclosure (ICO Children's Code std 13, J0 §2). safety-gate reads this section.
+6. **Time pressure for 5-year-olds.** Mitigation: little path NOW! untimed or ≥ 8 s, nudge then Molly helps, no fail visuals (U11).
+7. **"Angry" emotion** and the "fire" icon may read as "hot" (PROVENANCE note on kids' and Rae's sheets). Keep angry off automatic events; distinct shape (U21); check on Saturday.
+8. **New tab for the Neuro Lab** may lose a 5-year-old. Mitigation: Back to the plaza button with a picture fallback (U15). If Safari blocks `window.close()` on Saturday (VS-NEW-TAB), a same-tab option becomes a v1.2 question.
+9. **Child ↔ LLM.** The little path has no text box (U9, U10). The optional Claude helper: off unless the host sets the key (Q-S2); output schema `{kind, odor}` only, server returns only those keys, no free-text explanation; never linked to a player; AI disclosure line whenever on (U18).
+10. **Data.** Only the `tm` kinds in §8, with retention and `forget`; no new personal data, no profiling, no rewards for disclosure (ICO Children's Code std 12, 13; J0 §2). **Before any non-family child plays:** the "For grown-ups" page (VS-19) is published by Artur and the login hint "Don't use your real name" is live (COPPA amended rule; GDPR Art. 8, 12–13, Poland 16; Children's Code std 4, 7, 8).
 11. **Science errors by agents checking agents** (week risk R3). Keep MODEL labels; no accuracy claims.
-12. **33 MB Neuro Lab download.** Unchanged; loading screen with pictures.
+12. **33 MB Neuro Lab download.** Unchanged; fly-outline loading with spoken "Still loading…" (U20).
+13. **Chat with strangers (new, safety BLOCKER).** Free-text global chat exists today and Fly runs open (`LEO_OPEN=1`, `newplayers` in memory). Mitigation: chat off server + client (U5, VS-00a); public deploys need a room password **or** `newplayers off` persisted in config; any later chat = fixed-phrase enum ids. Access model: Q-S1.
+14. **Photosensitivity (new).** HDR spike flashes with bloom at about 3–4 Hz and a full-screen red hit flash. Mitigation: U17, VS-00c, flash test in §5.0; Saturday: ask parents, macOS Reduce motion for the little one.
+15. **Loud sound (new).** No limiter today. Mitigation: U16, VS-00c; Saturday: system volume ≤ 50 %, no headphones for the little one.
+16. **TTS quality (new).** Browser voice may be missing, robotic or blocked before the first gesture. Mitigation: captions + pictures for every line (U1); recorded Molly voice in BACKLOG.
 
 ## 10. Decisions by Artur and open ones
 - **Q1 Institute scope = (b)** (Artur, 2026-11-22): 3D interior view on entry (lab, fly exhibit, 3D Molly at the microscope), no player avatar inside, so no second set of hero models; the current 8-lab hub opens on top. Walkable interior (a) is for production.
 - **Q2 hero fallback = (a)** (Artur, 2026-11-22): time-box 2 sessions per hero; without ACCEPT the improved CC0 Quaternius base is the slice final. A volunteer artist may be sought in parallel.
 - **Canonical kid faces** (boy and girl; PROVENANCE round 3). Does not block the slice: the kids are not in it.
-- **Emotion display**: icon on the helmet shell (Rae, kids, robot sheets) vs eye glyphs on the visor (Finn sheet). Blocks **VS-11** only; VS-09/10 keep a neutral face slot that works for either.
+- **Emotion display**: (A) icon on the helmet shell (Rae, kids, robot sheets), (B) eye glyphs on the visor (Finn sheet), (C) face only. **ux5-gate preference: A** (larger, fixed place, no conflict with face or visor glare; can switch per hero after Saturday). Whatever is chosen: icon and face always agree, each emotion a distinct shape (U21), "angry" ≠ fire/hot, VS-EMOTIONS recorded. Blocks **VS-11** only; VS-09/10 keep a neutral face slot that works for either.
+- **Open, from safety-gate 2026-11-23** (`docs/specs/reviews/2026-11-23-safety-gate-vertical-slice.md`; strategic: public access and children's data):
+  - **Q-S1 Public access and chat on Fly (before Saturday; part of the veto):** **A) room password back on (remove `LEO_OPEN` from `fly.toml`, Artur sets `LEO_PASSWORD` as a Fly secret, kids get a `#pass=` link) + `newplayers off` (recommended)**; B) keep open, `newplayers off` Saturday morning, a grown-up watches chat; C) leave as is. Later: free-text chat off for everyone (VS-00a) until fixed-phrase chat.
+  - **Q-S2 Claude helper:** **A) off on Fly until the AI line (U18) and the grown-ups page (VS-19) ship (recommended)**; B) on now, AI line spoken aloud.
+  - **Q-S3 (Later) "Molly Weeks" streak:** A) keep; **B) soften to a "weeks played" counter that only grows, nothing lost, no "in a row" (recommended)**; C) remove. Hidden for little and first-visit players either way (§2).
+- **Provenance rule for hero and kid concepts** (safety #15, recommended yes, producer logs): every hero/kid concept row in `docs/art/concepts/PROVENANCE.md` records "text prompt + game art only; no photo or voice of a real person". Kid faces and Molly are never based on Lev's or any real child's photo or likeness. A recorded Molly voice later = adult voice talent or CC0/TTS, never a child.
 - **Open, from science-gate 2026-11-23** (`science/reviews/2026-11-23-science-gate-spec-drafts.md`; each is written into §4 as "recommended, pending Artur/Lev"):
   1. *Why full suits for human, red panda, flamingo* (S11, `hero-sealed-suit-outdoors`): **A) UV: no O₂ → no ozone → strong UV at the ground (recommended)**; B) cold (conflicts with seasons); C) dust (conflicts with `plaza-sky-blue`); D) planetary protection (policy, conflicts with colonisation lore). Later: suit visor tint and covered-skin rule in STYLE_LOCK follow the choice.
   2. *World lore* (S13, `sky-ringed-planet-fixed`): **A) we are a tidally locked moon of a ringed giant, like Iapetus; the giant's phase follows the time of day (recommended)**; B) we are a planet and the giant is a neighbour that rises and sets (breaks the fixed-position rule in §5 and STYLE_LOCK). Blocks the S13 text and the VS-04 phase check.
@@ -214,11 +331,16 @@ Saturday questions the data answers: did the little one reach the Institute (`in
 
 ## 11. Decisions taken in this spec (reversible; producer to log in `docs/ops/DECISIONS.md`)
 1. Finn and Barbara render on all presets including Low (LOD1 on Low); the capsule astronaut stays only for the "Astronaut" species.
-2. Neuro Lab gets a little-scientist path with no text input and no fail state; the full lab is unchanged for Lev and adults.
+2. Neuro Lab gets a little path with no text input and no fail state; the full lab is unchanged for Lev and adults; a `little` profile always lands in the little path.
 3. Slice golden scenes: plaza noon/sunset/night, Institute exterior and interior, Neuro Lab, Finn and Barbara turntables. Volcano and ice goldens are not part of the slice.
 4. Hero budget proposal (LOD0 ≤ 10k tris, ≤ 3 materials, 1024 atlas, ≤ 3 draw calls) until STYLE_LOCK sets the final numbers.
-5. Slice telemetry kinds as in §8.
+5. Slice telemetry as in §8: own `tm` message, enums only.
 6. p95 frame time is accepted from a real-MacBook HUD reading, not from CI.
+7. Slice input contract (already logged 2026-11-22).
+8. Little-path NOW! untimed or ≥ 8 s; Calm lights on by default in the little path.
+9. Retention: metrics 90 days, feedback text 30 days, backups 30 days; `forget <name>`.
+10. Saturday criteria are "observed and recorded" (VS-* ids, §5.6), not pass/fail.
+11. Spec numbering: gate fixes = v1.1; post-Saturday freeze = v1.2.
 
 ## 12. Out of scope (explicit; where each lives)
 | Item | Where it lives |
@@ -232,8 +354,12 @@ Saturday questions the data answers: did the little one reach the Institute (`in
 | "My project", Exhibition, Elo adaptivity, ⭐ A/B | `docs/research/J0_core_loop_motivation.md` → `BACKLOG.md` E7 |
 | Volcano, Ice Caves, Libi, Nova visuals; terrain, grass, water | `BACKLOG.md` J6 |
 | WebGPU, school Chromebook tier, CDN | `BACKLOG.md` J6, J7 |
-| Touch controls | `BACKLOG.md` I7 |
-| Accessibility beyond this spec (remap keys, reduce motion) | `BACKLOG.md` I6 |
+| Touch controls | `BACKLOG.md` I7; slice input contract (U2) |
+| Accessibility beyond this spec (key remapping, remember mute, full reduce-motion beyond Calm lights) | `BACKLOG.md` I6 |
+| Recorded Molly voice (adult or CC0/TTS, never a child) | `BACKLOG.md` E8 |
+| Fixed-phrase chat (enum ids) | `BACKLOG.md` → BACKLOG E8; after the slice |
+| `stats --anon` host command | `BACKLOG.md` → BACKLOG E8; manual P1/P2 until then |
 | findFood tuning (5/8 success) | after the Saturday data (`docs/ops/WEEK.md` "Not this week") |
-| New rewards, currencies, streaks, chat | not planned (J0, safety) |
+| New rewards, currencies, streaks | not planned (J0, safety); existing streak: Q-S3 |
+| Chat | **Not "not planned": free-text chat exists today and is off in the slice and any public build** (U5, VS-00a, risk 13) |
 | Cost or money estimates | not part of this spec |
