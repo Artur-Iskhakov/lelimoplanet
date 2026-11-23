@@ -25,8 +25,8 @@ SPEC = [
     ("accent_dk", "flat", hx("E39A1E"), 0.55, 0.0),      # accent deep
     ("skin",      "flat", hx("E6B82C"), 0.75, 0.0),      # face fur
     ("throat",    "flat", hx("F2D26A"), 0.75, 0.0),
-    ("eyewhite",  "flat", hx("2B1A14"), 0.10, 0.0),      # eyeball: dark brown, glossy
-    ("pupil",     "flat", hx("120A08"), 0.08, 0.0),
+    ("eyewhite",  "flat", hx("0B0605"), 0.06, 0.0),      # eyeball: near-black, glossy
+    ("pupil",     "flat", hx("000000"), 0.05, 0.0),
     ("glint",     "flat", hx("FFFFFF"), 0.10, 0.0),
     ("badge",     "flat", hx("6E6965"), 0.40, 0.0),
     ("metal",     "flat", hx("5A6064"), 0.35, 0.9),
@@ -35,10 +35,10 @@ SPEC = [
     ("lip",       "flat", hx("7A3A30"), 0.50, 0.0),
     ("skin_throat", "fur", 0.75, 0.0),                    # crown stripe (top) -> fur -> lighter chin
     ("mouth",     "vgrad", hx("A8434F"), hx("E8808A"), 0.35, 0.0),
-    ("visor",     "flat", hx("E4F0F8", 46), 0.05, 0.0),
+    ("visor",     "flat", hx("E4F0F8", 30), 0.05, 0.0),
     ("visor_hl",  "radial", 0.92, 0.05, 0.0),
-    ("antenna",   "flat", hx("6E6965"), 0.85, 0.0),
-    ("antenna_tip", "flat", hx("4A3626"), 0.85, 0.0),
+    ("antenna",   "noise", hx("6E6965"), 0.95, 0.0),
+    ("antenna_tip", "noise", hx("4A3626"), 0.95, 0.0),
     ("wing",      "wing", 0.15, 0.0),                     # translucent membrane + veins (alpha)
     ("nose",      "flat", hx("4A3626"), 0.30, 0.0),
 ]
@@ -95,17 +95,33 @@ def make_body_atlas():
                         img[y0 + y, x0:x0 + CELL] = (np.array(stops[k][1], float) + (np.array(stops[k + 1][1], float) - np.array(stops[k][1], float)) * u).astype(np.uint8)
                         break
             rough, met = s[2], s[3]
+        elif kind == "noise":
+            rng = np.random.default_rng(7 + i)
+            base = np.array(s[2][:3], float)
+            n = rng.normal(0, 1, (CELL, CELL))
+            n = np.asarray(Image.fromarray(((n * 40) + 128).clip(0, 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(1.2)), float) - 128
+            f = 1 + n / 128 * 1.6
+            for ci in range(3):
+                img[y0:y0 + CELL, x0:x0 + CELL, ci] = np.clip(base[ci] * f, 0, 255).astype(np.uint8)
+            img[y0:y0 + CELL, x0:x0 + CELL, 3] = 255
+            rough, met = s[3], s[4]
         elif kind == "wing":
-            S4 = 4; im = Image.new("RGBA", (CELL * S4, CELL * S4), (244, 246, 248, 70))
-            d = ImageDraw.Draw(im); W = CELL * S4
-            vc = (170, 165, 158, 150)
-            # u = along the wing (left = root), v = across; veins radiate from the root, cross veins form cells
-            for fy in (0.18, 0.5, 0.82):
-                pts = [(0.04 * W, 0.5 * W)] + [(W * (0.04 + 0.92 * t), W * (0.5 + (fy - 0.5) * (t ** 0.9) * 1.0)) for t in np.linspace(0.1, 1, 8)]
-                d.line(pts, fill=vc, width=int(W * 0.012), joint="curve")
-            for fx in (0.35, 0.60, 0.82):
-                d.line([(W * fx, W * (0.5 - 0.46 * (fx ** 0.9) * 0.85)), (W * fx, W * (0.5 + 0.46 * (fx ** 0.9) * 0.85))], fill=vc, width=int(W * 0.008))
-            d.rectangle([0, 0, W - 1, W - 1], outline=(244, 246, 248, 70), width=W // 14)
+            S4 = 4; W = CELL * S4
+            rng = np.random.default_rng(11)
+            # irregular membrane cells (Voronoi) + a few long veins from the root (left) to the tip (right); u along the wing, v across
+            seeds = rng.uniform(0.02, 0.98, (30, 2)) * W
+            yy, xx = np.mgrid[0:W, 0:W]
+            dist = np.stack([(xx - sx) ** 2 + (yy - sy) ** 2 for sx, sy in seeds])
+            srt = np.sort(dist, axis=0)
+            edge = (np.sqrt(srt[1]) - np.sqrt(srt[0])) < W * 0.012
+            im = Image.new("RGBA", (W, W), (244, 246, 248, 78))
+            arr = np.asarray(im).copy()
+            arr[edge] = (180, 174, 166, 150)
+            im = Image.fromarray(arr, "RGBA")
+            d = ImageDraw.Draw(im)
+            for fy in (0.12, 0.30, 0.46, 0.62, 0.80):
+                pts = [(0.0, 0.5 * W)] + [(W * t, W * (0.5 + (fy - 0.5) * min(1.0, t * 1.6) * (1 - 0.35 * t * t))) for t in np.linspace(0.08, 1, 10)]
+                d.line(pts, fill=(160, 154, 146, 215), width=int(W * 0.011), joint="curve")
             im = im.resize((CELL, CELL), Image.LANCZOS)
             img[y0:y0 + CELL, x0:x0 + CELL] = np.asarray(im)
             rough, met = s[2], s[3]
@@ -123,7 +139,47 @@ def make_body_atlas():
     for i in range(len(SPEC), N_CELLS * N_CELLS):
         c, r = i % N_CELLS, i // N_CELLS
         img[r * CELL:(r + 1) * CELL, c * CELL:(c + 1) * CELL] = hx("ECE8E2")
+    face = make_face()
+    img[512:768, 0:256] = np.asarray(face)
+    orm[512:768, 0:256] = (255, 205, 0)
     return Image.fromarray(img, "RGBA"), Image.fromarray(orm, "RGB").resize((256, 256), Image.NEAREST)  # cells are flat: 256 px is enough, same UVs
+
+
+FACE_BOX = (0, 512, 256, 768)   # pixel box of the planar face map in the 1024 atlas
+
+
+def make_face(N=256):
+    """planar (front) fur map of the head: fx = x across the head, fy = top -> bottom. Dark crown + V stripe, light muzzle, baked fur fuzz."""
+    S2 = 2
+    W = N * S2
+    rng = np.random.default_rng(3)
+    fur = np.array([230, 184, 44], float); light = np.array([244, 214, 112], float); dark = np.array([74, 54, 38], float)
+    yy, xx = np.mgrid[0:W, 0:W] / W
+    col = np.ones((W, W, 3)) * fur
+    # light muzzle / chin
+    m = np.clip(1 - (((xx - 0.5) / 0.26) ** 2 + ((yy - 0.74) / 0.18) ** 2), 0, 1)
+    col = col + (light - fur) * (m ** 0.7)[..., None]
+    # dark crown band + V stripe running down between the eyes
+    band = (yy < 0.13 + 0.03 * np.sin(xx * 9)).astype(float)
+    vh = np.clip(1 - np.abs(xx - 0.5) / (0.17 * np.clip(1 - (yy - 0.05) / 0.36, 0, 1) + 1e-6), 0, 1) * (yy > 0.05) * (yy < 0.41)
+    stripe = np.maximum(band, (vh > 0).astype(float))
+    stripe = np.asarray(Image.fromarray((stripe * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(W * 0.012)), float) / 255
+    col = col + (dark - col) * stripe[..., None]
+    # fuzz: per-pixel noise + short strands radiating from the face centre
+    n = rng.normal(0, 1, (W, W))
+    n = np.asarray(Image.fromarray((n * 40 + 128).clip(0, 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(1.0)), float) - 128
+    col = col * (1 + n[..., None] / 128 * 1.3)
+    im = Image.fromarray(col.clip(0, 255).astype(np.uint8), "RGB").convert("RGBA")
+    d = ImageDraw.Draw(im)
+    for _ in range(2600):
+        x, y = rng.uniform(0, W, 2)
+        ang = math.atan2(y - 0.45 * W, x - 0.5 * W) + rng.normal(0, 0.3)
+        L = rng.uniform(5, 11) * S2 / 2
+        k = rng.choice([0.86, 1.10])
+        px = im.getpixel((int(x), int(y)))
+        c = tuple(int(min(255, v * k)) for v in px[:3]) + (255,)
+        d.line([(x, y), (x + L * math.cos(ang), y + L * math.sin(ang))], fill=c, width=2)
+    return im.resize((N, N), Image.LANCZOS)
 
 
 # ---------------- emotion glyph atlas (512 x 512, 3 x 2 cells of 170 x 256) ----------------

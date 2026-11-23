@@ -280,5 +280,20 @@ def do_poses():
     for p in outs: os.remove(p)
 
 
-{"turntable": do_turntable, "emotions": do_emotions, "px64": do_px64, "walk": do_walk, "silhouette": do_silhouette, "poses": do_poses}[mode]()
+def do_flutter():
+    """wing flutter in motion: Idle frames 0..25 from behind (front-right), side by side"""
+    sc = fresh(); world(sc); lights((0, 0, 1.1))
+    setup_cycles(sc, 420, 560, 24)
+    set_emotion("happy")
+    outs = []
+    for fr in (0, 5, 10, 15, 20, 25):
+        set_pose("Idle", fr)
+        for o in [o for o in bpy.data.objects if o.type == "CAMERA"]: bpy.data.objects.remove(o)
+        camera((3.2, 5.2, 1.3), (0, 0, 1.05), lens=60)
+        p = os.path.join(outdir, f"_fl{fr}.png"); render(sc, p); outs.append(p)
+    tile(outs, os.path.join(outdir, "barbara_wing_flutter_idle.png"), [f"Idle f{f}" for f in (0, 5, 10, 15, 20, 25)])
+    for p in outs: os.remove(p)
+
+
+{"flutter": do_flutter, "turntable": do_turntable, "emotions": do_emotions, "px64": do_px64, "walk": do_walk, "silhouette": do_silhouette, "poses": do_poses}[mode]()
 print("done", mode)

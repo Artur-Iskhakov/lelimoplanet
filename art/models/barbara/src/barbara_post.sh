@@ -7,5 +7,5 @@ npx --yes @gltf-transform/cli copy ../../../client/public/models/astro_frog.glb 
 $PY src/barbara_build.py | grep -E "tris|clips|wrote"
 $PY src/barbara_patch.py build/barbara_raw.glb build/barbara_patched.glb
 npx --yes @gltf-transform/cli dedup build/barbara_patched.glb build/barbara_dedup.glb 2>&1 | tail -1
-npx --yes @gltf-transform/cli prune build/barbara_dedup.glb barbara_v1.glb 2>&1 | tail -1
-npx --yes @gltf-transform/cli inspect barbara_v1.glb > build/inspect.txt 2>&1 || true
+npx --yes @gltf-transform/cli prune build/barbara_dedup.glb barbara_v2.glb 2>&1 | tail -1
+npx --yes @gltf-transform/cli inspect barbara_v2.glb > build/inspect.txt 2>&1 || true
