@@ -29,8 +29,8 @@ Sources of truth: `docs/art/ART_DIRECTION.md` (**AD** §1–§5), art bible rule
 | §Finn | **BLOCKED** (Artur: face OK, task 2.5) | Nothing visual (own model and Quaternius fallback rules both defined). Emotion display decided (Artur 2026-11-23): two channels, see [§Emotion display](#emotion-display-all-heroes). | Artur's OK on Thursday → LOCKED |
 | §Barbara | **DRAFT** → ready to model | Canon since 2026-11-23 (Artur): `02_turn_barbara` + `03_emotions_barbara`. Sealed collars are a 3D rule, no regeneration (`turn-barbara-v2`, `emo-barbara-v2` cancelled). | Artur's OK on the face (Thu) |
 | §Molly | **DRAFT** → then **BLOCKED** | 3D-ready sheet in indoor crew clothes (`molly-turn-v2`, new); she is built in 3D (Q1 = b) | ACCEPT (Wed) + outfit decided 23.11 (crew clothes + lab coat); face must match canon |
-| §Plaza | **DRAFT** | Noon is locked (with a production FIX: no cacti/sprouts on the regolith). Night and sunset of the round-2 layout are missing (`plaza-night-v1`, `plaza-sunset-v2`). Plants, sky and moon/ring lighting rules set by [SG] (2026-11-22). | Night ACCEPT; sunset ACCEPT or moved to next week |
-| §Institute | **DRAFT** | Only a far view exists; close exterior with entrance/airlock missing (`institute-exterior-v1`, new) | ACCEPT (Wed) |
+| §Plaza | **LOCKED** (2026-11-23) | Noon, night and sunset references exist. Production FIXes (3D rules, no regeneration): no plants outside glass or sealed planters, no letters on signs, ring phase and side by the 3D rule. | Modelling may start |
+| §Institute | **LOCKED** (2026-11-23) | Exterior reference `06_institute_exterior_v1` ACCEPT with 3D fixes (massing follows the noon plaza building; the concept is late afternoon, not noon — light and sky bodies by the §Plaza 3D rules). | Modelling may start |
 | §Molly Lab | **LOCKED** (room, entry view, Q1 = b, CO₂ pad on the microscope stage). Giant fly exhibit: **LOCKED pending the registry primary source for body length** | Exhibit rules set by [SG] (2026-11-22); `04_fly_exhibit_v2.jpg` now FIX (haltere knob, "3 mm" card), the rule text overrides the sheet. Registry entry `neuro-arena-scale` still lacks a primary source (Patterson 1943 or Chyb & Gompel atlas). Molly herself: see §Molly. | Modelling may start now; the scale card ships only after `neuro-arena-scale` has its primary source |
 | §Neuro Lab | **LOCKED** (panel look, palette, Lab-Glow rule). Arena fly: **LOCKED pending the registry primary source for body length** | Arena fly rule set by [SG]; code changes go to VS-14 (build frozen this week) | `neuro-arena-scale` primary source (for the 2.5 mm value) |
 
@@ -76,7 +76,7 @@ Sources of truth: `docs/art/ART_DIRECTION.md` (**AD** §1–§5), art bible rule
 ### Light (outdoor)
 - One outdoor **CC0 HDRI** (Poly Haven) for the world instead of `RoomEnvironment`; tone-mapping choice (ACES vs AgX/Neutral) is decided by the VS-04 A/B on goldens, not here.
 - One sun, warm key; sky and HDRI give the fill. No volumetric light, no SSAO; `fog` for depth.
-- **One ringed planet at a fixed azimuth** (upper left of the canonical plaza view, as in `round2/01_plaza_noon_A+detail.jpg`), rings tilted 20°, plus one small ringless moon to its right. Only its lighting changes with time of day; **moon and ringed planet are lit from the same side as the sun** (at night: the side where the sun set) [GS], per [SG] 2026-11-22. **Phase follows the time of day** (we are a tidally locked moon of the giant, like Iapetus — pending Artur/Lev lore decision): crescent near noon, nearly full at night; a fully lit giant at noon is WRONG unless it sits low on the horizon opposite a high sun [GS], per [SG] 2026-11-23 (`science/reviews/2026-11-23-science-gate-spec-drafts.md`). (Today `client/src/env.ts` sets the ring by `rotation.set(-1.2, 0.3, 0.4)`; VS-04 aligns it to this rule.)
+- **One ringed planet at a fixed azimuth** (upper left of the canonical plaza view, as in `round2/01_plaza_noon_A+detail.jpg`), rings tilted 20°, plus one small ringless moon to its right. Only its lighting changes with time of day; **moon and ringed planet are lit from the same side as the sun** (at night: the side where the sun set) [GS], per [SG] 2026-11-22. **Phase follows the time of day** (we are a tidally locked moon of the giant, like Iapetus — decided 2026-11-23, option A; Lev may change): crescent near noon, nearly full at night; a fully lit giant at noon is WRONG unless it sits low on the horizon opposite a high sun [GS], per [SG] 2026-11-23 (`science/reviews/2026-11-23-science-gate-spec-drafts.md`). (Today `client/src/env.ts` sets the ring by `rotation.set(-1.2, 0.3, 0.4)`; VS-04 aligns it to this rule.)
 
 ### Silhouette test (R4, 64 px)
 Render the asset as a flat black shape on white, orthographic, front and three-quarter, scaled so its height is 64 px. **Pass** = a reviewer names it correctly among the slice set (Finn, Barbara, today's capsule astronaut, Institute, Levi Shop, Toy Moon portal, landing pod) without colour. Every asset has **one unique protrusion** (hook) named in its section.
@@ -283,14 +283,32 @@ Canon (Artur 2026-11-23), so that nobody regenerates them.
 - The girl's face is close to the boy's: separate them in 3D by the hair bun inside the helmet, freckles and silhouette (R4), not only by colour.
 
 ## §Plaza
-**Status: DRAFT.** Noon is locked by `round2/01_plaza_noon_A+detail.jpg` (Artur accepted the round-2 plaza as the basis, AD §2 header). Night and sunset references of this layout are missing.
+**Status: LOCKED** (2026-11-23). Noon is locked by `round2/01_plaza_noon_A+detail.jpg` (Artur accepted the round-2 plaza as the basis, AD §2 header); night and sunset by the round-4 images, both ACCEPT with 3D fixes (rules below the reference table). **Science-gate 2026-11-23 (round 4):** the noon image is a reference for **layout and buildings only** — its full giant at noon and open-air cacti are wrong; noon sky bodies are built from the rules below (no valid noon sky concept exists yet). `round4/06_institute_exterior_v1` is **late afternoon**, not noon.
+
+### Sky bodies and sun — 3D build rules (science-gate 2026-11-23, `science/reviews/2026-11-23-science-gate-round4.md`)
+- **Sky bodies are lit by the scene sun, never painted.** The giant planet, its rings and the small moon use a lit material driven by the same sun direction vector as the plaza DirectionalLight. Phase and lit side are computed, not baked into textures. The bright limb always faces the real sun direction, including when the sun is below the horizon at night (then the bright limb faces the horizon). [GS]
+- **Giant phase follows time of day** (registry `sky-ringed-planet-fixed`): crescent near local noon, gibbous at sunrise and sunset, nearly full at night. A fully lit giant while the sun is high is WRONG. [GS]
+- **Sun path:** the noon sun's azimuth is within ±30° of the giant's fixed azimuth (giant fixed upper-left in the default camera). At noon the sun's elevation is above the giant's top edge by at least one giant diameter, so the giant never eclipses the sun (simplification: no solar eclipses). Sunrise and sunset happen on the sides away from the giant. Shadows at noon fall away from the giant's side of the sky.
+- **Night key light = giant-shine:** at night the main light is a soft, slightly warm-white directional light from the giant's direction (scaled by its computed lit fraction), shadows falling away from the giant. Stars stay visible. Night sky `#0A1230`.
+- **Small moon:** lit by the same sun vector; its own phase period; never lit from a different side than the giant.
+- **Sunset sky:** gold and orange only low near the sun and horizon. Twilight zenith slightly paler than Earth's (no ozone, registry `plaza-sky-blue`). No dust haze.
+- **No plants in open air, potted plants included:** no pots or planters with greenery outside the greenhouse, the atrium or **sealed** transparent planters (visible seals plus a pipe or valve). The pot at the greenhouse door (night and sunset concepts) goes inside the glass or into a sealed planter; the greenish item at the Institute base in the sunset concept is removed if it is a plant.
+- **Concept-to-time labels:** `round4/06_institute_exterior_v1` = late afternoon (not noon). `round2/01_plaza_noon_A+detail` = layout and buildings only, not a noon sky reference.
+
 
 ### References
 | File | Verdict | Use |
 |---|---|---|
 | `docs/art/concepts/round2/01_plaza_noon_A+detail.jpg` | ACCEPT (basis approved by Artur 22.11); **FIX for production: remove cacti/sprouts on regolith, pot into sealed planter or inside glass** ([SG] 2026-11-22) | Layout, building silhouettes, palette, clean detail level, ringed planet position, noon light. Not a reference for open-air plants. |
 | `docs/art/concepts/round2/01_plaza_street_sunset.jpg` | FIX (layout) → **usable for props and sunset light only** | Rover, charger with cable coil, solar panels, tyre and boot tracks, crates, sunset colours. **Layout invalid:** it shows two Institutes with stars. |
-| `plaza-night-v1`, `plaza-sunset-v2` results | pending (queue, new) | Night (R3) and sunset of the noon layout. |
+| `docs/art/concepts/round4/01_plaza_night_v1.jpg` | **ACCEPT with 3D fixes** (2026-11-23) | Night (R3): which things glow (Institute windows + star, Levi Shop, Toy Moon portal arch with moon ball, landing pad lights, plaza edge ring), dark non-interactive wings, night palette, Toy Moon portal shape. Not for: the potted plant at the greenhouse door, the "P" road sign, ring/moon lit side. |
+| `docs/art/concepts/round4/01_plaza_sunset_v2.jpg` | **ACCEPT with 3D fixes** (2026-11-23) | Sunset colours, long shadows from the right, clean props (rover, cable coil, crates, solar panels, tracks). Not for: the potted plant at the greenhouse door. |
+
+**3D rules from the round-4 review (2026-11-23, no re-roll this week):**
+- Potted plant at the greenhouse door (in night and sunset) is not built outside: the plant goes **inside the glass**, or into a sealed transparent planter with visible seals and a pipe/valve (AD §4, [SG]). Check for any small green spots on the regolith in the golden.
+- **No letters on any sign or plate**, plaza-wide: the "P" road sign in the night image becomes a pictogram (a parking/rover icon).
+- Ringed planet and moon: phase and lit side come from the rule in §0 (sun side; nearly full at night), not from the picture; ring position and tilt as noon.
+- Light levels per time of day follow the palette above, not the image grading.
 **Do not use:** `01_plaza_noon/sunset/night_A.jpg` (round 1: box buildings, planet moves between shots, every building neon at night, against critique §1 and R3), `01_plaza_noon_B-cinematic.jpg` (dirt, style B rejected), `01_plaza_noon_C-diorama.jpg` (style C rejected).
 
 ### Palette
@@ -342,13 +360,19 @@ Canon (Artur 2026-11-23), so that nobody regenerates them.
 ---
 
 ## §Institute
-**Status: DRAFT** (exterior close view missing). Interior lives in §Molly Lab.
+**Status: LOCKED** (2026-11-23, close exterior ACCEPT with 3D fixes). Interior lives in §Molly Lab.
 
 ### References
 | File | Verdict | Use |
 |---|---|---|
 | `docs/art/concepts/round2/01_plaza_noon_A+detail.jpg` | ACCEPT | Exterior form: central pointed glass arch, white ceramic frame, two swept glass wings, gold-framed arched door with steps, gold star above the door. Neuroscience wing = pink dome with an antenna crown (back right). |
-| `institute-exterior-v1` result | pending (queue, new) | Close three-quarter exterior: entrance as an airlock, pictogram sign, neuro wing link. |
+| `docs/art/concepts/round4/06_institute_exterior_v1.jpg` | **ACCEPT with 3D fixes** (2026-11-23) | Close three-quarter exterior details only: airlock entrance (gold arched outer door, glass chamber, steps, rails), pictogram sign (star + microscope), sealed glass corridor to the pink neuro dome, sealed planter with valve. Not for the overall massing or light. |
+
+**3D rules from the round-4 review (2026-11-23):**
+- **Massing follows the noon plaza building** (`round2/01_plaza_noon_A+detail.jpg`): symmetric central arch with the two swept glass wings. The close-up image is bulkier and less symmetric (large side annex); do not copy it.
+- **Light is noon** (sun high, short shadows), not the low warm late-afternoon light of the image.
+- Any plant is inside the glass or in a sealed transparent planter with visible seals and a pipe/valve; **no marks, glyphs or pseudo-letters** on planters, signs or plates (pictograms only).
+- Ring/moon phase and lit side by the §0 rule, not from the image.
 | `docs/institute-shots/institute-hub-1280x720.png`, `institute-hub.png`, `neuroscience-lab.png` | in-game, current | Hub UI look (dark glass panel, lab cards with icon + lab colour). |
 
 ### Palette
