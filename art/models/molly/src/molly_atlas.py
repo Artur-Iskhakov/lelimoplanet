@@ -38,6 +38,9 @@ SPEC = [
     ("star",     "flat", hx("FFD23A"), 0.40, 0.0),   # used with emissive (material Molly_Glow)
     ("frame",    "flat", hx("3B4250"), 0.45, 0.0),   # goggle frame + strap (opaque inside the BLEND material)
     ("lens",     "flat", hx("E4F0F8", 38), 0.05, 0.0),
+    ("hair_dk",  "flat", hx("BE9A63"), 0.70, 0.0),   # parting line
+    ("braid",    "braid", 0.65, 0.0),                 # plait segments as horizontal bands
+    ("navy_sk",  "flat", hx("2B3668"), 0.80, 0.0),
 ]
 CELLS = {s[0]: i for i, s in enumerate(SPEC)}
 
@@ -90,8 +93,24 @@ def make_body_atlas():
             img[y0:y0 + CELL, x0:x0 + CELL, :3] = col.clip(0, 255).astype(np.uint8)
             img[y0:y0 + CELL, x0:x0 + CELL, 3] = 255
             rough, met = s[2], s[3]
-        else:  # iris: #6E8FA8, darker limbal ring, lighter inner ring (cell is sampled as a flat colour: the ring is only for close ups)
-            img[y0:y0 + CELL, x0:x0 + CELL] = hx("6E8FA8")
+        elif kind == "braid":    # plait: horizontal bands with a diagonal tilt, 4 periods
+            base = np.array(hx("D8B888")[:3], float)
+            yy, xx = np.mgrid[0:CELL, 0:CELL] / CELL
+            band = 0.5 + 0.5 * np.cos(2 * np.pi * (yy * 4 + (xx - 0.5) * 0.9))
+            f = 0.80 + 0.26 * band
+            for ci in range(3):
+                img[y0:y0 + CELL, x0:x0 + CELL, ci] = np.clip(base[ci] * f, 0, 255).astype(np.uint8)
+            img[y0:y0 + CELL, x0:x0 + CELL, 3] = 255
+            rough, met = s[2], s[3]
+        else:  # iris: radial, #6E8FA8 mid-tone, soft darker limbal ring, lighter inner glow (uv box 6 %..94 %: radius 1 = cell edge)
+            yy, xx = np.mgrid[0:CELL, 0:CELL]
+            r = np.hypot((xx + 0.5) / CELL - 0.5, (yy + 0.5) / CELL - 0.5) / 0.44
+            inner, mid, rim = np.array([138, 168, 192.]), np.array([110, 143, 168.]), np.array([78, 108, 136.])
+            t1 = np.clip(r / 0.6, 0, 1)[..., None]; t2 = np.clip((r - 0.6) / 0.4, 0, 1)[..., None] ** 1.5
+            col = inner + (mid - inner) * t1
+            col = col + (rim - col) * t2
+            img[y0:y0 + CELL, x0:x0 + CELL, :3] = np.clip(col, 0, 255).astype(np.uint8)
+            img[y0:y0 + CELL, x0:x0 + CELL, 3] = 255
             rough, met = s[2], s[3]
         orm[y0:y0 + CELL, x0:x0 + CELL] = (255, int(rough * 255), int(met * 255))
     return Image.fromarray(img, "RGBA"), Image.fromarray(orm, "RGB").resize((256, 256), Image.NEAREST)

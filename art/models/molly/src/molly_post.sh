@@ -8,5 +8,5 @@ npx --yes @gltf-transform/cli copy ../../../client/public/models/astro_frog.glb 
 $PY src/molly_build.py | grep -E "tris|clips|wrote"
 $PY src/molly_patch.py build/molly_raw.glb build/molly_patched.glb
 npx --yes @gltf-transform/cli dedup build/molly_patched.glb build/molly_dedup.glb 2>&1 | tail -1
-npx --yes @gltf-transform/cli prune build/molly_dedup.glb molly_v1.glb 2>&1 | tail -1
-npx --yes @gltf-transform/cli inspect molly_v1.glb > build/inspect.txt 2>&1 || true
+npx --yes @gltf-transform/cli prune build/molly_dedup.glb molly_v2.glb 2>&1 | tail -1
+npx --yes @gltf-transform/cli inspect molly_v2.glb > build/inspect.txt 2>&1 || true
