@@ -26,8 +26,8 @@ Sources of truth: `docs/art/ART_DIRECTION.md` (**AD** §1–§5), art bible rule
 
 | Element | Status | What is missing | Unblocks when |
 |---|---|---|---|
-| §Finn | **BLOCKED** (Artur: face OK, task 2.5) | Nothing visual (own model and Quaternius fallback rules both defined). Emotion *display method* is an open Artur decision (blocks VS-11 only). | Artur's OK on Thursday → LOCKED |
-| §Barbara | **DRAFT** | Sealed antenna sleeves and wing covers: `turn-barbara-v2`, `emo-barbara-v2` (queued) | Both ACCEPT (Wed) + Artur's OK (Thu) |
+| §Finn | **BLOCKED** (Artur: face OK, task 2.5) | Nothing visual (own model and Quaternius fallback rules both defined). Emotion display decided (Artur 2026-11-23): two channels, see [§Emotion display](#emotion-display-all-heroes). | Artur's OK on Thursday → LOCKED |
+| §Barbara | **DRAFT** → ready to model | Canon since 2026-11-23 (Artur): `02_turn_barbara` + `03_emotions_barbara`. Sealed collars are a 3D rule, no regeneration (`turn-barbara-v2`, `emo-barbara-v2` cancelled). | Artur's OK on the face (Thu) |
 | §Molly | **DRAFT** → then **BLOCKED** | 3D-ready sheet in indoor crew clothes (`molly-turn-v2`, new); she is built in 3D (Q1 = b) | ACCEPT (Wed) + Artur picks outfit and OKs face (Thu) |
 | §Plaza | **DRAFT** | Noon is locked (with a production FIX: no cacti/sprouts on the regolith). Night and sunset of the round-2 layout are missing (`plaza-night-v1`, `plaza-sunset-v2`). Plants, sky and moon/ring lighting rules set by [SG] (2026-11-22). | Night ACCEPT; sunset ACCEPT or moved to next week |
 | §Institute | **DRAFT** | Only a far view exists; close exterior with entrance/airlock missing (`institute-exterior-v1`, new) | ACCEPT (Wed) |
@@ -89,8 +89,15 @@ Render the asset as a flat black shape on white, orthographic, front and three-q
 
 ---
 
+## Emotion display (all heroes)
+Decided by Artur 2026-11-23, as on the approved `round3/03_emotions_*.jpg` sheets. **Two channels, always in agreement:**
+- **Primary: the face itself** seen through the clear visor (head is a separate opaque mesh inside, eyes and mouth morph targets).
+- **Secondary: a small glowing glyph on the visor rim** (smile, !, ?, tear, flame), pictogram only, no letters. **Robot:** the glyph is on its face screen.
+- Set per hero: happy, laugh, surprised, thinking, sad, determined/angry. Each emotion a distinct shape (U21). The flame glyph for angry may read as "hot": check at the Saturday playtest; "thinking" glove goes to the chin ring, never touches the visor.
+- Budget: the glyph is the 512 emissive decal atlas (§Budgets). Glyph glow is allowed on heroes only as this decal (exception to "no Lab-Glow on heroes", art-director to confirm on the first golden).
+
 ## §Finn
-**Status: BLOCKED** (Artur's face OK, task 2.5). Everything below is complete; after the OK it becomes LOCKED without more work. Emotion display: open decision (see [Open decisions](#open-decisions-with-artur-referenced-not-decided)).
+**Status: BLOCKED** (Artur's face OK, task 2.5). Everything below is complete; after the OK it becomes LOCKED without more work. Emotion display: decided, see [§Emotion display](#emotion-display-all-heroes).
 
 ### Approved references
 | File | Verdict | Use |
@@ -154,16 +161,19 @@ Boxes marked **(both)** apply to the own model and to the Quaternius fallback; t
 ---
 
 ## §Barbara
-**Status: DRAFT.** Today's sheets are FIX because antennae and wings come straight out of the helmet and suit (AD §2). Do not model until `turn-barbara-v2` is ACCEPT; then Artur's OK (Thursday).
+**Status: ready to model** (canon, Artur 2026-11-23; his OK on the face is still the Thursday step). The approved look stays as drawn; the sealed-suit rule is met in 3D, not by regenerating the sheets.
 
 ### References
 | File | Verdict | Use |
 |---|---|---|
-| `docs/art/concepts/round3/02_turn_barbara.jpg` | FIX | **Views 1–4 usable for** body shape, face, suit, pouches, colours, proportions. **Not usable for** antennae and wings (unsealed); crop the silhouette row (artefact). |
-| `docs/art/concepts/round3/03_emotions_barbara.jpg` | FIX | Face shapes of the 6 emotions only (they read well; she is cheerful). Not antennae/wings. |
+| `docs/art/concepts/round3/02_turn_barbara.jpg` | **ACCEPT — canon** | Body shape, face, suit, pouches, colours, proportions, antennae and wing shapes. Crop the silhouette row (artefact). |
+| `docs/art/concepts/round3/03_emotions_barbara.jpg` | **ACCEPT — canon** | The 6 emotions (face + rim glyph, see §Emotion display). |
+
+### 3D rule: sealed collars (keeps the approved look AND AD §2)
+The sheets show antennae and wings passing through helmet and suit. In 3D keep their drawn shape, length and position, and add a **visible sealed collar / grommet ring at the base of each antenna (helmet shell) and each wing (suit back)**: antennae and wings leave the suit only through these rings (suit-colour rim + grey seal ring). No sleeve, cover or tube over the antenna or wing is required; the collar is the seal. Check at turntable 8 angles × 4 poses that no antenna or wing base is open to the helmet or suit. No regeneration needed.
 | `docs/art/concepts/round3/02_turn_rae.jpg` | ACCEPT (views 1–5) | Construction reference for sealed sleeves (ears as shell protrusions, transparent tail sleeve). |
 | `docs/art/concepts/round3/07_indoor_v2_with_bottoms.jpg` | ACCEPT | Not needed in the slice (Q1 = b). Kept for production: yellow hoodie, navy pleated skirt; wings free indoors (no suit). |
-| `turn-barbara-v2`, `emo-barbara-v2` results | pending (queue) | Will replace both FIX sheets as the primary reference after ACCEPT. |
+| `turn-barbara-v2`, `emo-barbara-v2` | cancelled 2026-11-23 | Canon sheets above are final. |
 **Do not use:** `02_hero_barbara_A.jpg` (round 1), `round2/02_lineup_v1.jpg` (bee drawn as a child), `round2/07_indoor_crew_clothes_atrium.jpg` (no bottom), `round3/02_lineup_v3_7heroes.jpg`.
 
 ### Palette
@@ -184,15 +194,15 @@ Boxes marked **(both)** apply to the own model and to the Quaternius fallback; t
 - Four limbs and a cat-like nose are a character choice, not a science claim (spec S14, FICTION).
 
 ### Silhouette rules (64 px hook: two antenna sleeves + wing covers)
-- **Antenna sleeves:** two flexible transparent sleeves rising from the helmet shell, each ≥ 20 % of helmet height, rounded end caps, seal rings at the base; slight outward curve.
-- **Wing covers:** thin transparent sealed covers joined to the back of the suit with a visible seal ring; in front view they extend beyond the body outline on both sides by ≥ 25 % of body width (critique §2.1: wings bigger than in round 1).
+- **Antennae:** two antennae rising from the helmet shell, each ≥ 20 % of helmet height, slight outward curve, each leaving the shell through a visible sealed collar ring (3D rule above; an optional transparent sleeve is allowed, not required).
+- **Wings:** as on the canon sheet, joined to the back of the suit through a visible sealed collar ring; in front view they extend beyond the body outline on both sides by ≥ 25 % of body width (critique §2.1: wings bigger than in round 1).
 - Round body must stay round: no waist.
 
 ### Do / Don't
 - **Do:** cheerful default expression (AD §2 "more cheerful"); fluffy look via normal map only.
 - **Do:** wing flutter in idle (cover rotates as one piece; wing inside may move within the cover).
 - **Do (colour clash):** dark crown stripe and the antenna sleeves must be visible at plaza distance, so Barbara does not dissolve next to the yellow Energy wing; keep Barbara's spawn and idle spots away from the Energy wing.
-- **Don't:** antennae or wings outside a sealed sleeve/cover; fur shader or shell cards; stinger; bee-children faces (round 2 v1 mistake).
+- **Don't:** antennae or wings without a visible sealed collar at the base; fur shader or shell cards; stinger; bee-children faces (round 2 v1 mistake).
 
 ### Two build paths (Q2 = a)
 - **Own model:** built from the ACCEPTed `turn-barbara-v2`, reusing Finn's rig (VS-10), within 2 tech-artist sessions.
@@ -213,16 +223,17 @@ Boxes marked **(both)** apply to the own model and to the Quaternius fallback.
 ---
 
 ## §Molly
-**Status: DRAFT** (no 3D-ready sheet in indoor crew clothes) → then **BLOCKED** on Artur (face and outfit, task 2.5). Q1 = b: Molly is built **in 3D, seated or standing at her stereo microscope** in the entry view of the Institute (VS-08). The 2D portrait/avatar stays for the hub and Neuro Lab and is re-rendered from the approved 3D/sheet.
+**Status: DRAFT** (no 3D-ready sheet in indoor crew clothes; `molly-turn-v2` is queued with the canon face as reference) → then **BLOCKED** on Artur (face and outfit, task 2.5). Q1 = b: Molly is built **in 3D, seated or standing at her stereo microscope** in the entry view of the Institute (VS-08). The 2D portrait/avatar stays for the hub and Neuro Lab and is re-rendered from the approved 3D/sheet.
 
 ### References
 | File | Verdict | Use |
 |---|---|---|
+| `docs/art/concepts/03_molly_A-from-reference.jpg` | **ACCEPT — canon (Artur 2026-11-23): the face reference** | Molly's face. Not its grey top or holographic tablet (AD §3). |
 | `art/molly-sheet.jpg` (game asset, the identity source) | identity reference (not a generation of this round) | Face, hair (long blonde, two thin braids), navy headband with bow, star badge, proportions. |
 | `client/public/assets/molly/molly-portrait.jpg`, `molly-avatar-256.png` | in-game | Face close-up; Neuro Lab and hub portrait. |
 | `docs/art/concepts/round3/04_molly_lab_combined.jpg` | ACCEPT | Molly at work: lab coat over navy vest and white collar, safety glasses pushed up, at the stereo microscope. Face matches. |
 | `molly-turn-v2` result | pending (queue, new) | 3D-ready turnaround (front, 3/4, side, back in a relaxed A-pose, neutral face, plus one pose at the microscope) in indoor crew clothes + lab coat; for Artur's choice and for modelling. |
-**Do not use:** `03_molly_v0_REJECTED-no-reference.jpg` (wrong person), `03_molly_A-from-reference.jpg` (round 1: grey top that matches neither the game sheet nor the lab shot, holographic tablet; FIX, superseded), the dark-haired pink-suit Molly from round 1 (critique §3).
+**Do not use:** `03_molly_v0_REJECTED-no-reference.jpg` (wrong person), the grey top and holographic tablet of `03_molly_A-from-reference.jpg` (face only), the dark-haired pink-suit Molly from round 1 (critique §3).
 
 ### Palette
 | Role | Hex |
@@ -258,6 +269,16 @@ Boxes marked **(both)** apply to the own model and to the Quaternius fallback.
 - [ ] Artur's OK on face and outfit recorded below. [Artur]
 
 ---
+
+## §Fernando and §Kids (canon, outside the slice; not built now)
+Canon (Artur 2026-11-23), so that nobody regenerates them.
+
+**Fernando (flamingo):** `round3/02_turn_fernando.jpg` + `round3/03_emotions_fernando.jpg`, both ACCEPT, canon. Neck tube and beak cap as drawn (do not model bird "lips", AD §4). **3D rule:** the tail feathers keep their drawn shape and leave the suit only through a visible sealed collar / grommet ring at their base on the suit back (same rule as Barbara). No regeneration.
+
+**Kids (boy, girl):** `round3/02_turn_boy_girl_v3_same-direction.jpg` + `round3/03_emotions_boy.jpg` / `03_emotions_girl.jpg`, canon. Faces are generated characters, never real photos. Two-channel emotions as in §Emotion display.
+- **Eye colour for 3D, one per kid:** boy = **blue** (turnaround v3 and the indoor sheet agree; the brown eyes on `03_emotions_boy.jpg` are the outlier). Girl = **brown** (indoor sheet and her emotions sheet agree). **Winning sheet:** the turnaround v3 for suit, proportions and the boy's eye colour; the emotions sheets for expression shapes, recoloured to the eye colour above.
+- Asymmetric details (shoulder patch on the left arm): never copy from the boy's side view, which is a hand-mirrored panel; use front, 3/4 and back panels.
+- The girl's face is close to the boy's: separate them in 3D by the hair bun inside the helmet, freckles and silhouette (R4), not only by colour.
 
 ## §Plaza
 **Status: DRAFT.** Noon is locked by `round2/01_plaza_noon_A+detail.jpg` (Artur accepted the round-2 plaza as the basis, AD §2 header). Night and sunset references of this layout are missing.
@@ -477,7 +498,7 @@ Round 3 verdicts are in `PROVENANCE.md`. Round 1–2 files had no per-file verdi
 | `01_plaza_noon/sunset/night_A.jpg` | REJECT as reference | critique §1 (boxes, planet moves), R3 (night neon) |
 | `01_plaza_noon_B-cinematic.jpg`, `01_plaza_noon_C-diorama.jpg`, `02_hero_finn_B/C` | REJECT | AD §1 (style A) |
 | `02_hero_*_A.jpg`, `02_hero_finn_emotions_A.jpg` | not used | before morphology-specific suits (AD §2) |
-| `03_molly_A-from-reference.jpg` | FIX, superseded | outfit differs from the game sheet; holographic tablet |
+| `03_molly_A-from-reference.jpg` | ACCEPT — canon, face reference (Artur 2026-11-23) | outfit and tablet not copied |
 | `04_neuro_lab_fly_A.jpg` | REJECT | critique §4 anatomy |
 
 ## Gaps and queue (task 2.2)
@@ -488,7 +509,7 @@ New items in `art/queue.yaml` (4 images; total this week 11 + 4 = **15 = cap**):
 | `institute-exterior-v1` | §Institute | P1 | 1 |
 | `plaza-night-v1` | §Plaza (+ Toy Moon portal, Levi Shop at night) | P1 | 1 |
 | `plaza-sunset-v2` | §Plaza | P2 | 1 |
-Already queued and needed for the slice: `turn-barbara-v2` (2), `emo-barbara-v2` (1).
+**Update 2026-11-23:** `turn-barbara-v2`, `emo-barbara-v2`, `turn-fernando-v2`, `kids-turn-v4`, `emo-boy-v2`, `emo-girl-v2` are cancelled (canon approved by Artur). Week image count: 15 - 10 = **5** (4 gap items + `lineup-v4`, pending check).
 After the [SG] ruling (2026-11-22) the prompts and acceptance of `plaza-night-v1`, `plaza-sunset-v2`, `institute-exterior-v1` (plants only in glass or sealed planters, sky colours, moon and ring lit from the sun side) and `molly-turn-v2` (CO₂ pad on the microscope stage in the microscope panel) were updated; image count unchanged.
 **If a re-roll is needed** (an image fails review), slots are freed in this order, and those items move to next week: `turn-fernando-v2` (not in slice) → `lineup-v4` (not in slice) → `plaza-sunset-v2`. If Artur has not picked the kid faces by the Tuesday run, the 6 kid images (`kids-turn-v4`, `emo-boy-v2`, `emo-girl-v2`) do not run and their slots are free for re-rolls.
 No image is needed for: Finn (crop views 1–4 of the existing sheet, no generation), Molly Lab, Neuro Lab.
@@ -496,8 +517,8 @@ No image is needed for: Finn (crop views 1–4 of the existing sheet, no generat
 ## Open decisions with Artur (referenced, not decided)
 Already decided by Artur and reflected above: Q1 = b (entry view, 3D Molly, no avatar inside), Q2 = a (2 sessions per hero, then the improved Quaternius base).
 
-1. **Emotion display:** icon on the helmet shell (Rae, kids, robot sheets) vs eye glyphs on the visor (Finn sheet). Both are a 512 emissive decal atlas in the budget above; the facial expression inside the helmet is the main cue either way. Blocks VS-11 only.
-2. **Canonical kid faces:** open, does not block the slice.
+1. ~~Emotion display~~ **Decided by Artur 2026-11-23:** two channels, see [§Emotion display](#emotion-display-all-heroes). VS-11 unblocked.
+2. ~~Canonical kid faces~~ **Decided by Artur 2026-11-23:** round3 sheets are canon, see §Kids.
 3. **Molly outfit (new, Thursday):** current game outfit (`art/molly-sheet.jpg`, as in the ACCEPTed lab shot) vs crew-clothes version (`molly-turn-v2`). Recommendation: crew clothes, **only if** the face is identical; otherwise keep the current outfit.
 
 ## Approval (task 2.5, filled by the main session from Artur's answer)

@@ -209,6 +209,7 @@ Last update: 2026-11-22 (vision and big bets J1–J7; v2.9 🪰 Neuro Lab; Molly
 "Make the ice and volcano islands much harder and more profitable — swarming with monsters attacking in groups, giving coins."
 Done in v2.8: 6 packs × 5 per zone (leader + 4), pack aggro, +50% HP, ×3 coins, 30-coin bag per wiped pack, pack respawn 75 s, DANGER ZONE warning, `packs` host command; snapshots now send only monsters within 160 m.
 Watch on Saturday: economy inflation (a full clear of 12 packs ≈ 1,500 coins) and whether Lev can survive a pack alone (5 hearts vs 5 monsters). Knobs: ZONE_COIN_MUL, ZONE_HP_MUL, PACK_RESPAWN, pack size in shared/danger.ts.
+Bug (found 2026-11-23 by tech-lead while fixing the flaky test, fix after the 28.11 playtest): pack members spawn at home ±2–4.5 m with no ground check (`spawnPacks` → `addBot`, `server/world/danger.ts`, `bots.ts:12`), so one can land in shallow water: it never moves (bots step only onto ground > 0.25, `bots.ts:196`, also after respawn) and dies without ×3 coins (coins land only on ground > 0.2, `items.ts:80`; the bag still drops). Fix: place members only on spawnable ground (e.g. `zoneSpot`). P1.
 
 ## Sprint 12 "Ready for Saturday" — status (2026-11-03)
 Artur: reliability + onboarding first, then the building card.
