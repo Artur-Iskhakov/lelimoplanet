@@ -121,13 +121,13 @@ Decided by Artur 2026-11-23, as on the approved `round3/03_emotions_*.jpg` sheet
 | Suit, gloves, glass | shared suit palette |
 
 ### Proportions (from views 1–4)
-- About **3.2 heads tall** counting the helmet as the head; slim and athletic, narrow waist, **a frog, not a toad** (AD §2).
-- Legs ≥ 45 % of total height; arms reach mid-thigh.
+- About **4 heads tall** counting the helmet as the head (sheet views 1–4; was 3.2 before the 3D v1 review); slim and athletic, narrow waist, **a frog, not a toad** (AD §2).
+- Legs about 44 % of total height (hip joint at 0.88–0.92 of height); arms reach mid-thigh. Limbs have volume as on the sheet: no stick limbs (art-director 2026-11-23, after Finn 3D v1).
 - Game height stays **2.2 m** (today's `fitModel(obj, { height: 2.2 })` in `client/src/models.ts`); collision capsule unchanged.
 - Face fills ≥ 40 % of the visor area in front view (R1).
 
-### Silhouette rules (64 px hook: wide flat helmet + stick limbs + splayed webbed feet)
-- Helmet is an **egg lying on its side**: width ≥ 1.2 × height, width ≥ shoulder width; big eyes sit at the top of the head inside it.
+### Silhouette rules (64 px hook: wide egg helmet + rounded suit + splayed webbed feet)
+- Helmet is an **egg lying on its side**: width ≈ 1.1–1.2 × height; helmet width = **1.0–1.15 × shoulder width** (pad to pad), i.e. shoulders nearly as wide as the helmet, as on the approved sheet; big eyes sit at the top of the head inside it. (Changed 2026-11-23: the old "width ≥ 1.2 × height, ≥ shoulders" produced a balloon head on a stick body in 3D v1.)
 - Feet are sealed **webbed flipper boots**, 3–4 round-tipped toes, foot width ≥ 2 × ankle width; toes visible in side view.
 - Hands: 4 fingers with round pads (grey glove, green pads).
 - Must not read as a round blob: the gap between legs and between arms and torso stays open in the idle pose.
