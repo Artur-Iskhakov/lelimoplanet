@@ -6,10 +6,15 @@
 # References: approved (ACCEPT) files only; where a FIX sheet is listed, only the named panels are used and the
 # rest of the sheet must be cropped out before upload. Never attach a previous generation of the same item.
 # Total in this batch: 11 images (P0 6, P1 3, P2 2). Cap 15.
+# 2026-11-23: Artur approved the round-3 sheets as canon. Cancelled: kids-turn-v4, emo-boy-v2, emo-girl-v2,
+# turn-barbara-v2, emo-barbara-v2, turn-fernando-v2 (10 images). Active now: molly-turn-v2, institute-exterior-v1,
+# plaza-night-v1, plaza-sunset-v2 = 4 images (lineup-v4 cancelled: lineup is canon for proportions). The kid-faces blocker no longer exists.
 # P0 kid items need Artur's OK on the canonical kid faces BEFORE the run (faces rule).
 
 items:
   - id: kids-turn-v4
+    status: cancelled
+    reason: "canon approved 2026-11-23 (Artur): round3/02_turn_boy_girl_v3_same-direction.jpg"
     priority: P0
     purpose: product
     images: 2
@@ -39,6 +44,8 @@ items:
       - Clean detail, no dirt or wear; faces match the Artur-approved faces
 
   - id: emo-boy-v2
+    status: cancelled
+    reason: "canon approved 2026-11-23 (Artur): round3/03_emotions_boy.jpg"
     priority: P0
     purpose: product
     images: 2
@@ -63,6 +70,8 @@ items:
       - Clean detail, no dirt
 
   - id: emo-girl-v2
+    status: cancelled
+    reason: "canon approved 2026-11-23 (Artur): round3/03_emotions_girl.jpg"
     priority: P0
     purpose: product
     images: 2
@@ -88,6 +97,8 @@ items:
       - Clean detail, no dirt
 
   - id: turn-barbara-v2
+    status: cancelled
+    reason: "canon approved 2026-11-23 (Artur): round3/02_turn_barbara.jpg; sealed collars are a 3D rule (STYLE_LOCK), no regeneration"
     priority: P1
     purpose: product
     images: 2
@@ -114,6 +125,8 @@ items:
       - Barbara looks cheerful; same proportions as round-3 sheet
 
   - id: emo-barbara-v2
+    status: cancelled
+    reason: "canon approved 2026-11-23 (Artur): round3/03_emotions_barbara.jpg"
     priority: P1
     purpose: product
     images: 1
@@ -136,6 +149,8 @@ items:
       - Clean detail, no dirt
 
   - id: turn-fernando-v2
+    status: cancelled
+    reason: "canon approved 2026-11-23 (Artur): round3/02_turn_fernando.jpg; sealed tail collar is a 3D rule (STYLE_LOCK), no regeneration"
     priority: P2
     purpose: product
     images: 1
@@ -158,12 +173,14 @@ items:
       - Clean detail, no dirt
 
   - id: lineup-v4
+    status: cancelled
+    reason: "canon approved 2026-11-23 (Artur): round3/02_lineup_v3_7heroes.jpg is canon for proportions/heights (ART_DIRECTION §6, PR #14)"
     priority: P2
     purpose: product
     images: 1
     aspect: "16:9"
     owner: gemini-operator
-    note: "Run after kids-turn-v4 and turn-barbara-v2 are ACCEPT; replaces the rejected lineup v3."
+    note: "2026-11-23: kids-turn-v4 and turn-barbara-v2 are cancelled (canon). References now = the canon turnarounds. NOT cancelled: could not read ART_DIRECTION section 6 (PR #14) to check whether a lineup is canon; producer to confirm, cancel if it is."
     replaces: docs/art/concepts/round3/02_lineup_v3_7heroes.jpg
     prompt: >-
       [STYLE] Lineup of seven heroes side by side in sealed space suits, front three-quarter view, to compare
@@ -173,8 +190,9 @@ items:
       Second row: the seven silhouettes as flat black shapes. Clean, no dirt. Neutral light grey background. No
       text, no logos.
     references:
-      - "kids-turn-v4 result (after ACCEPT)"
-      - "turn-barbara-v2 result (after ACCEPT)"
+      - docs/art/concepts/round3/02_turn_boy_girl_v3_same-direction.jpg  # canon (Artur 2026-11-23)
+      - docs/art/concepts/round3/02_turn_barbara.jpg                      # canon; crop silhouette row
+      - docs/art/concepts/round3/02_turn_fernando.jpg                     # canon
       - docs/art/concepts/round3/02_turn_finn.jpg   # views 1-4 only
       - docs/art/concepts/round3/02_turn_rae.jpg    # views 1-5 only
       - docs/art/concepts/round3/02_turn_robot.jpg
@@ -197,7 +215,7 @@ items:
     images: 1
     aspect: "16:9"
     owner: gemini-operator
-    note: "Slice (VS-08, 3D Molly). Needed for Artur's face + outfit OK on Thursday (task 2.5). Same window as 1.3."
+    note: "Slice (VS-08, 3D Molly). Needed for Artur's face + outfit OK on Thursday (task 2.5). Same window as 1.3. KEPT 2026-11-23: 3D-ready sheet in crew clothes; face reference = canon docs/art/concepts/03_molly_A-from-reference.jpg (Artur 2026-11-23)."
     replaces: docs/art/concepts/03_molly_A-from-reference.jpg
     prompt: >-
       [STYLE] Character turnaround sheet for 3D modelling of Prof. Dr. Molly, the same girl as in the reference
@@ -210,7 +228,8 @@ items:
       dark leggings, comfortable closed lab sneakers in navy and white. Safety glasses pushed up on the headband. No
       space suit, no hologram, no tablet. Clean fabric, no dirt. Neutral light grey background. No text, no logos.
     references:
-      - art/molly-sheet.jpg                                   # game identity sheet: face, hair, bow, badge, proportions
+      - docs/art/concepts/03_molly_A-from-reference.jpg       # CANON face (Artur 2026-11-23): face reference; ignore its grey top and tablet
+      - art/molly-sheet.jpg                                   # game identity sheet: hair, bow, badge, proportions
       - client/public/assets/molly/molly-portrait.jpg         # face close-up
       - docs/art/concepts/round3/04_molly_lab_combined.jpg    # ACCEPT; Molly crop only (pose at the microscope, coat)
     acceptance:
