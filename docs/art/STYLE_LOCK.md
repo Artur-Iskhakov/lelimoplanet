@@ -26,9 +26,9 @@ Sources of truth: `docs/art/ART_DIRECTION.md` (**AD** §1–§5), art bible rule
 
 | Element | Status | What is missing | Unblocks when |
 |---|---|---|---|
-| §Finn | **BLOCKED** (Artur: face OK, task 2.5) | Nothing visual (own model and Quaternius fallback rules both defined). Emotion display decided (Artur 2026-11-23): two channels, see [§Emotion display](#emotion-display-all-heroes). | Artur's OK on Thursday → LOCKED |
-| §Barbara | **DRAFT** → ready to model | Canon since 2026-11-23 (Artur): `02_turn_barbara` + `03_emotions_barbara`. Sealed collars are a 3D rule, no regeneration (`turn-barbara-v2`, `emo-barbara-v2` cancelled). | Artur's OK on the face (Thu) |
-| §Molly | **DRAFT** → then **BLOCKED** | 3D-ready sheet in indoor crew clothes (`molly-turn-v2`, new); she is built in 3D (Q1 = b) | ACCEPT (Wed) + outfit decided 23.11 (crew clothes + lab coat); face must match canon |
+| §Finn | **LOCKED** (Artur approved 2026-11-23, task 2.5) | Nothing visual (own model and Quaternius fallback rules both defined). Emotion display decided (Artur 2026-11-23): two channels, see [§Emotion display](#emotion-display-all-heroes). | Artur's OK on Thursday → LOCKED |
+| §Barbara | **LOCKED** (Artur approved 2026-11-23, task 2.5; sealed collars confirmed) | Canon since 2026-11-23 (Artur): `02_turn_barbara` + `03_emotions_barbara`. Sealed collars are a 3D rule, no regeneration (`turn-barbara-v2`, `emo-barbara-v2` cancelled). | Artur's OK on the face (Thu) |
+| §Molly | **LOCKED** (Artur approved 2026-11-23, task 2.5: `round4/03_molly_turn_v2.jpg`, crew clothes + lab coat, safety goggles on the head kept) | 3D-ready sheet in indoor crew clothes (`molly-turn-v2`, new); she is built in 3D (Q1 = b) | ACCEPT (Wed) + outfit decided 23.11 (crew clothes + lab coat); face must match canon |
 | §Plaza | **LOCKED** (2026-11-23) | Noon, night and sunset references exist. Production FIXes (3D rules, no regeneration): no plants outside glass or sealed planters, no letters on signs, ring phase and side by the 3D rule. | Modelling may start |
 | §Institute | **LOCKED** (2026-11-23) | Exterior reference `06_institute_exterior_v1` ACCEPT with 3D fixes (massing follows the noon plaza building; the concept is late afternoon, not noon — light and sky bodies by the §Plaza 3D rules). | Modelling may start |
 | §Molly Lab | **LOCKED** (room, entry view, Q1 = b, CO₂ pad on the microscope stage). Giant fly exhibit: **LOCKED pending the registry primary source for body length** | Exhibit rules set by [SG] (2026-11-22); `04_fly_exhibit_v2.jpg` now FIX (haltere knob, "3 mm" card), the rule text overrides the sheet. Registry entry `neuro-arena-scale` still lacks a primary source (Patterson 1943 or Chyb & Gompel atlas). Molly herself: see §Molly. | Modelling may start now; the scale card ships only after `neuro-arena-scale` has its primary source |
@@ -97,6 +97,8 @@ Decided by Artur 2026-11-23, as on the approved `round3/03_emotions_*.jpg` sheet
 - Budget: the glyph is the 512 emissive decal atlas (§Budgets). Glyph glow is allowed on heroes only as this decal (exception to "no Lab-Glow on heroes", art-director to confirm on the first golden).
 
 ## §Finn
+
+**Approved by Artur 2026-11-23 (task 2.5):** face and look per `round3/02_turn_finn.jpg` views 1–4 + `round3/03_emotions_finn.jpg`; view 5 (jump, no helmet) is not used. Proportions as on the sheets (tall and slim).
 **Status: BLOCKED** (Artur's face OK, task 2.5). Everything below is complete; after the OK it becomes LOCKED without more work. Emotion display: decided, see [§Emotion display](#emotion-display-all-heroes).
 
 ### Approved references
@@ -119,13 +121,13 @@ Decided by Artur 2026-11-23, as on the approved `round3/03_emotions_*.jpg` sheet
 | Suit, gloves, glass | shared suit palette |
 
 ### Proportions (from views 1–4)
-- About **3.2 heads tall** counting the helmet as the head; slim and athletic, narrow waist, **a frog, not a toad** (AD §2).
-- Legs ≥ 45 % of total height; arms reach mid-thigh.
+- About **4 heads tall** counting the helmet as the head (sheet views 1–4; was 3.2 before the 3D v1 review); slim and athletic, narrow waist, **a frog, not a toad** (AD §2).
+- Legs about 44 % of total height (hip joint at 0.88–0.92 of height); arms reach mid-thigh. Limbs have volume as on the sheet: no stick limbs (art-director 2026-11-23, after Finn 3D v1).
 - Game height stays **2.2 m** (today's `fitModel(obj, { height: 2.2 })` in `client/src/models.ts`); collision capsule unchanged.
 - Face fills ≥ 40 % of the visor area in front view (R1).
 
-### Silhouette rules (64 px hook: wide flat helmet + stick limbs + splayed webbed feet)
-- Helmet is an **egg lying on its side**: width ≥ 1.2 × height, width ≥ shoulder width; big eyes sit at the top of the head inside it.
+### Silhouette rules (64 px hook: wide egg helmet + rounded suit + splayed webbed feet)
+- Helmet is an **egg lying on its side**: width ≈ 1.1–1.2 × height; helmet width = **1.0–1.15 × shoulder width** (pad to pad), i.e. shoulders nearly as wide as the helmet, as on the approved sheet; big eyes sit at the top of the head inside it. (Changed 2026-11-23: the old "width ≥ 1.2 × height, ≥ shoulders" produced a balloon head on a stick body in 3D v1.)
 - Feet are sealed **webbed flipper boots**, 3–4 round-tipped toes, foot width ≥ 2 × ankle width; toes visible in side view.
 - Hands: 4 fingers with round pads (grey glove, green pads).
 - Must not read as a round blob: the gap between legs and between arms and torso stays open in the idle pose.
@@ -161,6 +163,8 @@ Boxes marked **(both)** apply to the own model and to the Quaternius fallback; t
 ---
 
 ## §Barbara
+
+**Approved by Artur 2026-11-23 (task 2.5):** canon sheets; antennae and wings leave the suit through sealed collars in 3D (no regeneration).
 **Status: ready to model** (canon, Artur 2026-11-23; his OK on the face is still the Thursday step). The approved look stays as drawn; the sealed-suit rule is met in 3D, not by regenerating the sheets.
 
 ### References
@@ -223,6 +227,8 @@ Boxes marked **(both)** apply to the own model and to the Quaternius fallback.
 ---
 
 ## §Molly
+
+**Approved by Artur 2026-11-23 (task 2.5):** `docs/art/concepts/round4/03_molly_turn_v2.jpg` — face per canon `03_molly_A-from-reference.jpg`, indoor crew clothes (navy polo, skirt, leggings) + lab coat, **safety goggles on the head kept** (model as a separate mesh). The pseudo-text on the polo crest becomes an emblem without letters in 3D.
 **Status: DRAFT** (no 3D-ready sheet in indoor crew clothes; `molly-turn-v2` is queued with the canon face as reference) → then **BLOCKED** on Artur (face and outfit, task 2.5). Q1 = b: Molly is built **in 3D, seated or standing at her stereo microscope** in the entry view of the Institute (VS-08). The 2D portrait/avatar stays for the hub and Neuro Lab and is re-rendered from the approved 3D/sheet.
 
 **Outfit (decided 2026-11-23):** indoor crew clothes with bottoms (as `round3/07_indoor_v2_with_bottoms.jpg`) + a white lab coat on top; face = canon `03_molly_A-from-reference.jpg`. Max 2 generation tries: if the face is not identical, keep the current game outfit (`art/molly-sheet.jpg`) and close `molly-turn-v2`.
