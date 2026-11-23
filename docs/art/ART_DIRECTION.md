@@ -43,8 +43,8 @@
 |---|---|---|
 | Все 7 героев вместе, пропорции | `round3/02_lineup_v3_7heroes.jpg` | |
 | Finn (лягушонок) | `round3/02_turn_finn.jpg`, `round3/03_emotions_finn.jpg` | `02_hero_finn_A.jpg` |
-| Barbara (фламинго) | `round3/02_turn_barbara.jpg`, `round3/03_emotions_barbara.jpg` | `02_hero_barbara_A.jpg` (раунд 1, до правок шеи — только цвет) |
-| Fernando | `round3/02_turn_fernando.jpg`, `round3/03_emotions_fernando.jpg` | `02_hero_fernando_A.jpg` (раунд 1 — только цвет) |
+| Barbara (пчела) | `round3/02_turn_barbara.jpg`, `round3/03_emotions_barbara.jpg` | `02_hero_barbara_A.jpg` (раунд 1 — только цвет) |
+| Fernando (фламинго) | `round3/02_turn_fernando.jpg`, `round3/03_emotions_fernando.jpg` | `02_hero_fernando_A.jpg` (раунд 1, до правок шеи — только цвет) |
 | Rae (красная панда) | `round3/02_turn_rae.jpg`, `round3/03_emotions_rae.jpg` | |
 | Мальчик и девочка (лица, причёски, шлемы) | `round3/02_turn_boy_girl_v3_same-direction.jpg`, `round3/03_emotions_boy.jpg`, `round3/03_emotions_girl.jpg` | `round3/02_turn_boy_girl_v2_sealed.jpg` |
 | Робот | `round3/02_turn_robot.jpg`, `round3/03_emotions_robot.jpg` | |
