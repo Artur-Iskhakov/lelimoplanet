@@ -357,8 +357,8 @@ Saturday questions the data answers: did the little one reach the Institute (`in
 | Touch controls | `BACKLOG.md` I7; slice input contract (U2) |
 | Accessibility beyond this spec (key remapping, remember mute, full reduce-motion beyond Calm lights) | `BACKLOG.md` I6 |
 | Recorded Molly voice (adult or CC0/TTS, never a child) | `BACKLOG.md` E8 |
-| Fixed-phrase chat (enum ids) | `BACKLOG.md` → BACKLOG E8; after the slice |
-| `stats --anon` host command | `BACKLOG.md` → BACKLOG E8; manual P1/P2 until then |
+| Fixed-phrase chat (enum ids) | `BACKLOG.md` E9; after the slice |
+| `stats --anon` host command | `BACKLOG.md` E10; manual P1/P2 until then |
 | findFood tuning (5/8 success) | after the Saturday data (`docs/ops/WEEK.md` "Not this week") |
 | New rewards, currencies, streaks | not planned (J0, safety); existing streak: Q-S3 |
 | Chat | **Not "not planned": free-text chat exists today and is off in the slice and any public build** (U5, VS-00a, risk 13) |
