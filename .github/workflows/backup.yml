@@ -50,7 +50,7 @@ jobs:
       - name: Back up the game database
         if: steps.ready.outputs.ok == 'true' && env.FLY_API_TOKEN != ''
         run: |
-          src=$(flyctl ssh console -a "$APP" -C "sh -c 'ls -1 /data/backups/leo-*.db | sort | tail -n 1'" | tr -d '\r' | tail -n 1)
+          src=$(flyctl ssh console -a "$APP" -C "sh -c 'ls -1t /data/backups/leo-*.db | head -n 1'" | tr -d '\r' | tail -n 1)
           case "$src" in /data/backups/leo-*.db) ;; *) echo "::error::no snapshot found on the volume: '$src'"; exit 1;; esac
           flyctl ssh console -a "$APP" -C "base64 -w0 $src" | tr -d '\r\n' | base64 -d > leo.db
           test "$(sqlite3 leo.db 'PRAGMA integrity_check;')" = ok
