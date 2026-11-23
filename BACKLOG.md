@@ -144,7 +144,7 @@ Last update: 2026-11-22 (vision and big bets J1–J7; v2.9 🪰 Neuro Lab; Molly
 | E6 | Progress report for parents (topics learned, accuracy, time) | — | P2 | S5 |
 | E7 | **"My project" meta-loop, Exhibition, Elo adaptivity, ⭐ A/B** (from `docs/research/J0_core_loop_motivation.md`) | Research only; frozen until the vertical slice is done | P2 | frozen |
 | E8 | **Recorded Molly voice** (adult voice talent or CC0/TTS, never a child) replacing browser TTS | Browser TTS varies by device | P2 | after slice |
-| E9 | **Fixed-phrase chat** (enum ids, no free text) | Free-text chat is turned off in the slice (safety-gate veto 2026-11-23) | P2 | after slice |
+| E9 | **Pre-beta access & chat**: free-text chat off (server drops `chat` except `/give`, no input), access restriction (room password or `newplayers` lock persisted in `LEO_DATA`), then fixed-phrase chat (enum ids, no free text); own safety-gate review of all contact channels | Family stage keeps chat open and no password (Q-S1 = C, Artur 2026-11-23); required before any promotion, public beta or non-family players (spec §10 standing conditions) | P1 before beta | before promotion / beta |
 | E10 | **`stats --anon` host command** printing P-codes instead of callsigns | Manual P1/P2 replacement before sharing | P2 | after slice |
 
 ## F. Content already planned
