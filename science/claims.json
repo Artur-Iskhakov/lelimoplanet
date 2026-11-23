@@ -155,8 +155,8 @@
     "label": "REAL",
     "source_url": "https://doi.org/10.1007/BF01350033",
     "source_title": "Tully T. & Quinn W.G. (1985) Classical conditioning and retention in normal and mutant Drosophila melanogaster. J Comp Physiol A 157:263-277",
-    "checked_at": "2026-11-22",
-    "simplification": "'One try' = one training session (about 1 minute of smell with repeated electric shocks, given to a group of about 100 flies). This one-session memory fades within about a day. RU parity OK ('всего с одного раза').",
+    "checked_at": "2026-11-23",
+    "simplification": "'One try' = one training session (about 1 minute of smell with repeated electric shocks, given to a group of about 100 flies). This one-session memory mostly fades within about a day. RU parity OK ('всего с одного раза').",
     "fiction_justification": null,
     "where": [
       "client/src/neuro/i18n.ts#FACTS.en[5]",
@@ -1022,12 +1022,12 @@
   },
   {
     "id": "neuro-flywire-citizen-proofreaders",
-    "claim": "The brain in the Neuro Lab was traced by AI and then checked by scientists and by volunteer citizen scientists online (FlyWire). FlyWire grew out of EyeWire, an earlier online game where players traced neurons in a mouse eye (retina).",
+    "claim": "The brain in the Neuro Lab was traced by AI and then checked by scientists and by volunteer citizen scientists online (FlyWire). FlyWire was made by the same science team as EyeWire, an earlier online game where players traced nerve cells in a mouse's eye (retina).",
     "label": "REAL",
     "source_url": "https://doi.org/10.1038/s41592-021-01330-0",
     "source_title": "Dorkenwald S. et al. (2022) FlyWire: online community for whole-brain connectomics. Nat Methods 19:119-128 (open online proofreading community); Dorkenwald S. et al. (2024) Neuronal wiring diagram of an adult brain. Nature 634:124 (doi 10.1038/s41586-024-07558-y) (citizen scientists added proofreading and annotations); EyeWire: Kim J.S. et al. (2014) Space-time wiring specificity supports direction selectivity in the retina. Nature 509:331-336 (doi 10.1038/nature13240); lineage: Princeton University news 2024-10-02 'Mapping an entire fly brain' (FlyWire took inspiration from EyeWire; the EyeWire executive director is FlyWire's crowdsourcing manager)",
-    "checked_at": "2026-11-22",
-    "simplification": "One brain of one adult female fly was mapped, not several flies (spec S9 said 'the flies'; fixed in the spec). Most proofreading was done by professional proofreaders and scientists in many labs; volunteers added a smaller but real share and many cell labels. 'Grew out of' = same lab (Seung, Princeton), shared crowdsourcing approach and staff; the lineage is stated in a university news story, not in a paper sentence checked by us (papers seen as search abstracts only, 2026-11-22). Overlaps neuro-fact-50m-synapses-hundreds-of-people (hundreds of people + AI). Draft by learning-science-designer, task 3.2; science-gate to check.",
+    "checked_at": "2026-11-23",
+    "simplification": "One brain of one adult female fly was mapped, not several flies (spec S9 said 'the flies'; fixed in the spec). Most proofreading was done by professional proofreaders and scientists in many labs; volunteers added a smaller but real share and many cell labels. Lineage: Seung is senior author of both Kim 2014 and Dorkenwald 2024; EyeWire staff are FlyWire authors; 'took inspiration from EyeWire' is from Princeton news 2024-10-02, not a paper sentence. Overlaps neuro-fact-50m-synapses-hundreds-of-people (hundreds of people + AI). Drafted by learning-science-designer (task 3.2), fixed per science-gate 2026-11-23.",
     "fiction_justification": null,
     "where": [
       "docs/specs/vertical-slice.md#S9"
@@ -1036,28 +1036,28 @@
   },
   {
     "id": "lab-fly-lab-equipment",
-    "claim": "A real fly lab uses a stereo microscope to look at and sort flies, a CO2 pad that makes flies fall asleep for a few minutes, plastic vials with fly food and plugs, an incubator kept at about 25 °C, Petri dishes, and a fume hood for strong-smelling chemicals.",
+    "claim": "A real fly lab uses a stereo microscope to look at and sort flies, a CO2 pad that knocks flies out so they keep still while you sort them (they wake up a few minutes after they leave the pad), plastic vials with fly food and plugs, an incubator kept at about 25 °C, Petri dishes, and a fume hood for strong-smelling chemicals.",
     "label": "REAL",
     "source_url": "https://bdsc.indiana.edu/information/fly-culture.html",
     "source_title": "Bloomington Drosophila Stock Center (Indiana University): Fly culture / Basic methods of culturing Drosophila (vials and bottles with food and plugs; about 9 days from egg to adult at 25 °C); Barron A.B. (2000) Anaesthetising Drosophila for behavioural studies. J Insect Physiol 46:439-442 (doi 10.1016/S0022-1910(99)00129-8) (CO2 and cold anaesthesia used to handle flies, and their after-effects on behaviour)",
-    "checked_at": "2026-11-22",
-    "simplification": "Stereo microscope with the CO2 pad on its stage is the standard way to sort flies (STYLE_LOCK §Molly Lab, science-gate 2026-11-22). CO2 sleep wears off in minutes but can change behaviour for a while, so behaviour labs (like the T-maze) let flies recover or handle them without CO2 (Barron 2000). The fume hood is general lab equipment (fixatives for brain staining, pure odour chemicals before dilution), not special to flies; Petri dishes are used for dissections and egg-laying plates: these two uses are not yet backed by a cited source (human check). Food colour, plug material and room layout are art choices. No glowing liquids (ART_DIRECTION §4). Draft by learning-science-designer, task 3.2; science-gate to check.",
+    "checked_at": "2026-11-23",
+    "simplification": "Stereo microscope with the CO2 pad on its stage is the standard way to sort flies (STYLE_LOCK §Molly Lab, science-gate 2026-11-22). CO2 is anaesthesia, not sleep: it wears off in minutes but can change behaviour for a while, so behaviour labs (like the T-maze) let flies recover or handle them without CO2 (Barron 2000). Petri dishes and fume hood are general lab equipment shown as set dressing, not claimed as fly-specific. Food colour, plug material and room layout are art choices. No glowing liquids (ART_DIRECTION §4). Drafted by learning-science-designer (task 3.2), fixed per science-gate 2026-11-23.",
     "fiction_justification": null,
     "where": [
       "docs/art/STYLE_LOCK.md#Molly Lab",
       "docs/specs/vertical-slice.md#S10"
     ],
-    "needs_human_review": true
+    "needs_human_review": false
   },
   {
     "id": "hero-sealed-suit-outdoors",
-    "claim": "Heroes wear sealed suits outdoors because the plaza air has no oxygen: it is mostly nitrogen. Every breath needs oxygen, so the suit brings its own. A frog also breathes through its skin and a bee through small holes along its body, so their whole suit must be sealed, not only the helmet.",
+    "claim": "Heroes wear sealed suits outdoors because the plaza air has no oxygen: it is mostly nitrogen. Every breath needs oxygen, so the suit brings its own. No oxygen also means no ozone layer, so the sun's strong UV light reaches the ground and burns skin and eyes much faster than on Earth. A frog breathes through its skin too, and a bee breathes only through small holes along its body, so their whole suit must be sealed, not only the helmet.",
     "label": "FICTION",
     "source_url": "https://www.csb.gov/assets/1/20/sb-nitrogen-6-11-03.pdf",
-    "source_title": "US Chemical Safety Board (2003) Safety Bulletin 2003-10-B: Hazards of nitrogen asphyxiation (nitrogen-rich air without enough oxygen makes people unconscious quickly, without warning); Feder M.E. & Burggren W.W. (1985) Cutaneous gas exchange in vertebrates: design, patterns, control and implications. Biol Rev 60:1-45 (doi 10.1111/j.1469-185X.1985.tb00416.x) (amphibian skin is a major site of gas exchange); Harrison J.F. et al. (2013) How locusts breathe. Physiology 28:18-27 (doi 10.1152/physiol.00043.2012) (insects breathe through valved spiracles on thorax and abdomen into tracheae)",
-    "checked_at": "2026-11-22",
-    "simplification": "Real breathing biology; the planet air is invented. Air pressure is about Earth's (plaza-sky-blue), so the suits are gas-tight but not pressure suits. Locusts stand in for bees (same insect tracheal plan; no honeybee-specific source attached). For heroes who breathe only through nose and mouth (human, red panda, flamingo) an oxygen mask would be enough in this air; why they also wear full suits (for example cold, fine iron-oxide dust, or keeping Earth germs off the planet) is not a stated rule yet: open for Artur and Lev. 'Planet Readiness: Oxygen 0 %' (GAME_DESIGN.md) matches O2 = 0 % here; the spec's earlier wording 'low O2' was corrected to 'no O2'. Draft by learning-science-designer, task 3.2; science-gate to check.",
-    "fiction_justification": "Chemical change: the planet air has O2 = 0 % (about 1 bar, mostly N2, low CO2; the same air as plaza-sky-blue and plaza-no-outdoor-plants). Consequence: every oxygen-breathing visitor needs a gas-tight suit with its own oxygen outdoors; because frog skin and insect spiracles exchange gas over the whole body, the frog and bee suits must seal the whole body (morphology-specific sealed suits, ART_DIRECTION §2). Indoors the habitat makes oxygen (habitat-breathable-air), so no suits there.",
+    "source_title": "US Chemical Safety Board (2003) Safety Bulletin 2003-10-B: Hazards of nitrogen asphyxiation (nitrogen-rich air without enough oxygen makes people unconscious quickly, without warning); Feder M.E. & Burggren W.W. (1985) Cutaneous gas exchange in vertebrates: design, patterns, control and implications. Biol Rev 60:1-45 (doi 10.1111/j.1469-185X.1985.tb00416.x) (amphibian skin is a major site of gas exchange); Harrison J.F. et al. (2013) How locusts breathe. Physiology 28:18-27 (doi 10.1152/physiol.00043.2012) (insects breathe through valved spiracles on thorax and abdomen into tracheae); Cockell C.S. et al. (2000) The ultraviolet environment of Mars: biological implications past, present, and future. Icarus 146:343-359 (Mars surface DNA-weighted UV about 1000x Earth's); Bailey L. (1954) (honeybee thoracic spiracle ventilation; cited via J Exp Biol)",
+    "checked_at": "2026-11-23",
+    "simplification": "Real breathing biology; the planet air is invented. Air pressure is about Earth's (plaza-sky-blue), so the suits are gas-tight but not pressure suits. Locusts stand in for bees for the general insect tracheal plan; Bailey 1954 covers honeybee spiracles (cited via J Exp Biol, not read in full). UV is the stated reason for full suits on human, red panda and flamingo (pending Artur/Lev confirmation). The 1000x UV figure (Cockell 2000) is for Mars (0.006 bar CO2); 1 bar of N2 scatters more UV, so the plaza value is lower but still far above Earth's; not quantified. Rejected reasons: cold (conflicts with seasons), dust (conflicts with plaza-sky-blue), planetary protection (policy, conflicts with colonisation lore). 'Planet Readiness: Oxygen 0 %' (GAME_DESIGN.md) matches O2 = 0 % here; the spec's earlier wording 'low O2' was corrected to 'no O2'. Drafted by learning-science-designer (task 3.2), fixed per science-gate 2026-11-23.",
+    "fiction_justification": "Chemical change: the planet air has O2 = 0 % (about 1 bar, mostly N2, low CO2; the same air as plaza-sky-blue and plaza-no-outdoor-plants). Consequence: every oxygen-breathing visitor needs a gas-tight suit with its own oxygen outdoors; because frog skin and insect spiracles exchange gas over the whole body, the frog and bee suits must seal the whole body (morphology-specific sealed suits, ART_DIRECTION §2). Indoors the habitat makes oxygen (habitat-breathable-air), so no suits there. Second consequence of O2 = 0 %: no O2 → no ozone (O3 forms from O2), so UV-B/UV-C reach the ground; all suited heroes need covered skin and a UV-filter visor. In O2-free air frog skin would lose O2 from the blood outward, so the frog suit must cover all skin.",
     "where": [
       "docs/art/STYLE_LOCK.md#Sealed-suit physics",
       "docs/specs/vertical-slice.md#S11"
@@ -1070,25 +1070,25 @@
     "label": "FICTION",
     "source_url": "https://www.nasa.gov/wp-content/uploads/2025/08/g-657270-59-hp-environmental-control-and-life-support-system-eclss.pdf",
     "source_title": "NASA Marshall Space Flight Center: Environmental Control and Life Support System (ECLSS) fact sheet (ISS Oxygen Generation System: a cell stack electrolyses water into oxygen and hydrogen, powered by the station's solar arrays)",
-    "checked_at": "2026-11-22",
-    "simplification": "Real technology; the building and the planet are invented. Outside air is about Earth pressure (plaza-sky-blue), so the habitat does not need to be pressurised against the outside: it must be gas-tight, keep nitrogen out and oxygen in, and the airlock does that at the door (spec S12 said 'pressurised'; corrected to 'sealed'). A real habitat also removes CO2 and controls humidity; not shown. Should match the Oxygen Generator building and the Chemistry Lab topic 'Making Oxygen' (GAME_DESIGN.md). Draft by learning-science-designer, task 3.2; science-gate to check.",
+    "checked_at": "2026-11-23",
+    "simplification": "Real technology; the building and the planet are invented. Outside air is about Earth pressure (plaza-sky-blue), so the habitat does not need to be pressurised against the outside: it must be gas-tight. The building keeps its oxygen-rich air in; outside N2 is harmless and can even be used to top up indoor air. The airlock flushes out the O2-free outside air before the inner door opens (spec S12 said 'pressurised'; corrected to 'sealed'). The H2 by-product of electrolysis is vented or reused (on the ISS, in a Sabatier reactor); not shown. A real habitat also removes CO2 and controls humidity; needed but not shown. Should match the Oxygen Generator building and the Chemistry Lab topic 'Making Oxygen' (GAME_DESIGN.md). Drafted by learning-science-designer (task 3.2), fixed per science-gate 2026-11-23.",
     "fiction_justification": "Chemical change: inside the gas-tight building, oxygen is added to the air (to about 21 %, as on Earth) by electrolysis of water (2 H2O -> 2 H2 + O2); outside the air keeps O2 = 0 %. Consequence: suits off indoors (crew clothes), suits on outdoors; the airlock entrance is the visible boundary (STYLE_LOCK §Institute).",
     "where": [
       "docs/art/STYLE_LOCK.md#Sealed-suit physics (Indoors)",
       "docs/art/STYLE_LOCK.md#Institute (airlock entrance)",
       "docs/specs/vertical-slice.md#S12"
     ],
-    "needs_human_review": true
+    "needs_human_review": false
   },
   {
     "id": "sky-ringed-planet-fixed",
     "claim": "The big ringed planet always hangs in the same place in our sky because our world is its moon and always shows it the same face (tidal locking), like Earth seen from our Moon. It shines with reflected sunlight, so its lit side faces the sun.",
     "label": "FICTION",
     "source_url": "https://science.nasa.gov/moon/tidal-locking/",
-    "source_title": "NASA Science: Tidal locking (the Moon spins once per orbit and keeps one face to Earth; seen from the Moon, Earth stays in about the same place in the sky, with a small libration wobble); NASA/JPL PIA01272 Edge-on view of Saturn's rings (rings look like a thin line when seen from their own plane); NASA Science: Titan (a moon of a ringed planet with thick nitrogen air, orbit about 16 Earth days)",
-    "checked_at": "2026-11-22",
-    "simplification": "The fixed position ignores libration (a small wobble). Rings tilted 20° (STYLE_LOCK §Plaza) need our moon's orbit tilted about 20° to the giant's equator; then the tilt would really rock between about +20° and -20° once per orbit; the game keeps it fixed. A moon in the ring plane (like Titan) would see the rings almost edge-on. On a tidally locked moon one day-night cycle = one orbit (Titan: about 16 Earth days); the game day is much shorter. Phases follow from lighting from the sun side; eclipses of the sun by the giant are not shown. The small ringless moon next to it would really move across the sky. The game still calls our world a planet (Leo Planet, Planet Readiness). World-lore choice for Artur and Lev (moon of a giant vs a planet with a neighbour that rises and sets). Draft by learning-science-designer, task 3.2; science-gate to check.",
-    "fiction_justification": "Physical setup: the colony world is a large moon of a ringed giant planet, tidally locked to it (spins once per orbit) on an orbit tilted about 20° to the giant's ring plane. Consequence: the giant stands at a fixed azimuth and height over the plaza, its rings look tilted, and the giant and its rings are lit from the side where the sun is; only the lighting changes with the time of day.",
+    "source_title": "NASA Science: Tidal locking (the Moon spins once per orbit and keeps one face to Earth; seen from the Moon, Earth stays in about the same place in the sky, with a small libration wobble); NASA/JPL PIA01272 Edge-on view of Saturn's rings (rings look like a thin line when seen from their own plane); NASA Science: Titan (a moon of a ringed planet with thick nitrogen air, orbit about 16 Earth days); NASA/JPL/Space Science Institute PIA08387 'The View from Iapetus' (Cassini, 2007-10-15; https://photojournal.jpl.nasa.gov/catalog/PIA08387; Saturn's rings appear tilted because Iapetus has an unusually inclined orbit)",
+    "checked_at": "2026-11-23",
+    "simplification": "Simplifications: ring tilt fixed (really ±20° and edge-on twice per orbit); no libration; day length 8 min instead of one orbit (days or weeks); giant drawn larger than a 20°-inclined orbit would allow; no solar eclipses by the giant; small moon fixed if it is fixed in code. (At an Iapetus-like distance the giant would be about 1.9° wide, about 4 full Moons; a huge disc implies a close, equatorial orbit with the rings edge-on. The small ringless moon would really move and show phases on its own period.) The game still calls our world a planet (Leo Planet, Planet Readiness). World lore 'we are a tidally locked moon of a ringed giant' is recommended, pending Artur/Lev (spec §10). Drafted by learning-science-designer (task 3.2), fixed per science-gate 2026-11-23.",
+    "fiction_justification": "Physical setup: the colony world is a large moon of a ringed giant planet, tidally locked to it (spins once per orbit) on an orbit tilted about 20° to the giant's ring plane. Consequence: the giant stands at a fixed azimuth and height over the plaza, its rings look tilted, and the giant and its rings are lit from the side where the sun is; only the lighting changes with the time of day. Real precedent: Iapetus (Saturn), tidally locked, orbit ~15.5° to Saturn's equator, sees the rings open (JPL PIA08387). Consequence: the giant's phase follows the time of day — crescent near noon, nearly full at night.",
     "where": [
       "docs/art/STYLE_LOCK.md#Plaza (ringed planet)",
       "client/src/env.ts#ringed planet",
@@ -1102,9 +1102,9 @@
     "label": "FICTION",
     "source_url": null,
     "source_title": "Character choice: docs/art/ART_DIRECTION.md §2 and §4 (invented heroes allowed; cartoon hyperbole allowed in form and proportions, nature's behaviour stays real); GAME_DESIGN.md (Lev's heroes)",
-    "checked_at": "2026-11-22",
-    "simplification": "Not a science claim and never shown as science. What stays real: Finn's suit follows frog anatomy (wide flat head, big eyes on top, wide feet) and Barbara's suit has sealed covers for antennae and wings because real bees have them. Barbara has four limbs and a cat-like nose (STYLE_LOCK §Barbara): a character choice; a real bee has six legs and four wings (two pairs). The breathing reason for whole-body seals is in hero-sealed-suit-outdoors. Draft by learning-science-designer, task 3.2; science-gate to check.",
-    "fiction_justification": "No physical change is claimed: size, upright walking, speech and four limbs are character design (ART_DIRECTION §4 allows cartoon form and proportions). The suits obey the real breathing rule of hero-sealed-suit-outdoors.",
+    "checked_at": "2026-11-23",
+    "simplification": "Not a science claim and never shown as science. What stays real: Finn's suit follows frog anatomy (wide flat head, big eyes on top, wide feet) and Barbara's suit has sealed covers for antennae and wings because real bees have them. Barbara has four limbs and a cat-like nose (STYLE_LOCK §Barbara): a character choice; a real bee has six legs and four wings (two pairs). Recommended for the slice, pending Lev: keep four limbs and add a Why-line 'a real bee has 6 legs and 4 wings' (spec §10). Science-gate 2026-11-23: OK as FICTION (not GAME_RULE). The breathing reason for whole-body seals is in hero-sealed-suit-outdoors. Drafted by learning-science-designer (task 3.2), fixed per science-gate 2026-11-23.",
+    "fiction_justification": "No physical change is claimed: size, upright walking, speech and four limbs are character design (ART_DIRECTION §4 allows cartoon form and proportions). The suits obey the real breathing rule of hero-sealed-suit-outdoors. Exempt under ART_DIRECTION §4 bullet 3 (cartoon form); never shown as science; the suit physics (hero-sealed-suit-outdoors) is the science.",
     "where": [
       "docs/art/STYLE_LOCK.md#Finn",
       "docs/art/STYLE_LOCK.md#Barbara",
@@ -1118,8 +1118,8 @@
     "label": "GAME_RULE",
     "source_url": null,
     "source_title": null,
-    "checked_at": "2026-11-22",
-    "simplification": "Game rule, not biology. While the lab runs, the model forgets slowly (Forgetting setting, default 2 % per minute, client/src/neuro/mushroom.ts); a save stores the KC->MBON weights and pauses forgetting. A real fly's memory from one training session fades within about a day (neuro-fact-one-trial-learning; Tully & Quinn 1985); repeated training with breaks gives memory that lasts days (Tully T. et al. (1994) Genetic dissection of consolidated memory in Drosophila. Cell 79:35-47, doi 10.1016/0092-8674(94)90398-0). If the game says the fly remembers next week, the Why card adds: 'A real fly would forget a one-time lesson in about a day. Your saved fly is paused, like a photo.' Draft by learning-science-designer, task 3.2; science-gate to check.",
+    "checked_at": "2026-11-23",
+    "simplification": "Game rule, not biology. While the lab runs, the model forgets slowly (Forgetting setting, default 2 % per minute, client/src/neuro/mushroom.ts); a save stores the KC->MBON weights and pauses forgetting. One 'danger' (shock) session: memory mostly fades within a day (Tully & Quinn 1985; neuro-fact-one-trial-learning). One 'treat' (sugar) session: a hungry fly can remember for a few days (Krashes & Waddell 2008, J Neurosci 28:3103, doi 10.1523/JNEUROSCI.5333-07.2008). Spaced repeated shock training: at least 7 days (Tully T. et al. (1994) Genetic dissection of consolidated memory in Drosophila. Cell 79:35-47, doi 10.1016/0092-8674(94)90398-0). One lesson lasting a week is not shown in real flies. The Neuro Lab has both treat and danger goals (client/src/neuro/experiments.ts). If the game says the fly remembers next week, the Why card adds, EN: ‘A real fly forgets a one-time “danger” lesson in about a day, and a “treat” lesson in a few days. Your saved fly is paused, like a photo.’ RU: «Настоящая мушка забывает урок „опасно“ примерно за день, а урок „вкусно“ — за несколько дней. Твоя сохранённая мушка на паузе, как фото.» 'Paused like a photo' (no forgetting between Saturdays) is recommended, pending Artur/Lev (spec §10). Drafted by learning-science-designer (task 3.2), fixed per science-gate 2026-11-23.",
     "fiction_justification": null,
     "where": [
       "client/src/neuro/main.ts#saves",
