@@ -228,17 +228,24 @@ items:
       dark leggings, comfortable closed lab sneakers in navy and white. Safety glasses pushed up on the headband. No
       space suit, no hologram, no tablet. Clean fabric, no dirt. Neutral light grey background. No text, no logos.
     references:
-      - docs/art/concepts/03_molly_A-from-reference.jpg       # CANON face (Artur 2026-11-23): face reference; ignore its grey top and tablet
+      - docs/art/concepts/03_molly_A-from-reference.jpg       # FIRST reference, CANON face (Artur 2026-11-23); ignore its grey top and tablet
+      - docs/art/concepts/round3/07_indoor_v2_with_bottoms.jpg # outfit only: indoor crew clothes with bottoms
       - art/molly-sheet.jpg                                   # game identity sheet: hair, bow, badge, proportions
       - client/public/assets/molly/molly-portrait.jpg         # face close-up
-      - docs/art/concepts/round3/04_molly_lab_combined.jpg    # ACCEPT; Molly crop only (pose at the microscope, coat)
+      - docs/art/concepts/round3/04_molly_lab_combined.jpg    # lab/microscope setting ONLY (not face, not outfit)
+    outfit: "indoor crew clothes (with bottoms, as round3/07_indoor_v2_with_bottoms.jpg) + white lab coat on top (decided 2026-11-23)"
+    deliverable: "3D-ready turnaround sheet: front, 3/4, side (facing right), back; neutral A-pose + one microscope pose; CO2 pad on the microscope stage if the bench is shown"
     acceptance:
-      - Face, eyes, hair, braids, bow and star badge identical to the game sheet
-      - Crew clothes with patch, a bottom, closed comfortable shoes, white lab coat (AD §2)
+      - Face identical to the canon 03_molly_A-from-reference.jpg (same face shape, eyes, hair colour and style)
+      - Outfit as above: crew clothes with patch, a bottom, closed comfortable shoes, white lab coat (AD §2)
       - Large navy block visible (not a white blob), side view faces right
       - Microscope pose readable; no hologram or fantasy props
       - CO2 pad lies on the microscope stage (not elsewhere on the bench), hose attached (science-gate 2026-11-22)
-      - Clean, no dirt; no text
+      - No text or letters on the sheet; clean detail, no dirt
+    tries:
+      max: 2
+      on_fail: "if the face is not identical after 2 tries, keep the current game outfit (art/molly-sheet.jpg) and close the item (status: cancelled)"
+      show_artur: "only the final sheet"
 
   - id: institute-exterior-v1
     priority: P1
