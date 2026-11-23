@@ -121,7 +121,7 @@ Decided by Artur 2026-11-23, as on the approved `round3/03_emotions_*.jpg` sheet
 | Suit, gloves, glass | shared suit palette |
 
 ### Proportions (from views 1–4)
-- About **3.2 heads tall** counting the helmet as the head; slim and athletic, narrow waist, **a frog, not a toad** (AD §2).
+- About **4 heads tall** counting the helmet as the head (sheet views 1–4; was 3.2 before the 3D v1 review); slim and athletic, narrow waist, **a frog, not a toad** (AD §2).
 - Legs about 44 % of total height (hip joint at 0.88–0.92 of height); arms reach mid-thigh. Limbs have volume as on the sheet: no stick limbs (art-director 2026-11-23, after Finn 3D v1).
 - Game height stays **2.2 m** (today's `fitModel(obj, { height: 2.2 })` in `client/src/models.ts`); collision capsule unchanged.
 - Face fills ≥ 40 % of the visor area in front view (R1).
