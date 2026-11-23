@@ -1,20 +1,67 @@
 [
   {
     "id": "neuro-flywire-real-brain",
-    "claim": "This is a real fruit-fly brain: every neuron and synapse in the wiring comes from an electron-microscope scan of one real adult fly brain (FlyWire connectome).",
+    "claim": "The wiring in the Neuro Lab is real: every neuron and synapse comes from an electron-microscope scan of one real adult fruit-fly brain (Drosophila melanogaster; FlyWire connectome v783).",
     "label": "REAL",
     "source_url": "https://doi.org/10.1038/s41586-024-07558-y",
-    "source_title": "Dorkenwald S. et al. (2024) Neuronal wiring diagram of an adult brain. Nature 634:124-138 (FlyWire Consortium; data release v783, CC-BY 4.0)",
-    "checked_at": "2026-11-22",
-    "simplification": "'Real brain' means real WIRING from one adult female fly; the brain activity on screen is a computer model, not a recording. Synapses were found by AI and checked by people. The brain was fixed (preserved) tissue, not a living fly. RU MISMATCH (science-gate 2026-11-22, E1): RU creditsIntro says «из скана мозга живой мушки» ('living fly'). Scheduled text fix E1 (fix from 2026-11-30): «из скана мозга настоящей мушки». Other RU lines OK ('настоящий мозг мушки', 'Схема настоящая'). RU: credits explanation sentences (CREDITS[*].who) are English-only in RU mode until the RU parity fix (from 2026-11-30). Framing proposal R3 (subtitle 'a model of a real fruit-fly brain') awaits Artur (review §4).",
+    "source_title": "Dorkenwald S. et al. (2024) Neuronal wiring diagram of an adult brain. Nature 634:124-138, doi 10.1038/s41586-024-07558-y (FlyWire Consortium; data release v783, CC-BY 4.0)",
+    "checked_at": "2026-11-23",
+    "simplification": "'Real' means real WIRING from one adult female fly; the brain activity on screen is a computer model, not a recording (the whole-brain framing 'a model of a real fruit-fly brain' is entry neuro-framing-model-of-real-brain). Synapses were found by AI and checked by people. The brain was fixed (preserved) tissue, not a living fly. RU MISMATCH (science-gate 2026-11-22, E1): RU creditsIntro says «из скана мозга живой мушки» ('living fly'). Fix E1 is in docs/specs/neuro-framing-text.md (apply from 2026-11-30): «из скана мозга настоящей мушки». RU: credits explanation sentences (CREDITS[*].who) are English-only in RU mode until the RU parity fix (from 2026-11-30).",
+    "fiction_justification": null,
+    "where": [
+      "client/src/neuro/i18n.ts#creditsIntro",
+      "client/src/neuro/i18n.ts#real",
+      "client/src/neuro/i18n.ts#realTip",
+      "client/src/neuro/ui.tsx#CREDITS[0]"
+    ],
+    "needs_human_review": false
+  },
+  {
+    "id": "neuro-framing-model-of-real-brain",
+    "claim": "The Neuro Lab shows a model of a real fruit-fly brain (Drosophila melanogaster): the wiring comes from the FlyWire connectome v783; the spikes, learning and body are computer models.",
+    "label": "MODEL",
+    "source_url": "https://doi.org/10.1038/s41586-024-07558-y",
+    "source_title": "Wiring: Dorkenwald S. et al. (2024) Neuronal wiring diagram of an adult brain. Nature 634:124-138, doi 10.1038/s41586-024-07558-y; Schlegel P. et al. (2024) Whole-brain annotation and multi-connectome cell typing of Drosophila. Nature 634:139-152, doi 10.1038/s41586-024-07686-5. Whole-brain spiking model: Shiu P.K. et al. (2024) A Drosophila computational brain model reveals sensorimotor processing. Nature 634:210-219, doi 10.1038/s41586-024-07763-9",
+    "checked_at": "2026-11-23",
+    "simplification": "Accepted by Artur 2026-11-23 (DECISIONS.md; science-gate R3). 'A model of a real fruit-fly brain' = real wiring (REAL, neuro-flywire-real-brain) + simulated activity (MODEL, neuro-whole-brain-spiking-model, neuro-learning-rule-model). Species: Drosophila melanogaster, one adult female. Wherever the framing appears the sources are named in plain text (Dorkenwald et al. 2024, Nature; Schlegel et al. 2024, Nature; Shiu et al. 2024, Nature); DOI links only in credits, inspector and the grown-ups fold, never in the little path (U19). Exact strings: docs/specs/neuro-framing-text.md (apply from 2026-11-30). Before that date the game still says 'a real fruit-fly brain' (known, logged in the 2026-11-22 science-gate review §4).",
     "fiction_justification": null,
     "where": [
       "client/src/neuro/i18n.ts#subtitle",
       "client/src/neuro/i18n.ts#loadTitle",
       "client/src/neuro/i18n.ts#NARR.viz.welcome",
-      "client/src/neuro/i18n.ts#creditsIntro",
-      "client/src/neuro/i18n.ts#real",
-      "client/src/neuro/i18n.ts#realTip",
+      "client/neurolab.html#load-title",
+      "client/neurolab.html#meta description",
+      "client/src/ui/app.tsx#NeuroLabCard",
+      "shared/learning/labs.ts#neuro.tagline",
+      "shared/learning/neuro.ts#NEURO_TOPIC.blurb"
+    ],
+    "needs_human_review": false
+  },
+  {
+    "id": "neuro-source-schlegel-annotation",
+    "claim": "The names of the cell types and groups in the Neuro Lab (Kenyon cells, MBONs, PAM, PPL1, APL) come from the cell-type annotation of the FlyWire v783 brain.",
+    "label": "REAL",
+    "source_url": "https://doi.org/10.1038/s41586-024-07686-5",
+    "source_title": "Schlegel P. et al. (2024) Whole-brain annotation and multi-connectome cell typing of Drosophila. Nature 634:139-152, doi 10.1038/s41586-024-07686-5",
+    "checked_at": "2026-11-23",
+    "simplification": "Registry entry for the source cited next to the framing. The paper annotates 8,453 cell types and compares FlyWire with the hemibrain; the game uses only the labels it needs. Counts of the learning-centre cells are in learn-neuro-mb-cell-counts. Cell-type definitions differ a little between connectomes, so a count here can differ from older papers.",
+    "fiction_justification": null,
+    "where": [
+      "client/src/neuro/ui.tsx#CREDITS[0]"
+    ],
+    "needs_human_review": false
+  },
+  {
+    "id": "neuro-species-drosophila-melanogaster",
+    "claim": "The fly in the Neuro Lab is the fruit fly Drosophila melanogaster.",
+    "label": "REAL",
+    "source_url": "https://doi.org/10.1038/s41586-024-07558-y",
+    "source_title": "Dorkenwald S. et al. (2024) Neuronal wiring diagram of an adult brain. Nature 634:124-138: the brain of an adult female Drosophila melanogaster",
+    "checked_at": "2026-11-23",
+    "simplification": "The wiring is from one adult female of this species; the game's fly is a model of her brain, so it has no sex or age of its own. Other fruit-fly species and other insects have different brains.",
+    "fiction_justification": null,
+    "where": [
+      "client/src/neuro/i18n.ts#subtitle",
       "client/src/neuro/ui.tsx#CREDITS[0]"
     ],
     "needs_human_review": false
@@ -447,7 +494,7 @@
     "source_url": "https://doi.org/10.1038/s41586-024-07763-9",
     "source_title": "Shiu P.K. et al. (2024) A Drosophila computational brain model reveals sensorimotor processing. Nature 634:210-219",
     "checked_at": "2026-11-22",
-    "simplification": "Every neuron uses the same simple rules; synapse signs come from predicted transmitters. Good for taste and touch reflexes, poor for smell (smell goes through the separate learning-centre model). RU parity OK for the i18n lines; credits explanation (CREDITS[2].who) is English-only in RU mode until the RU parity fix (from 2026-11-30).",
+    "simplification": "Every neuron uses the same simple rules; synapse signs come from predicted transmitters. Good for taste and touch reflexes, poor for smell (smell goes through the separate learning-centre model). Cited by name next to the framing 'a model of a real fruit-fly brain' (neuro-framing-model-of-real-brain); DOI link (10.1038/s41586-024-07763-9) goes into CREDITS[2] from 2026-11-30. RU parity OK for the i18n lines; credits explanation (CREDITS[2].who) is English-only in RU mode until the RU parity fix (from 2026-11-30).",
     "fiction_justification": null,
     "where": [
       "client/src/neuro/ui.tsx#CREDITS[2]",
@@ -850,11 +897,11 @@
     "source_url": "https://doi.org/10.1038/s41592-024-02497-y",
     "source_title": "Wang-Chen S. et al. (2024) NeuroMechFly v2: simulating embodied sensorimotor control in adult Drosophila. Nat Methods 21:2353-2362",
     "checked_at": "2026-11-22",
-    "simplification": "The paper is real. The 'is the plan' part of the credits line is a roadmap promise, not science; it is split out as neuro-neuromechfly-roadmap-credit (GAME_RULE). Credits explanation (CREDITS[8].who) is English-only in RU mode until the RU parity fix (from 2026-11-30).",
+    "simplification": "RETIRED 2026-11-23 (DECISIONS.md): the credits line CREDITS[8] is removed from the game (applied from 2026-11-30 per docs/specs/neuro-framing-text.md), because credits list what the game uses and NeuroMechFly is frozen in BACKLOG. The paper itself is real and stays cited in docs/FLY_MODE.md (research notes, not shown to players). Kept in the registry only so the history is traceable; nothing on screen carries this claim after the text change. Until 2026-11-30 the line is still in the build.",
     "fiction_justification": null,
-    "where": [
-      "client/src/neuro/ui.tsx#CREDITS[8]"
-    ],
+    "where": [],
+    "status": "retired",
+    "retired_at": "2026-11-23",
     "needs_human_review": false
   },
   {
@@ -864,12 +911,12 @@
     "source_url": null,
     "source_title": null,
     "checked_at": "2026-11-22",
-    "simplification": "A roadmap promise, not a science claim. The NeuroMechFly body is frozen in BACKLOG (decision 2026-11-22), so the line promises a feature that is not coming soon. Scheduled text fix 8 (fix from 2026-11-30), product choice for Artur: either 'NeuroMechFly v2 (Wang-Chen et al. 2024): a physics fly body. Not in this lab yet.' or remove the line. needs_human_review = waiting for Artur's product decision, not a scientist.",
+    "simplification": "RETIRED 2026-11-23: product choice made, the line is removed (DECISIONS.md, science-gate fix 8 option 'remove'). It was a roadmap promise, not a science claim, and the NeuroMechFly body is frozen in BACKLOG (decision 2026-11-22). Apply from 2026-11-30 (docs/specs/neuro-framing-text.md). Kept only for history.",
     "fiction_justification": null,
-    "where": [
-      "client/src/neuro/ui.tsx#CREDITS[8]"
-    ],
-    "needs_human_review": true
+    "where": [],
+    "status": "retired",
+    "retired_at": "2026-11-23",
+    "needs_human_review": false
   },
   {
     "id": "learn-neuro-mb-cell-counts",
