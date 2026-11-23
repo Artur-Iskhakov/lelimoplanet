@@ -35,3 +35,31 @@
 
 ## 5. Устройства
 - Целевые ноутбуки **современные и мощные** (уточнение Артура 22.11.2026). Бюджет графики можно поднять относительно школьного Chromebook из J6; минимальный уровень всё равно держим как резервный пресет.
+
+## 6. Утверждённые референсы (канон для моделей и кода)
+Все файлы — оригиналы Gemini в полном разрешении (2752×1536), лежат в `docs/art/concepts/`. Отклонённые (`*_REJECTED*`, `*_WEAK*`) референсами не являются.
+
+| Что | Канон | Дополнительно |
+|---|---|---|
+| Все 7 героев вместе, пропорции | `round3/02_lineup_v3_7heroes.jpg` | |
+| Finn (лягушонок) | `round3/02_turn_finn.jpg`, `round3/03_emotions_finn.jpg` | `02_hero_finn_A.jpg` |
+| Barbara (фламинго) | `round3/02_turn_barbara.jpg`, `round3/03_emotions_barbara.jpg` | `02_hero_barbara_A.jpg` (раунд 1, до правок шеи — только цвет) |
+| Fernando | `round3/02_turn_fernando.jpg`, `round3/03_emotions_fernando.jpg` | `02_hero_fernando_A.jpg` (раунд 1 — только цвет) |
+| Rae (красная панда) | `round3/02_turn_rae.jpg`, `round3/03_emotions_rae.jpg` | |
+| Мальчик и девочка (лица, причёски, шлемы) | `round3/02_turn_boy_girl_v3_same-direction.jpg`, `round3/03_emotions_boy.jpg`, `round3/03_emotions_girl.jpg` | `round3/02_turn_boy_girl_v2_sealed.jpg` |
+| Робот | `round3/02_turn_robot.jpg`, `round3/03_emotions_robot.jpg` | |
+| Молли (лицо, блондинка) | `03_molly_A-from-reference.jpg` | |
+| Одежда экипажа в помещениях | `round3/07_indoor_v2_with_bottoms.jpg` | `round2/07_indoor_crew_clothes_atrium.jpg` |
+| Molly Lab | `round3/04_molly_lab_combined.jpg` | `round2/04_molly_lab_wide.jpg`, `round2/04_molly_lab_bench.jpg` |
+| Муха-экспонат | `round3/04_fly_exhibit_v2.jpg` + научные фото *D. melanogaster* (у мухи на картинках всё ещё слишком широкие полосы — анатомию брать с фото) | |
+| Площадь, улица | `round2/01_plaza_noon_A+detail.jpg`, `round2/01_plaza_street_sunset.jpg` | `01_plaza_*_A.jpg` (время суток) |
+| Levi Shop | `round2/07_levi_shop.jpg` | |
+| Биомы | `round2/06_volcano_geologic.jpg`, `round2/06_ice_glacier_cave.jpg`, `round2/06_libi_justified.jpg` | |
+
+Лица детей-героев — сгенерированные персонажи, не фото реальных детей. Фото детей в генераторы не загружаем.
+
+### Эмоции героев (утверждено вместе с листами эмоций 22.11)
+Оба канала сразу, как на листах `round3/03_emotions_*.jpg`:
+1. **Основной — само лицо за прозрачным визором** (брови, глаза, рот). Визор прозрачный, лицо читается всегда.
+2. **Дублирующий — маленький светящийся значок на краю визора/шлема** (улыбка, «!», «?», слеза, огонёк и т. п.). Нужен, когда герой далеко или повёрнут, и для детей, которые лучше читают символ. У робота без скафандра значок на экране-лице.
+Набор эмоций на каждого героя: радость, смех, удивление, задумчивость, грусть, решимость/сердитость.
