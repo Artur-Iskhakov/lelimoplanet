@@ -2,7 +2,26 @@
 // the page becomes ready, the brain runs for 5 s, the player gives dopamine, and nothing throws.
 // Needs `npm run build` first: the game server serves dist/client (incl. dist/client/neuro and the worker bundle).
 import { expect, test } from '@playwright/test';
+import { NARR } from '../../client/src/neuro/i18n';
 import { startServer } from '../helpers';
+
+/** Runs in the page before its scripts: counts the frames that send the PLAYER's dopamine (PAM, button or R on) to the
+ *  brain worker (Molly's coach can give some too: not counted), and remembers every reward caption rendered on screen. */
+function recordDopamine() {
+  const w = window as any;
+  const seen = (w.__seen = { da: 0, caps: [] as string[] });
+  const post = Worker.prototype.postMessage;
+  Worker.prototype.postMessage = function (this: Worker, m: any, ...rest: any[]) {
+    if (m?.t === 'sense' && m.reinforce?.pam > 0 && w.__neuro?.S.manual.pam === 1) seen.da++;
+    return (post as (...a: unknown[]) => void).call(this, m, ...rest);
+  } as typeof post;
+  new MutationObserver(() => {
+    for (const el of document.querySelectorAll('.cap.reward')) {
+      const r = el.getBoundingClientRect(), t = el.textContent ?? '';
+      if (r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== 'hidden' && !seen.caps.includes(t)) seen.caps.push(t);
+    }
+  }).observe(document, { childList: true, subtree: true, characterData: true });
+}
 
 test('Neuro Lab boots the real brain, runs and takes dopamine', async ({ page }) => {
   test.setTimeout(180_000);
@@ -12,6 +31,7 @@ test('Neuro Lab boots the real brain, runs and takes dopamine', async ({ page })
   page.on('pageerror', e => errors.push(e.message));
   page.on('console', m => { if (m.type() === 'error') consoleErrors.push(m.text()); });
   await page.setViewportSize({ width: 1440, height: 900 });
+  await page.addInitScript(recordDopamine);
   try {
     // quality=low keeps SwiftShader fast enough; the brain and the learning centre are the same
     await page.goto(`http://127.0.0.1:${srv.port}/neurolab.html?quality=low`);
@@ -24,14 +44,22 @@ test('Neuro Lab boots the real brain, runs and takes dopamine', async ({ page })
     const t1 = await page.evaluate(() => (window as any).__neuro.S.simTime as number);
     expect(t1 - t0).toBeGreaterThan(1_000); // brain time advances
 
-    // 🍬 reward: hold R for a moment (keyboard path), then tap the button (pointer path)
+    // 🍬 reward: hold R (keyboard path), then tap the button (pointer path).
+    // The proof is recorded as EVENTS, not polled as state: a tap is a 1 s pulse and the page keeps only the last 2
+    // captions, so on a slow software GPU a poll of "now" could miss both (the pulse is over, newer captions pushed it out).
     await page.keyboard.down('KeyR');
     await page.waitForFunction(() => (window as any).__neuro.S.manual.pam === 1, null, { timeout: 5_000 });
+    // while R is held, the dopamine goes to the brain worker with every frame
+    await page.waitForFunction(() => (window as any).__seen.da > 0, null, { timeout: 20_000, polling: 100 });
+    // and Molly's reward caption was on screen
+    const lang = await page.evaluate(() => (window as any).__neuro.S.lang as 'en' | 'ru');
+    await page.waitForFunction(t => (window as any).__seen.caps.includes(t), NARR[lang]['viz.reward'], { timeout: 10_000, polling: 100 });
     await page.waitForTimeout(600);
     await page.keyboard.up('KeyR');
+    await page.waitForFunction(() => (window as any).__neuro.S.manual.pam === 0, null, { timeout: 5_000 }); // released: no more of the player's dopamine
+    const da = await page.evaluate(() => (window as any).__seen.da);
     await page.locator('.da.reward').click();
-    await page.waitForFunction(() => (window as any).__neuro.S.reinforce.pam > 0, null, { timeout: 20_000, polling: 50 }); // timer polling: rAF is slow on CI's software GPU and the dopamine pulse is short
-    await expect(page.locator('.cap.reward').first()).toBeVisible();
+    await page.waitForFunction(n => (window as any).__seen.da > n, da, { timeout: 20_000, polling: 100 }); // the tap's pulse reached the brain
     await page.waitForTimeout(1_500);
 
     // panels are there and labelled honestly
