@@ -1,0 +1,11 @@
+{
+  "name": "leo-planet-channel-bot",
+  "private": true,
+  "type": "module",
+  "description": "Weekly Saturday post about Leo Planet in a Telegram channel. Runbook: README.md",
+  "scripts": {
+    "start": "node src/main.ts",
+    "preview": "node src/main.ts --preview"
+  },
+  "engines": { "node": ">=22.18" }
+}

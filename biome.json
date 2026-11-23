@@ -6,6 +6,7 @@
       "server/**",
       "client/src/**",
       "tests/**",
+      "tools/channel-bot/**",
       "!**/dist"
     ]
   },

@@ -3,7 +3,7 @@
 #   (a deploy restarts the server; rooms live in memory, so players would be kicked)
 # - checks the live game after the deploy and rolls back to the previous image if it does not come up
 # - skips (no restart) when nothing that goes into the game changed since the live build: docs, art, tests, *.md,
-#   .claude/ and .github/ only. A manual run with 'force' always deploys.
+#   .claude/ and .github/ only, plus the channel bot (tools/channel-bot/, promo/: a separate Fly app). A manual run with 'force' always deploys.
 name: Deploy
 on:
   workflow_run:
@@ -55,7 +55,7 @@ jobs:
             echo "deploy=true" >> "$GITHUB_OUTPUT"; echo "live build: ${live:-unknown}, deploying"; exit 0
           fi
           files=$(git diff --name-only "$live" "$SHA")
-          game=$(echo "$files" | grep -vE '^(docs/|art/|tests/|\.claude/|\.github/)|\.md$' | grep -v '^$' || true)
+          game=$(echo "$files" | grep -vE '^(docs/|art/|tests/|promo/|tools/channel-bot/|\.claude/|\.github/)|\.md$' | grep -v '^$' || true)
           if [ -z "$game" ]; then
             echo "::notice::Only docs/tests/art/settings changed since the live build $live, no deploy (no restart)"
             echo "deploy=false" >> "$GITHUB_OUTPUT"
