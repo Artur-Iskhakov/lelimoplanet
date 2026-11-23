@@ -30,7 +30,7 @@ Sources of truth: `docs/art/ART_DIRECTION.md` (**AD** §1–§5), art bible rule
 | §Barbara | **DRAFT** → ready to model | Canon since 2026-11-23 (Artur): `02_turn_barbara` + `03_emotions_barbara`. Sealed collars are a 3D rule, no regeneration (`turn-barbara-v2`, `emo-barbara-v2` cancelled). | Artur's OK on the face (Thu) |
 | §Molly | **DRAFT** → then **BLOCKED** | 3D-ready sheet in indoor crew clothes (`molly-turn-v2`, new); she is built in 3D (Q1 = b) | ACCEPT (Wed) + outfit decided 23.11 (crew clothes + lab coat); face must match canon |
 | §Plaza | **LOCKED** (2026-11-23) | Noon, night and sunset references exist. Production FIXes (3D rules, no regeneration): no plants outside glass or sealed planters, no letters on signs, ring phase and side by the 3D rule. | Modelling may start |
-| §Institute | **LOCKED** (2026-11-23) | Exterior reference `06_institute_exterior_v1` ACCEPT with 3D fixes (massing follows the noon plaza building; noon light). | Modelling may start |
+| §Institute | **LOCKED** (2026-11-23) | Exterior reference `06_institute_exterior_v1` ACCEPT with 3D fixes (massing follows the noon plaza building; the concept is late afternoon, not noon — light and sky bodies by the §Plaza 3D rules). | Modelling may start |
 | §Molly Lab | **LOCKED** (room, entry view, Q1 = b, CO₂ pad on the microscope stage). Giant fly exhibit: **LOCKED pending the registry primary source for body length** | Exhibit rules set by [SG] (2026-11-22); `04_fly_exhibit_v2.jpg` now FIX (haltere knob, "3 mm" card), the rule text overrides the sheet. Registry entry `neuro-arena-scale` still lacks a primary source (Patterson 1943 or Chyb & Gompel atlas). Molly herself: see §Molly. | Modelling may start now; the scale card ships only after `neuro-arena-scale` has its primary source |
 | §Neuro Lab | **LOCKED** (panel look, palette, Lab-Glow rule). Arena fly: **LOCKED pending the registry primary source for body length** | Arena fly rule set by [SG]; code changes go to VS-14 (build frozen this week) | `neuro-arena-scale` primary source (for the 2.5 mm value) |
 
@@ -283,7 +283,18 @@ Canon (Artur 2026-11-23), so that nobody regenerates them.
 - The girl's face is close to the boy's: separate them in 3D by the hair bun inside the helmet, freckles and silhouette (R4), not only by colour.
 
 ## §Plaza
-**Status: LOCKED** (2026-11-23). Noon is locked by `round2/01_plaza_noon_A+detail.jpg` (Artur accepted the round-2 plaza as the basis, AD §2 header); night and sunset by the round-4 images, both ACCEPT with 3D fixes (rules below the reference table).
+**Status: LOCKED** (2026-11-23). Noon is locked by `round2/01_plaza_noon_A+detail.jpg` (Artur accepted the round-2 plaza as the basis, AD §2 header); night and sunset by the round-4 images, both ACCEPT with 3D fixes (rules below the reference table). **Science-gate 2026-11-23 (round 4):** the noon image is a reference for **layout and buildings only** — its full giant at noon and open-air cacti are wrong; noon sky bodies are built from the rules below (no valid noon sky concept exists yet). `round4/06_institute_exterior_v1` is **late afternoon**, not noon.
+
+### Sky bodies and sun — 3D build rules (science-gate 2026-11-23, `science/reviews/2026-11-23-science-gate-round4.md`)
+- **Sky bodies are lit by the scene sun, never painted.** The giant planet, its rings and the small moon use a lit material driven by the same sun direction vector as the plaza DirectionalLight. Phase and lit side are computed, not baked into textures. The bright limb always faces the real sun direction, including when the sun is below the horizon at night (then the bright limb faces the horizon). [GS]
+- **Giant phase follows time of day** (registry `sky-ringed-planet-fixed`): crescent near local noon, gibbous at sunrise and sunset, nearly full at night. A fully lit giant while the sun is high is WRONG. [GS]
+- **Sun path:** the noon sun's azimuth is within ±30° of the giant's fixed azimuth (giant fixed upper-left in the default camera). At noon the sun's elevation is above the giant's top edge by at least one giant diameter, so the giant never eclipses the sun (simplification: no solar eclipses). Sunrise and sunset happen on the sides away from the giant. Shadows at noon fall away from the giant's side of the sky.
+- **Night key light = giant-shine:** at night the main light is a soft, slightly warm-white directional light from the giant's direction (scaled by its computed lit fraction), shadows falling away from the giant. Stars stay visible. Night sky `#0A1230`.
+- **Small moon:** lit by the same sun vector; its own phase period; never lit from a different side than the giant.
+- **Sunset sky:** gold and orange only low near the sun and horizon. Twilight zenith slightly paler than Earth's (no ozone, registry `plaza-sky-blue`). No dust haze.
+- **No plants in open air, potted plants included:** no pots or planters with greenery outside the greenhouse, the atrium or **sealed** transparent planters (visible seals plus a pipe or valve). The pot at the greenhouse door (night and sunset concepts) goes inside the glass or into a sealed planter; the greenish item at the Institute base in the sunset concept is removed if it is a plant.
+- **Concept-to-time labels:** `round4/06_institute_exterior_v1` = late afternoon (not noon). `round2/01_plaza_noon_A+detail` = layout and buildings only, not a noon sky reference.
+
 
 ### References
 | File | Verdict | Use |
