@@ -250,6 +250,8 @@ items:
       show_artur: "only the final sheet"
 
   - id: institute-exterior-v1
+    status: done
+    result: "docs/art/concepts/round4/06_institute_exterior_v1.jpg (2 tries, 2026-11-23); ACCEPT with 3D fixes (art-director): massing follows the noon plaza building, noon light, no marks on planter; no re-roll this week"
     priority: P1
     purpose: product
     images: 1
@@ -280,6 +282,9 @@ items:
       - Clear blue noon sky without haze; moon and ringed planet lit from the same side as the sun (science-gate 2026-11-22)
 
   - id: plaza-night-v1
+    status: done
+    result: "docs/art/concepts/round4/01_plaza_night_v1.jpg (2 tries, 2026-11-23); ACCEPT with 3D fixes (art-director): pot outside greenhouse goes inside glass, no 'P' letter on sign, ring phase/side per 3D rule; no re-roll this week"
+    prompt_note: "The prompt used added the sentence 'The ringed planet is nearly fully lit at night' (phase rule, science-gate 2026-11-23)."
     priority: P1
     purpose: product
     images: 1
@@ -308,6 +313,8 @@ items:
       - "Night sky deep navy (target zenith #0A1230); moon and ringed planet lit from the same side, the side of the set sun (science-gate 2026-11-22)"
 
   - id: plaza-sunset-v2
+    status: done
+    result: "docs/art/concepts/round4/01_plaza_sunset_v2.jpg (2 tries, 2026-11-23); ACCEPT with 3D fixes (art-director): pot outside greenhouse goes inside glass; no re-roll this week"
     priority: P2
     purpose: product
     images: 1
