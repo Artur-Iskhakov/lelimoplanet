@@ -53,7 +53,7 @@ Q1 answer + save migration if needed ~15 min; one Gemini window on the Mac (1.3 
 ### Risk register (week)
 | # | Risk | Prob. | Impact | Mitigation | Owner |
 |---|---|---|---|---|---|
-| R1 | Saturday setup mismatch: checklist describes the Mac launcher, game now on Fly; saves and `ANTHROPIC_API_KEY` (item 22) | High | High (kids lose progress, item 22 not testable) | **Saves migrated to Fly 23.11 15:08 (Artur; DEPLOY.md §2, done).** Open: `ANTHROPIC_API_KEY` on Fly not set yet (Artur, until he confirms); `/health` + Lev's progress check after the restore. Checklist rewritten for Fly (5.1) | producer |
+| R1 | Saturday setup mismatch: checklist describes the Mac launcher, game now on Fly; saves and `ANTHROPIC_API_KEY` (item 22) | Closed 23.11 | — | **Closed 23.11 (Artur):** saves migrated (15:08), `ANTHROPIC_API_KEY` set on Fly, Lev's progress checked after the restore, unused `leo_data` volume in ams handled. Fly status 14:10 UTC: machine started, 1/1 checks passing | producer |
 | R2 | Science errors found while the build is frozen stay visible on Saturday | Med | Med | Registry records them; code fixes from 30.11; anything misleading enough to harm escalated to Artur at once | science-gate |
 | R3 | Agents check agents (no human science reviewer) | High | Med | Keep MODEL labels, no accuracy claims; registry marks claims that need a human reviewer | learning-science-designer |
 | R4 | Gemini needs Artur's Mac and quota (~50 images/window observed) | Med | Med | One window, cap 30 images, P0 only; gaps can slip to next week | producer |
