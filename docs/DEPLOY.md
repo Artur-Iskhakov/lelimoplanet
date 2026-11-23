@@ -37,6 +37,8 @@
 6. GitHub → Actions → **Deploy** → **Run workflow** (галочку `force` можно не ставить). Через 3–5 минут игра откроется на https://lelimoplanet.fly.dev.
 
 ### 2. Перенос сохранений с Мака (один раз)
+> **Сделано 2026-11-23 15:08 (Артур):** `data/leo.db` с Мака (212 992 байт, изменён 23.11 00:18) загружен как `/data/restore.db`, приложение перезапущено (machine 8d99d44f214458, fra). В логе: `[restore] restore.db is now the live save (the old one is in backups/)`. Прежнее сохранение Fly лежит в `/data/backups/before-restore-*.db`. Повторять не нужно.
+
 Сервер при старте проверяет файл `/data/restore.db`. Если это база SQLite, она становится живым сохранением, а прежнее сохранение уходит в `/data/backups/before-restore-…db`. Файл, который не является базой, сервер переименовывает в `restore.db.rejected` и не трогает текущее сохранение.
 1. На Маке закрой окно Terminal с игрой (Ctrl+C). Сервер сохранит всё и закроет базу.
 2. В Terminal:
