@@ -1,0 +1,38 @@
+# Deploy the Telegram channel bot (tools/channel-bot) — a separate Fly app `leo-planet-channel`, the game is not touched.
+# Runs when tools/channel-bot/ changes on main (after CI is green) or by hand. Skips until FLY_CHANNEL_TOKEN is set.
+name: Channel bot
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: channel-bot-deploy
+  cancel-in-progress: true
+jobs:
+  deploy:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      FLY_API_TOKEN: ${{ secrets.FLY_CHANNEL_TOKEN }}
+      SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.SHA }}
+          fetch-depth: 2
+      - name: Ready and changed?
+        id: go
+        run: |
+          if [ -z "$FLY_API_TOKEN" ]; then echo "::notice::FLY_CHANNEL_TOKEN is not set yet, skipping (see tools/channel-bot/README.md)"; echo "ok=false" >> "$GITHUB_OUTPUT"; exit 0; fi
+          if [ "${{ github.event_name }}" = workflow_dispatch ] || git diff --name-only HEAD~1 HEAD | grep -q '^tools/channel-bot/'; then echo "ok=true" >> "$GITHUB_OUTPUT"
+          else echo "::notice::tools/channel-bot/ did not change"; echo "ok=false" >> "$GITHUB_OUTPUT"; fi
+      - uses: superfly/flyctl-actions/setup-flyctl@master
+        if: steps.go.outputs.ok == 'true'
+      - name: Deploy
+        if: steps.go.outputs.ok == 'true'
+        run: flyctl deploy tools/channel-bot -c tools/channel-bot/fly.toml --remote-only --ha=false --yes

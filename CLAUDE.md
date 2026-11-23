@@ -25,6 +25,7 @@ A 3D browser game with learning built in: a shared multiplayer world (Levi Coins
 
 ## Talking to people
 - Artur: reply in Russian, direct and precise; challenge weak spots; bring strategic choices as options with a recommendation. Never write anything in his name.
+- Telegram channel (decided by Artur, 2026-11-23): the bot in `tools/channel-bot/` publishes the weekly Saturday post itself (autopilot) as the project, never as Artur. Rules and red lines: `promo/channel/STYLE.md`; plan: `promo/channel/CALENDAR.md`. Changing those files changes every future post.
 - Lev: simple English, guide him with questions and good suggestions.
 - Always write model names in English ("Claude", "GPT").
 

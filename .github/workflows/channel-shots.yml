@@ -1,0 +1,56 @@
+# Weekly screenshots for the Telegram channel bot (tools/channel-bot). Runbook: tools/channel-bot/README.md
+# Every Friday morning: build main, run the screenshot scenes (tests/e2e/*-shot*.spec.ts with LEO_SHOTS) against a fresh
+# local test server — bots only, never real players, so no children's names in the frames — and publish the set to the
+# `channel-shots` branch (replaced every week, one commit). The bot reads it on Friday evening.
+name: Channel shots
+on:
+  schedule:
+    - cron: '17 8 * * 5' # Friday ~09:17 Warsaw (winter) / ~10:17 (summer)
+  workflow_dispatch:
+permissions:
+  contents: write # only to push the channel-shots branch
+concurrency:
+  group: channel-shots
+  cancel-in-progress: true
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - name: Run the screenshot scenes (one failing scene does not stop the others)
+        env:
+          LEO_SHOTS: ${{ github.workspace }}/out/raw
+          PRESET: medium
+        run: |
+          mkdir -p "$LEO_SHOTS"
+          for spec in species-shot nova-shot toy-shot siege-shot objective-shot polish-shot danger-shot libi-shot models-shot institute-shot; do
+            if [ -f "tests/e2e/$spec.spec.ts" ]; then
+              npx playwright test "$spec" --retries=1 || echo "::warning::$spec failed, its frames are missing this week"
+            fi
+          done
+          # committed reference frames (Neuro Lab, Institute) and the curated library
+          for d in docs/institute-shots docs/neurolab-shots promo/library; do
+            [ -d "$d" ] && cp "$d"/*.png "$LEO_SHOTS"/ 2>/dev/null || true
+          done
+          ls -la "$LEO_SHOTS"
+      - name: Build the manifest
+        run: node tools/channel-bot/shots-manifest.mjs out/raw out/branch "$GITHUB_SHA"
+      - name: Publish to the channel-shots branch
+        run: |
+          cd out/branch
+          test "$(jq '.shots | length' manifest.json)" -gt 0 || { echo "::error::no frames"; exit 1; }
+          git init -q -b channel-shots
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Channel shots $(date -u +%F) from ${GITHUB_SHA::7}"
+          git push -q --force "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" channel-shots
+          echo "$(jq '.shots | length' manifest.json) frames → branch channel-shots" >> "$GITHUB_STEP_SUMMARY"

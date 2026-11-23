@@ -21,6 +21,8 @@ jobs:
       - run: npm ci
       - run: npm audit --audit-level=high
       - run: npm run typecheck
+      - name: Typecheck the channel bot (Node runs its TypeScript directly)
+        run: npx tsc -p tools/channel-bot
       - run: npm run lint
       - run: npm run build
       - name: Unit, server and fuzz tests

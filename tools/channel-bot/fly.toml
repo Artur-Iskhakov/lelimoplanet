@@ -1,0 +1,25 @@
+# Fly.io config for the Leo Planet channel bot (a worker: no web service, one small machine always on).
+# Deploy: GitHub Actions `channel-bot.yml` on changes in tools/channel-bot/, or by hand: fly deploy -c tools/channel-bot/fly.toml tools/channel-bot
+app = "leo-planet-channel"
+primary_region = "fra"
+kill_signal = "SIGTERM"
+kill_timeout = "10s"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  GITHUB_REPO = "Artur-Iskhakov/lelimoplanet"
+  CLAUDE_MODEL = "claude-sonnet-5-5"
+  PUBLISH_MODE = "auto"   # Artur 2026-11-23: autopilot. "approve" = publish only after /approve
+  DRAFT_HOUR = "20"       # Friday, Warsaw time: the issue is written and previewed to the owner
+  PUBLISH_HOUR = "9"      # Saturday, Warsaw time: published
+
+# state.json (what was published, topics already covered) lives here
+[mounts]
+  source = "bot_data"
+  destination = "/data"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "256mb"
