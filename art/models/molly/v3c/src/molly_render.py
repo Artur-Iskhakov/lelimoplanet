@@ -278,5 +278,21 @@ def do_poses():
     for p in outs: os.remove(p)
 
 
-{"turntable": do_turntable, "face": do_face, "emotions": do_emotions, "px64": do_px64, "walk": do_walk, "silhouette": do_silhouette, "poses": do_poses}[mode]()
+def do_chest():
+    """clothes + plaits close-ups: front, 3/4 and back at chest height, 700 x 900, then a mid-body 3/4 for skirt / shoes"""
+    sc = fresh(); world(sc); lights((0, 0, 1.6))
+    setup_cycles(sc, 700, 900, SAMPLES + 14)
+    reset_pose()
+    set_emotion("neutral")
+    outs = []
+    for name, ang, z, tz, dist, lens in (("front", 0, 1.80, 1.78, 5.5, 110), ("q", 38, 1.80, 1.78, 5.5, 110), ("back", 180, 1.90, 1.88, 5.5, 100),
+                                         ("low", 30, 0.95, 0.85, 7.0, 90)):
+        a = math.radians(ang)
+        camera((dist * math.sin(a), -dist * math.cos(a), z), (0, 0, tz), lens=lens)
+        p = os.path.join(outdir, f"molly_closeup_{name}.png"); render(sc, p); outs.append(p)
+        for o in [o for o in bpy.data.objects if o.type == "CAMERA"]: bpy.data.objects.remove(o)
+    tile(outs, os.path.join(outdir, "molly_closeups.png"), ["front", "3/4", "back", "legs 3/4"])
+
+
+{"turntable": do_turntable, "chest": do_chest, "face": do_face, "emotions": do_emotions, "px64": do_px64, "walk": do_walk, "silhouette": do_silhouette, "poses": do_poses}[mode]()
 print("done", mode)

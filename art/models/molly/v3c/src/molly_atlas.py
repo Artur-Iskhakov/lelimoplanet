@@ -174,13 +174,13 @@ def make_body_atlas():
             # u = across ONE lock (valley at both edges), v = along the strand. Fine strands + sheen band + baked AO in the valley
             rng = np.random.default_rng(5 if kind == "hair" else 8)
             yy, xx = np.mgrid[0:CELL, 0:CELL] / CELL
-            base = np.array([210, 170, 112.]) if kind == "hair" else np.array([204, 164, 106.])
+            base = np.array([214, 177, 122.]) if kind == "hair" else np.array([208, 170, 114.])
             lite = np.array([244, 214, 154.])
             deep = np.array([150, 112, 66.])
             fine = rng.normal(0, 1, CELL)
             fine = np.convolve(fine, np.ones(3) / 3, "same")
             fine2 = np.convolve(rng.normal(0, 1, CELL), np.ones(7) / 7, "same")
-            st = (fine * 0.10 + fine2 * 0.20)[None, :]
+            st = (fine * 0.06 + fine2 * 0.12)[None, :]
             wob = 0.04 * np.sin(yy * 9 + xx * 14 + rng.random() * 6)         # strands drift a little along v
             st = st + wob
             edge = np.abs(xx - 0.5) * 2
@@ -232,7 +232,7 @@ def make_body_atlas():
             rough, met = s[2], s[3]
         elif kind == "skirt":    # u across one pleat: lit face, dark crease at the fold; v: waist (dark) to hem
             yy, xx = np.mgrid[0:CELL, 0:CELL] / CELL
-            lit = np.array([48, 60, 112.]); dk = np.array([22, 28, 58.])
+            lit = np.array([50, 62, 116.]); dk = np.array([18, 23, 50.])
             crease = np.clip(1.0 - xx, 0, 1) ** 2.2        # u = 0 fold (dark) ... u = 1 lit pleat face
             t = (crease * 0.85 + np.clip(0.25 - yy, 0, 1) * 1.0)[..., None]
             col = lit + (dk - lit) * np.clip(t, 0, 1)

@@ -242,7 +242,7 @@ def build(lod=0, pose=None):
     ADD("collar", V, F, U("navy"), lambda i, p: w_torso(p[2]))
     if True:
         for s_ in (1, -1):
-            add_ell(f"flap{s_}", (s_ * 0.050, tfront(s_ * 0.05, 1.98, 0.92) - 0.008, 1.965), (0.046, 0.012, 0.050), "navy_lt", "Torso", e=0.7, nu=8 if hi else 6, nv=4 if hi else 3,
+            add_ell(f"flap{s_}", (s_ * 0.050, tfront(s_ * 0.05, 1.98, 0.92) - 0.008, 1.965), (0.034, 0.008, 0.040), "navy_lt", "Torso", e=0.55, nu=8 if hi else 6, nv=4 if hi else 3,
                     rot=(0, 0, s_ * -28.0))
     # pleated skirt ring (real ring, not a front panel): 12 box pleats, flared, under the coat
     PL = 12
@@ -254,18 +254,19 @@ def build(lod=0, pose=None):
     def skirt_fn(u, v):
         z = 1.34 - (1.34 - 0.86) * v
         th = 2 * math.pi * u
-        rx_ = float(np.interp(z, [0.86, 1.0, 1.34], [0.282, 0.250, 0.195]))
-        ry_ = float(np.interp(z, [0.86, 1.0, 1.34], [0.205, 0.182, 0.145]))
+        rx_ = float(np.interp(z, [0.86, 1.0, 1.34], [0.262, 0.240, 0.195]))
+        ry_ = float(np.interp(z, [0.86, 1.0, 1.34], [0.185, 0.172, 0.145]))
         pf = float(np.clip((1.34 - z) / 0.30, 0, 1))
-        m = 1 + 0.12 * pf * (pleat_tri(u) - 0.5)
+        m = 1 + 0.10 * pf * (pleat_tri(u) - 0.5)
         return np.array([rx_ * m * math.sin(th), -ry_ * m * math.cos(th), z])
     nsk = 4 * PL if hi else 2 * PL
     V, F, uvs_ = fn_surf(skirt_fn, nsk, 3 if hi else 2, wrap_u=True)
     uvl = [cell_uv_at("skirt", pleat_tri(float(q[0])), float(q[1])) for q in uvs_]
     ADD("skirt", V, F, uvl, lambda i, p: w_skirt(p[2], p[0]), ref=np.array([0, 0, 1.1]))
-    V, F, _ = torus((0, 0, 1.325), 0.204, 0.152, 0.013, nu=16 if hi else 8, nv=3)
-    ADD("polo_hem", V, F, U("navy"), lambda i, p: w_skirt(p[2], p[0]))
-    V, F, _ = torus((0, 0, 0.865), 0.274, 0.202, 0.011, nu=24 if hi else 8, nv=3)
+    if hi:
+        V, F, _ = torus((0, 0, 1.325), 0.204, 0.152, 0.013, nu=16, nv=3)
+        ADD("polo_hem", V, F, U("navy"), lambda i, p: w_skirt(p[2], p[0]))
+    V, F, _ = torus((0, 0, 0.865), 0.262, 0.192, 0.011, nu=24 if hi else 6, nv=3)
     ADD("skirt_hem", V, F, U("navy_lt"), lambda i, p: w_skirt(p[2], p[0]))
     # crest emblem (no letters) on the polo, viewer's right = character's left (+X)
     ez_ = 1.74; ex_ = 0.062
@@ -360,7 +361,7 @@ def build(lod=0, pose=None):
     # hairline (polar angle from the crown) by azimuth: centre part high, a diagonal sweep down to the temple (where the plait starts),
     # then up and over the ear so the ears stay free, then the back
     ang_pts = [0, 10, 22, 34, 46, 56, 64, 72, 80, 92, 106, 125, 180]
-    phi_pts = [56, 58, 66, 78, 92, 100, 100, 94, 86, 82, 84, 98, 128]
+    phi_pts = [56, 58, 66, 78, 92, 100, 100, 94, 86, 82, 84, 92, 102]
 
     def phi_b(th):
         a = abs((math.degrees(th) + 180) % 360 - 180)
@@ -434,7 +435,7 @@ def build(lod=0, pose=None):
     LB, WB, TB = 0.120, 0.050, 0.026
     NP = 8 if hi else 4
     for s_, nm in ((1, "a"), (-1, "b")):
-        adir = unit(T0 * s_ + nrm * 0.12 + np.array([0, 0, 0.10]))
+        adir = unit(np.array([s_ * 1.0, -0.10, 0.30]))
         path, rads = [], []
         for k in range(NP):
             s = k / (NP - 1)
@@ -466,7 +467,7 @@ def build(lod=0, pose=None):
     def lens_pt(u, v, k):
         return cap_pt(th0 + (th1 - th0) * u, ph0 + (ph1 - ph0) * v, k)
     for k, nm, inv_ in ((1.082, "front", False), (1.070, "back", True)):
-        Vv, Ff, _ = fn_surf(lambda u, v, k=k: lens_pt(u, v, k), 8 if hi else 5, 1, wrap_u=False)
+        Vv, Ff, _ = fn_surf(lambda u, v, k=k: lens_pt(u, v, k), 6 if hi else 4, 1, wrap_u=False)
         gadd(f"glens_{nm}", Vv, Ff, "lens", ref=HC2 if not inv_ else HC2 + np.array([0, -1.0, 2.0]), invert=inv_)
     for nm, pp in (("top", [lens_pt(u / 6, 0, 1.086) for u in range(7)]), ("bot", [lens_pt(u / 6, 1, 1.086) for u in range(7)]),
                    ("l", [lens_pt(0, v / 1, 1.086) for v in range(2)]), ("r", [lens_pt(1, v / 1, 1.086) for v in range(2)])):
@@ -542,13 +543,13 @@ def build(lod=0, pose=None):
 
         def T_at(sv):
             return unit(P_at(min(1.0, sv + 0.02)) - P_at(max(0.0, sv - 0.02)))
-        K = 11 if hi else 6
+        K = 9 if hi else 5
         step = 1.0 / K
-        r0, r1 = 0.042, 0.029
+        r0, r1 = 0.046, 0.032
         # inner core (dark, so no light shows between the lobes)
         npc = 7 if hi else 4
         cp = [P_at(k / (npc - 1)) for k in range(npc)]
-        cr = [(r0 + (r1 - r0) * k / (npc - 1)) * 0.62 for k in range(npc)]
+        cr = [(r0 + (r1 - r0) * k / (npc - 1)) * 0.80 for k in range(npc)]
         Vb, Fb, _ = tube(cp, cr, 4, caps=(0, 0), up=(1, 0, 0))
         ADD(f"braidcore{s_}", Vb, Fb, cell_uv_at("lobe", 0.93, 0.5), wH, ref=bp[3] + np.array([0, 0.1, 0]))
         VV, FF, UU = [], [], []
@@ -558,13 +559,13 @@ def build(lod=0, pose=None):
             r = r0 + (r1 - r0) * sv
             L_ = unit(np.cross(T, (0, -1, 0)))
             sig = 1.0 if k % 2 == 0 else -1.0
-            ang = math.radians(40.0)
+            ang = math.radians(33.0)
             d = unit(T * math.cos(ang) - sig * L_ * math.sin(ang))
             e1 = unit(L_ - d * np.dot(L_, d)); e2 = np.cross(d, e1)
             Rm = np.stack([e1, e2, d], axis=1)
-            cc = c + sig * L_ * 0.30 * r + np.array([0, -0.006 * (1 if k % 2 else 0.4), 0])
-            radii = (0.78 * r, 0.66 * r, 1.55 * step * tot_len * 0.62)
-            V_, F_, uv_ = ellipsoid(cc, radii, 1.0, None, Rm, 6 if hi else 5, 3 if hi else 3)
+            cc = c + sig * L_ * 0.17 * r + np.array([0, -0.006 * (1 if k % 2 else 0.4), 0])
+            radii = (1.02 * r, 0.80 * r, 1.45 * step * tot_len * 0.62)
+            V_, F_, uv_ = ellipsoid(cc, radii, 1.0, None, Rm, 6 if hi else 4, 3)
             off = len(VV)
             VV += [tuple(p) for p in V_]
             FF += [tuple(off + q for q in f) for f in F_]
@@ -573,7 +574,7 @@ def build(lod=0, pose=None):
                 UU.append(cell_uv_at("lobe", 0.5 + 0.5 * float(np.clip(lat, -1, 1)), float(uvq[1])))
         ADD(f"braid{s_}", np.array(VV), FF, UU, wH, ref=bp[3] + np.array([0, 0.1, 0]), orient=False)
         # navy tie: a short flat band with a small knot
-        pe = bp[-1] + np.array([0, 0, 0.012])
-        Vt, Ft, _ = tube([pe + np.array([0, 0, 0.026]), pe, pe - np.array([0, 0, 0.026])], [(0.034, 0.034)] * 3, 6 if hi else 5, caps=(1, 1), up=(1, 0, 0))
+        pe = bp[-1] + np.array([0, 0, 0.030])
+        Vt, Ft, _ = tube([pe + np.array([0, 0, 0.026]), pe, pe - np.array([0, 0, 0.026])], [(0.040, 0.040)] * 3, 6 if hi else 4, caps=(1, 1), up=(1, 0, 0))
         ADD(f"tie{s_}", Vt, Ft, U("navy_lt"), wH, ref=pe)
     return mb, gb
