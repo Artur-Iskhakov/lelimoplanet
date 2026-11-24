@@ -9,6 +9,8 @@
   "globs": {
     "art/models/finn/*.glb": "hero",
     "art/models/barbara/*.glb": "hero",
+    "art/models/molly/*.glb": "hero",
+    "art/models/molly/v3c/*.glb": "hero",
     "client/public/models/*.glb": "game",
     "client/public/models/*.gltf": "prop"
   },
