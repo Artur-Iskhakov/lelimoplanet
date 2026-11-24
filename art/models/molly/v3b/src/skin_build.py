@@ -54,15 +54,16 @@ for c in sym(EYE):
 for sx in (1, -1):
     cc = np.array([sx * 0.056, EYE[1], EYE[2] - 0.050])
     r = np.linalg.norm((V - cc) * np.array([1, 0.7, 1]), axis=1)
-    fall = np.clip(1 - r / 0.05, 0, 1) ** 2
-    V[:, 1] -= 0.0065 * fall
+    fall = np.clip(1 - r / 0.062, 0, 1) ** 2
+    V[:, 0] += sx * 0.004 * fall
+    V[:, 1] -= 0.011 * fall
 # smaller nose: pull the nose volume back towards the face plane
 nose_c = np.array([0, EYE[1] - 0.02, EYE[2] - 0.045])
 r = np.linalg.norm((V - nose_c) * np.array([1.0, 0.5, 1.0]), axis=1)
 fall = np.clip(1 - r / 0.045, 0, 1) ** 1.2
 face_plane = EYE[1] + 0.012
 V[:, 1] = np.where(fall > 0, V[:, 1] + (face_plane - V[:, 1]) * 0.0 + 0.0, V[:, 1])
-nose_scale = 0.78
+nose_scale = 0.62
 V[:, 1] = np.where(fall > 0, V[:, 1] + (nose_scale - 1) * (V[:, 1] - (EYE[1] + 0.004)) * fall * (V[:, 1] < EYE[1] + 0.004), V[:, 1])
 
 # ---- head enlarge (canon head about 1/5.5 of height) about the neck, then global scale
@@ -91,10 +92,16 @@ def tf_pt(p):
 
 
 EYE_F, MOUTH_F = tf_pt(EYE), tf_pt(MOUTH)
+# rounder, shorter lower face (canon: eyes to chin about 7 % shorter): compress z below the eye line, fading out into the neck
+zc = float(EYE_F[2])
+dz = zc - V[:, 2]
+sm = lambda t: np.clip(t, 0, 1) ** 2 * (3 - 2 * np.clip(t, 0, 1))
+fcomp = 1 - 0.075 * sm(dz / 0.05) * (1 - sm((dz - 0.17) / 0.12))
+V[:, 2] = np.where(dz > 0, zc - dz * fcomp, V[:, 2])
 
 # ---- region masks (in pre-scale metres: use V/S un-scaled? simpler: thresholds scaled by S)
 Z = V[:, 2]
-head_m = Z > NECK_Z * S + 0.0
+head_m = (Z > NECK_Z * S) & ((Z > 2.07) | (np.abs(V[:, 0]) < 0.115))   # no shoulder tops: the coat covers them
 # arm axis (pre-scale): hand starts at the wrist
 Dh = np.array([0.55, 0.0, -0.83]); Dh /= np.linalg.norm(Dh)
 Wr = np.array([0.316, 0.0, 0.74]) * S
@@ -102,7 +109,7 @@ hand_m = {}
 for sx in (1, -1):
     W = Wr * np.array([sx, 1, 1]); D = Dh * np.array([sx, 1, 1])
     hand_m[sx] = (((V - W) @ D) > -0.02 * S) & (V[:, 0] * sx > 0.22 * S) & (Z < 0.80 * S)
-leg_m = (Z < 0.62 * S) & (Z > 0.075 * S) & (np.abs(V[:, 0]) < 0.21 * S) & ~hand_m[1] & ~hand_m[-1]
+leg_m = (Z < 0.62 * S) & (Z > 0.115 * S) & (np.abs(V[:, 0]) < 0.21 * S) & ~hand_m[1] & ~hand_m[-1]
 print("masks", head_m.sum(), hand_m[1].sum(), hand_m[-1].sum(), leg_m.sum())
 
 # vertex weight for decimation: keep the front face dense; skull behind the ears and neck coarse
@@ -147,7 +154,7 @@ def part_tris(Vp, mask):
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 out = {"S": S, "EYE": EYE_F, "MOUTH": MOUTH_F, "neck_y": neck_y}
-TARGET = {"head": (3000, 1200), "handL": (440, 190), "handR": (440, 190), "legs": (900, 330)}
+TARGET = {"head": (2600, 800), "handL": (350, 150), "handR": (350, 150), "legs": (560, 220)}
 for name, mask in (("head", head_m), ("handL", hand_m[1]), ("handR", hand_m[-1]), ("legs", leg_m)):
     Vp, tri = part_tris(V, mask)
     V0, F0 = decimate(Vp, tri, TARGET[name][0] / len(tri))
