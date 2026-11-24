@@ -26,7 +26,7 @@ def smooth(t):
 
 
 def taper(z):
-    return 1.0 - 0.15 * smooth((-z - 0.08) / 0.20)
+    return 1.0 - 0.095 * smooth((-z - 0.08) / 0.22)
 
 
 # (cx, cz, sx, sz, amp)  amp > 0 = forward (-Y). Mirrored in x (x>0 given). sx/sz are gaussian sigmas.
@@ -41,15 +41,16 @@ BRUSH = [
     (0.000, -0.113, 0.0185, 0.0150, 0.0200), # nose tip
     (0.026, -0.118, 0.0120, 0.0110, 0.0100), # alae
     (0.000, -0.138, 0.018, 0.008, -0.0070), # under nose / columella shadow
-    (0.115, -0.100, 0.064, 0.058, 0.0130), # apple cheeks
+    (0.115, -0.100, 0.074, 0.066, 0.0190), # apple cheeks (fuller, rounder lower face)
+    (0.118, -0.168, 0.058, 0.050, 0.0090), # lower cheek / jowl fullness
     (0.112, -0.050, 0.050, 0.018, 0.0050), # cheekbone
     (0.000, -0.150, 0.010, 0.016, -0.0040), # philtrum
     (0.000, -0.162, 0.062, 0.016, 0.0070), # upper lip pad
     (0.000, -0.198, 0.055, 0.016, 0.0070), # lower lip pad
     (0.000, -0.222, 0.050, 0.012, -0.0080), # mentolabial sulcus
-    (0.000, -0.248, 0.046, 0.034, 0.0100), # chin
+    (0.000, -0.250, 0.052, 0.040, 0.0140), # chin (rounder, fuller)
     (0.055, -0.150, 0.012, 0.040, -0.0035), # nasolabial fold
-    (0.160, -0.150, 0.045, 0.075, -0.0060), # jaw side slim
+    (0.160, -0.150, 0.045, 0.075, -0.0020), # jaw side
 ]
 
 
@@ -60,7 +61,8 @@ def pose_brushes(P):
         out.append((0.000, zc - op * 0.45, wm * 0.80, op * 0.75 + 0.006, -min(0.030, 0.35 * op + 0.004)))   # cavity dent
         out.append((0.000, zc - op * 1.6 - 0.030, 0.050, 0.030, min(0.010, op * 0.15)))                    # jaw drop (chin pushes down: soft)
     # smile: cheeks rise, mouth corners dimple
-    out.append((0.112, -0.108, 0.056, 0.040, P["cheek"]))
+    out.append((0.112, -0.108, 0.060, 0.044, P["cheek"]))
+    out.append((0.074, -0.172, 0.020, 0.026, P["cheek"] * 0.7))      # cheek pushed up beside the mouth corner (smile)
     return out
 
 
@@ -98,12 +100,12 @@ def P_world(x, z, P, off=0.0, brushes=None):
 
 
 # ----------------------------------------------------------------------------------------------------------------- poses
-NEUTRAL = dict(up=46.0, low=25.0, tilt=0.0, look=(0.0, 0.0), pupil=1.0, cheek=0.0,
+NEUTRAL = dict(up=46.0, low=25.0, tilt=0.0, look=(0.0, 0.0), pupil=1.0, cheek=0.005,
                brow=(0.0, 0.0, 0.0, 0.0),                 # inner dz, outer dz, arch dz, inner dx (towards the centre)
-               mouth=(0.056, -0.181, 0.017, 0.0036, 0.0))  # half width, z centre, corner lift, open, x shift
+               mouth=(0.058, -0.181, 0.021, 0.0036, 0.0))  # half width, z centre, corner lift, open, x shift
 POSES = {
-    "happy":      dict(NEUTRAL, up=38, low=17, cheek=0.005, brow=(0.004, 0.006, 0.003, 0), mouth=(0.056, -0.180, 0.022, 0.0036, 0.0)),
-    "laugh":      dict(NEUTRAL, up=30, low=8, cheek=0.009, pupil=0.95, brow=(0.012, 0.014, 0.004, 0), mouth=(0.062, -0.176, 0.026, 0.050, 0.0)),
+    "happy":      dict(NEUTRAL, up=38, low=17, cheek=0.009, brow=(0.004, 0.006, 0.003, 0), mouth=(0.056, -0.180, 0.022, 0.0036, 0.0)),
+    "laugh":      dict(NEUTRAL, up=30, low=8, cheek=0.012, pupil=0.95, brow=(0.012, 0.014, 0.004, 0), mouth=(0.062, -0.176, 0.026, 0.050, 0.0)),
     "surprised":  dict(NEUTRAL, up=56, low=28, pupil=0.75, brow=(0.026, 0.026, 0.010, 0), mouth=(0.026, -0.186, 0.0, 0.046, 0.0)),
     "thinking":   dict(NEUTRAL, up=34, low=24, look=(-0.55, 0.65), brow=(0.026, 0.002, 0.004, 0), mouth=(0.030, -0.180, -0.002, 0.004, 0.026)),
     "sad":        dict(NEUTRAL, up=30, low=24, tilt=-14, look=(0.0, -0.35), brow=(0.026, -0.016, 0.0, 0.0), mouth=(0.038, -0.184, -0.014, 0.004, 0.0)),
@@ -164,7 +166,7 @@ def build_head(ADD, P, lod, hairless=False):
     # drop faces that are always under the hair (crown, back, nape): saves ~35 % of the skin triangles
     def covered(j, i):
         th = abs(th_list[i]); ph = rows[j]
-        return (ph <= 52.0) or (th >= 100.0 and ph <= 118.0) or (th >= 62.0 and ph <= 78.0 and th < 100.0)
+        return (ph <= 52.0) or (th >= 110.0 and ph <= 118.0) or (th >= 62.0 and ph <= 72.0 and th < 100.0)
     keep = []
     for f in F:
         if not all(covered(*rc[k]) for k in f):
@@ -176,8 +178,8 @@ def build_head(ADD, P, lod, hairless=False):
     # ---- ears (disc surfaces with rim + concha)
     for s in (1, -1):
         ec = np.array([s * 0.2105, 0.018, C[2] - 0.062])
-        nrows, ncols = (6, 12) if hi else (3, 8)
-        rr = [0.0, 0.32, 0.58, 0.78, 0.92, 1.0] if hi else [0.0, 0.6, 1.0]
+        nrows, ncols = (5, 10) if hi else (3, 8)
+        rr = [0.0, 0.45, 0.78, 0.93, 1.0] if hi else [0.0, 0.6, 1.0]
         pe = np.zeros((len(rr), ncols, 3))
         yaw = math.radians(-s * 16)        # flares outward a bit at the top-front
         for j, r in enumerate(rr):
@@ -190,7 +192,7 @@ def build_head(ADD, P, lod, hairless=False):
                 pe[j, i] = ec + np.array([s * (h - 0.003) - s * (u_ * 0.0) , u_ * 1.0, v_ + 0.0])
                 pe[j, i][0] += s * 0.0035 * (-u_ / 0.026)  # slight tilt: front edge nearer the head
         Ve, Fe, _ = grid_surf(pe, True, False)
-        ADD(f"ear{s}", Ve, Fe, cell_uv("skin"), Hd, ref=C)
+        ADD(f"ear{s}", Ve, Fe, cell_uv("ear"), Hd, ref=C)
 
     # ---- eyes
     for s in (1, -1):
@@ -232,7 +234,7 @@ def build_eye(ADD, P, lod, s, brushes):
     g = unit(f + np.array([gx * 0.16, 0.0, gz * 0.16]))
     # sclera cap around f
     ang_max = math.radians(104)
-    n_ang, n_ring = (12, 5) if hi else (8, 3)
+    n_ang, n_ring = (12, 3) if hi else (8, 2)
     Rg = frame_z(f)
     pc = np.zeros((n_ring + 1, n_ang, 3))
     for j in range(n_ring + 1):
@@ -363,17 +365,17 @@ def build_brow(ADD, P, lod, s, brushes):
     pts = []
     for k in range(n):
         t = k / (n - 1)
-        x = ex - 0.050 + dx + 0.108 * t
-        base = 0.0475
+        x = ex - 0.056 + dx + 0.116 * t
+        base = 0.0495
         z = base + bi * (1 - t) + bo * t + arch * math.sin(math.pi * t) + 0.010 * math.sin(math.pi * t) - 0.003 * t ** 2
-        hw = 0.0095 * (1.0 - 0.15 * (1 - t) - 0.55 * t ** 2.2)
+        hw = 0.0150 * (1.0 - 0.10 * (1 - t) - 0.50 * t ** 2.4)
         pts.append((x, z, hw, t))
     rows = []
-    for off in (-1.0, 0.0, 1.0):
+    for off in (-1.0, -0.5, 0.0, 0.5, 1.0):
         row = []
         for (x, z, hw, t) in pts:
             zz = z + off * hw
-            lift = 0.0034 * (1 - abs(off) ** 2)
+            lift = 0.0050 * (1 - abs(off) ** 2)
             p = P_world(s * x, zz, P, 0.0, brushes)
             p[1] -= 0.0012 + lift
             row.append(p)

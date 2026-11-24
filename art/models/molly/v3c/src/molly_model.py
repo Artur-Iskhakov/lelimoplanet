@@ -10,7 +10,7 @@ the shoulders, canon goggles (curved lens + strap), shoes with soles, laces and 
 import math
 import numpy as np
 from molly_lib import *
-from molly_atlas import cell_uv, cell_uv_box
+from molly_atlas import cell_uv, cell_uv_box, cell_uv_at
 
 M_BODY, M_GLASS, M_GLOW = 0, 1, 2
 BX, BZ, HS, HDROP = 1.14, 0.93, 1.15, 0.10
@@ -205,7 +205,7 @@ def build(lod=0, pose=None):
         g = gap_a(z)
         th = g + (2 * math.pi - 2 * g) * u
         return np.array([trx(z) * math.sin(th), -tryy(z) * math.cos(th), z])
-    V, F, _ = fn_surf(coat_fn, 26 if hi else 12, 12 if hi else 6, wrap_u=False)
+    V, F, _ = fn_surf(coat_fn, 24 if hi else 12, 9 if hi else 6, wrap_u=False)
     ADD("coat", V, F, U("coat"), lambda i, p: w_skirt(p[2], p[0]), ref=np.array([0, 0, 1.5]))
     # edge rims along the opening and the hem (round, so the shell has thickness), lapel flaps
     zr = [0.80, 1.10, 1.45, 1.80, 2.07] if hi else [0.80, 1.45, 2.07]
@@ -229,7 +229,7 @@ def build(lod=0, pose=None):
     V, F, _ = tube(hem_pts, [0.021] * len(hem_pts), 4 if hi else 3, caps=(1, 1))
     ADD("hem", V, F, U("coat"), lambda i, p: w_skirt(p[2], p[0]), ref=np.array([0, 0, 0.9]))
     # coat stand collar (round the neck)
-    V, F, _ = torus((0, 0.012, 2.05), 0.134, 0.118, 0.030, nu=14 if hi else 8, nv=4 if hi else 3)
+    V, F, _ = torus((0, 0.012, 2.05), 0.134, 0.118, 0.030, nu=12 if hi else 8, nv=3)
     ADD("coat_collar", V, F, U("coat"), lambda i, p: w_torso(p[2]))
     # neck
     V, F, _ = tube([(0, 0.0, z) for z in (1.98, 2.10, 2.26)], [0.070, 0.066, 0.064], 10 if hi else 6, caps=(0, 0))
@@ -240,24 +240,32 @@ def build(lod=0, pose=None):
     ADD("polo", V, F, U("navy"), lambda i, p: w_torso(p[2]), ref=np.array([0, 0, 1.6]))
     V, F, _ = torus((0, -0.004, 2.03), 0.112, 0.102, 0.024, nu=16 if hi else 8, nv=4 if hi else 3)
     ADD("collar", V, F, U("navy"), lambda i, p: w_torso(p[2]))
-    if False:
+    if True:
         for s_ in (1, -1):
-            add_ell(f"flap{s_}", (s_ * 0.050, tfront(s_ * 0.05, 1.98, 0.92) - 0.008, 1.965), (0.046, 0.012, 0.050), "navy_lt", "Torso", e=0.7, nu=8, nv=4,
+            add_ell(f"flap{s_}", (s_ * 0.050, tfront(s_ * 0.05, 1.98, 0.92) - 0.008, 1.965), (0.046, 0.012, 0.050), "navy_lt", "Torso", e=0.7, nu=8 if hi else 6, nv=4 if hi else 3,
                     rot=(0, 0, s_ * -28.0))
     # pleated skirt ring (real ring, not a front panel): 12 box pleats, flared, under the coat
     PL = 12
 
+    def pleat_tri(u):
+        fr = (u * PL) % 1.0
+        return 1.0 - abs(2 * fr - 1.0)
+
     def skirt_fn(u, v):
         z = 1.34 - (1.34 - 0.86) * v
         th = 2 * math.pi * u
-        rx_ = float(np.interp(z, [0.86, 1.0, 1.34], [0.262, 0.240, 0.195]))
-        ry_ = float(np.interp(z, [0.86, 1.0, 1.34], [0.190, 0.176, 0.145]))
+        rx_ = float(np.interp(z, [0.86, 1.0, 1.34], [0.282, 0.250, 0.195]))
+        ry_ = float(np.interp(z, [0.86, 1.0, 1.34], [0.205, 0.182, 0.145]))
         pf = float(np.clip((1.34 - z) / 0.30, 0, 1))
-        m = 1 + 0.050 * pf * math.cos(PL * th)
+        m = 1 + 0.12 * pf * (pleat_tri(u) - 0.5)
         return np.array([rx_ * m * math.sin(th), -ry_ * m * math.cos(th), z])
-    V, F, _ = fn_surf(skirt_fn, 3 * PL if hi else 2 * PL, 4 if hi else 2, wrap_u=True)
-    ADD("skirt", V, F, U("navy_sk"), lambda i, p: w_skirt(p[2], p[0]), ref=np.array([0, 0, 1.1]))
-    V, F, _ = torus((0, 0, 0.865), 0.272, 0.200, 0.012, nu=18 if hi else 8, nv=3)
+    nsk = 4 * PL if hi else 2 * PL
+    V, F, uvs_ = fn_surf(skirt_fn, nsk, 3 if hi else 2, wrap_u=True)
+    uvl = [cell_uv_at("skirt", pleat_tri(float(q[0])), float(q[1])) for q in uvs_]
+    ADD("skirt", V, F, uvl, lambda i, p: w_skirt(p[2], p[0]), ref=np.array([0, 0, 1.1]))
+    V, F, _ = torus((0, 0, 1.325), 0.204, 0.152, 0.013, nu=16 if hi else 8, nv=3)
+    ADD("polo_hem", V, F, U("navy"), lambda i, p: w_skirt(p[2], p[0]))
+    V, F, _ = torus((0, 0, 0.865), 0.274, 0.202, 0.011, nu=24 if hi else 8, nv=3)
     ADD("skirt_hem", V, F, U("navy_lt"), lambda i, p: w_skirt(p[2], p[0]))
     # crest emblem (no letters) on the polo, viewer's right = character's left (+X)
     ez_ = 1.74; ex_ = 0.062
@@ -274,7 +282,7 @@ def build(lod=0, pose=None):
     if hi:
         for s_ in (1, -1):
             px, pz_ = s_ * 0.245, 1.00
-            add_ell(f"pocket{s_}", (px, tfront(px, pz_) - 0.004, pz_), (0.066, 0.014, 0.075), "coat_dk", lambda i, p: w_skirt(p[2], p[0]), e=0.55, nu=10, nv=4,
+            add_ell(f"pocket{s_}", (px, tfront(px, pz_) - 0.004, pz_), (0.070, 0.013, 0.078), "coat_dk", lambda i, p: w_skirt(p[2], p[0]), e=0.40, nu=10, nv=4,
                     rot=(0, 0, s_ * 22.0))
 
     # ------------------------------------------------------------ arms: coat sleeves, rolled cuffs, round hands
@@ -292,7 +300,7 @@ def build(lod=0, pose=None):
         wrist = J + D * 0.70
         hw = f"Hand.{sn}"
         side = Rf[:, 0]
-        add_ell(f"palm{sn}", wrist + D * 0.066, (0.080, 0.050, 0.084), "skin", hw, rot=Rf, nu=12 if hi else 7, nv=7 if hi else 4)
+        add_ell(f"palm{sn}", wrist + D * 0.066, (0.080, 0.050, 0.084), "skin", hw, rot=Rf, nu=10 if hi else 7, nv=6 if hi else 4)
         if hi:
             lens = [0.100, 0.125, 0.120, 0.094]
             offs = [-0.052, -0.018, 0.017, 0.050]
@@ -311,7 +319,8 @@ def build(lod=0, pose=None):
             add_ell(f"thumb{sn}", wrist + D * 0.10 + np.array([s_ * -0.02, -0.055, 0]), (0.034, 0.034, 0.055), "skin", hw, rot=frame_z(unit(D + np.array([0, -0.5, 0]))), nu=6, nv=4)
 
     # ------------------------------------------------------------ legs: leggings, socks, shoes with soles, laces and a strap
-    hi = False   # v3c: triangle budget goes to the face; legs/shoes use the light settings
+    hi0 = hi
+    hi = False   # v3c: legs use the light settings (shoes use hi0)
     for s_, sn in ((1, "L"), (-1, "R")):
         x0 = s_ * LEGX
         zl = [1.04, 0.95, 0.85, 0.72, 0.58, 0.44, 0.32, 0.22]
@@ -324,15 +333,12 @@ def build(lod=0, pose=None):
         fw = f"Foot.{sn}"
         A = np.array([x0, 0, ANKLE_Z])
         Rz = rotmat((0, 0, s_ * 6.0))
-        add_ell(f"shoe{sn}", A + Rz @ np.array([0, -0.110, -0.050]), (0.104, 0.215, 0.086), "shoe", fw, e=0.78, rot=Rz, nu=14 if hi else 8, nv=8 if hi else 5)
-        add_ell(f"sole{sn}", A + Rz @ np.array([0, -0.115, -0.140]), (0.110, 0.232, 0.032), "sole", fw, e=0.62, rot=Rz, nu=16 if hi else 8, nv=5 if hi else 3)
-        add_ell(f"strap{sn}", A + Rz @ np.array([0, -0.005, 0.045]), (0.108, 0.026, 0.020), "navy_lt", fw, e=0.7, rot=Rz, nu=10 if hi else 6, nv=4 if hi else 3)
-        if hi:
-            add_ell(f"buckle{sn}", A + Rz @ np.array([s_ * 0.092, -0.008, 0.050]), (0.016, 0.014, 0.020), "gold", fw, e=0.8, rot=Rz, nu=6, nv=3)
-            for k, yy in enumerate((-0.08, -0.14, -0.20)):
-                add_ell(f"lace{sn}{k}", A + Rz @ np.array([0, yy, 0.030 - 0.010 * k]), (0.066, 0.015, 0.013), "sole", fw, e=0.7, rot=Rz, nu=8, nv=3)
-        else:
-            add_ell(f"lace{sn}", A + Rz @ np.array([0, -0.13, 0.025]), (0.066, 0.030, 0.014), "sole", fw, e=0.7, rot=Rz, nu=6, nv=3)
+        add_ell(f"shoe{sn}", A + Rz @ np.array([0, -0.110, -0.050]), (0.104, 0.215, 0.086), "shoe", fw, e=0.74, rot=Rz, nu=12 if hi0 else 8, nv=7 if hi0 else 5)
+        add_ell(f"sole{sn}", A + Rz @ np.array([0, -0.115, -0.140]), (0.112, 0.234, 0.030), "sole", fw, e=0.55, rot=Rz, nu=12 if hi0 else 8, nv=4 if hi0 else 3)
+        # Mary-Jane: a strap across the instep with a button on the outer side
+        add_ell(f"strap{sn}", A + Rz @ np.array([0, -0.078, 0.034]), (0.098, 0.021, 0.015), "navy_lt", fw, e=0.6, rot=Rz, nu=10 if hi0 else 6, nv=4 if hi0 else 3)
+        if hi0:
+            add_ell(f"buckle{sn}", A + Rz @ np.array([s_ * 0.092, -0.078, 0.034]), (0.013, 0.012, 0.013), "gold", fw, e=0.8, rot=Rz, nu=6, nv=3)
 
     hi = lod == 0
     # ============================================================ HEAD (v3c: sculpted-style skin + overlays, final coordinates)
@@ -351,65 +357,97 @@ def build(lod=0, pose=None):
     def cap_pt(th, phi, k=1.0):     # th: azimuth from the front (+ = character left), phi: polar angle from the crown (radians)
         return hair_pt((math.sin(phi) * math.sin(th), -math.sin(phi) * math.cos(th), math.cos(phi)), k)
 
-    ang_pts = [0, 15, 30, 45, 60, 75, 100, 125, 180]
-    phi_pts = [61, 63, 72, 84, 93, 94, 98, 120, 128]
+    # hairline (polar angle from the crown) by azimuth: centre part high, a diagonal sweep down to the temple (where the plait starts),
+    # then up and over the ear so the ears stay free, then the back
+    ang_pts = [0, 10, 22, 34, 46, 56, 64, 72, 80, 92, 106, 125, 180]
+    phi_pts = [56, 58, 66, 78, 92, 100, 100, 94, 86, 82, 84, 98, 128]
 
     def phi_b(th):
         a = abs((math.degrees(th) + 180) % 360 - 180)
         return math.radians(float(np.interp(a, ang_pts, phi_pts)))
-    huv = lambda i, p: cell_uv_box("hair", float(np.clip(p[0] / 0.7 + 0.5, 0, 1)), float(np.clip((2.70 - p[2]) / 1.1, 0, 1)))
     wH = lambda i, p: w_hair(p[2])
-
-    # hair cap: radial lock grooves (strands run from the crown), centre parting groove, rounded front edge
-    ncol = 60 if hi else 24
-    nrow = 7 if hi else 3
-    rng = np.random.default_rng(11)
-    lock_amp = 0.7 + 0.6 * rng.random(ncol)
-    LOCK = 4 if hi else 2          # columns per lock
-
-    def cap_k(i, v, th):
-        lock = (i % LOCK) / LOCK
-        g = (0.5 - 0.5 * math.cos(2 * math.pi * lock)) * lock_amp[i // LOCK % ncol] * 0.0 + 0.5 - 0.5 * math.cos(2 * math.pi * lock)
-        env = smooth01((v - 0.04) / 0.20)
-        k = 1.0 + (0.010 if hi else 0.0) * g * env * lock_amp[(i // LOCK) % ncol]
-        a = abs(((math.degrees(th) + 180) % 360) - 180)
-        k -= 0.020 * math.exp(-(a / 2.6) ** 2) * smooth01((v - 0.12) / 0.2)         # parting groove
-        k += 0.010 * math.sin(math.pi * min(1.0, a / 100.0)) * smooth01(v * 1.4) * 0.5   # soft side puff
-        return k
 
     def smooth01(t):
         t = min(1.0, max(0.0, t))
         return t * t * (3 - 2 * t)
-    pts = np.zeros((nrow + 1, ncol, 3))
-    for j in range(nrow + 1):
-        v = j / nrow
-        for i in range(ncol):
-            th = 2 * math.pi * i / ncol
-            pts[j, i] = cap_pt(th, phi_b(th) * v, cap_k(i, v, th))
-    V, F, _ = grid_surf(pts, True, False)
-    ADD("hair_cap", V, F, lambda i, p: huv(i, head_xf2(p)), Hd, ref=HC2)
-    # rolled front edge of the hair (soft thick lip along the hairline, both sides)
-    for s_ in (1, -1):
-        angs = (4, 14, 26, 38, 50, 62, 74, 86) if hi else (6, 40, 76)
-        pp = [cap_pt(s_ * math.radians(a), phi_b(math.radians(a)) * 0.992, 1.012) for a in angs]
-        V, F, _ = tube(pp, [0.010, 0.012, 0.014, 0.015, 0.015, 0.014, 0.012, 0.010][:len(pp)] if hi else [0.012, 0.016, 0.011], 5 if hi else 3, caps=(1, 1))
-        ADD(f"hairline{s_}", V, F, lambda i, p: huv(i, head_xf2(p)), Hd)
-    # headband over the top ear to ear + bow (character left)
+
+    def lock_mesh(name, groups, vs, ptfn, cell, w, ref):
+        """hair as separate 'lock' strips (own vertices at the valleys -> a crisp groove + per-lock UV).
+        groups: list of lists of azimuth values (one list per lock); vs: row parameters; ptfn(th, v, f) -> point; f = position across the lock 0..1."""
+        VV, FF, UU = [], [], []
+        for g in groups:
+            m = len(g) - 1
+            pts = np.zeros((len(vs), m + 1, 3))
+            for j, v in enumerate(vs):
+                for i, th in enumerate(g):
+                    pts[j, i] = ptfn(th, v, i / m)
+            V_, F_, rc_ = grid_surf(pts, False, False)
+            off = len(VV)
+            VV += [tuple(p) for p in V_]
+            FF += [tuple(off + a_ for a_ in f) for f in F_]
+            UU += [cell_uv_at(cell, rc_[k][1] / m, vs[rc_[k][0]]) for k in range(len(rc_))]
+        ADD(name, np.array(VV), FF, UU, w, ref=ref)
+
+    # ---- hair cap: centre part (a lock boundary), strands fan out from the part and sweep to the temples, crisp grooves between locks,
+    # rolled soft edge at the hairline, no helmet: side puff for volume
+    SW = 34.0       # sweep (degrees of azimuth at the hairline)
+
+    def cap_ptfn(thd, v, f):
+        t = ((thd + 180) % 360) - 180
+        a = abs(t)
+        sgn = 1.0 if t >= 0 else -1.0
+        sh = SW * (v ** 1.2) * math.sin(math.pi * min(a / 100.0, 1.0)) ** 0.8
+        te = math.radians(t + sgn * sh)
+        a2 = abs(t + sgn * sh)
+        back = 1.0 - smooth01((a - 92.0) / 16.0)
+        g = math.sin(math.pi * f) ** 0.6
+        env = smooth01((v - 0.05) / 0.25) * back
+        k = 1.0 - (0.013 if hi else 0.0) * (1 - g) * env
+        k -= 0.010 * math.exp(-(a / 3.0) ** 2) * smooth01((v - 0.15) / 0.2)             # the parting itself is a bit deeper
+        k += 0.016 * math.sin(math.pi * min(1.0, a2 / 100.0)) * smooth01(v * 1.4)       # side puff
+        k += 0.020 * math.sin(math.pi * min(1.0, v * 1.15)) ** 1.5 * back                 # crown volume (round, not a flat helmet)
+        k -= 0.012 * smooth01((v - 0.93) / 0.07)                                         # tucked / rolled hairline edge
+        return cap_pt(te, phi_b(te) * v, k)
+    front = [[12.5 * m, 12.5 * m + 6.25, 12.5 * m + 12.5] for m in range(-8, 8)]
+    backg = [[100 + 40 * j, 120 + 40 * j, 140 + 40 * j] for j in range(4)]
+    if not hi:
+        front = [[25 * m, 25 * m + 12.5, 25 * m + 25] for m in range(-4, 4)]
+        backg = [[100 + 80 * j, 140 + 80 * j, 180 + 80 * j] for j in range(2)]
+    vs_cap = [0.0, 0.16, 0.34, 0.52, 0.69, 0.83, 0.93, 1.0] if hi else [0.0, 0.4, 0.8, 1.0]
+    lock_mesh("hair_cap", front + backg, vs_cap, cap_ptfn, "hair", Hd, HC2)
+
+    # ---- headband: thick flat navy band over the top, ear to ear, sitting just behind the hairline / in front of the ears
     hb = []
-    NHB = 13 if hi else 7
+    NHB = 11 if hi else 6
     for k in range(NHB):
-        t = math.radians(-82 + 164 * k / (NHB - 1))
-        hb.append(hair_pt((math.sin(t), -0.30, math.cos(t)), 1.014))
-    V, F, _ = tube(hb, [(0.009, 0.026)] * len(hb), 6 if hi else 3, caps=(1, 1), up=(0, -1, 0))
+        t = math.radians(-80 + 160 * k / (NHB - 1))
+        hb.append(hair_pt((math.sin(t), -0.55, math.cos(t)), 1.012))
+    V, F, _ = tube(hb, [(0.0105, 0.027)] * len(hb), 6 if hi else 4, caps=(1, 1), up=(0, -1, 0))
     ADD("headband", V, F, U("navy"), Hd)
-    bw = hb[int(NHB * 0.66)]
+
+    # ---- bow: two soft ribbon loops (pinched at the knot, fanned and rounded at the far end, arched) + a knot with a wrap
+    tb = math.radians(40.0)
+    bw = hair_pt((math.sin(tb), -0.55, math.cos(tb)), 1.012)
+    nrm = unit((math.sin(tb), -0.25, math.cos(tb)))
+    knot = bw + nrm * 0.016
+    T0 = np.array([math.cos(tb), 0.0, -math.sin(tb)])
+    LB, WB, TB = 0.120, 0.050, 0.026
+    NP = 8 if hi else 4
     for s_, nm in ((1, "a"), (-1, "b")):
-        add_ell(f"bow{nm}", bw + np.array([s_ * 0.052, -0.014, 0.030]), (0.062, 0.020, 0.040), "navy", Hd, e=0.9,
-                rot=(0, s_ * 22, s_ * -10), nu=12 if hi else 6, nv=6 if hi else 4)
-    add_ell("bow_knot", bw + np.array([0, -0.018, 0.043]), (0.026, 0.022, 0.026), "navy_lt", Hd, nu=8 if hi else 6, nv=5 if hi else 4)
-    if hi:
-        for s_, nm in ((1, "a"), (-1, "b")):
-            add_ell(f"bowtail{nm}", bw + np.array([s_ * 0.034, -0.014, -0.024]), (0.022, 0.013, 0.056), "navy", Hd, e=0.8, rot=(0, s_ * 14, s_ * -8), nu=6, nv=4)
+        adir = unit(T0 * s_ + nrm * 0.12 + np.array([0, 0, 0.10]))
+        path, rads = [], []
+        for k in range(NP):
+            s = k / (NP - 1)
+            p = knot + adir * (0.020 + LB * s) + nrm * (0.016 * math.sin(math.pi * s))
+            Wk = WB * (0.26 + 0.74 * smooth01(s / 0.55)) * (1 - 0.30 * smooth01((s - 0.80) / 0.20)) * (1 - 0.16 * math.exp(-((s - 0.50) / 0.13) ** 2))
+            Tk = TB * (0.40 + 0.60 * math.sin(math.pi * min(1.0, 0.15 + 0.85 * s)))
+            path.append(p); rads.append((Wk, Tk))
+        V, F, sv = tube(path, rads, 10 if hi else 6, caps=(0, 2 if hi else 1), up=(0, 1, 0))
+        lat = [(float(np.dot(V[q] - path[min(int(sv[q] * (NP - 1) + 0.5), NP - 1)], unit(np.cross(adir, (0, 1, 0))))) / max(rads[min(int(sv[q] * (NP - 1) + 0.5), NP - 1)][0], 1e-4)) for q in range(len(V))]
+        uvb = [cell_uv_at("ribbon", 0.5 + 0.5 * float(np.clip(lat[q], -1, 1)), 0.5) for q in range(len(V))]
+        ADD(f"bow{nm}", V, F, uvb, Hd, ref=knot)
+    add_ell("bow_knot", knot + nrm * 0.004, (0.028, 0.024, 0.030), "ribbon", Hd, e=0.85, nu=8 if hi else 6, nv=5 if hi else 4,
+            rot=frame_z(unit(T0 + nrm * 0.2)))
 
     group("free")
     # neck (short) + coat collar sits around its base
@@ -422,79 +460,120 @@ def build(lod=0, pose=None):
 
     def gadd(name, Vv, Ff, cell, **kw):
         gb.add(name, Vv, Ff, U(cell), Hd, M_GLASS, **kw)
-    th0, th1 = math.radians(-46), math.radians(46)
-    ph0, ph1 = math.radians(24), math.radians(46)
+    th0, th1 = math.radians(-40), math.radians(40)
+    ph0, ph1 = math.radians(25), math.radians(41)
 
     def lens_pt(u, v, k):
         return cap_pt(th0 + (th1 - th0) * u, ph0 + (ph1 - ph0) * v, k)
-    for k, nm, inv_ in ((1.085, "front", False), (1.070, "back", True)):
-        Vv, Ff, _ = fn_surf(lambda u, v, k=k: lens_pt(u, v, k), 10 if hi else 6, 2 if hi else 1, wrap_u=False)
+    for k, nm, inv_ in ((1.082, "front", False), (1.070, "back", True)):
+        Vv, Ff, _ = fn_surf(lambda u, v, k=k: lens_pt(u, v, k), 8 if hi else 5, 1, wrap_u=False)
         gadd(f"glens_{nm}", Vv, Ff, "lens", ref=HC2 if not inv_ else HC2 + np.array([0, -1.0, 2.0]), invert=inv_)
-    for nm, pp in (("top", [lens_pt(u / 8, 0, 1.090) for u in range(9)]), ("bot", [lens_pt(u / 8, 1, 1.090) for u in range(9)]),
-                   ("l", [lens_pt(0, v / 2, 1.090) for v in range(3)]), ("r", [lens_pt(1, v / 2, 1.090) for v in range(3)])):
+    for nm, pp in (("top", [lens_pt(u / 6, 0, 1.086) for u in range(7)]), ("bot", [lens_pt(u / 6, 1, 1.086) for u in range(7)]),
+                   ("l", [lens_pt(0, v / 1, 1.086) for v in range(2)]), ("r", [lens_pt(1, v / 1, 1.086) for v in range(2)])):
         sel = pp if hi else pp[::2] + ([pp[-1]] if len(pp) % 2 == 0 else [])
         if not hi and nm in ("l", "r"):
             continue
-        Vv, Ff, _ = tube(sel, [0.0105 if nm in ("top", "bot") else 0.0095] * len(sel), 4, caps=(1, 1))
+        Vv, Ff, _ = tube(sel, [0.0062] * len(sel), 4, caps=(1, 1))
         gadd(f"gframe_{nm}", Vv, Ff, "frame")
     strap = []
-    for k in range(0, 13 if hi else 8):
-        a = 46 + 268 * k / (12 if hi else 7)
-        ph = math.radians(float(np.interp(a, [46, 120, 180, 240, 314], [44, 58, 70, 58, 44])))
+    for k in range(0, 11 if hi else 7):
+        a = 40 + 280 * k / (10 if hi else 6)
+        ph = math.radians(float(np.interp(a, [40, 120, 180, 240, 320], [38, 46, 49, 46, 38])))
         strap.append(cap_pt(math.radians(a), ph, 1.024))
-    Vv, Ff, _ = tube(strap, [(0.010, 0.016)] * len(strap), 4, caps=(1, 1), up=(0, 0, 1))
+    Vv, Ff, _ = tube(strap, [(0.0055, 0.011)] * len(strap), 4, caps=(1, 1), up=(0, 0, 1))
     gadd("gstrap", Vv, Ff, "frame")
 
-    # ============================================================ back hair (cloak) + two braids
-    huvf = huv
+    # ============================================================ back hair (cloak): long, voluminous, one lock strip per ~13 degrees
     zt = [2.20, 2.05, 1.90, 1.70, 1.50, 1.30]
-    cyt = [0.014, 0.085, 0.175, 0.215, 0.220, 0.215]
-    cxt = [0.288, 0.312, 0.322, 0.310, 0.292, 0.268]
-    cdt = [0.292, 0.235, 0.125, 0.098, 0.090, 0.086]
-    ncl = 26 if hi else 12
-    nrl = 8 if hi else 5
-    cpts = np.zeros((nrl + 1, ncl + 1, 3))
-    for i in range(ncl + 1):
-        a = 96.0 + 168.0 * i / ncl
-        th = math.radians(a)
-        zb = float(HC2[2] + HRH[2] * math.cos(phi_b(th))) if False else 2.215
-        zend = 1.27 + 0.30 * (abs(a - 180) / 84.0) ** 2.0 + (0.035 * math.sin(i * 2.1 + 0.5) if hi else 0.0)
-        # first row sits on the hair cap's lower boundary
-        pcap = head_xf2(cap_pt(th, phi_b(th), 1.0))
-        for j in range(nrl + 1):
-            if j == 0:
-                cpts[j, i] = pcap
-                continue
-            t = j / nrl
-            z = pcap[2] + (zend - pcap[2]) * t ** 0.95
-            cy = float(np.interp(-z, [-x for x in zt], cyt)); cx = float(np.interp(-z, [-x for x in zt], cxt)); cd = float(np.interp(-z, [-x for x in zt], cdt))
-            lock = (i % 3) / 3
-            rip = 1.0 + (0.016 if hi else 0.0) * (0.5 - 0.5 * math.cos(2 * math.pi * lock)) * smooth01(t * 3)
-            x = cx * math.sin(th) * rip
-            y = cy - cd * math.cos(th) * rip
-            blend_t = smooth01(t * 3.2)
-            cpts[j, i] = np.array([pcap[0] + (x - pcap[0]) * blend_t, pcap[1] + (y - pcap[1]) * blend_t, z])
-    Vc, Fc, _ = grid_surf(cpts, False, False)
-    ADD("hair_cloak", Vc, Fc, huvf, wH, ref=np.array([0, 0.12, 2.0]))
+    cyt = [0.014, 0.085, 0.175, 0.215, 0.222, 0.220]
+    cxt = [0.292, 0.318, 0.332, 0.322, 0.304, 0.284]
+    cdt = [0.292, 0.235, 0.125, 0.098, 0.092, 0.090]
+    rng_h = np.random.default_rng(21)
+    NLC = 12 if hi else 7
+    A0, A1 = 104.0, 256.0
+    lock_w = (A1 - A0) / NLC
+    stag = rng_h.normal(0, 0.016, NLC)
+    NRL = 6 if hi else 4
+
+    def cloak_ptfn(thd, v, f, li):
+        th = math.radians(thd)
+        a = abs(thd - 180)
+        zb_pcap = head_xf2(cap_pt(th, phi_b(th), 0.988))
+        zend = 1.25 + 0.30 * (a / 76.0) ** 2.0 + stag[li]
+        z = zb_pcap[2] + (zend - zb_pcap[2]) * v ** 0.95
+        cy = float(np.interp(-z, [-x for x in zt], cyt)); cx = float(np.interp(-z, [-x for x in zt], cxt)); cd = float(np.interp(-z, [-x for x in zt], cdt))
+        g = math.sin(math.pi * f) ** 0.6
+        rip = 1.0 - (0.030 if hi else 0.0) * (1 - g) * smooth01(v * 3.0)
+        x = cx * math.sin(th) * rip
+        y = cy - cd * math.cos(th) * rip
+        bt = smooth01(v * 3.2)
+        return np.array([zb_pcap[0] + (x - zb_pcap[0]) * bt, zb_pcap[1] + (y - zb_pcap[1]) * bt, z])
+    VV, FF, UU = [], [], []
+    for li in range(NLC):
+        g0 = A0 + lock_w * li
+        angs = [g0, g0 + lock_w / 3, g0 + 2 * lock_w / 3, g0 + lock_w]
+        vs_ = [j / NRL for j in range(NRL + 1)]
+        pts = np.zeros((NRL + 1, 4, 3))
+        for j, v in enumerate(vs_):
+            for i, thd in enumerate(angs):
+                pts[j, i] = cloak_ptfn(thd, v, i / 3.0, li)
+        V_, F_, rc_ = grid_surf(pts, False, False)
+        off = len(VV)
+        VV += [tuple(p) for p in V_]
+        FF += [tuple(off + q for q in f) for f in F_]
+        UU += [cell_uv_at("hairB", rc_[k][1] / 3.0, vs_[rc_[k][0]]) for k in range(len(rc_))]
+    ADD("hair_cloak", np.array(VV), FF, UU, wH, ref=np.array([0, 0.12, 2.0]))
+
+    # ============================================================ two real three-strand plaits with tapered lobes + navy ties
+    root = head_xf2(cap_pt(math.radians(64.0), math.radians(100.0), 1.0))
     for s_ in (1, -1):
-        # braids: plaits from the temple, down the chest, navy tie. Root hidden under the hairline roll.
-        bp = [np.array([s_ * x, y, z]) for x, y, z in ((0.282, -0.030, 2.250), (0.308, -0.060, 2.100), (0.292, -0.115, 1.950), (0.262, -0.170, 1.800),
-                                                        (0.240, -0.200, 1.660), (0.234, -0.206, 1.530), (0.232, -0.204, 1.420))]
-        npt = 14 if hi else 5
+        bpts = [(0.2657, -0.126, 2.267), (0.300, -0.145, 2.150), (0.306, -0.158, 2.010), (0.290, -0.180, 1.860), (0.268, -0.200, 1.720),
+                (0.252, -0.208, 1.590), (0.246, -0.208, 1.490)]
+        bp = [np.array([s_ * x, y, z]) for x, y, z in bpts]
         seg = [np.linalg.norm(bp[k + 1] - bp[k]) for k in range(len(bp) - 1)]
-        cum = np.concatenate([[0], np.cumsum(seg)]) / sum(seg)
-        pp_ = []
-        for k in range(npt):
-            t = k / (npt - 1)
-            j = min(int(np.searchsorted(cum, t, side="right")) - 1, len(bp) - 2)
-            q = (t - cum[j]) / (cum[j + 1] - cum[j])
-            p = bp[j] + (bp[j + 1] - bp[j]) * q
-            p = p + np.array([0.003 * (1 if k % 2 else -1) if hi else 0.0, 0, 0])
-            pp_.append(p)
-        br = [0.025 + 0.012 * (k % 2) for k in range(npt)] if hi else [0.040, 0.046, 0.040, 0.046, 0.038]
-        Vb, Fb, _ = tube(pp_, br, 6 if hi else 4, caps=(1, 1), up=(1, 0, 0))
-        ADD(f"braid{s_}", Vb, Fb, lambda i, p, s_=s_: cell_uv_box("braid", float(np.clip(0.5 + p[0] * s_ * 0.3, 0, 1)), float(np.clip((2.24 - p[2]) / 0.9, 0, 1))),
-            wH, ref=np.array([s_ * 0.25, -0.1, 1.7]))
-        Vt, Ft, _ = torus(bp[-1] + np.array([0, 0, 0.004]), 0.042, 0.042, 0.015, nu=8 if hi else 5, nv=3)
-        ADD(f"tie{s_}", Vt, Ft, U("navy"), wH)
+        cum = np.concatenate([[0], np.cumsum(seg)])
+        tot_len = cum[-1]
+
+        def P_at(sv):
+            d = sv * tot_len
+            j = min(int(np.searchsorted(cum, d, side="right")) - 1, len(bp) - 2)
+            q = (d - cum[j]) / (cum[j + 1] - cum[j])
+            return bp[j] + (bp[j + 1] - bp[j]) * q
+
+        def T_at(sv):
+            return unit(P_at(min(1.0, sv + 0.02)) - P_at(max(0.0, sv - 0.02)))
+        K = 11 if hi else 6
+        step = 1.0 / K
+        r0, r1 = 0.042, 0.029
+        # inner core (dark, so no light shows between the lobes)
+        npc = 7 if hi else 4
+        cp = [P_at(k / (npc - 1)) for k in range(npc)]
+        cr = [(r0 + (r1 - r0) * k / (npc - 1)) * 0.62 for k in range(npc)]
+        Vb, Fb, _ = tube(cp, cr, 4, caps=(0, 0), up=(1, 0, 0))
+        ADD(f"braidcore{s_}", Vb, Fb, cell_uv_at("lobe", 0.93, 0.5), wH, ref=bp[3] + np.array([0, 0.1, 0]))
+        VV, FF, UU = [], [], []
+        for k in range(K):
+            sv = (k + 0.5) * step
+            c = P_at(sv); T = T_at(sv)
+            r = r0 + (r1 - r0) * sv
+            L_ = unit(np.cross(T, (0, -1, 0)))
+            sig = 1.0 if k % 2 == 0 else -1.0
+            ang = math.radians(40.0)
+            d = unit(T * math.cos(ang) - sig * L_ * math.sin(ang))
+            e1 = unit(L_ - d * np.dot(L_, d)); e2 = np.cross(d, e1)
+            Rm = np.stack([e1, e2, d], axis=1)
+            cc = c + sig * L_ * 0.30 * r + np.array([0, -0.006 * (1 if k % 2 else 0.4), 0])
+            radii = (0.78 * r, 0.66 * r, 1.55 * step * tot_len * 0.62)
+            V_, F_, uv_ = ellipsoid(cc, radii, 1.0, None, Rm, 6 if hi else 5, 3 if hi else 3)
+            off = len(VV)
+            VV += [tuple(p) for p in V_]
+            FF += [tuple(off + q for q in f) for f in F_]
+            for p, uvq in zip(V_, uv_):
+                lat = float(np.dot(p - cc, e1)) / radii[0]
+                UU.append(cell_uv_at("lobe", 0.5 + 0.5 * float(np.clip(lat, -1, 1)), float(uvq[1])))
+        ADD(f"braid{s_}", np.array(VV), FF, UU, wH, ref=bp[3] + np.array([0, 0.1, 0]), orient=False)
+        # navy tie: a short flat band with a small knot
+        pe = bp[-1] + np.array([0, 0, 0.012])
+        Vt, Ft, _ = tube([pe + np.array([0, 0, 0.026]), pe, pe - np.array([0, 0, 0.026])], [(0.034, 0.034)] * 3, 6 if hi else 5, caps=(1, 1), up=(1, 0, 0))
+        ADD(f"tie{s_}", Vt, Ft, U("navy_lt"), wH, ref=pe)
     return mb, gb

@@ -44,13 +44,27 @@ SPEC = [
     ("lidgrad",  "lidg", 0.70, 0.0),                  # upper lid: dark lash line at the margin (t=0) fading to skin by t~0.3
     ("lidrim",   "flat", hx("E2A296"), 0.65, 0.0),    # lower lid margin (moist pink)
     ("teeth",    "vgrad", hx("FBF9F4"), hx("D9D5D2"), 0.40, 0.0),
+    ("hairB",    "hairB", 0.60, 0.0),                 # back hair: one lock per cell width, sheen high, golden tips
+    ("skirt",    "skirt", 0.82, 0.0),                 # pleat: lit face + dark crease (u across one pleat)
+    ("ear",      "flat", hx("EDB9A2"), 0.65, 0.0),    # warmer than the face (thin tissue, blood showing)
+    ("lobe",     "lobe", 0.62, 0.0),                  # plait lobe: AO edges, strand lines along the lobe
+    ("ribbon",   "ribbon", 0.78, 0.0),                # bow / headband: soft light centre, darker folds
 ]
-CELLS = {s[0]: i for i, s in enumerate(SPEC)}
+# the 512 x 512 face map owns rows 4-7 x cols 0-3 of the 8 x 8 grid; every other cell is free
+FREE = [i for i in range(N_CELLS * N_CELLS) if not (i // N_CELLS >= 4 and i % N_CELLS < 4)]
+CELLS = {s[0]: FREE[i] for i, s in enumerate(SPEC)}
 
 
 def cell_rc(name):
     i = CELLS[name]
     return i % N_CELLS, i // N_CELLS
+
+
+def cell_uv_at(name, u, v):
+    """u, v in 0..1 inside the cell (v = 0 at the top of the picture)"""
+    c, r = cell_rc(name)
+    m = 0.04
+    return ((c + m + (1 - 2 * m) * u) / N_CELLS, 1.0 - (r + m + (1 - 2 * m) * v) / N_CELLS)
 
 
 def cell_uv(name, t=0.5):
@@ -75,33 +89,56 @@ def face_uv(x, z):
 
 
 def paint_face():
-    """skin colour map of the face: warm cheeks / nose / lid shadows / nostrils / mouth corners (soft, no outlines)"""
+    """skin colour map of the face: warm cheeks blended into the skin (wide soft gradients, no discs), baked AO in the sockets / under the nose /
+    under the lower lip / along the jaw, and a subsurface-like warm red rim toward the face edge (ears, jaw, hairline)"""
     px = np.arange(512)
     X = -FX + (np.clip(px, 6, 506) - 6) / 500 * 2 * FX
     Z = FZ0 - (np.clip(px, 6, 506) - 6) / 500 * (FZ0 - FZ1)
     XX, ZZ = np.meshgrid(X, Z)
     base = np.array([243, 201, 180.])
     col = np.ones((512, 512, 3)) * base
-    def blob(cx, cz, sx, sz, rgb, amp):
-        g = np.exp(-0.5 * (((XX - cx) / sx) ** 2 + ((ZZ - cz) / sz) ** 2)) * amp
+    rng = np.random.default_rng(3)
+
+    def blob(cx, cz, sx, sz, rgb, amp, power=1.0):
+        g = np.exp(-0.5 * (((XX - cx) / sx) ** 2 + ((ZZ - cz) / sz) ** 2)) ** power * amp
         c = np.array(rgb, float)
         col[:] = col * (1 - g[..., None]) + c * g[..., None]
-    # forehead a touch lighter, jaw / chin a touch warmer
-    blob(0, 0.16, 0.18, 0.09, (250, 224, 208), 0.45)
-    for s in (1, -1):
-        blob(s * 0.135, -0.105, 0.060, 0.045, (240, 168, 156), 0.50)     # cheeks (soft, wide: not a disc)
-        blob(s * 0.125, -0.085, 0.100, 0.075, (244, 188, 172), 0.25)
-        blob(s * 0.098, -0.002, 0.058, 0.038, (236, 176, 164), 0.30)     # warm lid / orbit
-        blob(s * 0.100, -0.062, 0.040, 0.012, (226, 168, 160), 0.22)     # under-eye
-        blob(s * 0.0165, -0.1315, 0.0062, 0.0042, (150, 84, 82), 0.85)   # nostrils
-        blob(s * 0.027, -0.124, 0.011, 0.010, (232, 160, 148), 0.35)     # alae
-        blob(s * 0.052, -0.178, 0.0075, 0.0075, (214, 140, 134), 0.40)   # mouth corners
-        blob(s * 0.090, 0.118, 0.040, 0.026, (240, 196, 176), 0.12)
-    blob(0, -0.112, 0.022, 0.017, (242, 176, 164), 0.40)                 # nose tip
-    blob(0, -0.140, 0.020, 0.007, (222, 150, 142), 0.35)                 # shade under the nose
-    blob(0, -0.272, 0.080, 0.050, (244, 196, 184), 0.30)                 # chin
-    blob(0, -0.152, 0.007, 0.010, (232, 168, 160), 0.30)                 # philtrum
-    # subtle neck/jaw fade so the lower edge matches the flat neck skin
+
+    def mul(cx, cz, sx, sz, k, tint=(1.0, 1.0, 1.0)):   # multiplicative shading (AO): k = strength
+        g = np.exp(-0.5 * (((XX - cx) / sx) ** 2 + ((ZZ - cz) / sz) ** 2)) * k
+        col[:] = col * (1 - g[..., None] * (1 - np.array(tint)[None, None, :]))
+    # forehead a touch lighter
+    blob(0, 0.16, 0.20, 0.09, (250, 226, 210), 0.40)
+    for s_ in (1, -1):
+        # cheeks: very wide, low amplitude, two layers: reads as warm skin, never as a disc
+        blob(s_ * 0.130, -0.100, 0.085, 0.060, (240, 160, 148), 0.42)
+        blob(s_ * 0.120, -0.090, 0.140, 0.100, (242, 178, 160), 0.30)
+        blob(s_ * 0.120, -0.040, 0.100, 0.060, (246, 196, 176), 0.12)
+        # eye socket: warm, soft (no pale ring): slightly pinker orbit + AO in the inner corner and under the brow ridge
+        blob(s_ * 0.096, -0.002, 0.070, 0.050, (240, 190, 172), 0.10)
+        mul(s_ * 0.052, -0.020, 0.020, 0.035, 0.22, (0.90, 0.80, 0.78))      # inner corner (tear duct side) AO
+        mul(s_ * 0.100, 0.034, 0.060, 0.014, 0.18, (0.92, 0.84, 0.82))       # under the brow ridge
+        mul(s_ * 0.100, -0.060, 0.050, 0.010, 0.10, (0.95, 0.90, 0.88))      # faint line under the lower lid (not a crescent)
+        blob(s_ * 0.0165, -0.1315, 0.0062, 0.0042, (150, 84, 82), 0.80)      # nostrils
+        blob(s_ * 0.027, -0.124, 0.011, 0.010, (232, 160, 148), 0.35)        # alae
+        blob(s_ * 0.052, -0.178, 0.0075, 0.0075, (206, 134, 128), 0.35)      # mouth corners
+        mul(s_ * 0.058, -0.160, 0.012, 0.030, 0.12, (0.93, 0.86, 0.84))      # nasolabial AO
+        mul(s_ * 0.185, -0.060, 0.050, 0.150, 0.28, (0.88, 0.70, 0.66))      # side-of-face AO toward the ear
+    blob(0, -0.112, 0.022, 0.017, (240, 172, 160), 0.38)                     # nose tip
+    mul(0, -0.140, 0.020, 0.008, 0.28, (0.88, 0.74, 0.72))                   # shade under the nose
+    mul(0, -0.2105, 0.040, 0.011, 0.26, (0.90, 0.76, 0.74))                  # AO under the lower lip
+    blob(0, -0.272, 0.080, 0.050, (244, 196, 184), 0.25)                     # chin
+    blob(0, -0.152, 0.007, 0.010, (232, 168, 160), 0.28)                     # philtrum
+    mul(0, -0.340, 0.200, 0.050, 0.55, (0.84, 0.66, 0.62))                   # under the jaw -> neck
+    # subsurface-like warm gradient: the further from the face centre, the redder / more saturated (light scatters through thin skin)
+    rr = np.sqrt((XX / 0.205) ** 2 + ((ZZ + 0.04) / 0.34) ** 2)
+    t = np.clip((rr - 0.62) / 0.50, 0, 1) ** 1.6
+    warm = np.array([236, 150, 128.])
+    col = col * (1 - 0.55 * t[..., None]) + warm * 0.55 * t[..., None]
+    # tiny low-frequency mottling so flat areas do not read as clay
+    nz = rng.normal(0, 1, (64, 64))
+    nz = np.asarray(Image.fromarray(((nz * 40) + 128).clip(0, 255).astype(np.uint8)).resize((512, 512), Image.BICUBIC).filter(ImageFilter.GaussianBlur(6)), float) - 128
+    col = col * (1 + nz[..., None] / 128 * 0.07)
     return np.clip(col, 0, 255).astype(np.uint8), 0.62
 
 
@@ -110,7 +147,8 @@ def make_body_atlas():
     img[:] = hx("F2F3F7")
     orm = np.zeros((1024, 1024, 3), np.uint8)
     orm[:] = (255, 200, 0)
-    for i, s in enumerate(SPEC):
+    for i0_, s in enumerate(SPEC):
+        i = FREE[i0_]
         c, r = i % N_CELLS, i // N_CELLS
         y0, x0 = r * CELL, c * CELL
         kind = s[1]
@@ -132,29 +170,76 @@ def make_body_atlas():
                 t = np.clip((y - 12) / (CELL - 24), 0, 1)
                 img[y0 + y, x0:x0 + CELL] = (a + (b - a) * t).astype(np.uint8)
             rough, met = s[4], s[5]
-        elif kind == "hair":     # vertical strands, a soft highlight band near the top (fy ~ 0.12-0.22), darker toward the tips
-            rng = np.random.default_rng(5)
-            base = np.array(hx("D8B888")[:3], float)
+        elif kind in ("hair", "hairB"):
+            # u = across ONE lock (valley at both edges), v = along the strand. Fine strands + sheen band + baked AO in the valley
+            rng = np.random.default_rng(5 if kind == "hair" else 8)
+            yy, xx = np.mgrid[0:CELL, 0:CELL] / CELL
+            base = np.array([210, 170, 112.]) if kind == "hair" else np.array([204, 164, 106.])
+            lite = np.array([244, 214, 154.])
+            deep = np.array([150, 112, 66.])
+            fine = rng.normal(0, 1, CELL)
+            fine = np.convolve(fine, np.ones(3) / 3, "same")
+            fine2 = np.convolve(rng.normal(0, 1, CELL), np.ones(7) / 7, "same")
+            st = (fine * 0.10 + fine2 * 0.20)[None, :]
+            wob = 0.04 * np.sin(yy * 9 + xx * 14 + rng.random() * 6)         # strands drift a little along v
+            st = st + wob
+            edge = np.abs(xx - 0.5) * 2
+            ao = np.clip(edge, 0, 1) ** 2.2                                   # 0 centre, 1 valley
+            if kind == "hair":
+                sheen = np.exp(-((yy - 0.42) / 0.20) ** 2) * (1 - edge ** 1.6)   # broad light band across the swept cap
+                tip = np.clip((yy - 0.80) / 0.20, 0, 1) * 0.30
+            else:
+                sheen = np.exp(-((yy - 0.18) / 0.15) ** 2) * (1 - edge ** 1.6) * 0.9 + np.exp(-((yy - 0.55) / 0.12) ** 2) * (1 - edge) * 0.35
+                tip = np.clip((yy - 0.55) / 0.45, 0, 1) * 0.45
             col = np.zeros((CELL, CELL, 3))
-            streak = np.repeat(rng.normal(0, 1, (1, CELL)), CELL, axis=0)
-            streak = np.asarray(Image.fromarray(((streak * 38) + 128).clip(0, 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(1.1)), float) - 128
-            yy = np.arange(CELL)[:, None] / CELL
-            band = np.exp(-((yy - 0.17) / 0.07) ** 2) * 0.16
-            shade = 1 - 0.14 * np.clip((yy - 0.45) / 0.5, 0, 1)
-            f = (1 + streak / 128 * 0.9 + band) * shade
             for ci in range(3):
-                col[..., ci] = base[ci] * f[..., 0] if f.ndim == 3 else base[ci] * f
+                c = base[ci] * (1 + st)
+                c = c * (1 - 0.30 * ao) + deep[ci] * 0.30 * ao
+                c = c + (lite[ci] - c) * np.clip(sheen * 0.62, 0, 1)
+                c = c + (deep[ci] - c) * tip * 0.55
+                col[..., ci] = c
             img[y0:y0 + CELL, x0:x0 + CELL, :3] = col.clip(0, 255).astype(np.uint8)
             img[y0:y0 + CELL, x0:x0 + CELL, 3] = 255
             rough, met = s[2], s[3]
-        elif kind == "braid":    # plait: horizontal bands with a diagonal tilt, 4 periods
-            base = np.array(hx("D8B888")[:3], float)
+        elif kind == "lobe":     # one plait lobe: u across, v along (tips at v = 0 and 1)
+            rng = np.random.default_rng(13)
             yy, xx = np.mgrid[0:CELL, 0:CELL] / CELL
-            band = 0.5 + 0.5 * np.cos(2 * np.pi * (yy * 7 + (xx - 0.5) * 1.6))
-            f = 0.66 + 0.46 * band
+            base = np.array([212, 172, 114.]); lite = np.array([244, 214, 154.]); deep = np.array([140, 102, 58.])
+            edge = np.abs(xx - 0.5) * 2
+            ends = np.abs(yy - 0.5) * 2
+            fine = np.convolve(rng.normal(0, 1, CELL), np.ones(3) / 3, "same")[None, :] * 0.12
+            lines = 0.5 + 0.5 * np.sin((xx - 0.5) * 2 * np.pi * 5 + 0.7 * np.sin(yy * 5))      # strands run along the lobe
+            ao = np.clip(0.65 * edge ** 2 + 0.45 * ends ** 3, 0, 1)
+            sh = np.clip((1 - edge ** 1.5) * (1 - 0.6 * ends), 0, 1)
+            col = np.zeros((CELL, CELL, 3))
             for ci in range(3):
-                img[y0:y0 + CELL, x0:x0 + CELL, ci] = np.clip(base[ci] * f, 0, 255).astype(np.uint8)
+                c = base[ci] * (1 + fine + 0.10 * (lines - 0.5))
+                c = c * (1 - ao * 0.5) + deep[ci] * ao * 0.5
+                c = c + (lite[ci] - c) * sh * 0.45
+                col[..., ci] = c
+            img[y0:y0 + CELL, x0:x0 + CELL, :3] = col.clip(0, 255).astype(np.uint8)
             img[y0:y0 + CELL, x0:x0 + CELL, 3] = 255
+            rough, met = s[2], s[3]
+        elif kind == "ribbon":   # navy ribbon: lighter soft centre, darker folds at the edges
+            yy, xx = np.mgrid[0:CELL, 0:CELL] / CELL
+            edge = np.abs(xx - 0.5) * 2
+            ends = np.abs(yy - 0.5) * 2
+            a = np.array([62, 76, 134.]); b = np.array([30, 38, 78.])
+            t = np.clip(edge ** 1.4 * 0.9 + ends ** 4 * 0.5, 0, 1)[..., None]
+            col = a + (b - a) * t
+            img[y0:y0 + CELL, x0:x0 + CELL, :3] = col.clip(0, 255).astype(np.uint8)
+            img[y0:y0 + CELL, x0:x0 + CELL, 3] = 255
+            rough, met = s[2], s[3]
+        elif kind == "skirt":    # u across one pleat: lit face, dark crease at the fold; v: waist (dark) to hem
+            yy, xx = np.mgrid[0:CELL, 0:CELL] / CELL
+            lit = np.array([48, 60, 112.]); dk = np.array([22, 28, 58.])
+            crease = np.clip(1.0 - xx, 0, 1) ** 2.2        # u = 0 fold (dark) ... u = 1 lit pleat face
+            t = (crease * 0.85 + np.clip(0.25 - yy, 0, 1) * 1.0)[..., None]
+            col = lit + (dk - lit) * np.clip(t, 0, 1)
+            img[y0:y0 + CELL, x0:x0 + CELL, :3] = col.clip(0, 255).astype(np.uint8)
+            img[y0:y0 + CELL, x0:x0 + CELL, 3] = 255
+            rough, met = s[2], s[3]
+        elif kind == "braid":    # unused (kept for older scripts)
             rough, met = s[2], s[3]
         else:  # iris: radial, #6E8FA8 mid-tone, soft darker limbal ring, lighter inner glow (uv box 6 %..94 %: radius 1 = cell edge)
             yy, xx = np.mgrid[0:CELL, 0:CELL]
@@ -166,6 +251,11 @@ def make_body_atlas():
             ang = np.arctan2((yy + 0.5) / CELL - 0.5, (xx + 0.5) / CELL - 0.5)
             fib = (0.5 + 0.5 * np.sin(ang * 23) * np.sin(ang * 7 + 1.3))[..., None] * np.clip(1.1 - r, 0, 1)[..., None]
             col = col * (0.88 + 0.22 * fib)
+            ypos = ((yy + 0.5) / CELL)[..., None]
+            lidsh = np.clip((0.50 - ypos) / 0.40, 0, 1) ** 1.3                    # upper lid casts a soft shadow on the top of the iris
+            col = col * (1 - 0.50 * lidsh) + np.array([30, 40, 60.]) * 0.50 * lidsh
+            bounce = np.clip((ypos - 0.62) / 0.30, 0, 1) ** 1.5 * np.clip(1.0 - r[..., None], 0, 1)   # light bounces into the lower iris
+            col = col + (np.array([190, 214, 230.]) - col) * 0.35 * bounce
             img[y0:y0 + CELL, x0:x0 + CELL, :3] = np.clip(col, 0, 255).astype(np.uint8)
             img[y0:y0 + CELL, x0:x0 + CELL, 3] = 255
             rough, met = s[2], s[3]
