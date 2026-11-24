@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased: dev tooling only, no player-visible change
+- Golden screenshot harness (VS-02): `npm run test:golden` compares plaza (noon / sunset / night), Molly Institute, today's avatar turntable and Neuro Lab (`?mock=1`) with `tests/golden/*.png` (1280×720, SwiftShader). Not part of `npm run check`.
+- Asset pipeline: `tools/assets/` (budget check for every model, offline meshopt/resize/KTX2 script, `budgets.json`), run inside `npm run check`. No change to the game.
+
 ## v2.9 — 2026-11-22 — "🪰 Neuro Lab" (a real fruit-fly brain)
 - **New page `/neurolab.html`**, opened from a card in Dr. Molly's Lab (new tab, the game keeps running). A real *Drosophila* brain — 138,639 neurons, 15.1 million connections from the FlyWire v783 connectome — runs live in the browser and drives a 3D fly. You are the scientist: set a goal (cards or text), change the world (sugar, smells, shadow, air puff), give 🍬 reward / ⚡ punishment dopamine, and watch the brain light up and the fly learn.
 - Two layers, honestly labelled: the whole-brain spiking model (Shiu et al. 2024, ported from FLY67; checked against the authors' Brian2 model: r = 0.9991) for reflexes, and a learning centre (mushroom body) on the real PN→KC→MBON wiring with dopamine-gated plasticity and APL sparsening.
