@@ -1,0 +1,16 @@
+{
+  "_doc": "Per-asset budgets. Hero limits: docs/art/STYLE_LOCK.md (LOD0 <=10k tris, LOD1 <=4k, <=3 materials, <=3 draw calls, <=8 morphs, 1024 atlas). 'game' class = models already shipped in client/public/models (legacy, limits = current size + ~10%, so they cannot grow unnoticed). Run: node tools/assets/report.mjs",
+  "scan": ["art/models", "client/public/models"],
+  "classes": {
+    "hero": { "maxTris": 10000, "maxTrisLod1": 4000, "maxMaterials": 3, "maxDrawCalls": 3, "maxMorphs": 8, "maxTexDim": 1024, "maxTextures": 3, "maxBytes": 1100000 },
+    "game": { "maxTris": 20000, "maxMaterials": 12, "maxDrawCalls": 40, "maxTexDim": 1024, "maxBytes": 600000 },
+    "prop": { "maxTris": 8000, "maxMaterials": 8, "maxDrawCalls": 20, "maxTexDim": 2048, "maxBytes": 520000 }
+  },
+  "globs": {
+    "art/models/finn/*.glb": "hero",
+    "art/models/barbara/*.glb": "hero",
+    "client/public/models/*.glb": "game",
+    "client/public/models/*.gltf": "prop"
+  },
+  "assets": {}
+}
