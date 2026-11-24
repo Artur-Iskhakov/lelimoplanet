@@ -14,10 +14,10 @@ from molly_lib import *
 from molly_atlas import cell_uv, cell_uv_box, face_uv
 
 C = np.array([0.0, 0.0, 2.355])
-A_, B_, RZT, RZB = 0.216, 0.250, 0.282, 0.300
+A_, B_, RZT, RZB = 0.220, 0.250, 0.282, 0.282
 NEXP = 2.4      # half width, half depth, half height above / below C
-EYE_X, EYE_Z = 0.092, -0.030                       # eye centre (relative to C)
-RE = 0.0535                                        # eyeball radius
+EYE_X, EYE_Z = 0.097, -0.036                       # eye centre (relative to C)
+RE = 0.0610                                        # eyeball radius
 
 
 def smooth(t):
@@ -26,7 +26,7 @@ def smooth(t):
 
 
 def taper(z):
-    return 1.0 - 0.12 * smooth((-z - 0.10) / 0.20)
+    return 1.0 - 0.15 * smooth((-z - 0.08) / 0.20)
 
 
 # (cx, cz, sx, sz, amp)  amp > 0 = forward (-Y). Mirrored in x (x>0 given). sx/sz are gaussian sigmas.
@@ -34,10 +34,10 @@ BRUSH = [
     (0.000, 0.120, 0.150, 0.080, 0.006),   # forehead
     (0.100, 0.058, 0.056, 0.014, 0.0100),  # brow ridge
     (0.000, 0.052, 0.040, 0.016, 0.0050),  # glabella
-    (0.092, -0.030, 0.052, 0.044, -0.012), # eye socket
+    (0.094, -0.034, 0.054, 0.046, -0.012), # eye socket
     (0.150, -0.030, 0.026, 0.050, -0.006), # outer orbit
-    (0.000, -0.020, 0.012, 0.055, 0.0140), # nose bridge
-    (0.000, -0.082, 0.019, 0.038, 0.0230), # nose body
+    (0.000, -0.020, 0.012, 0.050, 0.0100), # nose bridge
+    (0.000, -0.080, 0.019, 0.034, 0.0190), # nose body
     (0.000, -0.113, 0.0185, 0.0150, 0.0200), # nose tip
     (0.026, -0.118, 0.0120, 0.0110, 0.0100), # alae
     (0.000, -0.138, 0.018, 0.008, -0.0070), # under nose / columella shadow
@@ -45,9 +45,9 @@ BRUSH = [
     (0.112, -0.050, 0.050, 0.018, 0.0050), # cheekbone
     (0.000, -0.150, 0.010, 0.016, -0.0040), # philtrum
     (0.000, -0.162, 0.062, 0.016, 0.0070), # upper lip pad
-    (0.000, -0.200, 0.055, 0.016, 0.0070), # lower lip pad
-    (0.000, -0.226, 0.050, 0.012, -0.0080), # mentolabial sulcus
-    (0.000, -0.268, 0.052, 0.040, 0.0130), # chin
+    (0.000, -0.198, 0.055, 0.016, 0.0070), # lower lip pad
+    (0.000, -0.222, 0.050, 0.012, -0.0080), # mentolabial sulcus
+    (0.000, -0.248, 0.046, 0.034, 0.0100), # chin
     (0.055, -0.150, 0.012, 0.040, -0.0035), # nasolabial fold
     (0.160, -0.150, 0.045, 0.075, -0.0060), # jaw side slim
 ]
@@ -61,7 +61,6 @@ def pose_brushes(P):
         out.append((0.000, zc - op * 1.6 - 0.030, 0.050, 0.030, min(0.010, op * 0.15)))                    # jaw drop (chin pushes down: soft)
     # smile: cheeks rise, mouth corners dimple
     out.append((0.112, -0.108, 0.056, 0.040, P["cheek"]))
-    out.append((wm + 0.006, zc + corner, 0.010, 0.012, -0.004 * np.sign(corner) if abs(corner) > 0.004 else 0.0))
     return out
 
 
@@ -99,11 +98,11 @@ def P_world(x, z, P, off=0.0, brushes=None):
 
 
 # ----------------------------------------------------------------------------------------------------------------- poses
-NEUTRAL = dict(up=40.0, low=26.0, tilt=0.0, look=(0.0, 0.0), pupil=1.0, cheek=0.0,
+NEUTRAL = dict(up=46.0, low=25.0, tilt=0.0, look=(0.0, 0.0), pupil=1.0, cheek=0.0,
                brow=(0.0, 0.0, 0.0, 0.0),                 # inner dz, outer dz, arch dz, inner dx (towards the centre)
-               mouth=(0.050, -0.178, 0.012, 0.0036, 0.0))  # half width, z centre, corner lift, open, x shift
+               mouth=(0.056, -0.181, 0.017, 0.0036, 0.0))  # half width, z centre, corner lift, open, x shift
 POSES = {
-    "happy":      dict(NEUTRAL, up=38, low=17, cheek=0.004, brow=(0.004, 0.006, 0.003, 0), mouth=(0.052, -0.178, 0.016, 0.010, 0.0)),
+    "happy":      dict(NEUTRAL, up=38, low=17, cheek=0.005, brow=(0.004, 0.006, 0.003, 0), mouth=(0.056, -0.180, 0.022, 0.0036, 0.0)),
     "laugh":      dict(NEUTRAL, up=30, low=8, cheek=0.009, pupil=0.95, brow=(0.012, 0.014, 0.004, 0), mouth=(0.062, -0.176, 0.026, 0.050, 0.0)),
     "surprised":  dict(NEUTRAL, up=56, low=28, pupil=0.75, brow=(0.026, 0.026, 0.010, 0), mouth=(0.026, -0.186, 0.0, 0.046, 0.0)),
     "thinking":   dict(NEUTRAL, up=34, low=24, look=(-0.55, 0.65), brow=(0.026, 0.002, 0.004, 0), mouth=(0.030, -0.180, -0.002, 0.004, 0.026)),
@@ -184,8 +183,8 @@ def build_head(ADD, P, lod, hairless=False):
         for j, r in enumerate(rr):
             for i in range(ncols):
                 a = 2 * math.pi * i / ncols
-                u_ = r * math.cos(a) * 0.026        # front/back (y)
-                v_ = r * math.sin(a) * 0.040        # up (z)
+                u_ = r * math.cos(a) * 0.033        # front/back (y)
+                v_ = r * math.sin(a) * 0.050        # up (z)
                 h = 0.006 + 0.0105 * math.exp(-((r - 0.80) / 0.15) ** 2) - 0.0045 * math.exp(-(r / 0.46) ** 2)
                 h *= float(np.clip((1.0 - r) / 0.10, 0, 1)) ** 0.6 if r > 0.9 else 1.0
                 pe[j, i] = ec + np.array([s * (h - 0.003) - s * (u_ * 0.0) , u_ * 1.0, v_ + 0.0])
@@ -246,7 +245,7 @@ def build_eye(ADD, P, lod, s, brushes):
     ADD(f"sclera{s}", V, F, cell_uv("sclera"), Hd, ref=E)
     # iris dome (cornea bulge) around the gaze direction g
     Rgz = frame_z(g)
-    ri_ang = math.radians(40.0)
+    ri_ang = math.radians(42.0)
     nr = 3 if hi else 2
     ni = 14 if hi else 8
     pi_ = np.zeros((nr + 1, ni, 3))
@@ -268,7 +267,7 @@ def build_eye(ADD, P, lod, s, brushes):
     # pupil
     ps = P["pupil"]
     if ps > 0.02 or True:
-        pr = math.radians(14.0 * max(ps, 0.02))
+        pr = math.radians(15.0 * max(ps, 0.02))
         pp = np.zeros((2, 10, 3))
         for j in range(2):
             a = pr * j
@@ -305,7 +304,7 @@ def build_eye(ADD, P, lod, s, brushes):
     nb = 14 if hi else 8
     bs = [math.radians(-86 + 172 * k / nb) for k in range(nb + 1)]
     for nm, pole, A, wid, rows_n in (("up", u, A_up, 52.0, 3), ("lo", -u, A_lo, 44.0, 2)):
-        tpos = ({"up": [0, .55, .88, 1.0] if hi else [0, .86, 1.0], "lo": [0, .7, 1.0] if hi else [0, 1.0]})[nm]
+        tpos = ({"up": [0, .52, .82, 1.0] if hi else [0, .86, 1.0], "lo": [0, .7, 1.0] if hi else [0, 1.0]})[nm]
         rows_n = len(tpos) - 1
         pl = np.zeros((rows_n + 1, nb + 1, 3))
         lashrow = np.zeros((nb + 1, 3))
@@ -323,9 +322,9 @@ def build_eye(ADD, P, lod, s, brushes):
                 pl[j, k] = E + dirv(max(a, 0.01), bb, pole) * rl * (1.0 + 0.012 * t)
         V, F, rc = grid_surf(pl, False, False)
         uvl = []
-        for (j, i) in rc:
+        for kk, (j, i) in enumerate(rc):
             t = tpos[j]
-            uvl.append(cell_uv("lidgrad", 1.0 - t) if nm == "up" else cell_uv("skin"))
+            uvl.append(cell_uv("lidgrad", 1.0 - t) if nm == "up" else face_uv(V[kk][0] - C[0], V[kk][2] - C[2]))
         # orient: normals away from eye centre
         ADD(f"lid{nm}{s}", V, F, uvl, Hd, ref=E)
         # margin rim strip (lid thickness): from shell margin edge inwards onto the eyeball
@@ -392,11 +391,11 @@ def build_mouth(ADD, P, lod, brushes):
     def zline(x):
         return zc + corner * (abs(x) / wm) ** 2 - 0.0016 * math.exp(-(x / 0.010) ** 2) * 0
     def lipcap(x):
-        return max(0.0, 1 - (x / wm) ** 2) ** 0.55
+        return max(0.0, 1 - (x / wm) ** 2) ** 0.7
     def cupid(x):
         return 0.0032 * math.exp(-((abs(x) - 0.0105) / 0.007) ** 2) - 0.0018 * math.exp(-(x / 0.0045) ** 2)
     def lowz(x):    # lower inner edge
-        return zline(x) - op * max(0.0, 1 - (x / wm) ** 2) ** 0.55 - 0.0012 * 0
+        return zline(x) - op * max(0.0, 1 - (x / wm) ** 2) ** 0.7 - 0.0012 * 0
     def yy(x, z, off):
         p = P_world(x + xs * (1 - (abs(x) / wm) ** 2) * 0 + 0.0, z, P, 0.0, brushes)
         p[1] -= off
@@ -412,10 +411,10 @@ def build_mouth(ADD, P, lod, brushes):
                 xx = x + xs * (1 - (abs(x) / wm) ** 2)
                 if up:
                     zin = zline(x)
-                    zout = zin + 0.0125 * lipcap(x) + cupid(x) * 1.0 + 0.0035 * lipcap(x)
+                    zout = zin + 0.0105 * lipcap(x) + cupid(x) * 1.0 + 0.0030 * lipcap(x)
                 else:
                     zin = lowz(x)
-                    zout = zin - (0.0185 * lipcap(x) + 0.001)
+                    zout = zin - (0.0160 * lipcap(x) + 0.001)
                 z = zout + (zin - zout) * t
                 p = yy(xx, z, 0.0004 + bulge(t) * (0.8 + 0.5 * lipcap(x)) * (1.1 if not up else 0.85))
                 if t >= 1.0 and op > 0.006:

@@ -16,7 +16,7 @@ def hx(s, a=255):
 
 # name: (kind, spec..., roughness, metallic)   colours from STYLE_LOCK §Molly palette
 SPEC = [
-    ("skin",     "flat", hx("F6D3C2"), 0.70, 0.0),
+    ("skin",     "flat", hx("F3C9B4"), 0.70, 0.0),
     ("blush",    "flat", hx("F2AFA2"), 0.75, 0.0),
     ("hair",     "hair", 0.62, 0.0),
     ("navy",     "flat", hx("26305C"), 0.80, 0.0),
@@ -24,12 +24,12 @@ SPEC = [
     ("coat",     "flat", hx("F2F3F7"), 0.78, 0.0),
     ("coat_dk",  "flat", hx("DADDE6"), 0.80, 0.0),
     ("sclera",   "flat", hx("F7F5F2"), 0.55, 0.0),   # matte, not glossy
-    ("iris",     "iris", 0.60, 0.0),                   # #6E8FA8 with a darker rim ring, matte
-    ("pupil",    "flat", hx("15171D"), 0.60, 0.0),
+    ("iris",     "iris", 0.22, 0.0),                   # #6E8FA8 with a darker rim ring, matte
+    ("pupil",    "flat", hx("12141A"), 0.18, 0.0),
     ("glint",    "flat", hx("FFFFFF"), 0.50, 0.0),
-    ("brow",     "flat", hx("A8844F"), 0.85, 0.0),
+    ("brow",     "flat", hx("9A7544"), 0.85, 0.0),
     ("lash",     "flat", hx("5B4334"), 0.80, 0.0),
-    ("lip",      "flat", hx("D58880"), 0.55, 0.0),
+    ("lip",      "flat", hx("E0907F"), 0.50, 0.0),
     ("mouth",    "vgrad", hx("8E3A44"), hx("C8666E"), 0.45, 0.0),
     ("shoe",     "flat", hx("20284E"), 0.55, 0.0),
     ("sole",     "flat", hx("F2F3F7"), 0.70, 0.0),
@@ -80,7 +80,7 @@ def paint_face():
     X = -FX + (np.clip(px, 6, 506) - 6) / 500 * 2 * FX
     Z = FZ0 - (np.clip(px, 6, 506) - 6) / 500 * (FZ0 - FZ1)
     XX, ZZ = np.meshgrid(X, Z)
-    base = np.array(hx("F6D3C2")[:3], float)
+    base = np.array([243, 201, 180.])
     col = np.ones((512, 512, 3)) * base
     def blob(cx, cz, sx, sz, rgb, amp):
         g = np.exp(-0.5 * (((XX - cx) / sx) ** 2 + ((ZZ - cz) / sz) ** 2)) * amp
@@ -117,10 +117,10 @@ def make_body_atlas():
         if kind == "flat":
             img[y0:y0 + CELL, x0:x0 + CELL] = s[2]; rough, met = s[3], s[4]
         elif kind == "lidg":
-            sk = np.array(hx("F6D3C2")[:3], float); dk = np.array([86, 62, 50.], float)
+            sk = np.array(hx("F3C9B4")[:3], float); dk = np.array([86, 62, 50.], float)
             for y in range(CELL):
                 t = np.clip((y - 15) / (CELL * 0.76), 0, 1)       # t as used by cell_uv
-                k = np.clip((t - 0.06) / 0.20, 0, 1) ** 0.8
+                k = np.clip((t - 0.14) / 0.20, 0, 1) ** 0.8
                 sh = np.clip((t - 0.55) / 0.45, 0, 1) * 0.07       # soft crease shadow far from the margin
                 c = dk + (sk - dk) * k
                 c = c * (1 - sh) + np.array([210, 150, 140.]) * sh
@@ -150,8 +150,8 @@ def make_body_atlas():
         elif kind == "braid":    # plait: horizontal bands with a diagonal tilt, 4 periods
             base = np.array(hx("D8B888")[:3], float)
             yy, xx = np.mgrid[0:CELL, 0:CELL] / CELL
-            band = 0.5 + 0.5 * np.cos(2 * np.pi * (yy * 4 + (xx - 0.5) * 0.9))
-            f = 0.80 + 0.26 * band
+            band = 0.5 + 0.5 * np.cos(2 * np.pi * (yy * 7 + (xx - 0.5) * 1.6))
+            f = 0.66 + 0.46 * band
             for ci in range(3):
                 img[y0:y0 + CELL, x0:x0 + CELL, ci] = np.clip(base[ci] * f, 0, 255).astype(np.uint8)
             img[y0:y0 + CELL, x0:x0 + CELL, 3] = 255
@@ -159,10 +159,13 @@ def make_body_atlas():
         else:  # iris: radial, #6E8FA8 mid-tone, soft darker limbal ring, lighter inner glow (uv box 6 %..94 %: radius 1 = cell edge)
             yy, xx = np.mgrid[0:CELL, 0:CELL]
             r = np.hypot((xx + 0.5) / CELL - 0.5, (yy + 0.5) / CELL - 0.5) / 0.44
-            inner, mid, rim = np.array([138, 168, 192.]), np.array([110, 143, 168.]), np.array([78, 108, 136.])
+            inner, mid, rim = np.array([150, 186, 208.]), np.array([108, 147, 178.]), np.array([44, 68, 98.])
             t1 = np.clip(r / 0.6, 0, 1)[..., None]; t2 = np.clip((r - 0.6) / 0.4, 0, 1)[..., None] ** 1.5
             col = inner + (mid - inner) * t1
             col = col + (rim - col) * t2
+            ang = np.arctan2((yy + 0.5) / CELL - 0.5, (xx + 0.5) / CELL - 0.5)
+            fib = (0.5 + 0.5 * np.sin(ang * 23) * np.sin(ang * 7 + 1.3))[..., None] * np.clip(1.1 - r, 0, 1)[..., None]
+            col = col * (0.88 + 0.22 * fib)
             img[y0:y0 + CELL, x0:x0 + CELL, :3] = np.clip(col, 0, 255).astype(np.uint8)
             img[y0:y0 + CELL, x0:x0 + CELL, 3] = 255
             rough, met = s[2], s[3]

@@ -240,7 +240,7 @@ def build(lod=0, pose=None):
     ADD("polo", V, F, U("navy"), lambda i, p: w_torso(p[2]), ref=np.array([0, 0, 1.6]))
     V, F, _ = torus((0, -0.004, 2.03), 0.112, 0.102, 0.024, nu=16 if hi else 8, nv=4 if hi else 3)
     ADD("collar", V, F, U("navy"), lambda i, p: w_torso(p[2]))
-    if hi:
+    if False:
         for s_ in (1, -1):
             add_ell(f"flap{s_}", (s_ * 0.050, tfront(s_ * 0.05, 1.98, 0.92) - 0.008, 1.965), (0.046, 0.012, 0.050), "navy_lt", "Torso", e=0.7, nu=8, nv=4,
                     rot=(0, 0, s_ * -28.0))
@@ -265,7 +265,7 @@ def build(lod=0, pose=None):
     V, F, _ = torus((ex_, ey_, ez_), 0.030, 0.030, 0.0065, rot=frame_z((0, -1, 0)), nu=14 if hi else 8, nv=4)
     ADD("emblem_ring", V, F, U("gold"), "Torso")
     add_ell("emblem_disc", (ex_, ey_ - 0.001, ez_), (0.026, 0.026, 0.005), "navy_lt", "Torso", e=0.9, rot=frame_z((0, -1, 0)), nu=10 if hi else 6, nv=3)
-    if hi:
+    if False:
         add_ell("emblem_dot", (ex_, ey_ - 0.006, ez_), (0.011, 0.011, 0.004), "gold", "Torso", e=0.9, rot=frame_z((0, -1, 0)), nu=8, nv=3)
     # star badge (emissive) on the coat lapel, viewer's left = character's right (-X)
     sx, sz = -0.160, 1.78
@@ -351,8 +351,8 @@ def build(lod=0, pose=None):
     def cap_pt(th, phi, k=1.0):     # th: azimuth from the front (+ = character left), phi: polar angle from the crown (radians)
         return hair_pt((math.sin(phi) * math.sin(th), -math.sin(phi) * math.cos(th), math.cos(phi)), k)
 
-    ang_pts = [0, 22, 45, 62, 80, 100, 125, 180]
-    phi_pts = [57, 60, 73, 86, 90, 98, 120, 128]
+    ang_pts = [0, 15, 30, 45, 60, 75, 100, 125, 180]
+    phi_pts = [61, 63, 72, 84, 93, 94, 98, 120, 128]
 
     def phi_b(th):
         a = abs((math.degrees(th) + 180) % 360 - 180)
@@ -390,15 +390,15 @@ def build(lod=0, pose=None):
     ADD("hair_cap", V, F, lambda i, p: huv(i, head_xf2(p)), Hd, ref=HC2)
     # rolled front edge of the hair (soft thick lip along the hairline, both sides)
     for s_ in (1, -1):
-        angs = (6, 22, 40, 58, 76, 94) if hi else (6, 40, 76)
+        angs = (4, 14, 26, 38, 50, 62, 74, 86) if hi else (6, 40, 76)
         pp = [cap_pt(s_ * math.radians(a), phi_b(math.radians(a)) * 0.992, 1.012) for a in angs]
-        V, F, _ = tube(pp, [0.011, 0.014, 0.016, 0.016, 0.014, 0.011][:len(pp)] if hi else [0.012, 0.016, 0.011], 5 if hi else 3, caps=(1, 1))
+        V, F, _ = tube(pp, [0.010, 0.012, 0.014, 0.015, 0.015, 0.014, 0.012, 0.010][:len(pp)] if hi else [0.012, 0.016, 0.011], 5 if hi else 3, caps=(1, 1))
         ADD(f"hairline{s_}", V, F, lambda i, p: huv(i, head_xf2(p)), Hd)
     # headband over the top ear to ear + bow (character left)
     hb = []
     NHB = 13 if hi else 7
     for k in range(NHB):
-        t = math.radians(-97 + 194 * k / (NHB - 1))
+        t = math.radians(-82 + 164 * k / (NHB - 1))
         hb.append(hair_pt((math.sin(t), -0.30, math.cos(t)), 1.014))
     V, F, _ = tube(hb, [(0.009, 0.026)] * len(hb), 6 if hi else 3, caps=(1, 1), up=(0, -1, 0))
     ADD("headband", V, F, U("navy"), Hd)
@@ -452,7 +452,7 @@ def build(lod=0, pose=None):
     cxt = [0.288, 0.312, 0.322, 0.310, 0.292, 0.268]
     cdt = [0.292, 0.235, 0.125, 0.098, 0.090, 0.086]
     ncl = 26 if hi else 12
-    nrl = 9 if hi else 5
+    nrl = 8 if hi else 5
     cpts = np.zeros((nrl + 1, ncl + 1, 3))
     for i in range(ncl + 1):
         a = 96.0 + 168.0 * i / ncl
@@ -478,9 +478,9 @@ def build(lod=0, pose=None):
     ADD("hair_cloak", Vc, Fc, huvf, wH, ref=np.array([0, 0.12, 2.0]))
     for s_ in (1, -1):
         # braids: plaits from the temple, down the chest, navy tie. Root hidden under the hairline roll.
-        bp = [np.array([s_ * x, y, z]) for x, y, z in ((0.292, -0.030, 2.260), (0.322, -0.050, 2.100), (0.306, -0.105, 1.950), (0.270, -0.165, 1.800),
-                                                        (0.246, -0.198, 1.660), (0.238, -0.206, 1.530), (0.236, -0.204, 1.420))]
-        npt = 12 if hi else 5
+        bp = [np.array([s_ * x, y, z]) for x, y, z in ((0.282, -0.030, 2.250), (0.308, -0.060, 2.100), (0.292, -0.115, 1.950), (0.262, -0.170, 1.800),
+                                                        (0.240, -0.200, 1.660), (0.234, -0.206, 1.530), (0.232, -0.204, 1.420))]
+        npt = 14 if hi else 5
         seg = [np.linalg.norm(bp[k + 1] - bp[k]) for k in range(len(bp) - 1)]
         cum = np.concatenate([[0], np.cumsum(seg)]) / sum(seg)
         pp_ = []
@@ -489,9 +489,9 @@ def build(lod=0, pose=None):
             j = min(int(np.searchsorted(cum, t, side="right")) - 1, len(bp) - 2)
             q = (t - cum[j]) / (cum[j + 1] - cum[j])
             p = bp[j] + (bp[j + 1] - bp[j]) * q
-            p = p + np.array([0.006 * (1 if k % 2 else -1) if hi else 0.0, 0, 0])
+            p = p + np.array([0.003 * (1 if k % 2 else -1) if hi else 0.0, 0, 0])
             pp_.append(p)
-        br = [0.031 + 0.013 * (k % 2) for k in range(npt)] if hi else [0.040, 0.046, 0.040, 0.046, 0.038]
+        br = [0.025 + 0.012 * (k % 2) for k in range(npt)] if hi else [0.040, 0.046, 0.040, 0.046, 0.038]
         Vb, Fb, _ = tube(pp_, br, 6 if hi else 4, caps=(1, 1), up=(1, 0, 0))
         ADD(f"braid{s_}", Vb, Fb, lambda i, p, s_=s_: cell_uv_box("braid", float(np.clip(0.5 + p[0] * s_ * 0.3, 0, 1)), float(np.clip((2.24 - p[2]) / 0.9, 0, 1))),
             wH, ref=np.array([s_ * 0.25, -0.1, 1.7]))

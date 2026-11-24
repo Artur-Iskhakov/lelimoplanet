@@ -3,7 +3,7 @@ import sys, os
 from PIL import Image
 
 here = os.path.dirname(os.path.abspath(__file__))
-sheet = Image.open(os.path.join(here, "..", "..", "..", "..", "docs", "art", "concepts", "round4", "03_molly_turn_v2.jpg")).convert("RGB")
+sheet = Image.open(os.path.join(here, "..", "..", "..", "..", "..", "docs", "art", "concepts", "round4", "03_molly_turn_v2.jpg")).convert("RGB")
 W, H = sheet.size
 sheet = sheet.crop((0, 0, int(W*0.74), int(H * 0.73)))      # 5 views; the silhouette row below (generation artefact) is cropped off
 tt = Image.open(sys.argv[1]).convert("RGB")
