@@ -105,6 +105,8 @@ test('institute', async ({ page }) => {
     await page.waitForSelector('#lab .inst-grid', { timeout: 20_000 });
     await page.evaluate(() => document.fonts.ready);
     await frame(page, null, 2);
+    // the 3D world behind the panel holds server-spawned loot that varies per run: shoot the panel on a plain background
+    await page.evaluate(() => { document.querySelectorAll('canvas').forEach(c => { c.style.visibility = 'hidden'; }); document.body.style.background = '#0b1020'; });
     await snap(page, 'institute.png');
   } finally { await srv.stop(); }
 });
@@ -118,7 +120,7 @@ test('hero turntable (today\'s avatar)', async ({ page }) => {
     const p = await page.evaluate(() => { const l = (window as any).__leo; return [l.me.x, l.me.y, l.me.z]; });
     for (const [i, deg] of [0, 90, 180, 270].entries()) {
       const a = (deg * Math.PI) / 180;
-      expect(await frame(page, [p[0] + Math.sin(a) * 3.2, p[1] + 1.4, p[2] + Math.cos(a) * 3.2, p[0], p[1] + 0.9, p[2]], i ? 1 : 4)).toMatchSnapshot(`hero-avatar-${deg}.png`);
+      expect.soft(await frame(page, [p[0] + Math.sin(a) * 3.2, p[1] + 1.4, p[2] + Math.cos(a) * 3.2, p[0], p[1] + 0.9, p[2]], i ? 1 : 4)).toMatchSnapshot(`hero-avatar-${deg}.png`);
     }
   } finally { await srv.stop(); }
 });
