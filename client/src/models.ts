@@ -6,6 +6,16 @@ import { shared } from './dispose';
 import { fitModel, models, type ModelName } from './modelLib';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { SPECIES } from '../../shared/species';
+import { EMOTE_SECS, EMOTION_MORPH, emotionCell, emotionForEvent, type Emotion, type GameEvent } from '../../shared/emotes';
+import { EmoteBubble } from './emote';
+
+/** Accepted hero models (VS-09/VS-10), measured in model units. Finn is 2.6 tall; Barbara is authored at 0.8 x Finn, so the SAME scale factor is used for both (no bbox fit: her wings and antennae would shrink her). */
+const HERO_H = 2.6, HERO_SCALE = 2.2 / HERO_H;
+const HEROES: Record<string, { name: string; helmetTop: number; hatTop: number; hatScale: number }> = {
+  'hero/finn_v2.glb': { name: 'Finn', helmetTop: 2.6, hatTop: 2.6, hatScale: 1.7 },
+  // Barbara: the hat rests on her antenna tips (2.46), not inside them
+  'hero/barbara_v2.glb': { name: 'Barbara', helmetTop: 2.08, hatTop: 2.46, hatScale: 2.0 },
+};
 
 const loader = new THREE.TextureLoader();
 const coinTex = loader.load('/assets/levi-coin-face.jpg');
@@ -301,6 +311,7 @@ export class Avatar {
     else { this.hat.removeFromParent(); this.hat.position.set(0, 1.3, 0); this.hat.rotation.set(0, 0, 0); this.hat.scale.setScalar(1.4); this.torso.add(this.hat); }
   }
   private hatV = new THREE.Vector3();
+  private wingQ = new THREE.Quaternion(); private wingAxis = new THREE.Vector3(0, 0, 1);
 
   // 🐸 animal astronauts (Medium/High graphics): an animated model replaces the hand-made body
   private species = 0;
@@ -318,7 +329,8 @@ export class Avatar {
     models.loadFile(file).then(g => {
       if (!g || this.species !== s || this.skin) return;
       const obj = SkeletonUtils.clone(g.scene) as THREE.Group;
-      fitModel(obj, { height: 2.2 });
+      const hero = HEROES[file];
+      if (hero) this.heroPrepare(obj, hero); else fitModel(obj, { height: 2.2 });
       obj.traverse(o => {
         const m = o as THREE.Mesh; if (!m.isMesh) return;
         m.castShadow = true; m.frustumCulled = false; // skinned meshes: the bounding box does not follow the animation
@@ -336,8 +348,94 @@ export class Avatar {
       this.skinCur = this.skinActs.get('Idle'); this.skinCur?.play();
       if (this.ghost) this.applyGhost(this.skinMats, true);
       this.headBone = obj.getObjectByName('Head') ?? undefined;
+      if (hero) this.heroFinish(obj, hero);
       this.placeHat();
     });
+  }
+  // ---- hero models (Finn v2, Barbara v2): one LOD at a time, face morphs, rim glyph, wings ----
+  private heroLod0?: THREE.Object3D; private heroLod1?: THREE.Object3D; // a node (a group when the mesh has several primitives)
+  private heroFaces: THREE.Mesh[] = []; // every LOD0 primitive that carries the face morphs
+  private heroMorph = new Map<string, number>();
+  private heroGlyph?: THREE.Material; private heroGlyphTex?: THREE.Texture;
+  private wings: THREE.Object3D[] = [];
+  private heroHat = { lift: 0, scale: 1.7 };
+  private heroFar = false;
+  private hitT = 0;
+  /** Scale (never a bbox fit) and stand the model on the ground, before the materials are cloned. */
+  private heroPrepare(obj: THREE.Group, hero: { helmetTop: number }) {
+    obj.scale.setScalar(HERO_SCALE);
+    this.heroLod0 = undefined; this.heroLod1 = undefined;
+    obj.traverse(o => { if (o.name.endsWith('_LOD0')) this.heroLod0 = o; else if (o.name.endsWith('_LOD1')) this.heroLod1 = o; });
+    obj.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(this.heroLod0 ?? obj);
+    obj.position.y -= box.min.y; // feet on the ground; x and z stay at the model origin (wings are symmetric)
+    void hero;
+  }
+  private heroFinish(obj: THREE.Group, hero: { helmetTop: number; hatTop: number; hatScale: number }) {
+    this.heroMorph.clear();
+    this.heroFaces = [];
+    this.heroLod0?.traverse(o => { const m = o as THREE.Mesh; if (m.isMesh && m.morphTargetInfluences?.length) this.heroFaces.push(m); });
+    if (this.heroLod0) {
+      let gm: THREE.MeshStandardMaterial | undefined;
+      for (const m of this.heroFaces) {
+        m.morphTargetInfluences!.fill(0); // the file ships every morph at weight 1
+        for (const [name, i] of Object.entries(m.morphTargetDictionary ?? {})) this.heroMorph.set(name, i);
+      }
+      this.heroLod0.traverse(o => { const m = o as THREE.Mesh; if (!m.isMesh) return; for (const x of Array.isArray(m.material) ? m.material : [m.material]) if (x.name.endsWith('_Emote')) gm = x as THREE.MeshStandardMaterial; });
+      if (gm?.map) { // own view of the 3 x 2 glyph atlas (shares the image), so one hero's glyph never changes another's
+        const t = gm.map.clone(); t.needsUpdate = true; t.repeat.set(1 / 3, 1 / 2);
+        gm.map = t; gm.emissiveMap = t; gm.visible = false; this.heroGlyph = gm; this.heroGlyphTex = t;
+      }
+    }
+    this.heroLod1?.traverse(o => { const m = o as THREE.Mesh; if (!m.isMesh) return; for (const x of Array.isArray(m.material) ? m.material : [m.material]) if (x.name.endsWith('_Emote')) x.visible = false; }); // far LOD: no rim glyph
+    this.setLod(this.heroFar);
+    this.wings = ['Wing.L', 'Wing.R'].map(n => obj.getObjectByName(n)).filter((x): x is THREE.Object3D => !!x);
+    // the hat sits above the head bone by a fixed lift measured in the bind pose
+    this.root.updateMatrixWorld(true);
+    const head = this.headBone?.getWorldPosition(new THREE.Vector3());
+    if (head) { this.root.worldToLocal(head); this.heroHat.lift = hero.hatTop * HERO_SCALE + obj.position.y - head.y; }
+    this.heroHat.scale = hero.hatScale;
+  }
+  /** Far away: the 4k-triangle LOD1, no morphs. Near: LOD0. Never both. */
+  setLod(far: boolean) {
+    this.heroFar = far;
+    if (!this.heroLod0 || !this.heroLod1) return;
+    this.heroLod0.visible = !far; this.heroLod1.visible = far;
+  }
+  /** Test hook: what the hero model is doing. */
+  heroState() {
+    const inf = this.heroFaces[0]?.morphTargetInfluences ?? [];
+    let morph: string | null = null, best = 0.2;
+    for (const [n, i] of this.heroMorph) if ((inf[i] ?? 0) > best) { best = inf[i]; morph = n; }
+    return { loaded: !!this.heroLod0, lod0: !!this.heroLod0?.visible, lod1: !!this.heroLod1?.visible, morph, wings: this.wings.length };
+  }
+  /** A short hit reaction (Finn and Barbara play HitReact; Barbara's wings flap). */
+  flinch() { this.hitT = 0.6; }
+
+  // ---- emotions (VS-11): face + glyph on a hero model, and a shape icon in a bubble above any head ----
+  private bubble?: EmoteBubble;
+  private emoAge = 0; private emoEmotion: Emotion | null = null;
+  emote(e: Emotion) {
+    this.emoEmotion = e; this.emoAge = 0;
+    if (!this.bubble) { this.bubble = new EmoteBubble(); this.root.add(this.bubble.sprite); }
+    this.bubble.show(e);
+    this.bubble.sprite.position.y = (this.hatId ? 3.45 : 2.95) + (this.label ? 0.5 : 0);
+    this.bubble.update(0, EMOTE_SECS);
+  }
+  emoteEvent(ev: GameEvent) { this.emote(emotionForEvent(ev)); }
+  emoteState() { return { emotion: this.emoEmotion, bubble: !!this.bubble?.sprite.visible, drawCalls: this.bubble?.sprite.visible ? 1 : 0 }; }
+  private updateEmote(dt: number) {
+    if (!this.emoEmotion) return;
+    this.emoAge += dt;
+    const e = this.emoEmotion, total = EMOTE_SECS, done = this.emoAge >= total;
+    const w = done ? 0 : Math.min(1, this.emoAge / 0.15, (total - this.emoAge) / 0.3);
+    const mi = this.heroMorph.get(EMOTION_MORPH[e]);
+    for (const m of this.heroFaces) { const inf = m.morphTargetInfluences!; inf.fill(0); if (mi !== undefined) inf[mi] = w; }
+    if (this.heroGlyph && this.heroGlyphTex) {
+      const c = emotionCell(e); this.heroGlyphTex.offset.set((c % 3) / 3, Math.floor(c / 3) / 2); this.heroGlyph.visible = !done && w > 0.2;
+    }
+    if (this.bubble) { if (done) this.bubble.hide(); else this.bubble.update(this.emoAge, total); }
+    if (done) this.emoEmotion = null;
   }
   private dropSkin() {
     if (!this.skin) return;
@@ -345,6 +443,7 @@ export class Avatar {
     this.root.remove(this.skin);
     for (const m of this.skinMats) m.dispose();
     this.skin = undefined; this.skinMix = undefined; this.skinMats = []; this.skinActs.clear(); this.skinCur = undefined; this.headBone = undefined;
+    this.heroGlyphTex?.dispose(); this.heroGlyphTex = undefined; this.heroGlyph = undefined; this.heroLod0 = this.heroLod1 = undefined; this.heroFaces = []; this.wings = []; this.heroMorph.clear();
     this.body.visible = true;
     this.placeHat();
   }
@@ -364,14 +463,22 @@ export class Avatar {
     else if (anim === Anim.Hover) { sk.rotation.y = 0.9; sk.position.y = 0.12; }
     else if (anim === Anim.Drive) sk.position.set(0, 0.45, -0.2);
     else if (anim === Anim.Ride) sk.position.y = -0.3;
-    if (anim !== Anim.Down) { if (zapT > 0) act = 'Punch'; else if (emoteT > 0) act = 'Wave'; }
+    this.hitT = Math.max(0, this.hitT - dt);
+    if (anim !== Anim.Down) { if (this.hitT > 0 && this.skinActs.has('HitReact')) act = 'HitReact'; else if (zapT > 0) act = 'Punch'; else if (emoteT > 0) act = 'Wave'; }
     sk.rotation.z = -turn * 0.25 * Math.min(1, speed / 8);
     this.skinPlay(act);
     this.skinMix!.update(dt * rate);
-    if (this.hat && this.headBone) { // the hat follows the animal's head
+    // Barbara's clips keep her wings still in Punch / Death / HitReact: flap them here (rigid swing around the body's front axis)
+    if (this.wings.length && (act === 'Punch' || act === 'Death' || act === 'HitReact')) {
+      const fade = act === 'Death' ? Math.max(0, 1 - (this.skinCur?.time ?? 0) / 0.77) : 1;
+      const a = Math.sin(performance.now() / 1000 * 38) * 0.55 * fade;
+      this.wings.forEach((w, i) => w.quaternion.premultiply(this.wingQ.setFromAxisAngle(this.wingAxis, i === 0 ? a : -a)));
+    }
+    if (this.hat && this.headBone) { // the hat follows the head bone
       this.root.updateMatrixWorld(true);
       this.headBone.getWorldPosition(this.hatV); this.root.worldToLocal(this.hatV);
-      this.hat.position.copy(this.hatV); this.hat.position.y += 0.5; this.hat.scale.setScalar(1.7);
+      if (this.heroLod0) { this.hat.position.copy(this.hatV); this.hat.position.y += this.heroHat.lift; this.hat.scale.setScalar(this.heroHat.scale); }
+      else { this.hat.position.copy(this.hatV); this.hat.position.y += 0.5; this.hat.scale.setScalar(1.7); }
     }
   }
   private applyGhost(mats: THREE.Material[], on: boolean) {
@@ -465,6 +572,7 @@ export class Avatar {
     if (this.hatSpin) this.hatSpin.rotation.y = t * 12;
     if (this.pet.visible) { this.pet.position.set(0.9, 2.1 + Math.sin(t * 2.5) * 0.15, -0.5); this.pet.rotation.y = t * 1.5; }
     if (this.skin) this.animateSkin(anim, dt, speed, zapT, emoteT, turn);
+    this.updateEmote(dt);
     if (this.goldLevel >= 3) this.helmetMat.color.setHSL((t * 0.1) % 1, 0.7, 0.6);
   }
 }

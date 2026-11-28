@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased: Finn and Barbara get their new 3D models + emotion icons (VS-09, VS-10, VS-11)
+- **Finn the Frog and Barbara the Bee** (hero picker, Medium/High graphics) now use the new hand-made models with real animations (walk, run, jump, wave, punch, fall, hit). Barbara is 0.8 times Finn's height; her wings flap when she punches, is hit or falls. Far-away players use a lighter version of the model. Toy Moon hats sit on the head (on Barbara's antenna tips). Low graphics and the other heroes look the same as before.
+- **Emotion bubbles:** a picture bubble pops above your hero's head for 2-3 seconds: coin = smile, meteor = "!", lab task = three thinking dots, knocked out = tear drop, high five = open laughing mouth. Finn's and Barbara's faces change too. Hold Shift and press V to show an angry lightning bolt (never automatic).
+- No protocol change (the hero choice was already sent), so no GAME_VERSION bump.
+
 ## Unreleased: AI line in Neuro Lab (VS-00a)
 - When the optional Claude goal helper is on, Neuro Lab shows (and reads aloud when the helper picks a card) a short line: "A computer helper (Claude AI) reads your words only to pick a card. Don't write names." (EN/RU).
 - The helper's answer is now only `{kind, odor}` from fixed lists; anything else is rejected and the page falls back to the offline parser. No change without `ANTHROPIC_API_KEY`.
