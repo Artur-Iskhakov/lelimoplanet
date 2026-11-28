@@ -3,7 +3,7 @@ import { FlyGoalLimiter, FlyGoalResultSchema, createFlyGoalHandler, parseModelRe
 import { startServer, type TestServer } from '../helpers';
 
 const KEY = 'sk-test-not-real';
-const good = { kind: 'conditionOdor', odor: 'blue', explanation_en: 'Blue will mean a treat.', explanation_ru: 'Синий будет значить награду.' };
+const good = { kind: 'conditionOdor', odor: 'blue' };
 const reply = (text: string) => ({ ok: true, json: async () => ({ content: [{ type: 'text', text }] }) }) as unknown as Response;
 const mk = (text: string | (() => Promise<Response>), extra: Record<string, unknown> = {}) => {
   const f = vi.fn(typeof text === 'string' ? async () => reply(text) : text);
@@ -24,7 +24,7 @@ describe('fly-goal handler', () => {
     const r = await h('POST', '1.1.1.1', body('learn that blue means food'));
     expect(r.status).toBe(200);
     expect(FlyGoalResultSchema.safeParse(r.body).success).toBe(true);
-    expect(r.body).toMatchObject({ kind: 'conditionOdor', odor: 'blue' });
+    expect(r.body).toEqual({ kind: 'conditionOdor', odor: 'blue' });
     const [url, init] = f.mock.calls[0] as [string, RequestInit];
     expect(url).toBe('https://api.anthropic.com/v1/messages');
     const hd = init.headers as Record<string, string>;
@@ -40,18 +40,37 @@ describe('fly-goal handler', () => {
     await h('POST', 'a', body('x'));
     expect(JSON.parse((f.mock.calls[0][1] as RequestInit).body as string).model).toBe('my-model');
   });
-  it('garbage, wrong shape, long explanations and failures give {kind:null}', async () => {
-    for (const t of ['I cannot do that', '{not json}', '{"kind":"hack","explanation_en":"a","explanation_ru":"b"}', '{"kind":null}', '{"kind":"free"}',
-      JSON.stringify({ ...good, explanation_en: 'x'.repeat(201) }), JSON.stringify({ ...good, odor: 'rm -rf' }), '']) {
+  it('garbage, wrong kind, an injected extra field, non-JSON and failures give {kind:null}', async () => {
+    for (const t of ['I cannot do that', '{not json}', '{"kind":"hack"}', '{"kind":null}', '{"kind":"hack","odor":"blue"}',
+      JSON.stringify({ ...good, odor: 'rm -rf' }), JSON.stringify({ ...good, explanation_en: 'Blue is a treat' }), JSON.stringify({ ...good, extra: 1 }),
+      JSON.stringify({ kind: 5 }), '[1,2]', 'null', '"conditionOdor"', '']) {
       const r = await mk(t).h('POST', 'a', body('hello'));
       expect(r).toEqual({ status: 200, body: { kind: null } });
     }
     expect((await mk(async () => ({ ok: false }) as Response).h('POST', 'a', body('x'))).body).toEqual({ kind: null });
     expect((await mk(async () => { throw new Error('net'); }).h('POST', 'a', body('x'))).body).toEqual({ kind: null });
   });
-  it('drops the odour for goals that have none and strips markup', () => {
-    const r = parseModelReply(JSON.stringify({ kind: 'escape', odor: 'blue', explanation_en: '<b>Run</b>', explanation_ru: 'Беги' }));
-    expect(r).toEqual({ kind: 'escape', explanation_en: 'Run', explanation_ru: 'Беги' });
+  it('drops the odour for goals that have none; a bare kind is fine', () => {
+    expect(parseModelReply('{"kind":"escape","odor":"blue"}')).toEqual({ kind: 'escape' });
+    expect(parseModelReply('{"kind":"free"}')).toEqual({ kind: 'free' });
+    expect(parseModelReply('{"kind":"avoidOdor","odor":"orange"}')).toEqual({ kind: 'avoidOdor', odor: 'orange' });
+  });
+  it('the schema is strict: only kind and odor', () => {
+    expect(FlyGoalResultSchema.safeParse({ kind: 'groom' }).success).toBe(true);
+    expect(FlyGoalResultSchema.safeParse({ kind: 'groom', explanation_en: 'x' }).success).toBe(false);
+    expect(FlyGoalResultSchema.safeParse({ kind: 'nope' }).success).toBe(false);
+  });
+  it('never logs the sentence or the key, even on failures', async () => {
+    const logs: unknown[][] = [];
+    const w = vi.spyOn(console, 'warn').mockImplementation((...a) => { logs.push(a); });
+    const l = vi.spyOn(console, 'log').mockImplementation((...a) => { logs.push(a); });
+    try {
+      await mk(async () => ({ ok: false, status: 500 }) as Response).h('POST', 'a', body('my secret sentence'));
+      await mk(async () => { throw new Error('boom my secret sentence ' + KEY); }).h('POST', 'a', body('my secret sentence'));
+    } finally { w.mockRestore(); l.mockRestore(); }
+    expect(logs.length).toBeGreaterThan(0);
+    const all = JSON.stringify(logs);
+    expect(all).not.toContain('secret sentence'); expect(all).not.toContain(KEY);
   });
   it('input checks: long text 400, big body 413, bad json 400, wrong method 405', async () => {
     const { f, h } = mk(JSON.stringify(good));
@@ -60,9 +79,16 @@ describe('fly-goal handler', () => {
     expect((await h('POST', 'a', body(5))).status).toBe(400);
     expect((await h('POST', 'a', 'nope')).status).toBe(400);
     expect((await h('POST', 'a', body('x'.repeat(2000)))).status).toBe(413);
-    expect((await h('GET', 'a', '')).status).toBe(405);
+    expect((await h('PUT', 'a', '')).status).toBe(405);
     expect(f).not.toHaveBeenCalled();
     expect((await h('POST', 'a', body('x'.repeat(200)))).status).toBe(200);
+  });
+  it('GET probe: 200 {on:true} with a key, {on:false} without, never an error, not rate limited', async () => {
+    const { f, h } = mk(JSON.stringify(good));
+    for (let i = 0; i < 20; i++) expect(await h('GET', '1.1.1.1', '')).toEqual({ status: 200, body: { on: true } });
+    expect((await h('POST', '1.1.1.1', body('x'))).status).toBe(200);
+    for (const env of [{}, { ANTHROPIC_API_KEY: '  ' }]) expect(await createFlyGoalHandler({ env })('GET', 'a', '')).toEqual({ status: 200, body: { on: false } });
+    expect(f).toHaveBeenCalledTimes(1);
   });
   it('10 per minute per address', async () => {
     const { h } = mk(JSON.stringify(good));
@@ -105,10 +131,12 @@ describe('fly-goal route on the real server', () => {
   it('404 when no key is set', async () => {
     const r = await fetch(`http://127.0.0.1:${off.port}/api/fly-goal`, { method: 'POST', body: body('find sugar') });
     expect(r.status).toBe(404);
+    const g = await fetch(`http://127.0.0.1:${off.port}/api/fly-goal`);
+    expect(g.status).toBe(200); expect(await g.json()).toEqual({ on: false });
   });
   it('with a key: rejects bad input before any network call', async () => {
     const u = `http://127.0.0.1:${on.port}/api/fly-goal`;
-    expect((await fetch(u, { method: 'GET' })).status).toBe(405);
+    expect(await (await fetch(u, { method: 'GET' })).json()).toEqual({ on: true });
     expect((await fetch(u, { method: 'POST', body: body('x'.repeat(201)) })).status).toBe(400);
     expect((await fetch(u, { method: 'POST', body: body('x'.repeat(3000)) })).status).toBe(413);
     expect((await fetch(u, { method: 'POST', body: '{' })).status).toBe(400);

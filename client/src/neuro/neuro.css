@@ -78,11 +78,13 @@ a { color: var(--cyan); }
 .goalbtn .gt { min-width: 0; }
 .goalbtn .gt b { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .goalbtn .caret { margin-left: auto; color: var(--dim); }
-.tell { position: relative; display: flex; flex: 1 1 200px; min-width: 150px; max-width: 360px; }
+.tell { position: relative; display: flex; flex-wrap: wrap; flex: 1 1 200px; min-width: 150px; max-width: 360px; }
 .tell input { flex: 1; min-width: 0; height: 38px; padding: 0 10px; border-radius: 10px 0 0 10px; border: 1px solid var(--line-hi); border-right: 0; background: rgba(255, 255, 255, 0.04); outline: none; font-size: 15px; }
 .tell input::placeholder { color: var(--faint); }
 .tell input:focus { border-color: var(--cyan); background: rgba(56, 224, 255, 0.05); }
 .tell button { height: 38px; padding: 0 12px; border-radius: 0 10px 10px 0; border: 1px solid var(--cyan); background: var(--cyan); color: #03121a; font-weight: 700; }
+.tell .ailine { flex: 0 0 100%; margin: 4px 0 0; font-size: 18px; line-height: 1.3; color: var(--ink); z-index: 20; }
+.tell .ailine ~ .tellmsg { top: 100%; margin-top: 4px; }
 .tell button:disabled { opacity: 0.5; }
 .tellmsg { position: absolute; top: 46px; left: 0; width: max(100%, 360px); padding: 8px 12px; border-radius: 10px; background: var(--glass-strong); border: 1px solid var(--line-hi); color: var(--ink); font-weight: 500; z-index: 30; box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5); }
 .dopa { display: flex; gap: 8px; }
