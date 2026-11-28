@@ -13,7 +13,7 @@ function drawIcon(g: CanvasRenderingContext2D, e: Emotion, cx: number, cy: numbe
   const c = COLOR[e];
   // bubble: white disc with a dark rim and a little tail
   g.save(); g.translate(cx, cy);
-  g.fillStyle = '#10182acc'; g.beginPath(); g.arc(0, -4, 54, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#101a30'; g.beginPath(); g.arc(0, -4, 54, 0, Math.PI * 2); g.fill();
   g.beginPath(); g.moveTo(-10, 46); g.lineTo(0, 62); g.lineTo(10, 46); g.closePath(); g.fill();
   g.lineWidth = 5; g.strokeStyle = '#ffffff'; g.beginPath(); g.arc(0, -4, 51, 0, Math.PI * 2); g.stroke();
   g.fillStyle = c; g.strokeStyle = c; g.lineWidth = 9; g.lineCap = 'round'; g.lineJoin = 'round';
@@ -60,7 +60,7 @@ function material(e: Emotion) {
     const t = sheet().clone(); t.needsUpdate = true; // clone shares the canvas source: one GPU upload
     const i = emotionCell(e);
     t.repeat.set(1 / COLS, 1 / ROWS); t.offset.set((i % COLS) / COLS, 1 - (Math.floor(i / COLS) + 1) / ROWS);
-    m = new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false, fog: false });
+    m = new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false, fog: false, toneMapped: false });
     shared(m); mats.set(e, m);
   }
   return m;

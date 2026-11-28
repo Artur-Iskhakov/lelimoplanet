@@ -419,7 +419,7 @@ export class Avatar {
     this.emoEmotion = e; this.emoAge = 0;
     if (!this.bubble) { this.bubble = new EmoteBubble(); this.root.add(this.bubble.sprite); }
     this.bubble.show(e);
-    this.bubble.sprite.position.y = (this.hatId ? 3.45 : 2.95) + (this.label ? 0.5 : 0);
+    this.bubble.sprite.position.y = (this.hatId ? 3.45 : this.heroLod0 ? 2.75 : 2.95) + (this.label ? 0.5 : 0);
     this.bubble.update(0, EMOTE_SECS);
   }
   emoteEvent(ev: GameEvent) { this.emote(emotionForEvent(ev)); }

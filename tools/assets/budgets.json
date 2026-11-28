@@ -10,6 +10,7 @@
     "art/models/finn/*.glb": "hero",
     "art/models/barbara/*.glb": "hero",
     "client/public/models/hero/*.glb": "hero",
+    "art/models/_sources/*.glb": "game",
     "client/public/models/*.glb": "game",
     "client/public/models/*.gltf": "prop"
   },
