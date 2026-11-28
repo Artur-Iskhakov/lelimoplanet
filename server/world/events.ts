@@ -46,9 +46,9 @@ function updateEnv(this: World) {
     const { x, z } = this.meteor; this.meteor = null;
     this.nextMeteorAt = this.time + rand(150, 260);
     this.broadcast({ t: 'impact', x: r2(x), y: r2(heightAt(x, z)), z: r2(z) });
-    for (let i = 0; i < 2; i++) this.spawnItem(ItemKind.Crystal, { x: x + rand(-2, 2), z: z + rand(-2, 2) }, 10, true);
+    for (let i = 0; i < 2; i++) this.dropItem(ItemKind.Crystal, { x: x + rand(-2, 2), z: z + rand(-2, 2) }, 10, true);
     this.scatterCoins(x, z, 8);
-    if (Math.random() < 0.3) this.spawnItem(ItemKind.Diamond, { x: x + rand(-1.5, 1.5), z: z + rand(-1.5, 1.5) });
+    if (Math.random() < 0.3) this.dropItem(ItemKind.Diamond, { x: x + rand(-1.5, 1.5), z: z + rand(-1.5, 1.5) });
     for (const p of this.players.values()) {
       const d = Math.hypot(p.x - x, p.z - z);
       if (d < 8) this.hurt(p, 1, ((p.x - x) / (d || 1)) * 14, ((p.z - z) / (d || 1)) * 14);
@@ -74,7 +74,7 @@ function updateEnv(this: World) {
       const d = Math.hypot(p.x - b.x, p.z - b.z);
       if (d < 3.5) this.hurt(p, 1, ((p.x - b.x) / (d || 1)) * 12, ((p.z - b.z) / (d || 1)) * 12);
     }
-    if (Math.random() < 0.3 && isSpawnable(b.x, b.z)) this.spawnItem(ItemKind.Crystal, { x: b.x, z: b.z }, 15);
+    if (Math.random() < 0.3 && isSpawnable(b.x, b.z)) this.dropItem(ItemKind.Crystal, { x: b.x, z: b.z }, 15);
   }
   // Meteor Overlord (boss)
   this.updateBoss();

@@ -5,8 +5,9 @@ import { NOVA, onNova } from '../../shared/planets';
 import { groves, isSpawnable, } from '../../shared/world';
 import { ItemKind, } from '../../shared/protocol';
 import type { World } from '../room';
+import { log } from '../log';
 import { ZONE_COIN_VALUE } from '../../shared/danger';
-import { rand, r2, inZone, COIN_TARGET, CRYSTAL_TARGET, CHEST_TARGET, ZONE_COINS, ZONE_CRYSTALS, type Item } from './common';
+import { rand, r2, inZone, COIN_TARGET, CRYSTAL_TARGET, CHEST_TARGET, LOOT_MAX, LOOT_TTL, ZONE_COINS, ZONE_CRYSTALS, type Item } from './common';
 
 /** A spawnable point inside a zone (volcano / ice) between minR and maxR from its centre. */
 function zoneSpot(this: World, c: { x: number; z: number; r: number }, minR: number, maxR: number) {
@@ -46,7 +47,42 @@ function spawnItem(this: World, kind: ItemKind, at?: { x: number; z: number }, v
 
 function removeItem(this: World, it: Item, by: number) { this.items.delete(it.id); this.pendingRem.push([it.id, by]); }
 
+/** Loot dropped on the ground (monsters, meteors, knock-outs): it expires and is capped, see LOOT_TTL / LOOT_MAX.
+ *  keep = never removed by the cap (boss loot); Bags and Diamonds are always kept. */
+function dropItem(this: World, kind: ItemKind, at: { x: number; z: number }, value?: number, meteor = false, keep = false) {
+  const it = this.spawnItem(kind, at, value, meteor);
+  it.dropAt = this.time;
+  if (keep) it.keep = true;
+  return it;
+}
+
+/** Dropped coins and crystals: the only loot the TTL and the cap may remove (a knock-out Bag, Diamonds, boss loot stay). */
+const expirable = (it: Item) => it.dropAt !== undefined && (it.kind === ItemKind.Coin || it.kind === ItemKind.Crystal);
+let lastLootWarn = -Infinity;
+
+/** Old dropped coins and crystals vanish; above LOOT_MAX of them the oldest go. Returns how many were removed. */
+function expireLoot(this: World) {
+  const t = this.time;
+  let capped = 0, kept = 0, gone = 0;
+  for (const it of this.items.values()) {
+    if (it.dropAt === undefined) continue;
+    if (expirable(it) && t - it.dropAt > LOOT_TTL) { this.removeItem(it, 0); gone++; continue; }
+    if (expirable(it) && !it.keep) capped++; else kept++;
+  }
+  if (capped > LOOT_MAX) { // a Map keeps insertion order: the first dropped items are the oldest
+    for (const it of this.items.values()) {
+      if (capped <= LOOT_MAX) break;
+      if (!expirable(it) || it.keep) continue;
+      this.removeItem(it, 0); capped--; gone++;
+    }
+  }
+  // protected loot (Bags, Diamonds, boss loot) may go over the cap: allowed, but say so (counts only, at most every 10 game minutes)
+  if (capped + kept > LOOT_MAX && t - lastLootWarn > 600) { lastLootWarn = t; log.warn(`[loot] ${capped + kept} dropped items on the ground (cap ${LOOT_MAX} for coins and crystals; ${kept} protected)`); }
+  return gone;
+}
+
 function refill(this: World) {
+  this.expireLoot();
   const count = [0, 0, 0, 0, 0];
   const zc = new Map<object, [number, number]>([[VOLCANO, [0, 0]], [ICE, [0, 0]]]);
   let novaCoins = 0, novaCrystals = 0;
@@ -73,11 +109,11 @@ function refill(this: World) {
   if (count[3] < 1 && Math.random() < 0.03) this.spawnItem(ItemKind.Diamond);
 }
 
-function scatterCoins(this: World, x: number, z: number, n: number, value = 1) {
+function scatterCoins(this: World, x: number, z: number, n: number, value = 1, keep = false) {
   for (let i = 0; i < n; i++) {
     for (let k = 0; k < 10; k++) {
       const c = { x: x + rand(-2.5, 2.5), z: z + rand(-2.5, 2.5) };
-      if (heightAt(c.x, c.z) > 0.2) { this.spawnItem(ItemKind.Coin, c, value); break; }
+      if (heightAt(c.x, c.z) > 0.2) { this.dropItem(ItemKind.Coin, c, value, false, keep); break; }
     }
   }
 }
@@ -88,9 +124,11 @@ declare module '../room' {
     randomSpot: typeof randomSpot;
     spawnItem: typeof spawnItem;
     removeItem: typeof removeItem;
+    dropItem: typeof dropItem;
+    expireLoot: typeof expireLoot;
     refill: typeof refill;
     scatterCoins: typeof scatterCoins;
   }
 }
 
-export const itemsMethods = { zoneSpot, randomSpot, spawnItem, removeItem, refill, scatterCoins };
+export const itemsMethods = { zoneSpot, randomSpot, spawnItem, removeItem, dropItem, expireLoot, refill, scatterCoins };
