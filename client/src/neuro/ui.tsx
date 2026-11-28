@@ -45,6 +45,8 @@ export interface LabState {
   goalMenu: boolean;
   tellMsg: string;
   tellBusy: boolean;
+  /** the optional Claude goal helper is on (GET /api/fly-goal is not 404) */
+  aiHelper: boolean;
   hl: string | null;
   kcActive: number;
   sparseness: number;
@@ -136,6 +138,7 @@ function TopBar() {
       <form class="tell" onSubmit={e => { e.preventDefault(); if (text.trim()) A.tell(text.trim()); }}>
         <input value={text} onInput={e => setText((e.currentTarget as HTMLInputElement).value)} placeholder={T('tellPlaceholder')} maxLength={200} aria-label={T('tellPlaceholder')} />
         <button type="submit" disabled={s.tellBusy}>{T('tellGo')}</button>
+        {s.aiHelper && <p class="ailine" data-testid="ai-line">{T('aiLine')}</p>}
         {s.tellMsg && <div class="tellmsg" role="status">{s.tellMsg}</div>}
       </form>
       <div class="dopa">

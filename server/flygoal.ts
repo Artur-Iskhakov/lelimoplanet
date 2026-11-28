@@ -16,9 +16,7 @@ const API_URL = 'https://api.anthropic.com/v1/messages';
 export const FlyGoalResultSchema = z.object({
   kind: z.enum(FLY_GOAL_KINDS),
   odor: z.enum(FLY_GOAL_ODORS).optional(),
-  explanation_en: z.string().max(200),
-  explanation_ru: z.string().max(200),
-});
+}).strict(); // VS-00a: exactly {kind, odor?}; any other key (free text, explanation) rejects the whole reply
 export type FlyGoalResult = z.infer<typeof FlyGoalResultSchema>;
 const RequestSchema = z.object({ text: z.string().min(1).max(MAX_TEXT) });
 
@@ -32,7 +30,8 @@ Pick the single best goal card:
 - groom: clean the antennae
 - free: explore with no goal
 Answer with ONLY one JSON object, no markdown, no other text:
-{"kind":"<card>","odor":"<odor, only for conditionOdor and avoidOdor>","explanation_en":"<one friendly sentence, max 150 characters>","explanation_ru":"<the same in Russian, max 150 characters>"}
+{"kind":"<card>","odor":"<odor, only for conditionOdor and avoidOdor>"}
+Never add any other key and never write any other text.
 If the sentence fits no card, answer {"kind":null}.`;
 
 /** Sliding-window rate limits: 10 per minute per address, 100 per day in total. */
@@ -80,8 +79,7 @@ export function parseModelReply(text: string): FlyGoalResult | null {
   const r = FlyGoalResultSchema.safeParse(j);
   if (!r.success) return null;
   const v = r.data;
-  const clean = (s: string) => s.replace(/<[^>]*>/g, '').replace(/[\u0000-\u001f\u007f<>]+/g, ' ').trim();
-  const out: FlyGoalResult = { kind: v.kind, explanation_en: clean(v.explanation_en), explanation_ru: clean(v.explanation_ru) };
+  const out: FlyGoalResult = { kind: v.kind };
   if (v.odor && (v.kind === 'conditionOdor' || v.kind === 'avoidOdor')) out.odor = v.odor;
   return out;
 }

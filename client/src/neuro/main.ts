@@ -164,9 +164,11 @@ function start(port: BrainPort, neurons: NeuronTable, mb: MBData, hook: (h: Hook
     lang, mock: MOCK, exp: null, coach: true, running: true, speed: 1, manual: { pam: 0, ppl1: 0 }, reinforce: { pam: 0, ppl1: 0 },
     captions: [], autoSpeak: false, selected: -1, selRate: 0, simTime: 0, spikeRate: 0, brainSpeed: 0, fps: 60, quality,
     apl: true, learnRate: 1, forget: 0.02, opto: [], saves: [], tool: 'look', cam: 'chase', drawer: false, credits: false,
-    goalMenu: false, tellMsg: '', tellBusy: false, hl: null, kcActive: 0, sparseness: 0, valence: 0, smell: null, flyState: 'resting', now: null,
+    goalMenu: false, tellMsg: '', tellBusy: false, aiHelper: false, hl: null, kcActive: 0, sparseness: 0, valence: 0, smell: null, flyState: 'resting', now: null,
     starLink: null, starToasts: [],
   };
+  // U18: show the AI line only when the optional helper is on (the route is 404 without ANTHROPIC_API_KEY, 405 for GET when on)
+  fetch('/api/fly-goal', { method: 'GET', cache: 'no-store' }).then(r => { S.aiHelper = r.status !== 404 && r.status !== 0 && r.headers.get('content-type')?.includes('json') === true; notify(); }, () => { /* offline / mock: no helper */ });
   S.saves = listSaves();
   cleanOrphanSaves(S.saves);
   let capId = 0;
@@ -345,9 +347,10 @@ function start(port: BrainPort, neurons: NeuronTable, mb: MBData, hook: (h: Hook
         const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 10_000);
         const r = await fetch('/api/fly-goal', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text }), signal: ctl.signal });
         clearTimeout(to);
+        const used = r.ok; // the helper answered: it picked (or tried to pick) the card, so say so aloud (U18)
         const j = r.ok ? ((await r.json()) as { kind: GoalKind | null; odor?: string; explanation_en?: string; explanation_ru?: string }) : null;
         // model-written text is never shown to the child: we show our own card text for the goal it picked
-        if (j?.kind && GOALS.some(g => g.kind === j.kind)) { api.setGoal(j.kind, isOdorId(j.odor) ? j.odor : undefined); const g = GOALS.find(x => x.kind === j.kind)!; S.tellMsg = `${g.emoji} ${g.name[lang]}: ${g.blurb[lang]}`; }
+        if (j?.kind && GOALS.some(g => g.kind === j.kind)) { api.setGoal(j.kind, isOdorId(j.odor) ? j.odor : undefined); const g = GOALS.find(x => x.kind === j.kind)!; S.tellMsg = `${g.emoji} ${g.name[lang]}: ${g.blurb[lang]}`; if (used) say(tr(lang, 'aiLine')); }
         else S.tellMsg = goalHint(lang);
       } catch { S.tellMsg = goalHint(lang); }
       S.tellBusy = false; notify();
