@@ -229,7 +229,7 @@ function hurt(this: World, p: Player, dmg: number, kx: number, kz: number, by?: 
 /** Knocked out: drop the carried coins in a bag, HQ sends a med-kit, respawn at the plaza. */
 function knockOut(this: World, p: Player, by?: Player) {
   const lost = p.profile.coins;
-  if (lost > 0) { this.spawnItem(ItemKind.Bag, { x: p.x, z: p.z }, lost); p.profile.coins = 0; }
+  if (lost > 0) { this.dropItem(ItemKind.Bag, { x: p.x, z: p.z }, lost); p.profile.coins = 0; }
   p.nightWatch = false; p.rover = false; p.ride = 0; p.studying = false; p.task = null;
   for (const o of this.players.values()) if (o.ride === p.id) { o.ride = 0; this.sendYou(o); }
   const killer = by ?? (this.time - p.lastHitAt < 15 ? this.players.get(p.lastHitBy) : undefined);

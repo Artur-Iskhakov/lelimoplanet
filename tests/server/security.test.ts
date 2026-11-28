@@ -134,6 +134,12 @@ describe('Fly.io mode (public server)', () => {
     const h = await (await fetch(`http://127.0.0.1:${fly.port}/health`)).json();
     expect(h).toMatchObject({ ok: true, build: 'abc1234', open: true });
     expect(typeof h.online).toBe('number');
+    // 📈 leak watch: uptime, memory, tick lag and collection sizes (numbers only)
+    expect(h.lag).toMatchObject({ latePct: expect.any(Number), tickMs: expect.any(Number) });
+    expect(h.counts).toMatchObject({ items: expect.any(Number), loot: expect.any(Number), bots: expect.any(Number), conns: expect.any(Number) });
+    expect(typeof h.uptime).toBe('number');
+    const info = await (await fetch(`http://127.0.0.1:${fly.port}/api/info`)).json();
+    expect(info.counts).toBeUndefined(); // the login screen gets only what it needs
     expect((await fetch(`http://127.0.0.1:${fly.port}/health`, { method: 'POST' })).status).toBe(405);
     const tok = JSON.parse(require('node:fs').readFileSync(require('node:path').join(fly.dir, 'config.json'), 'utf8')).adminToken;
     const r = await fetch(`http://127.0.0.1:${fly.port}/admin`, { method: 'POST', headers: { 'x-admin-token': tok, 'fly-client-ip': '203.0.113.7' }, body: 'help' });

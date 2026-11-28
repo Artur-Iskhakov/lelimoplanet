@@ -13,6 +13,12 @@
 | Домен | Cloudflare (DNS only, серое облако) | HTTPS-сертификат выпускает Fly |
 | Вход | Без пароля комнаты (`LEO_OPEN=1`) | PIN защищает каждого игрока. Лимиты по IP берутся из `Fly-Client-IP` |
 
+**Сторож (Watchdog):** каждые 30 минут Actions → **Watchdog** проверяет `https://lelimoplanet.com/health`. Две неудачные проверки подряд (с разницей 2 минуты) → один `flyctl apps restart`, не чаще раза в 6 часов и никогда, пока Deploy уже выкатывает (прошёл шаг ожидания). Если API Actions не ответил, перезапуска нет, следующий запуск попробует снова. Итог в summary запуска; красный запуск = перезапуск не помог (GitHub пришлёт письмо), смотреть Fly ops → status / logs.
+
+**`/health`** кроме `ok`, `build`, `online` показывает `uptime` (с), `memMB`, `lag` (`latePct` — доля опоздавших тиков за последнюю минуту, `tickMs` — средняя длина тика) и `counts` (размеры коллекций в памяти: items, loot, bots, npcs, conns, sessions…). Только числа, без имён и секретов. Растущее между проверками число = утечка (так нашли инцидент 27–28.11: монеты от турели копились ~2000 в час).
+
+**Если `/health` не отвечает,** Deploy больше не угадывает: коммит только с docs/tests/art падает с ошибкой «live game unreachable» и не выкатывается; коммит с изменениями игры выкатывается с предупреждением. Завис `flyctl deploy` → через 15 минут он убивается, после чего всё равно идёт «Check the live game»; откат только если эта проверка не прошла.
+
 **Когда выкатывается:** после зелёного CI на `main`, если изменилось что-то, что попадает в игру (правки только в docs/, art/, tests/, .claude/, .github/ и *.md сервер не перезапускают), но не в субботу с 09:00 до 20:00 (Варшава) и только когда онлайн 0 игроков (ждёт до 2 часов). Срочный hotfix: GitHub → Actions → Deploy → Run workflow → `force`.
 
 ## Разовая настройка (делает Артур, ~25 минут)
@@ -74,7 +80,8 @@ GitHub → Settings → Branches → Add rule для `main`: Require a pull requ
 | Статус, домен, перезапуск, логи без Terminal | Actions → **Fly ops** → нужная операция |
 | Кто онлайн, команды хоста | `fly ssh console -a lelimoplanet -C "node admin.mjs players"` (любая команда из README вместо `players`) |
 | Логи | `fly logs -a lelimoplanet` |
-| Статус | `fly status -a lelimoplanet`, https://lelimoplanet.com/health |
+| Статус | `fly status -a lelimoplanet`, https://lelimoplanet.com/health (lag, counts — см. выше) |
+| Сторож | Actions → **Watchdog** (раз в 30 мин сам, можно запустить вручную) |
 | Откат вручную | `fly releases -a lelimoplanet --image` → `fly deploy -a lelimoplanet --image <прошлый image>` |
 | Восстановить код из R2 | скачать `code/…bundle` → `git clone lelimoplanet-ГГГГ-ММ-ДД.bundle` |
 | Восстановить базу | `fly ssh sftp shell -a lelimoplanet` → загрузить `.db` в `/data/leo.db` → `fly machine restart` |

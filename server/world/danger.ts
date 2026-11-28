@@ -91,7 +91,7 @@ function packMemberDied(this: World, b: Bot, by?: Player) {
   const P = b.pack ? this.packs[b.pack - 1] : undefined;
   if (!P || P.members.some(m => m.alive)) return;
   const D = DANGER[P.zone];
-  this.spawnItem(ItemKind.Bag, { x: b.x + 0.8, z: b.z + 0.8 }, D.bag);
+  this.dropItem(ItemKind.Bag, { x: b.x + 0.8, z: b.z + 0.8 }, D.bag);
   if (by) {
     this.send(by, { t: 'sys', text: `${P.zone === 'ice' ? '❄️' : '🌋'} You wiped out a whole ${D.name} pack! A bag of ${D.bag} coins dropped. It comes back in about a minute.` });
     this.metric(by, 'pack_clear', 1, P.zone);

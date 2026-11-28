@@ -68,6 +68,8 @@ function checkPowerMissions(this: World) {
 
 /** Spam guard: at most 12 build tries per 3 s per player (there is no building limit, but the server must stay fast). */
 const buildTimes = new Map<number, number[]>();
+/** Forget per-connection state when a player leaves (player ids are new on every join). */
+export function forgetBuildPlayer(p: Player) { buildTimes.delete(p.id); }
 const BUILD_RATE = Number(process.env.LEO_BUILD_RATE ?? 12);
 const INCOME_EVERY = Number(process.env.LEO_INCOME_EVERY ?? 30); // greenhouses pay, mines dig, fuel plants work (seconds)
 
@@ -173,6 +175,7 @@ function tickBuildings(this: World) {
   // greenhouses pay their owners
   if (t >= this.nextIncomeAt) {
     this.nextIncomeAt = t + INCOME_EVERY;
+    for (const [id, at] of this.turretNext) if (at <= t) this.turretNext.delete(id); // ready turrets need no entry (demolished ones neither)
     const pay = new Map<string, number>();
     const tf = this.teamFn(), team = new Map<string, Placed[]>();
     for (const m of mods) { const k = tf(m.owner); const g = team.get(k); if (g) g.push(m); else team.set(k, [m]); }
