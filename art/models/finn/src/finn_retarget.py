@@ -1,4 +1,4 @@
-"""Retarget the Quaternius UAL clips of client/public/models/astro_frog.glb (CC0, Ultimate Space Kit) onto Finn's skeleton.
+"""Retarget the Quaternius UAL clips of art/models/_sources/astro_frog.glb (CC0, Ultimate Space Kit) onto Finn's skeleton.
 
 Why a retarget and not the same skeleton: the Quaternius rest pose is a crouched frog (bent knees, tilted hips, arms at ~45 deg) with 44 bones
 (finger chains, IK foot/pole targets, Body above Hips). Finn is an upright, slim character with a 20-bone skeleton; the same bone NAMES are kept

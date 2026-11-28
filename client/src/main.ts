@@ -13,6 +13,7 @@ import { Fx } from './fx';
 import { initAudio, music, sfx, toggleMute } from './audio';
 import { GAME_VERSION, INPUT_HZ, PLAYER, RANGE, SHOP_POS, LAB_POS, WORLD_HALF, SAFE_RADIUS, SUIT_COLORS, VISOR_COLORS, VOLCANO, ICE, LAVA_Y } from '../../shared/config';
 import { SPECIES } from '../../shared/species';
+import type { GameEvent } from '../../shared/emotes';
 import { heightAt, biomeAt, BIOME_NAMES } from '../../shared/terrain';
 import { ARTIFACTS, ARTIFACT_BY_ID, GEAR_TUNE_BOOST, MAX_LEVEL, levelCost, sellBackValue, TRADE_TAX, type ArtifactId } from '../../shared/artifacts';
 import { Anim, BotKind, F, ItemKind, LifeState, Weather, type BotSnap, type ItemSnap, type NpcSnap, type PlayerSnap, type YouState } from '../../shared/protocol';
@@ -144,6 +145,8 @@ class Interp {
     return b[0];
   }
 }
+/** 😀 VS-11: the hero reacts to a game event (face + shape icon above the head). Only your own hero reacts to your events. */
+function gameEvent(ev: GameEvent) { myAvatar.emoteEvent(ev); }
 const remotes = new Map<number, { av: Avatar; ip: Interp; snap: PlayerSnap; zapT: number; emoteT: number; lastPos: THREE.Vector3 }>();
 const bots = new Map<number, { view: BotView; ip: Interp; snap: BotSnap; last: THREE.Vector3; prevState?: number }>();
 const items = new Map<number, { obj: THREE.Object3D | null; kind: ItemKind; x: number; y: number; z: number; ph: number; value: number }>();
@@ -329,6 +332,7 @@ function wireNet(n: Net) {
   });
   n.on('you', m => applyYou(m.you));
   n.on('task', m => {
+    gameEvent('labTask');
     ui.set({ task: { task: m.task, mode: m.mode, node: m.node, diff: m.diff }, taskOffer: null, result: null, stepHint: null });
     if ((m.mode === 'tune' || m.mode === 'call' || m.mode === 'gear') && !ui.state.labOpen) { ui.set({ labOpen: true, node: null }); if (document.pointerLockElement) document.exitPointerLock(); keys.clear(); } // 🔧 field engineering
   });
@@ -359,10 +363,11 @@ function wireNet(n: Net) {
     }
     if (m.id !== myId && m.kind !== 'pet' && !npc) { const r = remotes.get(m.id); if (r) r.zapT = 0.3; }
   });
-  n.on('kb', m => { lastHurtAt = performance.now(); me.knock(m.vx, m.vy, m.vz); sfx.hurt(); engine.shake(0.45); engine.grade.uniforms.flash.value = 1; });
+  n.on('kb', m => { myAvatar.flinch(); lastHurtAt = performance.now(); me.knock(m.vx, m.vy, m.vz); sfx.hurt(); engine.shake(0.45); engine.grade.uniforms.flash.value = 1; });
   n.on('tp', m => { me.x = m.x; me.y = m.y; me.z = m.z; me.vx = me.vy = me.vz = 0; me.kx = me.kz = 0; });
   n.on('poof', m => { fx.burst(m.x, m.y, m.z, m.color, 60, 8, 0.45); fx.ring(m.x, m.y - 0.6, m.z, m.color, 4, 0.4); sfx.poof(); });
   n.on('meteor', m => {
+    gameEvent('meteor');
     meteorAnim = true; meteorTarget = { x: m.x, z: m.z, until: performance.now() + 90_000 };
     sfx.whoosh();
     fx.meteor(m.x, m.y, m.z, m.eta, () => {
@@ -401,6 +406,7 @@ function wireNet(n: Net) {
   });
   n.on('boss', m => {
     if (m.state === 'incoming') {
+      gameEvent('meteor');
       sfx.whoosh(); meteorTarget = { x: m.x, z: m.z, until: performance.now() + 600_000 };
       radio('METEOR OVERLORD', 'A GIANT meteor is falling — something big is inside! Gather your friends!', 'Go to the red marker on the minimap');
       fx.meteor(m.x, m.y, m.z, m.eta ?? 12, () => { world.addCrater(m.x, m.y, m.z); const d = Math.hypot(me.x - m.x, me.z - m.z); engine.shake(Math.max(0.3, 1.2 - d / 150)); sfx.boom(1); fx.impact(m.x, m.y, m.z); });
@@ -419,6 +425,7 @@ function wireNet(n: Net) {
   n.on('emote', m => {
     const who = m.id === myId ? null : remotes.get(m.id);
     if (who) who.emoteT = 1.4; else if (m.id === myId) me.emoteT = 1.4;
+    if (m.five) { if (m.id === myId) gameEvent('highFive'); else who?.av.emoteEvent('highFive'); }
     if (m.five) {
       const a = m.id === myId ? myAvatar.root.position : who?.av.root.position;
       if (a) { fx.burst(a.x, a.y + 2.2, a.z, 0xffe07a, 30, 5, 0.35); }
@@ -510,11 +517,12 @@ function applyYou(y: YouState, first = false) {
   const delta = y.coins - prev;
   if (!first && delta > 0) {
     if (pendingGain > 0) pendingGain = Math.max(0, pendingGain - delta);
-    else { sfx.coin(); fx.floatText(`+${delta}`, me.x, me.y + 2.4, me.z); }
+    else { sfx.coin(); fx.floatText(`+${delta}`, me.x, me.y + 2.4, me.z); gameEvent('coin'); }
     const w = document.querySelector('.wallet')!; w.classList.remove('pop'); void (w as HTMLElement).offsetWidth; w.classList.add('pop');
   }
   if (you && Object.keys(y.arts).length > Object.keys(you.arts).length) sfx.buy();
   if (you && you.life !== LifeState.Alive && y.life === LifeState.Alive) sfx.revive();
+  if (you && you.life === LifeState.Alive && y.life !== LifeState.Alive) gameEvent('ko');
   you = y;
   base.mkOf = y.learn.mk ?? {};
   ui.set({ you: y });
@@ -974,7 +982,7 @@ window.addEventListener('keydown', e => {
     if (e.code === 'KeyH') ability('hover');
     if (e.code === 'KeyX') ability('teleport');
     if (e.code === 'KeyB') net?.send({ t: 'battle', on: !you?.battle });
-    if (e.code === 'KeyV') net?.send({ t: 'emote' });
+    if (e.code === 'KeyV') { net?.send({ t: 'emote' }); if (e.shiftKey) myAvatar.emote('angry'); } // Shift+V: show an angry face on demand (never automatic)
     if (e.code === 'KeyM') toast(toggleMute() ? 'Sound off' : 'Sound on');
     if (e.code === 'KeyI') { const a = aimPoint(); net?.send({ t: 'ping', x: a.x, z: a.z }); } // 📍 ping for my team
     if (e.code === 'KeyO') { objective.off = !objective.off; store.set('objOff', objective.off ? '1' : ''); toast(objective.off ? '🎯 Objective marker hidden (O)' : '🎯 Objective marker on'); }
@@ -1308,6 +1316,7 @@ function frame(ts?: number) {
     r.av.setGear(!!(flags & F.Hover), !!(flags & F.Pet), !!(flags & F.Frozen));
     r.av.setRover(!!(flags & F.Rover));
     if ((flags & F.Rover) && sp > 6 && Math.random() < 0.4) fx.dust(s.x - Math.sin(s.yaw) * 1.4, s.y, s.z - Math.cos(s.yaw) * 1.4, 1);
+    r.av.setLod(Math.hypot(s.x - me.x, s.z - me.z) > 28);
     r.av.animate(r.snap[7], t, dt, sp, r.zapT, r.emoteT, 0);
     if ((flags & F.Hover) && Math.random() < 0.4) fx.trail(s.x, s.y + 0.05, s.z, 0x38e0ff, 0.3);
   }
@@ -1371,4 +1380,4 @@ function frame(ts?: number) {
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
-if (TEST_MODE) { (window as any).__leo = { me, engine, env, items, bots, remotes, npcs, fx, world, base, models, myAvatar, Avatar, objective }; (window as any).__ui = ui; }
+if (TEST_MODE) { (window as any).__leo = { me, engine, env, items, bots, remotes, npcs, fx, world, base, models, myAvatar, Avatar, objective, gameEvent }; (window as any).__ui = ui; }
