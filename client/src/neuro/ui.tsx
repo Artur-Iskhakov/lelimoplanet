@@ -492,6 +492,7 @@ function Credits() {
         <button class="x" onClick={() => A.set({ credits: false })} aria-label={T('close')}>✕</button>
         <h2>{T('creditsTitle')}</h2>
         <p class="intro">{T('creditsIntro')}</p>
+        {s.aiHelper && <p class="intro" data-testid="ai-note">{T('aiNote')}</p>}
         <div class="legendchips"><Chip kind="real" /> <span>{T('realTip')}</span></div>
         <div class="legendchips"><Chip kind="model" /> <span>{T('modelTip')}</span></div>
         <ul>

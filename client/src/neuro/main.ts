@@ -168,7 +168,7 @@ function start(port: BrainPort, neurons: NeuronTable, mb: MBData, hook: (h: Hook
     starLink: null, starToasts: [],
   };
   // U18: show the AI line only when the optional helper is on (the route is 404 without ANTHROPIC_API_KEY, 405 for GET when on)
-  fetch('/api/fly-goal', { method: 'GET', cache: 'no-store' }).then(r => { S.aiHelper = r.status !== 404 && r.status !== 0 && r.headers.get('content-type')?.includes('json') === true; notify(); }, () => { /* offline / mock: no helper */ });
+  fetch('/api/fly-goal', { method: 'GET', cache: 'no-store' }).then(r => { S.aiHelper = r.status !== 404 && r.headers.get('content-type')?.includes('json') === true; notify(); }, () => { /* offline / mock: no helper */ });
   S.saves = listSaves();
   cleanOrphanSaves(S.saves);
   let capId = 0;
@@ -348,7 +348,7 @@ function start(port: BrainPort, neurons: NeuronTable, mb: MBData, hook: (h: Hook
         const r = await fetch('/api/fly-goal', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text }), signal: ctl.signal });
         clearTimeout(to);
         const used = r.ok; // the helper answered: it picked (or tried to pick) the card, so say so aloud (U18)
-        const j = r.ok ? ((await r.json()) as { kind: GoalKind | null; odor?: string; explanation_en?: string; explanation_ru?: string }) : null;
+        const j = r.ok ? ((await r.json()) as { kind: GoalKind | null; odor?: string}) : null;
         // model-written text is never shown to the child: we show our own card text for the goal it picked
         if (j?.kind && GOALS.some(g => g.kind === j.kind)) { api.setGoal(j.kind, isOdorId(j.odor) ? j.odor : undefined); const g = GOALS.find(x => x.kind === j.kind)!; S.tellMsg = `${g.emoji} ${g.name[lang]}: ${g.blurb[lang]}`; if (used) say(tr(lang, 'aiLine')); }
         else S.tellMsg = goalHint(lang);
