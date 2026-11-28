@@ -140,9 +140,9 @@ export class World {
   lag = { latePct: 0, tickMs: 0 };
   /** 📈 sizes of the collections that live in memory (shown on /health; a number that only grows is a leak) */
   counts() {
-    let loot = 0;
-    for (const it of this.items.values()) if (it.dropAt !== undefined) loot++;
-    return { players: this.players.size, items: this.items.size, loot, bots: this.bots.length, npcs: this.npcs.length, bombs: this.bombs.length,
+    let loot = 0, lootCapped = 0; // all dropped items / the dropped coins + crystals the cap (LOOT_MAX) applies to
+    for (const it of this.items.values()) if (it.dropAt !== undefined) { loot++; if ((it.kind === ItemKind.Coin || it.kind === ItemKind.Crystal) && !it.keep) lootCapped++; }
+    return { players: this.players.size, items: this.items.size, loot, lootCapped, bots: this.bots.length, npcs: this.npcs.length, bombs: this.bombs.length,
       mods: this.save.data.modules.length, turretTimers: this.turretNext.size };
   }
 

@@ -17,17 +17,18 @@ over all items (Zips and crews look for the nearest coin, `refill` counts them),
 
 ## Decision
 1. Every world collection that can grow with time has a bound. Dropped loot (`World.dropItem`) is marked with `dropAt`;
-   coins and crystals expire after `LOOT_TTL` = 900 s of game time, and at most `LOOT_MAX` = 600 dropped items exist
-   (oldest removed first). Per-connection maps are cleared on leave (`forgetBuildPlayer`), finished turret timers are pruned.
+   coins and crystals expire after `LOOT_TTL` = 900 s of game time, and at most `LOOT_MAX` = 600 dropped coins + crystals exist
+   (oldest removed first). A knocked-out player's Bag, Diamonds and boss loot are never removed by the cap (a count-only
+   warning is logged if they push the total over it). Per-connection maps are cleared on leave (`forgetBuildPlayer`), finished turret timers are pruned.
 2. `/health` shows numbers only: `uptime`, `memMB`, `lag {latePct, tickMs}` and `counts` (players, items, loot, bots,
    npcs, bombs, mods, turretTimers, conns, sessions). No names, IPs, tokens. `/api/info` stays minimal. The `[lag]` warning
    prints the same counts.
 3. Ops: Deploy never decides silently when `/health` is unreachable; `flyctl deploy` runs under `timeout 900`; a Watchdog
-   workflow restarts the app after two failed checks (at most once per 6 h, never during a Deploy); the release gate
+   workflow restarts the app after two failed checks (at most once per 6 h, never while a Deploy is past its wait step; no restart if the Actions API does not answer); the release gate
    requires a live `/health` with the right build.
 
 ## Consequences
-- Player-visible: coins and crystals on the ground vanish after 15 minutes (knock-out bags and diamonds only under the cap).
-- CPU per tick is bounded by roughly 150 + 52 + 600 items, independent of uptime.
+- Player-visible: coins and crystals on the ground vanish after 15 minutes (knock-out bags, diamonds and boss loot are never removed by the cap).
+- CPU per tick is bounded by roughly 150 + 52 + 600 items plus protected loot, independent of uptime.
 - New collections must come with a bound and, if they can grow, a number in `World.counts()`.
 - J6 performance budget: no client change; server tick cost goes down.

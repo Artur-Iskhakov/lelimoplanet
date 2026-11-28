@@ -90,8 +90,8 @@ export interface Npc {
   raid?: { owner: string; until: number; nextHit: number };
 }
 
-/** dropAt: world time it was dropped (loot from monsters, meteors, knock-outs); refill spawns have none */
-export interface Item { id: number; kind: ItemKind; x: number; y: number; z: number; value: number; meteor?: boolean; dropAt?: number; }
+/** dropAt: world time it was dropped (loot from monsters, meteors, knock-outs); refill spawns have none. keep: boss loot, never capped */
+export interface Item { id: number; kind: ItemKind; x: number; y: number; z: number; value: number; meteor?: boolean; dropAt?: number; keep?: boolean; }
 
 export const BOT_DEF = {
   [BotKind.Gloop]:  { hp: 3, speed: 3,   chase: 5.4, sight: 16, reach: 1.9, wind: 0.42, dmg: 1, drop: 3,  leash: 45, color: 0x6dffa1, ev: 'kill_gloop' as MissionEvent },
@@ -108,7 +108,8 @@ export const BOT_DEF = {
 
 /** Dropped loot nobody picks up must not pile up forever (a turret next to a monster spawn drops coins all night, every night:
  *  on 28.11.2026 ~2 000 coins an hour made every tick slower until the server fell behind). Coins and crystals on the ground
- *  vanish after LOOT_TTL seconds; at most LOOT_MAX dropped items exist at once (the oldest go first). */
+ *  vanish after LOOT_TTL seconds; at most LOOT_MAX dropped coins + crystals exist at once (the oldest go first).
+ *  A knocked-out player's Bag, Diamonds and boss loot are never removed by the cap. */
 export const LOOT_TTL = Number(process.env.LEO_LOOT_TTL ?? 900), LOOT_MAX = Number(process.env.LEO_LOOT_MAX ?? 600);
 export const COIN_TARGET = 150, CRYSTAL_TARGET = 10, CHEST_TARGET = 10, ZONE_COINS = 20, ZONE_CRYSTALS = 6;
 export const inZone = (x: number, z: number, c: { x: number; z: number; r: number }) => Math.hypot(x - c.x, z - c.z) < c.r;

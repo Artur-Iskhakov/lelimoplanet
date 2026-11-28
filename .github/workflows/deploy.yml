@@ -136,7 +136,8 @@ jobs:
           echo "::error::The live game did not come up with build ${SHA::7}"; exit 1
 
       - name: Roll back to the previous image
-        if: failure() && env.PREV != '' && (steps.deploy.outcome == 'failure' || steps.check.outcome == 'failure')
+        # only when the live check failed: a deploy that timed out (exit 124) but whose build is live and healthy stays
+        if: failure() && env.PREV != '' && steps.check.outcome == 'failure'
         run: |
           echo "### ↩️ Rolling back to the previous image" >> "$GITHUB_STEP_SUMMARY"
           timeout --kill-after=30s 900 flyctl deploy -a "$APP" --image "$PREV" --wait-timeout 600

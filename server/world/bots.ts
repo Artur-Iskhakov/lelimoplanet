@@ -79,8 +79,8 @@ function bossDefeated(this: World, b: Bot) {
   this.bots = this.bots.filter(x => x !== b);
   this.broadcast({ t: 'poof', x: b.x, y: b.y + 3, z: b.z, color: 0xff5a10 });
   this.broadcast({ t: 'boss', state: 'defeated', x: r2(b.x), y: r2(b.y), z: r2(b.z) });
-  for (let k = 0; k < 3; k++) this.dropItem(ItemKind.Diamond, { x: b.x + rand(-3, 3), z: b.z + rand(-3, 3) });
-  this.scatterCoins(b.x, b.z, 40);
+  for (let k = 0; k < 3; k++) this.dropItem(ItemKind.Diamond, { x: b.x + rand(-3, 3), z: b.z + rand(-3, 3) }, undefined, false, true);
+  this.scatterCoins(b.x, b.z, 40, 1, true); // boss loot: the cap never takes it
   // stag hunt: the big prize grows with every hunter who joined (+25% each, up to ×2)
   // (hunters counted by network address, so extra accounts on one computer don't raise it; only hunters get the bonus)
   const hunterList = B ? [...B.hurtBy].map(id => this.players.get(id)).filter((x): x is Player => !!x) : [];

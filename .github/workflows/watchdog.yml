@@ -1,7 +1,8 @@
 # Watchdog for the live game (incident 2026-11-27/28: the server slowed down after 4 days, /health stopped answering,
 # players saw "Cannot reach the game server" for over a day until a manual restart). Runbook: docs/DEPLOY.md
 # Every 30 minutes: check https://lelimoplanet.com/health. Two failed checks in a row (2 minutes apart, 3 tries each)
-# → `flyctl apps restart` once, at most once per 6 hours, never while a Deploy is running. Everything goes to the job summary.
+# → `flyctl apps restart` once, at most once per 6 hours, never while a Deploy is past its wait step (actually deploying).
+# If GitHub's API does not answer, the run does not restart and the next run tries again. Everything goes to the job summary.
 # A red run means "the restart did not help" (GitHub e-mails the repo owner): run Fly ops → status / logs.
 name: Watchdog
 on:
@@ -64,16 +65,30 @@ jobs:
         id: may
         run: |
           if [ -z "$FLY_API_TOKEN" ]; then echo "::error::FLY_API_TOKEN is not set (see docs/DEPLOY.md)"; echo "ok=false" >> "$GITHUB_OUTPUT"; exit 1; fi
-          # a deploy restarts the server itself: never restart in the middle of one
-          busy=$(gh run list -R "$GITHUB_REPOSITORY" --workflow deploy.yml --json status --jq '[.[] | select(.status == "in_progress" or .status == "queued" or .status == "waiting")] | length' 2>/dev/null || echo 0)
-          if [ "${busy:-0}" != 0 ]; then
-            echo "⏸️ A Deploy is running, no restart this time" | tee -a "$GITHUB_STEP_SUMMARY"; echo "ok=false" >> "$GITHUB_OUTPUT"; exit 0
-          fi
+          # if GitHub can't tell us, don't guess: skip this run, the next one (in 30 min) tries again
+          blocked() {
+            echo "::warning::$1 No restart this run; the watchdog tries again on its next run (30 min)."
+            echo "⏸️ $1 No restart this run; retrying on the next watchdog run." >> "$GITHUB_STEP_SUMMARY"
+            echo "ok=false" >> "$GITHUB_OUTPUT"; exit 0
+          }
+          # a deploy restarts the server itself: never restart while one is past its "Wait for a quiet moment" step
+          # (a run that is queued, waiting for approval or still waiting for 0 players does not block)
+          runs=$(gh run list -R "$GITHUB_REPOSITORY" --workflow deploy.yml --status in_progress --json databaseId --jq '.[].databaseId') \
+            || blocked "Could not ask GitHub whether a Deploy is running."
+          for r in $runs; do
+            past=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$r/jobs" --jq '[.jobs[] | select(.status == "in_progress") | .steps[]? | select(.name == "Wait for a quiet moment" and .status == "completed")] | length') \
+              || blocked "Could not read the steps of Deploy run $r."
+            if [ "${past:-0}" != 0 ]; then
+              echo "⏸️ Deploy run $r is deploying right now, no restart this time" | tee -a "$GITHUB_STEP_SUMMARY"; echo "ok=false" >> "$GITHUB_OUTPUT"; exit 0
+            fi
+          done
           # at most one watchdog restart per 6 hours (a restart loop would hide the real problem)
           since=$(date -u -d '6 hours ago' +%Y-%m-%dT%H:%M:%SZ)
-          runs=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/watchdog.yml/runs?created=%3E$since&per_page=30" --jq ".workflow_runs[] | select(.id != $GITHUB_RUN_ID) | .id" 2>/dev/null || true)
+          runs=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/watchdog.yml/runs?created=%3E$since&per_page=30" --jq ".workflow_runs[] | select(.id != $GITHUB_RUN_ID) | .id") \
+            || blocked "Could not list the earlier watchdog runs (needed for the once-per-6-hours rule)."
           for r in $runs; do
-            done_at=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$r/jobs" --jq '.jobs[].steps[]? | select(.name == "Restart the game server" and .conclusion == "success") | .completed_at' 2>/dev/null || true)
+            done_at=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$r/jobs" --jq '.jobs[].steps[]? | select(.name == "Restart the game server" and .conclusion == "success") | .completed_at') \
+              || blocked "Could not read watchdog run $r (needed for the once-per-6-hours rule)."
             if [ -n "$done_at" ]; then
               echo "::error::The live game is down again, but the watchdog already restarted it at $done_at (max once per 6 h). Run Fly ops → status / logs and look for the cause."
               echo "🛑 Not restarting: already restarted at $done_at (max once per 6 h)" >> "$GITHUB_STEP_SUMMARY"

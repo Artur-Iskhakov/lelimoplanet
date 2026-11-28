@@ -8,14 +8,19 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { mulberry32 } from '../../shared/rng';
+import { ItemKind } from '../../shared/protocol';
 
 process.env.LEO_LOOT_TTL = '180'; // 3 minutes instead of 15, so 20 game minutes are enough to see the steady state
 
 type W = import('../../server/room').World;
+const LOOT_MAX = 600; // the default in server/world/common.ts
+/** refill targets (150 coins, 10 crystals, 10 chests, 1 diamond, 2 zones × 26) + a few minutes of turret-farm loot */
+const BOUND_ITEMS = 520;
 let w: W, db: import('../../server/store').Database, dir: string;
 let grove: { x: number; z: number };
 /** Run the world for `secs` game seconds, the way server timers do: 20 ticks a second, refill every 2.5 s. */
-const run = (secs: number) => { for (let i = 1; i <= secs * 20; i++) { w.tick(); if (i % 50 === 0) w.refill(); } };
+let ticks = 0;
+const run = (secs: number) => { for (let i = 1; i <= secs * 20; i++) { w.tick(); if (++ticks % 50 === 0) w.refill(); } };
 
 beforeAll(async () => {
   vi.useFakeTimers({ toFake: ['setInterval', 'setTimeout', 'clearInterval', 'clearTimeout'] }); // the real tick loop never runs
@@ -41,20 +46,39 @@ describe('a long uptime stays fast', () => {
     const at10 = w.items.size;
     run(600);
     const at20 = w.items.size;
-    // before the fix: ~560 → ~1 000 items and climbing ~2 000 an hour; after: flat (old coins vanish)
-    expect(at20).toBeLessThan(at10 * 1.2);
-    expect(at20).toBeLessThan(700);
-    expect(w.counts().loot).toBeLessThanOrEqual(600);
+    // before the fix: 470 → 774 items and climbing ~2 000 an hour; after: flat (old coins vanish)
+    expect(at20).toBeLessThan(at10 * 1.15);
+    expect(at20).toBeLessThan(BOUND_ITEMS);
+    expect(w.counts().lootCapped).toBeLessThanOrEqual(LOOT_MAX);
   }, 120_000);
 
-  it('caps dropped loot even when a lot falls at once (oldest first)', () => {
-    w.scatterCoins(grove.x + 20, grove.z, 3000);
+  it("a knocked-out player's Bag and a Diamond survive the TTL and the cap of a full turret farm", () => {
+    const bag = w.dropItem(ItemKind.Bag, { x: grove.x + 3, z: grove.z + 3 }, 42);
+    const gem = w.dropItem(ItemKind.Diamond, { x: grove.x - 3, z: grove.z + 3 });
+    const boss = w.dropItem(ItemKind.Coin, { x: grove.x + 4, z: grove.z - 3 }, 1, false, true); // boss loot
+    run(300); // past LOOT_TTL (180 s in this test) while the turret keeps dropping coins
+    expect(w.items.has(bag.id)).toBe(true);
+    expect(w.items.has(gem.id)).toBe(true);
+    expect(w.items.has(boss.id)).toBe(false); // boss coins still expire with the TTL, only the cap spares them
+    const boss2 = w.dropItem(ItemKind.Coin, { x: grove.x + 4, z: grove.z - 3 }, 1, false, true);
+    w.scatterCoins(grove.x, grove.z, 3000); // the cap is full
+    w.refill();
+    expect(w.items.has(bag.id)).toBe(true);
+    expect(w.items.has(gem.id)).toBe(true);
+    expect(w.items.has(boss2.id)).toBe(true);
+    expect(w.counts().lootCapped).toBe(LOOT_MAX);
+  }, 120_000);
+
+  it('caps dropped coins and crystals when a lot falls at once (oldest first)', () => {
+    const old = w.dropItem(ItemKind.Crystal, { x: grove.x, z: grove.z });
+    w.scatterCoins(grove.x, grove.z, 3000);
     const newest = Math.max(...w.items.keys());
     w.refill();
     const c = w.counts();
-    expect(c.loot).toBeLessThanOrEqual(600);
+    expect(c.lootCapped).toBe(LOOT_MAX);
+    expect(w.items.has(old.id)).toBe(false); // the oldest goes first
     expect(w.items.has(newest)).toBe(true); // the newest drop survives
-    expect(c.items).toBeLessThan(900);
+    expect(c.items).toBeLessThan(BOUND_ITEMS + LOOT_MAX);
   });
 
   it('many connect/disconnect cycles leave nothing behind', async () => {
@@ -69,7 +93,7 @@ describe('a long uptime stays fast', () => {
     }
     const after = w.counts();
     expect(after.players).toBe(0);
-    expect(after.loot).toBeLessThanOrEqual(600);
+    expect(after.lootCapped).toBeLessThanOrEqual(LOOT_MAX);
     expect(after.turretTimers).toBeLessThanOrEqual(1);
   }, 120_000);
 });
