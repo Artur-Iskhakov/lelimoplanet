@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased: AI line in Neuro Lab (VS-00a)
+- When the optional Claude goal helper is on, Neuro Lab shows (and reads aloud when the helper picks a card) a short line: "A computer helper (Claude AI) reads your words only to pick a card. Don't write names." (EN/RU).
+- The helper's answer is now only `{kind, odor}` from fixed lists; anything else is rejected and the page falls back to the offline parser. No change without `ANTHROPIC_API_KEY`.
+
 ## Unreleased: dev tooling only, no player-visible change
 - Golden screenshot harness (VS-02): `npm run test:golden` compares plaza (noon / sunset / night), Molly Institute, today's avatar turntable and Neuro Lab (`?mock=1`) with `tests/golden/*.png` (1280×720, SwiftShader). Not part of `npm run check`.
 - Asset pipeline: `tools/assets/` (budget check for every model, offline meshopt/resize/KTX2 script, `budgets.json`), run inside `npm run check`. No change to the game.
