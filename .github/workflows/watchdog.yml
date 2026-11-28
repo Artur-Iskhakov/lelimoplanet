@@ -1,0 +1,112 @@
+# Watchdog for the live game (incident 2026-11-27/28: the server slowed down after 4 days, /health stopped answering,
+# players saw "Cannot reach the game server" for over a day until a manual restart). Runbook: docs/DEPLOY.md
+# Every 30 minutes: check https://lelimoplanet.com/health. Two failed checks in a row (2 minutes apart, 3 tries each)
+# → `flyctl apps restart` once, at most once per 6 hours, never while a Deploy is running. Everything goes to the job summary.
+# A red run means "the restart did not help" (GitHub e-mails the repo owner): run Fly ops → status / logs.
+name: Watchdog
+on:
+  schedule:
+    - cron: '7,37 * * * *' # every 30 min (off the full hour, when GitHub's scheduler is busiest)
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read # to see earlier watchdog restarts and running deploys
+concurrency:
+  group: watchdog
+  cancel-in-progress: false
+env:
+  URL: https://lelimoplanet.com
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    outputs:
+      down: ${{ steps.health.outputs.down }}
+    steps:
+      - name: Check /health twice
+        id: health
+        run: |
+          probe() { # 3 tries 10 s apart; ok = HTTP 200 with {"ok": true}
+            for i in 1 2 3; do
+              if curl -fsS --max-time 10 "$URL/health" 2>/dev/null | jq -e '.ok == true' >/dev/null 2>&1; then return 0; fi
+              sleep 10
+            done
+            return 1
+          }
+          show() { curl -fsS --max-time 10 "$URL/health" 2>/dev/null | jq -c '{build, online, uptime, memMB, lag, counts}' 2>/dev/null || echo "(no answer)"; }
+          if probe; then
+            echo "down=false" >> "$GITHUB_OUTPUT"
+            echo "✅ $(date -u +%FT%TZ) live game OK: $(show)" | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          echo "First check failed, checking again in 2 minutes"
+          sleep 120
+          if probe; then
+            echo "down=false" >> "$GITHUB_OUTPUT"
+            echo "⚠️ $(date -u +%FT%TZ) one failed check, then OK: $(show)" | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          echo "down=true" >> "$GITHUB_OUTPUT"
+          echo "🔴 $(date -u +%FT%TZ) $URL/health failed twice in a row" | tee -a "$GITHUB_STEP_SUMMARY"
+
+  restart:
+    needs: check
+    if: needs.check.outputs.down == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: production
+    env:
+      APP: lelimoplanet
+      FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: May we restart now?
+        id: may
+        run: |
+          if [ -z "$FLY_API_TOKEN" ]; then echo "::error::FLY_API_TOKEN is not set (see docs/DEPLOY.md)"; echo "ok=false" >> "$GITHUB_OUTPUT"; exit 1; fi
+          # a deploy restarts the server itself: never restart in the middle of one
+          busy=$(gh run list -R "$GITHUB_REPOSITORY" --workflow deploy.yml --json status --jq '[.[] | select(.status == "in_progress" or .status == "queued" or .status == "waiting")] | length' 2>/dev/null || echo 0)
+          if [ "${busy:-0}" != 0 ]; then
+            echo "⏸️ A Deploy is running, no restart this time" | tee -a "$GITHUB_STEP_SUMMARY"; echo "ok=false" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          # at most one watchdog restart per 6 hours (a restart loop would hide the real problem)
+          since=$(date -u -d '6 hours ago' +%Y-%m-%dT%H:%M:%SZ)
+          runs=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/watchdog.yml/runs?created=%3E$since&per_page=30" --jq ".workflow_runs[] | select(.id != $GITHUB_RUN_ID) | .id" 2>/dev/null || true)
+          for r in $runs; do
+            done_at=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$r/jobs" --jq '.jobs[].steps[]? | select(.name == "Restart the game server" and .conclusion == "success") | .completed_at' 2>/dev/null || true)
+            if [ -n "$done_at" ]; then
+              echo "::error::The live game is down again, but the watchdog already restarted it at $done_at (max once per 6 h). Run Fly ops → status / logs and look for the cause."
+              echo "🛑 Not restarting: already restarted at $done_at (max once per 6 h)" >> "$GITHUB_STEP_SUMMARY"
+              echo "ok=false" >> "$GITHUB_OUTPUT"; exit 1
+            fi
+          done
+          echo "ok=true" >> "$GITHUB_OUTPUT"
+
+      - uses: superfly/flyctl-actions/setup-flyctl@master
+        if: steps.may.outputs.ok == 'true'
+
+      - name: Status before the restart
+        if: steps.may.outputs.ok == 'true'
+        run: |
+          timeout 60 flyctl status -a "$APP" || true
+          echo "--- last server log lines (for the post-mortem) ---"
+          timeout 20 flyctl logs -a "$APP" --no-tail 2>/dev/null | tail -n 60 || true
+
+      - name: Restart the game server
+        if: steps.may.outputs.ok == 'true'
+        run: |
+          timeout --kill-after=30s 300 flyctl apps restart "$APP"
+          echo "🔁 $(date -u +%FT%TZ) restarted $APP (flyctl apps restart)" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Is it back?
+        if: steps.may.outputs.ok == 'true'
+        run: |
+          for i in $(seq 1 30); do
+            h=$(curl -fsS --max-time 10 "$URL/health" 2>/dev/null || true)
+            if echo "$h" | jq -e '.ok == true' >/dev/null 2>&1; then
+              echo "✅ Back after the restart: $(echo "$h" | jq -c '{build, online, uptime}')" | tee -a "$GITHUB_STEP_SUMMARY"; exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::Restarted, but /health still does not answer after 5 minutes. Run Fly ops → status / logs."
+          echo "🔴 Still down 5 minutes after the restart" >> "$GITHUB_STEP_SUMMARY"; exit 1

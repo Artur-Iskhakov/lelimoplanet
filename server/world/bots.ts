@@ -79,7 +79,7 @@ function bossDefeated(this: World, b: Bot) {
   this.bots = this.bots.filter(x => x !== b);
   this.broadcast({ t: 'poof', x: b.x, y: b.y + 3, z: b.z, color: 0xff5a10 });
   this.broadcast({ t: 'boss', state: 'defeated', x: r2(b.x), y: r2(b.y), z: r2(b.z) });
-  for (let k = 0; k < 3; k++) this.spawnItem(ItemKind.Diamond, { x: b.x + rand(-3, 3), z: b.z + rand(-3, 3) });
+  for (let k = 0; k < 3; k++) this.dropItem(ItemKind.Diamond, { x: b.x + rand(-3, 3), z: b.z + rand(-3, 3) });
   this.scatterCoins(b.x, b.z, 40);
   // stag hunt: the big prize grows with every hunter who joined (+25% each, up to ×2)
   // (hunters counted by network address, so extra accounts on one computer don't raise it; only hunters get the bonus)
@@ -106,7 +106,7 @@ function killBot(this: World, b: Bot, by?: Player) {
   this.broadcast({ t: 'poof', x: b.x, y: b.y + 0.8, z: b.z, color: d.color });
   if (b.zone) { const [n, v] = zoneDrop(d.drop); this.scatterCoins(b.x, b.z, n, v); if (b.carrying) this.scatterCoins(b.x, b.z, b.carrying); }
   else this.scatterCoins(b.x, b.z, d.drop + b.carrying);
-  if (b.kind === BotKind.Rocko) this.spawnItem(ItemKind.Crystal, { x: b.x + 1, z: b.z + 1 }, b.zone === 'volcano' ? 15 : undefined);
+  if (b.kind === BotKind.Rocko) this.dropItem(ItemKind.Crystal, { x: b.x + 1, z: b.z + 1 }, b.zone === 'volcano' ? 15 : undefined);
   b.carrying = 0;
   if (by) { by.profile.stats.bots++; this.event(by, d.ev); }
   if (b.zone) this.packMemberDied(b, by);

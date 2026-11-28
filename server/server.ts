@@ -123,8 +123,15 @@ const server = http.createServer((req, res) => {
   // health + public info: the deploy waits for 0 players and checks the build; the login screen hides the password field when open
   if (rel === '/health' || rel === '/api/info') {
     if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405).end(); return; }
+    // /health also shows how the server is doing (numbers only, no names, no secrets): uptime, memory, last minute's
+    // tick lag and the sizes of the in-memory collections, so a slow leak is visible before players notice it
+    const info: Record<string, unknown> = { ok: true, version: GAME_VERSION, build: BUILD, online: online.size, open: OPEN };
+    if (rel === '/health') Object.assign(info, {
+      uptime: Math.round(process.uptime()), memMB: Math.round(process.memoryUsage().rss / 1048576), lag: world.lag,
+      counts: { ...world.counts(), conns: conns.size, sessions: sessions.size },
+    });
     res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' })
-      .end(JSON.stringify({ ok: true, version: GAME_VERSION, build: BUILD, online: online.size, open: OPEN }));
+      .end(JSON.stringify(info));
     return;
   }
   // Neuro Lab: optional text -> goal helper (404 unless ANTHROPIC_API_KEY is set)

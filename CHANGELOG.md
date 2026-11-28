@@ -1,7 +1,8 @@
 # Changelog
 
-## Unreleased: dev tooling only, no player-visible change
-- Golden screenshot harness (VS-02): `npm run test:golden` compares plaza (noon / sunset / night), Molly Institute, today's avatar turntable and Neuro Lab (`?mock=1`) with `tests/golden/*.png` (1280×720, SwiftShader). Not part of `npm run check`.
+## Unreleased
+- **More stable server:** it no longer slows down after days without a restart. Coins and crystals that lie on the ground for 15 minutes now vanish (a turret next to a monster spawn used to pile up thousands of them). A watchdog restarts the server by itself if it stops answering.
+- Dev tooling (no change to the game): golden screenshot harness (VS-02): `npm run test:golden` compares plaza (noon / sunset / night), Molly Institute, today's avatar turntable and Neuro Lab (`?mock=1`) with `tests/golden/*.png` (1280×720, SwiftShader). Not part of `npm run check`.
 - Asset pipeline: `tools/assets/` (budget check for every model, offline meshopt/resize/KTX2 script, `budgets.json`), run inside `npm run check`. No change to the game.
 
 ## v2.9 — 2026-11-22 — "🪰 Neuro Lab" (a real fruit-fly brain)

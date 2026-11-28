@@ -16,7 +16,7 @@ import { movementMethods } from './world/movement';
 import { combatMethods } from './world/combat';
 import { economyMethods } from './world/economy';
 import { botsMethods } from './world/bots';
-import { buildingMethods } from './world/building';
+import { buildingMethods, forgetBuildPlayer } from './world/building';
 import { rocketsMethods } from './world/rockets';
 import { siegeMethods, type Siege } from './world/siege';
 import { planetsMethods } from './world/planets';
@@ -109,15 +109,20 @@ export class World {
     // fixed time step that keeps up with REAL time: if the computer runs the timer late (a busy or sleepy Mac),
     // the missing ticks are run at once (at most 10), so sieges, deadlines and days keep their real length.
     const STEP = 1000 / TICK_HZ;
-    let last = performance.now(), acc = 0, behind = 0, ticks = 0, lastReport = Date.now();
+    let last = performance.now(), acc = 0, behind = 0, ticks = 0, busy = 0, lastReport = Date.now();
     setInterval(() => {
       const now = performance.now(); acc += Math.min(2000, now - last); last = now;
       let n = 0;
       while (acc >= STEP && n < 10) { acc -= STEP; n++; this.skipSnap = acc >= STEP && n < 10; this.tick(); } // a catch-up batch sends one snapshot (the last)
       this.skipSnap = false;
       if (acc >= STEP) acc = 0; // too far behind (the Mac slept): skip ahead
-      ticks += n; if (n > 1) behind += n - 1;
-      if (Date.now() - lastReport > 60_000) { if (ticks && behind / ticks > 0.2) log.warn(`[lag] the server ran ${Math.round((behind / ticks) * 100)}% of its ticks late in the last minute (slow or sleepy computer)`); behind = ticks = 0; lastReport = Date.now(); }
+      ticks += n; if (n > 1) behind += n - 1; busy += performance.now() - now;
+      if (Date.now() - lastReport > 60_000) {
+        // 📈 last minute's numbers for /health: share of late ticks and the average time one tick takes
+        this.lag = { latePct: ticks ? Math.round((behind / ticks) * 100) : 0, tickMs: ticks ? Math.round((busy / ticks) * 100) / 100 : 0 };
+        if (ticks && behind / ticks > 0.2) log.warn(`[lag] the server ran ${this.lag.latePct}% of its ticks late in the last minute (slow or sleepy computer; ${this.lag.tickMs} ms per tick; ${JSON.stringify(this.counts())})`);
+        behind = ticks = busy = 0; lastReport = Date.now();
+      }
     }, STEP);
     setInterval(() => this.refill(), 2500);
     // 📊 one 'min' metric per online player per minute (survives crashes; the host's `stats` adds them up)
@@ -129,6 +134,16 @@ export class World {
         if (gt && Object.values(gt).some(u => (u ?? 0) <= now)) { for (const [k, u] of Object.entries(gt)) if ((u ?? 0) <= now) delete gt[k as keyof typeof gt]; this.refreshStats(p); this.sendYou(p); }
       }
     }, 60_000).unref?.();
+  }
+
+  /** 📈 tick health of the last minute (see the tick loop) */
+  lag = { latePct: 0, tickMs: 0 };
+  /** 📈 sizes of the collections that live in memory (shown on /health; a number that only grows is a leak) */
+  counts() {
+    let loot = 0;
+    for (const it of this.items.values()) if (it.dropAt !== undefined) loot++;
+    return { players: this.players.size, items: this.items.size, loot, bots: this.bots.length, npcs: this.npcs.length, bombs: this.bombs.length,
+      mods: this.save.data.modules.length, turretTimers: this.turretNext.size };
   }
 
   get phase() {
@@ -225,7 +240,7 @@ export class World {
     const t = this.time;
     p.profile.cd = { freeze: Math.max(0, p.cdFreeze - t), cloak: Math.max(0, p.cdCloak - t), teleport: Math.max(0, p.cdTeleport - t) };
     this.players.delete(p.id);
-    forgetClanPlayer(p); forgetRaidPlayer(p);
+    forgetClanPlayer(p); forgetRaidPlayer(p); forgetBuildPlayer(p);
     for (const o of this.players.values()) if (o.ride === p.id) { o.ride = 0; this.sendYou(o); }
     for (const o of this.players.values()) if (o.offer?.fromId === p.id) o.offer = null;
     this.store.markDirty(p.profile.name);

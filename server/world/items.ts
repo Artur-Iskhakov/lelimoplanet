@@ -6,7 +6,7 @@ import { groves, isSpawnable, } from '../../shared/world';
 import { ItemKind, } from '../../shared/protocol';
 import type { World } from '../room';
 import { ZONE_COIN_VALUE } from '../../shared/danger';
-import { rand, r2, inZone, COIN_TARGET, CRYSTAL_TARGET, CHEST_TARGET, ZONE_COINS, ZONE_CRYSTALS, type Item } from './common';
+import { rand, r2, inZone, COIN_TARGET, CRYSTAL_TARGET, CHEST_TARGET, LOOT_MAX, LOOT_TTL, ZONE_COINS, ZONE_CRYSTALS, type Item } from './common';
 
 /** A spawnable point inside a zone (volcano / ice) between minR and maxR from its centre. */
 function zoneSpot(this: World, c: { x: number; z: number; r: number }, minR: number, maxR: number) {
@@ -46,7 +46,34 @@ function spawnItem(this: World, kind: ItemKind, at?: { x: number; z: number }, v
 
 function removeItem(this: World, it: Item, by: number) { this.items.delete(it.id); this.pendingRem.push([it.id, by]); }
 
+/** Loot dropped on the ground (monsters, meteors, knock-outs): it expires and is capped, see LOOT_TTL / LOOT_MAX. */
+function dropItem(this: World, kind: ItemKind, at: { x: number; z: number }, value?: number, meteor = false) {
+  const it = this.spawnItem(kind, at, value, meteor);
+  it.dropAt = this.time;
+  return it;
+}
+
+/** Old coins and crystals on the ground vanish; above LOOT_MAX dropped items the oldest go. Returns how many were removed. */
+function expireLoot(this: World) {
+  const t = this.time;
+  let loose = 0, gone = 0;
+  for (const it of this.items.values()) {
+    if (it.dropAt === undefined) continue;
+    if ((it.kind === ItemKind.Coin || it.kind === ItemKind.Crystal) && t - it.dropAt > LOOT_TTL) { this.removeItem(it, 0); gone++; }
+    else loose++;
+  }
+  if (loose > LOOT_MAX) { // a Map keeps insertion order: the first dropped items are the oldest
+    for (const it of this.items.values()) {
+      if (loose <= LOOT_MAX) break;
+      if (it.dropAt === undefined) continue;
+      this.removeItem(it, 0); loose--; gone++;
+    }
+  }
+  return gone;
+}
+
 function refill(this: World) {
+  this.expireLoot();
   const count = [0, 0, 0, 0, 0];
   const zc = new Map<object, [number, number]>([[VOLCANO, [0, 0]], [ICE, [0, 0]]]);
   let novaCoins = 0, novaCrystals = 0;
@@ -77,7 +104,7 @@ function scatterCoins(this: World, x: number, z: number, n: number, value = 1) {
   for (let i = 0; i < n; i++) {
     for (let k = 0; k < 10; k++) {
       const c = { x: x + rand(-2.5, 2.5), z: z + rand(-2.5, 2.5) };
-      if (heightAt(c.x, c.z) > 0.2) { this.spawnItem(ItemKind.Coin, c, value); break; }
+      if (heightAt(c.x, c.z) > 0.2) { this.dropItem(ItemKind.Coin, c, value); break; }
     }
   }
 }
@@ -88,9 +115,11 @@ declare module '../room' {
     randomSpot: typeof randomSpot;
     spawnItem: typeof spawnItem;
     removeItem: typeof removeItem;
+    dropItem: typeof dropItem;
+    expireLoot: typeof expireLoot;
     refill: typeof refill;
     scatterCoins: typeof scatterCoins;
   }
 }
 
-export const itemsMethods = { zoneSpot, randomSpot, spawnItem, removeItem, refill, scatterCoins };
+export const itemsMethods = { zoneSpot, randomSpot, spawnItem, removeItem, dropItem, expireLoot, refill, scatterCoins };
