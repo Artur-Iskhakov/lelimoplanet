@@ -75,7 +75,7 @@ export class EmoteBubble {
   /** `age` = seconds since shown, `total` = how long it stays. Pops in, bobs, shrinks out. */
   update(age: number, total: number) {
     const pop = Math.min(1, age / 0.18), out = Math.min(1, (total - age) / 0.25);
-    const s = 1.25 * (1 + 0.25 * Math.sin(Math.min(1, pop) * Math.PI)) * Math.max(0, Math.min(pop, out));
+    const s = 0.8 * (1 + 0.25 * Math.sin(Math.min(1, pop) * Math.PI)) * Math.max(0, Math.min(pop, out));
     this.sprite.scale.set(s, s, 1);
   }
 }

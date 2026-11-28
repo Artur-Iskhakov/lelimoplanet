@@ -360,6 +360,7 @@ export class Avatar {
   private wings: THREE.Object3D[] = [];
   private heroHat = { lift: 0, scale: 1.7 };
   private heroFar = false;
+  private heroTop = 0; // top of the model incl. antennae, in root space
   private hitT = 0;
   /** Scale (never a bbox fit) and stand the model on the ground, before the materials are cloned. */
   private heroPrepare(obj: THREE.Group, hero: { helmetTop: number }) {
@@ -395,6 +396,30 @@ export class Avatar {
     const head = this.headBone?.getWorldPosition(new THREE.Vector3());
     if (head) { this.root.worldToLocal(head); this.heroHat.lift = hero.hatTop * HERO_SCALE + obj.position.y - head.y; }
     this.heroHat.scale = hero.hatScale;
+    obj.updateMatrixWorld(true);
+    this.heroTop = this.root.worldToLocal(new THREE.Vector3(0, new THREE.Box3().setFromObject(this.heroLod0 ?? obj).max.y, 0)).y;
+    this.wingRim(obj);
+  }
+  /** Barbara's wings share the tinted (blend) visor material: make only the wing vertices more opaque and a little darker so they read against a bright sky. */
+  private wingRim(obj: THREE.Object3D) {
+    const idx: number[] = [];
+    obj.traverse(o => {
+      const m = o as THREE.SkinnedMesh; if (!m.isSkinnedMesh || idx.length) return;
+      m.skeleton.bones.forEach((b, i) => { if (b.name === 'Wing.L' || b.name === 'Wing.R') idx.push(i); });
+    });
+    if (idx.length !== 2) return;
+    obj.traverse(o => {
+      const m = o as THREE.SkinnedMesh; if (!m.isSkinnedMesh) return;
+      for (const x of Array.isArray(m.material) ? m.material : [m.material]) {
+        if (!x.name.endsWith('_Visor')) continue;
+        x.customProgramCacheKey = () => 'wing-rim';
+        x.onBeforeCompile = sh => {
+          sh.vertexShader = sh.vertexShader.replace('void main() {', 'varying float vWing;\nvoid main() {').replace('#include <begin_vertex>', `#include <begin_vertex>\n#ifdef USE_SKINNING\nvWing = (skinWeight.x > 0.5 && (skinIndex.x == ${idx[0]}.0 || skinIndex.x == ${idx[1]}.0)) ? 1.0 : 0.0;\n#else\nvWing = 0.0;\n#endif`);
+          sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'varying float vWing;\nvoid main() {').replace('#include <dithering_fragment>', 'if (vWing > 0.5) { gl_FragColor.a = max(gl_FragColor.a, 0.7); gl_FragColor.rgb *= vec3(0.72, 0.8, 0.95); }\n#include <dithering_fragment>');
+        };
+        x.needsUpdate = true;
+      }
+    });
   }
   /** Far away: the 4k-triangle LOD1, no morphs. Near: LOD0. Never both. */
   setLod(far: boolean) {
@@ -419,7 +444,9 @@ export class Avatar {
     this.emoEmotion = e; this.emoAge = 0;
     if (!this.bubble) { this.bubble = new EmoteBubble(); this.root.add(this.bubble.sprite); }
     this.bubble.show(e);
-    this.bubble.sprite.position.y = (this.hatId ? 3.45 : this.heroLod0 ? 2.75 : 2.95) + (this.label ? 0.5 : 0);
+    // hero: half a head above the model's top (antennae included) plus the bubble's own half height; with a hat, above the hat
+    const heroY = this.heroLod0 ? this.heroTop + (this.hatId ? 0.55 : 0) + 0.72 : 0;
+    this.bubble.sprite.position.y = this.heroLod0 ? Math.max(heroY, this.label ? 2.45 + 0.75 : 0) : (this.hatId ? 3.45 : 2.95) + (this.label ? 0.5 : 0);
     this.bubble.update(0, EMOTE_SECS);
   }
   emoteEvent(ev: GameEvent) { this.emote(emotionForEvent(ev)); }

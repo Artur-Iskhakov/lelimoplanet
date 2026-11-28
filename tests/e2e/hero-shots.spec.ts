@@ -34,7 +34,7 @@ type Look = { name: string; angle: number; dist: number; h: number; ly: number; 
 /** Orbit the camera around the hero (angle 0 = in front of it), animate a little, render once, save a PNG and the renderer.info. */
 async function shoot(page: Page, l: Look) {
   // the bubble pops in over ~0.2 s of stepped frames: fire the event, step, then render
-  if (l.emote) { await page.evaluate(e => (window as any).__leo.gameEvent(e), l.emote); await step(page, 4); }
+  if (l.emote) { await page.evaluate(e => { const lib = (window as any).__leo; if (e === 'angry') lib.myAvatar.emote('angry'); else lib.gameEvent(e); }, l.emote); await step(page, 4); }
   const r = await page.evaluate(async (l) => {
     const w = window as any, lib = w.__leo, e = lib.engine, av = lib.myAvatar, p = av.root.position;
     const ext = lib.__ext as any;
@@ -88,6 +88,8 @@ test('hero shots (medium)', async ({ page }) => {
     for (const l of looks) await shoot(page, l);
     await shoot(page, { name: 'c1_finn_coin', angle: 0.3, dist: 5, h: 2.2, ly: 1.6, emote: 'coin' });
     await step(page, 5);
+    await shoot(page, { name: 'c0_finn_angry_shiftV', angle: 0.3, dist: 5, h: 2.2, ly: 1.6, emote: 'angry' });
+    await step(page, 5);
     await shoot(page, { name: 'c2_finn_ko', angle: 0.3, dist: 5, h: 2.2, ly: 1.6, emote: 'ko' });
     await step(page, 5);
     await shoot(page, { name: 'e_finn_game_distance_bubble', angle: 0.5, dist: 8.5, h: 3.5, ly: 1.5, emote: 'meteor' });
@@ -101,6 +103,8 @@ test('hero shots (medium)', async ({ page }) => {
     await shoot(page, { name: 'c3_barbara_coin', angle: 0.3, dist: 5, h: 2.2, ly: 1.6, emote: 'coin' });
     await step(page, 5);
     await shoot(page, { name: 'c4_barbara_ko', angle: 0.3, dist: 5, h: 2.2, ly: 1.6, emote: 'ko' });
+    await step(page, 5);
+    await shoot(page, { name: 'c5_barbara_angry_shiftV', angle: 0.3, dist: 5, h: 2.2, ly: 1.6, emote: 'angry' });
     await step(page, 5);
     // wings in a punch (Barbara's wings flap there)
     await shoot(page, { name: 'b5_barbara_hit_flap', angle: 1.1, dist: 3.8, h: 1.8, ly: 1.4 });
