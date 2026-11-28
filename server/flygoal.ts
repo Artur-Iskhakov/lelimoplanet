@@ -90,6 +90,8 @@ export function createFlyGoalHandler(deps: FlyGoalDeps = {}) {
   return async function handle(method: string, ip: string, rawBody: string): Promise<FlyGoalReply> {
     const env = deps.env ?? process.env;
     const key = (env.ANTHROPIC_API_KEY ?? '').trim();
+    // GET is the page's probe for the AI line: always 200 {on}, never an error status, before any rate limit
+    if (method === 'GET') return { status: 200, body: { on: !!key } };
     if (!key) return { status: 404, body: { error: 'not found' } };
     if (method !== 'POST') return { status: 405, body: { error: 'POST only' } };
     const now = (deps.now ?? Date.now)();

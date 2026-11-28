@@ -168,7 +168,7 @@ function start(port: BrainPort, neurons: NeuronTable, mb: MBData, hook: (h: Hook
     starLink: null, starToasts: [],
   };
   // U18: show the AI line only when the optional helper is on (the route is 404 without ANTHROPIC_API_KEY, 405 for GET when on)
-  fetch('/api/fly-goal', { method: 'GET', cache: 'no-store' }).then(r => { S.aiHelper = r.status !== 404 && r.headers.get('content-type')?.includes('json') === true; notify(); }, () => { /* offline / mock: no helper */ });
+  fetch('/api/fly-goal', { method: 'GET', cache: 'no-store' }).then(r => r.json()).then((j: { on?: unknown }) => { S.aiHelper = j?.on === true; notify(); }, () => { /* offline / mock: no helper */ });
   S.saves = listSaves();
   cleanOrphanSaves(S.saves);
   let capId = 0;

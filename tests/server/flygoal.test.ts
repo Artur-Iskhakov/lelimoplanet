@@ -79,9 +79,16 @@ describe('fly-goal handler', () => {
     expect((await h('POST', 'a', body(5))).status).toBe(400);
     expect((await h('POST', 'a', 'nope')).status).toBe(400);
     expect((await h('POST', 'a', body('x'.repeat(2000)))).status).toBe(413);
-    expect((await h('GET', 'a', '')).status).toBe(405);
+    expect((await h('PUT', 'a', '')).status).toBe(405);
     expect(f).not.toHaveBeenCalled();
     expect((await h('POST', 'a', body('x'.repeat(200)))).status).toBe(200);
+  });
+  it('GET probe: 200 {on:true} with a key, {on:false} without, never an error, not rate limited', async () => {
+    const { f, h } = mk(JSON.stringify(good));
+    for (let i = 0; i < 20; i++) expect(await h('GET', '1.1.1.1', '')).toEqual({ status: 200, body: { on: true } });
+    expect((await h('POST', '1.1.1.1', body('x'))).status).toBe(200);
+    for (const env of [{}, { ANTHROPIC_API_KEY: '  ' }]) expect(await createFlyGoalHandler({ env })('GET', 'a', '')).toEqual({ status: 200, body: { on: false } });
+    expect(f).toHaveBeenCalledTimes(1);
   });
   it('10 per minute per address', async () => {
     const { h } = mk(JSON.stringify(good));
@@ -124,10 +131,12 @@ describe('fly-goal route on the real server', () => {
   it('404 when no key is set', async () => {
     const r = await fetch(`http://127.0.0.1:${off.port}/api/fly-goal`, { method: 'POST', body: body('find sugar') });
     expect(r.status).toBe(404);
+    const g = await fetch(`http://127.0.0.1:${off.port}/api/fly-goal`);
+    expect(g.status).toBe(200); expect(await g.json()).toEqual({ on: false });
   });
   it('with a key: rejects bad input before any network call', async () => {
     const u = `http://127.0.0.1:${on.port}/api/fly-goal`;
-    expect((await fetch(u, { method: 'GET' })).status).toBe(405);
+    expect(await (await fetch(u, { method: 'GET' })).json()).toEqual({ on: true });
     expect((await fetch(u, { method: 'POST', body: body('x'.repeat(201)) })).status).toBe(400);
     expect((await fetch(u, { method: 'POST', body: body('x'.repeat(3000)) })).status).toBe(413);
     expect((await fetch(u, { method: 'POST', body: '{' })).status).toBe(400);
