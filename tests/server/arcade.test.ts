@@ -28,7 +28,9 @@ it('race: only in the Molly Institute; right answers count, spam is ignored; win
   const stars0 = c.you.learn.stars;
   let q = await c.act(() => c.send({ t: 'arcade', act: 'start' }), m => isArcade(m) && m.state === 'q');
   expect(q.secsLeft).toBe(60); expect(q.molly).toBe(8); // first race: Molly gets 8 (7 + 1)
-  // a wrong answer (the first answer of a race is never too fast), then a burst of spam (ignored: too fast)
+  // a wrong answer, then a burst of spam (ignored: too fast). A new race counts the gap from game time 0 (server start),
+  // and this test gets here < 0.5 s after the server started, so wait for the gap like before every other answer.
+  await c.ticks(GAP_TICKS, c.msgs.lastIndexOf(q) + 1);
   q = await c.act(() => c.send({ t: 'arcade', act: 'answer', a: q.ans + 1 }), m => isArcade(m) && m.i === 1);
   expect(q.last).toEqual({ ok: false, answer: expect.any(Number) });
   const spamFrom = c.mark();
@@ -53,7 +55,8 @@ it('race: only in the Molly Institute; right answers count, spam is ignored; win
   // next race: Molly is one better than my best
   const q2 = await c.act(() => c.send({ t: 'arcade', act: 'start' }), m => isArcade(m) && m.state === 'q' && m.i === 0 && m.molly !== 8);
   expect(q2.molly).toBe(30); // capped
-  // leaving the Lab cancels the race (the answer is not "too fast": a new race has no last answer)
+  // leaving the Lab cancels the race (the answer comes after the gap, so only the cancel can drop it)
+  await c.ticks(GAP_TICKS, c.msgs.lastIndexOf(q2) + 1);
   const left = c.mark();
   c.send({ t: 'study', open: false });
   c.send({ t: 'arcade', act: 'answer', a: q2.ans });
