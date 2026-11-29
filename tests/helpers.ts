@@ -95,6 +95,24 @@ export class Client {
   async join(name: string, pin = '1234', extra: Record<string, unknown> = {}) {
     return this.act(() => this.send({ t: 'join', name, pin, pass: 'test', ver: GAME_VERSION, ...extra }), m => m.t === 'welcome' || m.t === 'err' || m.t === 'kicked');
   }
+  /** A round trip (WebSocket ping → pong): resolves once the server has handled every message sent before it,
+   *  so their replies are already in `msgs`. Use it instead of a sleep before checking that something did NOT happen. */
+  flush(ms = 8000): Promise<void> {
+    const err = new Error(`no pong in ${ms} ms`);
+    return new Promise((res, rej) => {
+      const on = () => { clearTimeout(t); res(); };
+      const t = setTimeout(() => { this.ws.off('pong', on); rej(err); }, ms);
+      this.ws.once('pong', on);
+      this.ws.ping();
+    });
+  }
+  /** Wait until the server has run at least `n` ticks after message index `since`. Game time (World.time) moves only
+   *  in ticks, and a busy server runs them late, so a wall-clock sleep says nothing about game time. Every 'snap' follows
+   *  at least one tick (a late catch-up batch sends one snap for several), so n snaps ⇒ game time moved ≥ n / TICK_HZ s. */
+  ticks(n: number, since = this.mark(), ms = 8000): Promise<Msg> {
+    let seen = 0;
+    return this.wait(m => m.t === 'snap' && ++seen >= n, since, ms);
+  }
   /** Walk to (x, z) in small steps along the ground (gives up after maxSteps). */
   async walkTo(x: number, z: number, stepLen = 0.6, ms = 50, maxSteps = 400) {
     for (let i = 0; i < maxSteps && Math.hypot(x - this.pos.x, z - this.pos.z) > 0.3; i++) {
