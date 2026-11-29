@@ -102,7 +102,7 @@ function fakeClaude(drafts: unknown[], gate: { pass: boolean; problems: string[]
 }
 
 describe('weekly cycle', () => {
-  afterEach(() => vi.restoreAllMocks());
+  afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); });
   const mk = (c = cfg) => {
     const store = new Store(path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'chbot-')), 'state.json'));
     const tg = new FakeTg();
@@ -136,6 +136,9 @@ describe('weekly cycle', () => {
   it('/cancel stops the publication; a rejected draft is rewritten with the problems as feedback', async () => {
     const bad = { ...good(), link: 'https://evil.example' };
     const spy = fakeClaude([bad, good()]);
+    // commands read the real clock (issueDate(new Date())): pin it to the week the ticks below use, or from
+    // Sunday 2026-11-29 on /cancel looks at the next issue and cancels nothing
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-11-27T19:06:00Z') });
     const { bot, tg, store } = mk();
     await bot.tick(new Date('2026-11-27T19:05:00Z'));
     const asked = spy.mock.calls.map(c => JSON.parse(String((c[1] as RequestInit).body)).messages[0].content as string);
