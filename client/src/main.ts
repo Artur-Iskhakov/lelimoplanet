@@ -696,10 +696,10 @@ $('m-resume').onclick = closePanels;
 $('m-progress').onclick = () => { closePanels(); openProgress(); if (document.pointerLockElement) document.exitPointerLock(); };
 // 💬 feedback for the playtests: a face + a few words, saved on the server (host: feedback)
 let fbFace = 0;
-$('m-feedback').onclick = () => $('m-fb').classList.toggle('hidden');
+$('m-feedback').onclick = () => { $('m-fbtext').classList.toggle('hidden', ui.state.toyMenu); $('m-fb').classList.toggle('hidden'); }; // little astronauts: faces only (U22)
 $('m-fb').querySelectorAll<HTMLButtonElement>('.fbfaces button').forEach(b => b.onclick = () => { fbFace = +b.dataset.f!; $('m-fb').querySelectorAll('.fbfaces button').forEach(x => x.classList.toggle('on', x === b)); });
 $('m-fbsend').onclick = () => {
-  const text = $<HTMLTextAreaElement>('m-fbtext').value.trim();
+  const text = ui.state.toyMenu ? '' : $<HTMLTextAreaElement>('m-fbtext').value.trim();
   if (!fbFace && !text) return;
   net?.send({ t: 'feedback', face: fbFace, text });
   $<HTMLTextAreaElement>('m-fbtext').value = ''; fbFace = 0; $('m-fb').classList.add('hidden'); toast('Thank you! 💬', 'good');

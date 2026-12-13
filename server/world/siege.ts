@@ -3,7 +3,7 @@ import { isBroken, MODULE_BY_ID, reinforceable, type Placed } from '../../shared
 import { BotKind, LifeState, type ServerMsg } from '../../shared/protocol';
 import { MONSTER_BUILDING_DMG, SIEGE_MIN_BUILDINGS, SIEGE_SECONDS, SIEGE_SPAWN_DIST, SIEGE_WARN, SIEGE_WAVES, braveReward, earlyBonus, siegeReward, siegeStars, waveSize } from '../../shared/siege';
 import { isSpawnable } from '../../shared/world';
-import { log } from '../log';
+import { log, tag as ltag } from '../log';
 import type { World } from '../room';
 import { BOT_DEF, inSafe, r2, rand, type Bot, type Player } from './common';
 
@@ -93,7 +93,7 @@ function startSiege(this: World, k: string) {
   if (this.siege.practice) this.tellTeam(k, '🎓 HQ: your FIRST siege is a practice one — fewer monsters, no Queen. Tips: stand near your base, zap with F (or click), repair broken buildings with E, and build Laser Turrets and walls for next time!');
   this.sys(`☠️ MONSTER SIEGE! Monsters are coming for the base of [${l.tag}] ${l.name} in ${WARN} s. Survive ${Math.round(LEN / 60)} minutes — turrets, walls, zaps and repairs! Everyone can help.`);
   this.broadcast(this.siegeMsg('warn'));
-  log.event(`[siege] on [${l.tag}] (level ${this.siege.level})`);
+  log.event(`[siege] on [${ltag(l.tag)}] (level ${this.siege.level})`);
   return true;
 }
 
@@ -174,7 +174,7 @@ function endSiege(this: World, cleared: boolean) {
   this.sys(text);
   this.broadcast(this.siegeMsg(survived ? 'won' : 'lost', text, stars));
   for (const p of helpers.values()) this.metric(p, survived ? 'siege_won' : 'siege_lost', 1, S.tag);
-  log.event(`[siege] [${S.tag}] ${survived ? 'survived' : 'lost'} ${stars}★ (broken ${broken}, early ${Math.round(S.early)} s, cleared ${cleared}, defenders ${helpers.size}, ${S.practice ? 'practice, ' : ''}${Math.round((Date.now() - S.realStart) / 1000)} s real time)`);
+  log.event(`[siege] [${ltag(S.tag)}] ${survived ? 'survived' : 'lost'} ${stars}★ (broken ${broken}, early ${Math.round(S.early)} s, cleared ${cleared}, defenders ${helpers.size}, ${S.practice ? 'practice, ' : ''}${Math.round((Date.now() - S.realStart) / 1000)} s real time)`);
   this.siege = null;
   this.nextSiegeAt = this.time + EVERY * rand(0.8, 1.2);
 }
