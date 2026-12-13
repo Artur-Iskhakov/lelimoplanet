@@ -26,14 +26,20 @@ test('Esc menu: Calm lights and mute are 44 px, reduced motion turns calm on', a
 
 test('Esc menu: Calm lights is off by default and the choice is remembered', async ({ page }) => {
   const srv = await startServer();
-  await page.goto(`http://127.0.0.1:${srv.port}/?test=1#pass=test`);
+  const url = `http://127.0.0.1:${srv.port}/?test=1#pass=test`;
+  await page.addInitScript(() => { try { if (!localStorage.getItem('leo.preset')) localStorage.setItem('leo.preset', 'low'); } catch { /* */ } });
+  await page.goto(url);
   await page.evaluate(() => document.getElementById('menu')!.classList.remove('hidden'));
   await expect(page.locator('#m-calm')).toHaveAttribute('aria-pressed', 'false');
   await page.locator('#m-calm').click();
   await expect(page.locator('#m-calm')).toHaveAttribute('aria-pressed', 'true');
-  await page.reload();
-  await page.evaluate(() => document.getElementById('menu')!.classList.remove('hidden'));
-  await expect(page.locator('#m-calm')).toHaveAttribute('aria-pressed', 'true');
+  // Root cause of the CI failure: page.reload() aborted the game's own in-flight loads (world, models, websocket) under load.
+  // Same device = same browser context, so a NEW page checks persistence without aborting anything.
+  const again = await page.context().newPage();
+  await page.close();
+  await again.goto(url, { waitUntil: 'domcontentloaded' });
+  await again.evaluate(() => document.getElementById('menu')!.classList.remove('hidden'));
+  await expect(again.locator('#m-calm')).toHaveAttribute('aria-pressed', 'true');
   await srv.stop();
 });
 
