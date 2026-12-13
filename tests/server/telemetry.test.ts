@@ -1,6 +1,6 @@
 // 📊 VS-16 slice telemetry: strict zod, rate limit, one row per event, inst_open server-side, retention.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { LAB_POS } from '../../shared/config';
+import { LAB_DOOR } from '../../shared/config';
 import { ClientMsgSchema } from '../../shared/schema';
 import { parseNeuroBus } from '../../shared/neuro';
 import { goalTm, instBucket, labTm, TM_COUNT } from '../../shared/telemetry';
@@ -117,7 +117,7 @@ describe('server', () => {
   it('inst_open is written server-side, once per player, as a bucket 0 for a quick visit', async () => {
     const c = await Client.open(srv.port, { 'cf-connecting-ip': '10.44.0.2' });
     await c.join('Visitor');
-    await c.walkTo(LAB_POS.x + 1, LAB_POS.z + 1);
+    await c.walkTo(LAB_DOOR.x, LAB_DOOR.z);
     c.send({ t: 'study', open: true });
     await sleep(400);
     c.send({ t: 'study', open: false });
@@ -136,7 +136,7 @@ describe('inst_open lookup is cached per session', () => {
   it('hasMetric is called at most once however often the Institute opens', () => {
     const calls: string[] = [], written: string[] = [];
     const w: any = { database: { hasMetric: (_p: string, k: string) => { calls.push(k); return false; } }, metric: (_p: unknown, k: string) => written.push(k), atLab: () => true, err() {}, sendYou() {} };
-    const p: any = { life: 0, x: LAB_POS.x, z: LAB_POS.z, profile: { name: 'A' }, loginAt: Date.now() };
+    const p: any = { life: 0, x: LAB_DOOR.x, z: LAB_DOOR.z, profile: { name: 'A' }, loginAt: Date.now() };
     for (let i = 0; i < 20; i++) learningMethods.onStudy.call(w, p, true);
     expect(calls).toEqual(['inst_open']);
     expect(written).toEqual(['inst_open']);

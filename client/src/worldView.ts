@@ -7,10 +7,11 @@ import { NOVA } from '../../shared/planets';
 import { TOY, TOY_GAMES, TOY_HOME_PORTAL, TOY_PORTAL, TOY_STATIONS, onToy } from '../../shared/toymoon';
 import { makeColonyShip } from './models';
 import { models, type ModelName } from './modelLib';
+import { buildInstitute } from './institute';
 import { CulledInstances } from './culledInstances';
 import { mergeStatic } from './merge';
 import { quietRandom } from './quietRandom';
-import { VOLCANO, LAVA_Y, LAB_POS } from '../../shared/config';
+import { VOLCANO, LAVA_Y, LAB_POS, LAB_YAW, LAB_SCALE } from '../../shared/config';
 import { decorations, camps } from '../../shared/world';
 import { CREWS } from '../../shared/crews';
 import { GRID_STEP, WORLD_HALF, PLAZA_RADIUS, PLAZA_HEIGHT, SHOP_POS, ISLAND_RADIUS } from '../../shared/config';
@@ -659,49 +660,28 @@ export class WorldView {
     g.add(this.buildShop(top));
     g.add(this.buildLab(top));
     // perf (VS-01): static pieces with the same material settings become one mesh (moving ones stay as they are)
-    mergeStatic(g, new Set<THREE.Object3D>([this.shopCoin, this.labStar, this.labHolo]), this.env.lamps);
+    mergeStatic(g, new Set<THREE.Object3D>([this.shopCoin, this.labStar]), this.env.lamps);
     return g;
   }
 
   labStar!: THREE.Object3D;
-  labHolo!: THREE.Sprite;
-  /** The Molly Institute (Professor Dr. Molly's): a holo-desk with her hologram and a spinning Molly Star. */
+  private labStarY = 11;
+  private labGold!: THREE.MeshStandardMaterial;
+  private labGlass!: THREE.MeshStandardMaterial;
+  /** The Molly Institute (VS-06): glass-arch building at LAB_POS, entrance towards the plaza, spinning Molly Star on top. */
   private buildLab(top: number) {
     const g = new THREE.Group();
     g.position.set(LAB_POS.x, top, LAB_POS.z);
-    g.scale.setScalar(1.2);
-    const hull = new THREE.MeshStandardMaterial({ color: 0x2a2f3c, roughness: 0.4, metalness: 0.7 });
-    const white = new THREE.MeshStandardMaterial({ color: 0xe8edf5, roughness: 0.35, metalness: 0.2 });
-    const neon = new THREE.MeshStandardMaterial({ color: 0x2a1a00, emissive: 0xffc94a, emissiveIntensity: 1.5 });
-    const holoMat = new THREE.MeshBasicMaterial({ color: 0x38e0ff, transparent: true, opacity: 0.18, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
-    this.env.registerLamp(neon);
-    const base = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.9, 0.35, 8), hull); base.position.y = 0.17;
-    const desk = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.35, 1.0, 8), white); desk.position.y = 0.85;
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(1.2, 0.06, 8, 40), neon); ring.rotation.x = Math.PI / 2; ring.position.y = 1.38;
-    const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 1.1, 3.2, 24, 1, true), holoMat); beam.position.y = 3.0;
-    desk.castShadow = base.receiveShadow = true;
-    g.add(base, desk, ring, beam);
-    // hologram of Dr. Molly
-    const tex = new THREE.TextureLoader().load('/assets/molly/molly-avatar-256.png'); tex.colorSpace = THREE.SRGBColorSpace;
-    this.labHolo = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, opacity: 0.92, depthWrite: false }));
-    this.labHolo.scale.setScalar(2.2); this.labHolo.position.y = 3.0;
-    g.add(this.labHolo);
-    // spinning Molly Star on top
+    g.rotation.y = LAB_YAW;
+    g.scale.setScalar(LAB_SCALE);
+    const inst = buildInstitute();
+    g.add(inst.group);
+    this.labGlass = inst.glass; this.labGold = inst.gold; this.labStarY = inst.starTopY;
+    // spinning Molly Star beacon above the arch
     const starTex = new THREE.TextureLoader().load('/assets/molly/molly-star-512.png'); starTex.colorSpace = THREE.SRGBColorSpace;
-    const star = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.5), new THREE.MeshBasicMaterial({ map: starTex, transparent: true, side: THREE.DoubleSide, depthWrite: false }));
-    star.position.y = 5.0; this.labStar = star; g.add(star);
-    // sign
-    const c = document.createElement('canvas'); c.width = 512; c.height = 128;
-    const x = c.getContext('2d')!;
-    x.fillStyle = '#0a0f1c'; x.fillRect(0, 0, 512, 128);
-    x.font = '800 50px "Exo 2", system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
-    x.shadowColor = '#ffc94a'; x.shadowBlur = 18; x.fillStyle = '#fff3d0'; x.fillText('MOLLY INSTITUTE', 256, 50, 480);
-    x.font = '600 21px "Exo 2", system-ui, sans-serif'; x.shadowBlur = 6; x.fillStyle = '#ffc94a'; x.fillText('Prof. Molly Institute of Science & Discovery', 256, 102, 480);
-    const signTex = new THREE.CanvasTexture(c); signTex.colorSpace = THREE.SRGBColorSpace;
-    const sign = new THREE.Mesh(new THREE.PlaneGeometry(3, 0.75), new THREE.MeshStandardMaterial({ map: signTex, emissive: 0xffffff, emissiveMap: signTex, emissiveIntensity: 0.55 }));
-    sign.position.set(0, 1.0, 1.42); g.add(sign);
-    const sign2 = sign.clone(); sign2.position.set(0, 1.0, -1.42); sign2.rotation.y = Math.PI; g.add(sign2);
-    const light = new THREE.PointLight(0xffd890, 6, 10, 1.6); light.position.y = 2.5; g.add(light);
+    const star = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 2.2), new THREE.MeshBasicMaterial({ map: starTex, transparent: true, side: THREE.DoubleSide, depthWrite: false }));
+    star.position.y = this.labStarY; this.labStar = star; g.add(star);
+    const light = new THREE.PointLight(0xffd890, 4, 10, 1.6); light.position.set(0, 2.5, 5); g.add(light);
     return g;
   }
 
@@ -800,8 +780,8 @@ export class WorldView {
   update(t: number, dt: number) {
     this.waterNormal.offset.set(t * 0.01, t * 0.007);
     this.shopCoin.rotation.y = t * 1.2;
-    if (this.labStar) { this.labStar.rotation.y = t * 1.5; this.labStar.position.y = 5.0 + Math.sin(t * 2) * 0.15; }
-    if (this.labHolo) { this.labHolo.material.opacity = 0.82 + Math.sin(t * 7) * 0.06 + (Math.random() < 0.02 ? -0.3 : 0); this.labHolo.position.y = 3.0 + Math.sin(t * 1.3) * 0.08; }
+    if (this.labStar) { this.labStar.rotation.y = t * 1.5; this.labStar.position.y = this.labStarY + Math.sin(t * 2) * 0.15; }
+    if (this.labGlass) { const n = 1 - this.env.dayFactor; this.labGlass.emissiveIntensity = 0.9 * n; this.labGold.emissiveIntensity = 0.5 + 1.6 * n; } // night: warm windows, glowing star (interactive, so allowed: R3)
     wind.value = t;
     for (const o of this.toySpin) o.rotation.z = t * 2;
     this.toyBob.forEach((o, i) => { o.userData.y0 ??= o.position.y; o.position.y = o.userData.y0 + Math.sin(t * 1.6 + i) * 0.15; });

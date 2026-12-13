@@ -12,7 +12,7 @@ import { Net } from './net';
 import { Fx } from './fx';
 import { CALM_LOCK_HINT, isCalmLocked, isCalm, isMuted, onCalmChange, setCalm, setMuted } from './calm';
 import { initAudio, music, sfx, toggleMute } from './audio';
-import { GAME_VERSION, INPUT_HZ, PLAYER, RANGE, SHOP_POS, LAB_POS, WORLD_HALF, SAFE_RADIUS, SUIT_COLORS, VISOR_COLORS, VOLCANO, ICE, LAVA_Y } from '../../shared/config';
+import { GAME_VERSION, INPUT_HZ, PLAYER, RANGE, SHOP_POS, labDist, WORLD_HALF, SAFE_RADIUS, SUIT_COLORS, VISOR_COLORS, VOLCANO, ICE, LAVA_Y } from '../../shared/config';
 import { SPECIES } from '../../shared/species';
 import type { GameEvent } from '../../shared/emotes';
 import { heightAt, biomeAt, BIOME_NAMES } from '../../shared/terrain';
@@ -905,7 +905,7 @@ function guideTick(dt: number) {
 
 /** Dr. Molly's Lab on the plaza, or one of your own Habitat Domes. */
 function labNearby() {
-  if (Math.hypot(me.x - LAB_POS.x, me.z - LAB_POS.z) < RANGE.lab) return true;
+  if (labDist(me.x, me.z) < RANGE.lab) return true;
   for (const e of base.mods.values()) if (e.p.type === 'habitat' && e.p.owner === myName && Math.hypot(e.p.x - me.x, e.p.z - me.z) < 4.5) return true;
   return false;
 }

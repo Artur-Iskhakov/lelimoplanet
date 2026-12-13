@@ -2,7 +2,7 @@
 // Lab level → research every node (paying Molly Stars earned by solving tasks) → build an oxygen base, water pumps,
 // greenhouses, habitats and the Landing Pad with real watts → Planet Readiness 100 % → the Colony Ship lands.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { LAB_POS } from '../../shared/config';
+import { LAB_DOOR } from '../../shared/config';
 import { MODULE_BY_ID, nearWater, placementError, type ModuleId, type Placed } from '../../shared/buildings';
 import { TECH } from '../../shared/learning/tech';
 import { camps } from '../../shared/world';
@@ -43,7 +43,7 @@ describe('full playthrough', () => {
     const c = await Client.open(srv.port);
     await c.join('Pioneer');
     // ---------- learning ----------
-    await c.walkTo(LAB_POS.x + 2, LAB_POS.z + 2);
+    await c.walkTo(LAB_DOOR.x, LAB_DOOR.z);
     await c.act(() => c.send({ t: 'study', open: true }), m => m.t === 'you' && m.you.studying);
     await c.act(() => c.send({ t: 'learnLevel', level: 0 }), m => m.t === 'you' && m.you.learn.level === 0);
     const solve = async (req: object) => {
