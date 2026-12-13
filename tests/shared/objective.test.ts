@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { arrowAngle, pickObjective } from '../../shared/objective';
-import { LAB_POS, SHOP_POS, VOLCANO } from '../../shared/config';
+import { LAB_DOOR, SHOP_POS, VOLCANO } from '../../shared/config';
 import { BotKind } from '../../shared/protocol';
 
 const me = { x: 0, z: 0 };
@@ -13,7 +13,7 @@ describe('🎯 objective marker', () => {
     expect(pickObjective({ me, planet: 0, ev: 'study', boss: { x: 9, z: 9 } })?.kind).toBe('boss');
   });
   it('points at the place the mission needs', () => {
-    expect(pickObjective({ me, planet: 0, ev: 'study' })).toMatchObject({ kind: 'lab', x: LAB_POS.x, z: LAB_POS.z });
+    expect(pickObjective({ me, planet: 0, ev: 'study' })).toMatchObject({ kind: 'lab', x: LAB_DOOR.x, z: LAB_DOOR.z });
     expect(pickObjective({ me, planet: 0, ev: 'deposit' })).toMatchObject({ kind: 'shop', x: SHOP_POS.x });
     expect(pickObjective({ me, planet: 0, ev: 'volcano_rim' })).toMatchObject({ kind: 'volcano', x: VOLCANO.x });
   });

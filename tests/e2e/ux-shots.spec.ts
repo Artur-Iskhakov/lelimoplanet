@@ -31,8 +31,8 @@ test('ux screenshots', async ({ page }) => {
   await page.keyboard.press('Escape'); await page.waitForTimeout(300);
   await shot(page, '05-menu');
   await page.keyboard.press('Escape');
-  await srv.admin('tp Lev -7.5 6');
-  await page.waitForFunction(() => { (window as any).__steps = 1; const me = (window as any).__leo.me; return Math.hypot(me.x + 7.5, me.z - 6) < 1; }, null, { polling: 300, timeout: 30_000 });
+  await srv.admin('tp Lev -3.9 1.9');
+  await page.waitForFunction(() => { (window as any).__steps = 1; const me = (window as any).__leo.me; return Math.hypot(me.x + 3.9, me.z - 1.9) < 1; }, null, { polling: 300, timeout: 30_000 });
   await page.waitForTimeout(500);
   await shot(page, '06-near-lab');
   await page.keyboard.press('KeyE');

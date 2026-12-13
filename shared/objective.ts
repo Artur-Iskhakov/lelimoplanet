@@ -1,6 +1,6 @@
 // 🎯 GTA-style objective marker: where should I go right now?
 // Pure picker (client draws the beam, compass and minimap marker; tests check the choice).
-import { SHOP_POS, LAB_POS, VOLCANO, ICE } from './config';
+import { SHOP_POS, LAB_DOOR, VOLCANO, ICE } from './config';
 import { BotKind } from './protocol';
 
 export type TargetKind = 'siege' | 'alarm' | 'boss' | 'meteor' | 'shop' | 'lab' | 'volcano' | 'ice' | 'chest' | 'crystal' | 'bot' | 'camp' | 'peak' | 'biome' | 'player';
@@ -64,7 +64,7 @@ function missionTarget(o: ObjInput, ev: string): Target | null {
   const gold = 0xffd23a;
   switch (ev) {
     case 'buy': case 'upgrade': case 'deposit': return { ...SHOP_POS, label: ev === 'deposit' ? 'Vault (Levi Shop)' : 'Levi Shop', icon: '🛒', kind: 'shop', color: 0x38e0ff };
-    case 'study': case 'research': return { ...LAB_POS, label: 'Molly Institute', icon: '🔬', kind: 'lab', color: 0xff5fd8 };
+    case 'study': case 'research': return { ...LAB_DOOR, label: 'Molly Institute', icon: '🔬', kind: 'lab', color: 0xff5fd8 };
     case 'volcano_rim': case 'magma_crystal': return { x: VOLCANO.x, z: VOLCANO.z, label: ev === 'volcano_rim' ? 'Volcano rim' : 'Volcano', icon: '🌋', kind: 'volcano', color: 0xff6a20 };
     case 'ice_crystal': return { x: ICE.x, z: ICE.z, label: 'Ice Caves', icon: '❄️', kind: 'ice', color: 0x9fe8ff };
     case 'meteor': return o.meteor ? { ...o.meteor, label: 'Fallen meteor', icon: '☄️', kind: 'meteor', color: 0xff7a2a } : null;

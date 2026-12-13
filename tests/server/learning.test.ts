@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { LAB_POS } from '../../shared/config';
+import { LAB_DOOR } from '../../shared/config';
 import { Client, startServer, type TestServer } from '../helpers';
 
 let srv: TestServer;
@@ -12,7 +12,7 @@ const open = () => Client.open(srv.port, { 'cf-connecting-ip': `10.9.0.${ipN++}`
 async function atLab(name: string) {
   const c = await open();
   await c.join(name);
-  await c.walkTo(LAB_POS.x + 2, LAB_POS.z + 2);
+  await c.walkTo(LAB_DOOR.x, LAB_DOOR.z);
   await c.act(() => c.send({ t: 'study', open: true }), m => m.t === 'you' && m.you.studying);
   return c;
 }
