@@ -51,13 +51,14 @@ describe('tm schema', () => {
 });
 
 describe('tm rate limit', () => {
-  it('1 per second and 100 per session', () => {
-    const st = { last: 0, n: 0 };
-    expect(tmAllowed(st, 10_000)).toBe(true);
-    expect(tmAllowed(st, 10_500)).toBe(false);
-    expect(tmAllowed(st, 11_000)).toBe(true);
-    let t = 11_000, accepted = 2;
-    for (let i = 0; i < 200; i++) { t += 1000; if (tmAllowed(st, t)) accepted++; }
+  it('1 per second per kind and 100 per session', () => {
+    const st = { last: {}, n: 0 };
+    expect(tmAllowed(st, 'lab_open', 10_000)).toBe(true);
+    expect(tmAllowed(st, 'lab_open', 10_500)).toBe(false);
+    expect(tmAllowed(st, 'neuro_goal', 10_500)).toBe(true); // another kind has its own bucket
+    expect(tmAllowed(st, 'lab_open', 11_000)).toBe(true);
+    let t = 11_000, accepted = 3;
+    for (let i = 0; i < 200; i++) { t += 1000; if (tmAllowed(st, 'lab_open', t)) accepted++; }
     expect(accepted).toBe(100);
   });
 });
@@ -83,19 +84,33 @@ describe('server', () => {
     try { return d.prepare('SELECT player, value, info FROM metrics WHERE kind = ?').all(kind) as { player: string; value: number; info: string | null }[]; } finally { d.close(); }
   };
 
-  it('writes one metric per tm event, never changes stars, drops the rest', async () => {
+  it('writes one metric per tm event and drops the rest', async () => {
     const c = await Client.open(srv.port, { 'cf-connecting-ip': '10.44.0.1' });
     await c.join('Tmer');
     c.send({ t: 'tm', k: 'lab_open', v: 3 });
     await sleep(1150);
     c.send({ t: 'tm', k: 'lab_open', v: 'neuro' } as any); // refused by zod
     c.send({ t: 'tm', k: 'neuro_goal', v: 5 });
-    c.send({ t: 'tm', k: 'neuro_open', v: 1 }); // < 1 s later: dropped
+    c.send({ t: 'tm', k: 'neuro_open', v: 1 });
+    c.send({ t: 'tm', k: 'neuro_goal', v: 6 }); // same kind < 1 s later: dropped
     await sleep(500);
     expect(rows('lab_open').map(r => r.value)).toEqual([3]);
     expect(rows('neuro_goal').map(r => r.value)).toEqual([5]);
-    expect(rows('neuro_open')).toEqual([]);
+    expect(rows('neuro_open').map(r => r.value)).toEqual([1]); // own bucket: not dropped by neuro_goal
     expect(rows('lab_open')[0].info).toBeNull();
+    c.close();
+  }, 30_000);
+
+  it('a tm flood leaves stars and state unchanged', async () => {
+    const c = await Client.open(srv.port, { 'cf-connecting-ip': '10.44.0.3' });
+    await c.join('Flooder');
+    const before = JSON.stringify(c.you);
+    for (let i = 0; i < 150; i++) c.send({ t: 'tm', k: 'neuro_goal', v: i % 18 });
+    await c.flush();
+    const after = JSON.stringify(c.you);
+    expect(c.msgs.some(m => m.t === 'neuro')).toBe(false); // no stars, no neuro answer
+    expect(after).toBe(before);
+    expect(rows('neuro_goal').filter(r => r.player === 'flooder').length).toBeLessThanOrEqual(1);
     c.close();
   }, 30_000);
 

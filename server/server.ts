@@ -295,7 +295,7 @@ function route(p: Player, m: ValidClientMsg) {
     case 'callReply': w.onCall(p, m.id, m.accept); break;
     case 'gearTune': w.onGearTune(p, m.id as any); break;
     case 'progress': w.onProgress(p, m); break;
-    case 'tm': if (tmAllowed(p.tm ??= { last: 0, n: 0 })) w.metric(p, m.k, m.v); break; // 📊 numbers only; never stars, never NEURO_KINDS
+    case 'tm': if (tmAllowed(p.tm ??= { last: {}, n: 0 }, m.k)) w.metric(p, m.k, m.v); break; // 📊 numbers only; never stars, never NEURO_KINDS
     case 'feedback': if (Date.now() - (p.lastFeedbackAt ?? 0) > 5000) { p.lastFeedbackAt = Date.now(); w.metric(p, 'feedback', m.face, p.little ? undefined : m.text.replace(/[\x00-\x1f\x7f]+/g, ' ').slice(0, 300)); } break;
     case 'toy': w.onToyMoon(p, m); break;
     case 'fly': w.onFly(p); break;

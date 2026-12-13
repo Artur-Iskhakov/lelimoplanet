@@ -332,7 +332,8 @@ function start(port: BrainPort, neurons: NeuronTable, mb: MBData, hook: (h: Hook
     neurons, groups, regions, hasTeal: !!odorById('teal'),
     optoPolicy: (type, n) => optoPolicy(type, n, lang),
     setGoal(kind: GoalKind, odor?: OdorId, control?: OdorId, src: 'card' | 'parser' | 'helper' = 'card') {
-      if (started) link.tm('neuro_goal', goalTm(kind, src)); // 📊 which goal and how it was chosen, never the text
+      const tmv = goalTm(kind, src);
+      if (started && tmv >= 0) link.tm('neuro_goal', tmv); // 📊 which goal and how it was chosen, never the text
       const params: { odor?: OdorId; control?: OdorId } = {};
       if (odor) params.odor = odor;
       if (control && odorById(control)) params.control = control;

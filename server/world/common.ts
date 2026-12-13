@@ -25,7 +25,7 @@ export interface Player {
   call?: import('./calls').Call | null; lastCallAt?: number;
   lastFeedbackAt?: number;
   /** 📊 `tm` telemetry limiter state (this session) and the login time (inst_open bucket) */
-  tm?: { last: number; n: number }; loginAt?: number; instChecked?: boolean;
+  tm?: { last: Record<string, number>; n: number }; loginAt?: number; instChecked?: boolean;
   /** 🪰 Neuro Lab spam guard: last message (ms), last time per kind (ms), recent page timestamps (dedupe) */
   neuroGuard?: { at: number; kind: Record<string, number>; ts: number[] };
   /** 📍 last team ping (game time) */

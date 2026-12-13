@@ -77,10 +77,10 @@ export class Guard {
   registered(ip: string) { this.regIp.hit(ip); this.regAll.hit('all'); }
 }
 
-/** 📊 `tm` telemetry limit per session: at most 1 per second and 100 in all; extra messages are dropped without an answer. */
-export interface TmState { last: number; n: number }
-export function tmAllowed(st: TmState, now = Date.now()): boolean {
-  if (st.n >= TM_MAX_PER_SESSION || now - st.last < TM_MIN_GAP_MS) return false;
-  st.last = now; st.n++;
+/** 📊 `tm` telemetry limit per session: at most 1 per second for each kind and 100 in all; extra messages are dropped without an answer. */
+export interface TmState { last: Record<string, number>; n: number }
+export function tmAllowed(st: TmState, kind: string, now = Date.now()): boolean {
+  if (st.n >= TM_MAX_PER_SESSION || now - (st.last[kind] ?? -Infinity) < TM_MIN_GAP_MS) return false;
+  st.last[kind] = now; st.n++;
   return true;
 }
