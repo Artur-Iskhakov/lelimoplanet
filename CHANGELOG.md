@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased: Neuro Lab fly anatomy (VS-14)
+- **The arena fly looks more like a real fruit fly:** two small halteres (balance knobs) behind the wings, a feathery branched arista on each antenna, tan legs (not dark) with 5 foot segments and 2 claws, and thin dark bands at the back edge of each abdomen segment. The fly is now drawn at real size (about 2.5 mm), next to the 5 mm scale bar. Costs about 1,000 triangles and 1-2 draw calls. No protocol change.
+
 ## Unreleased: Neuro Lab little path (VS-13)
 - **A picture-only Neuro Lab for the youngest players.** It opens with `?path=little`, and always for a little-astronaut profile (the game tab tells the Neuro Lab). Three big picture cards show the result: the fly jumps, the fly eats sugar, teach the fly Blue. No text box, no numbers, no timer. Molly reads every line aloud and shows it as a caption (🔊 turns it off). Smells are shapes (Blue circle, Orange triangle, Teal square).
 - **Untimed NOW!:** the 🍬 NOW! button waits 8 seconds, with no countdown and no "missed" or red. After one miss it pulses harder; after two Molly gives the dopamine and says so.
