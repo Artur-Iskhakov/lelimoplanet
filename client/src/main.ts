@@ -12,7 +12,7 @@ import { Net } from './net';
 import { Fx } from './fx';
 import { CALM_LOCK_HINT, isCalmLocked, isCalm, isMuted, onCalmChange, setCalm, setMuted } from './calm';
 import { initAudio, music, sfx, toggleMute } from './audio';
-import { GAME_VERSION, INPUT_HZ, PLAYER, RANGE, SHOP_POS, LAB_POS, WORLD_HALF, SAFE_RADIUS, SUIT_COLORS, VISOR_COLORS, VOLCANO, ICE, LAVA_Y } from '../../shared/config';
+import { GAME_VERSION, INPUT_HZ, PLAYER, RANGE, SHOP_POS, labDist, WORLD_HALF, SAFE_RADIUS, SUIT_COLORS, VISOR_COLORS, VOLCANO, ICE, LAVA_Y } from '../../shared/config';
 import { SPECIES } from '../../shared/species';
 import { speak } from './ui/speak';
 import { GROWNUP_LINE, PORTRAIT_HEROES, REAL_NAME_HINT, heroSpeech, newEPrompt, stepEPrompt, E_VOICE } from '../../shared/picture';
@@ -924,7 +924,7 @@ function guideTick(dt: number) {
 
 /** Dr. Molly's Lab on the plaza, or one of your own Habitat Domes. */
 function labNearby() {
-  if (Math.hypot(me.x - LAB_POS.x, me.z - LAB_POS.z) < RANGE.lab) return true;
+  if (labDist(me.x, me.z) < RANGE.lab) return true;
   for (const e of base.mods.values()) if (e.p.type === 'habitat' && e.p.owner === myName && Math.hypot(e.p.x - me.x, e.p.z - me.z) < 4.5) return true;
   return false;
 }
@@ -1308,7 +1308,7 @@ function frame(ts?: number) {
     }
     if (offerEndsAt && performance.now() > offerEndsAt) { $('offer').classList.add('hidden'); offerEndsAt = 0; }
 
-    mapAcc += dt; if (mapAcc > 0.1) { mapAcc = 0; objective.set(pickTarget()); drawMinimap(); world.cullTrees(me.x, me.z); }
+    mapAcc += dt; if (mapAcc > 0.1) { mapAcc = 0; objective.set(pickTarget()); drawMinimap(); }
     objective.update(me, t, base.active || panelOpen() || me.life !== LifeState.Alive || ui.state.intro >= 0);
     base.update(t, dt, me.x, me.z, me.camYaw);
     if (base.deadlineAt && Math.floor(t) !== Math.floor(t - dt)) base.renderReady($('h-ready')); // ⏳ countdown once a second

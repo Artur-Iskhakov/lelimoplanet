@@ -1,6 +1,6 @@
 // World system: learning — the Molly Institute, Molly Stars, research (tech tree), tasks and the Library.
 import crypto from 'node:crypto';
-import { LAB_POS, PLAYER, RANGE } from '../../shared/config';
+import { labDist, PLAYER, RANGE } from '../../shared/config';
 import { CHALLENGE_BONUS, CHALLENGE_TASKS, TECH_BY_ID, challengeTopic, researchBlocker, starsFor } from '../../shared/learning/tech';
 import { checkAnswer, makeOffer, solution, stepHint, toView } from '../../shared/learning/tasks';
 import { TOPIC_BY_ID } from '../../shared/learning/topics';
@@ -40,7 +40,7 @@ function learnView(this: World, p: Player): LearnView {
 
 /** Safe places to study: the Molly Institute on the plaza, or one of your own Habitat Domes. */
 function atLab(this: World, p: Player) {
-  if (Math.hypot(p.x - LAB_POS.x, p.z - LAB_POS.z) < RANGE.lab + 1) return true;
+  if (labDist(p.x, p.z) < RANGE.lab + 1) return true;
   const me = p.profile.name.toLowerCase();
   return this.save.data.modules.some(m => m.type === 'habitat' && m.owner === me && Math.hypot(m.x - p.x, m.z - p.z) < 5);
 }
@@ -51,7 +51,7 @@ function onStudy(this: World, p: Player, open: boolean) {
     if (!this.atLab(p)) return this.err(p, 'Study at the Molly Institute on the plaza, or inside your own Habitat Dome.');
     p.studying = true; p.rover = false; p.hover = false;
     // 📊 inst_open (spec §8): first time the Institute opens for this player: seconds since login as a bucket, once, no info
-    if (Math.hypot(p.x - LAB_POS.x, p.z - LAB_POS.z) < RANGE.lab + 1 && !p.instChecked) {
+    if (labDist(p.x, p.z) < RANGE.lab + 1 && !p.instChecked) {
       p.instChecked = true; // one database look per session, never again
       if (!this.database?.hasMetric(p.profile.name, 'inst_open')) this.metric(p, 'inst_open', instBucket((Date.now() - (p.loginAt ?? Date.now())) / 1000));
     }

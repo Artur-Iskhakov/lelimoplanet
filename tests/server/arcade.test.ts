@@ -6,7 +6,7 @@
 // messages a second and, after a stall, can trip the 60-messages-a-second flood guard).
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { ARCADE_QUESTIONS } from '../../shared/arcade';
-import { LAB_POS, TICK_HZ } from '../../shared/config';
+import { LAB_DOOR, TICK_HZ } from '../../shared/config';
 import { Client, startServer, type TestServer } from '../helpers';
 
 const MIN_GAP = 0.25; // server/world/arcade.ts
@@ -21,7 +21,7 @@ it('race: only in the Molly Institute; right answers count, spam is ignored; win
   const isArcade = (m: { t: string }) => m.t === 'arcade';
   const no = await c.act(() => c.send({ t: 'arcade', act: 'start' }), m => m.t === 'err');
   expect(no.msg).toMatch(/Math & Engineering Lab of the Molly Institute/);
-  const x = LAB_POS.x + 2, z = LAB_POS.z + 2;
+  const x = LAB_DOOR.x, z = LAB_DOOR.z;
   await c.act(() => srv.admin(`tp Racer ${x} ${z}`), m => m.t === 'tp' && Math.hypot(m.x - x, m.z - z) < 0.5);
   await c.act(() => c.send({ t: 'study', open: true }), m => m.t === 'you' && m.you.studying);
   await c.act(() => c.send({ t: 'learnLevel', level: 0 }), m => m.t === 'you' && m.you.learn.level === 0);

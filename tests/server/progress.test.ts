@@ -1,6 +1,6 @@
 // 📈 Progress: a child links a parent, the parent sets this week's goal, right Lab answers fill it and the Molly Week streak.
 import { afterAll, beforeAll, expect, it } from 'vitest';
-import { LAB_POS } from '../../shared/config';
+import { LAB_DOOR } from '../../shared/config';
 import { Client, startServer, type TestServer } from '../helpers';
 
 let srv: TestServer;
@@ -19,7 +19,7 @@ it('parent goal → child solves 5 tasks → goal done, Molly Week kept; strange
   expect(no.msg).toMatch(/own child/);
   const set = await dad.act(() => dad.send({ t: 'progress', act: 'goal', who: 'kiddo', tasks: 5, reward: 'pizza night' }), m => m.t === 'progress');
   expect(set.kids[0].goal.tasks).toBe(5);
-  await kid.walkTo(LAB_POS.x + 2, LAB_POS.z + 2);
+  await kid.walkTo(LAB_DOOR.x, LAB_DOOR.z);
   await kid.act(() => kid.send({ t: 'study', open: true }), m => m.t === 'you' && m.you.studying);
   await kid.act(() => kid.send({ t: 'learnLevel', level: 1 }), m => m.t === 'you' && m.you.learn.level === 1);
   const doneP = dad.wait(m => m.t === 'sys' && /reached this week's goal/.test(m.text), dad.mark(), 30_000);

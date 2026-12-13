@@ -13,6 +13,9 @@ test('hero shows an emotion icon on a game event', async ({ page }) => {
   await page.fill('#f-pin', '1234');
   await page.click('#f-join');
   await expect(page.locator('#hud')).toBeVisible({ timeout: 30_000 });
+  // a new player starts with the story intro: its camera sees the whole island, and on SwiftShader each of those frames
+  // takes seconds, so the 30 s wait below polled only ~2 times and timed out. Skip it, as the other specs do.
+  await page.evaluate(() => (window as any).__ui.set({ intro: -1, tutorial: -1 }));
   await page.waitForFunction(() => (window as any).__leo.myAvatar.heroState().loaded, null, { timeout: 60_000 });
   expect(await page.evaluate(() => (window as any).__leo.myAvatar.emoteState())).toMatchObject({ emotion: null, bubble: false });
   const st = await page.evaluate(() => { const l = (window as any).__leo; l.gameEvent('coin'); return l.myAvatar.emoteState(); });

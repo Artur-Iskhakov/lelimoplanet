@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased: Molly Institute building (VS-06)
+- **The Molly Institute is a real building now.** A glass arch in a white frame with two swept glass wings, a gold-framed airlock door with steps and rails, a gold star above the door and a picture sign (star and microscope, no words). The spinning Molly Star stays on top. It stands on the plaza facing the middle, and at night its windows and star glow. The old holo-desk is gone.
+- **Walls are solid:** you walk round the building, up the steps to the door, and press E there to open the Institute. The 📍 marker now points at the door. Study range is measured from the door.
+- Sealed back wall with a service door. Deferred (art-director, later): pink neuro dome + glass corridor, sealed planter, wing framing.
+- Procedural (no new files): about 4,200 triangles, about 5 draw calls after merging. No protocol change.
+## Unreleased: Neuro Lab fits small screens
+- **Neuro Lab no longer gets cut off on small screens.** At 1024×768, 1280×720, 1366×768 and about 800 px wide the top bar wraps onto a second row and the "Brain → body" panel stays fully in view. Every button keeps its 44 px size.
+
+## Unreleased: Neuro Lab fly anatomy (VS-14)
+- **The arena fly looks more like a real fruit fly:** two small halteres (balance knobs) behind the wings, a feathery branched arista on each antenna, tan legs (not dark) with 5 foot segments and 2 claws, and thin dark bands at the back edge of each abdomen segment. The fly is now drawn at real size (about 2.5 mm), next to the 5 mm scale bar. Costs about 1,000 triangles and 1-2 draw calls. No protocol change.
+## Unreleased: bigger buttons for small hands
+- **Bigger buttons for small hands.** Buttons in the Molly Institute and the Neuro Lab now have at least 44 px to tap, so little fingers hit them more easily. Same look, a little more room.
+
 ## Unreleased: Neuro Lab little path (VS-13)
 - **A picture-only Neuro Lab for the youngest players.** It opens with `?path=little`, and always for a little-astronaut profile (the game tab tells the Neuro Lab). Three big picture cards show the result: the fly jumps, the fly eats sugar, teach the fly Blue. No text box, no numbers, no timer. Molly reads every line aloud and shows it as a caption (🔊 turns it off). Smells are shapes (Blue circle, Orange triangle, Teal square).
 - **Untimed NOW!:** the 🍬 NOW! button waits 8 seconds, with no countdown and no "missed" or red. After one miss it pulses harder; after two Molly gives the dopamine and says so.
@@ -14,6 +27,7 @@
 - **Every Neuro Lab science string now has a claim id** from `science/claims.json` (kept in code, not shown). A test fails when a string has no id or the id is not in the registry. No protocol change.
 
 ## Unreleased
+- **Smoother on slower computers:** the plaza now draws about 2.5 times fewer pieces and triangles per frame (Medium graphics), so the game runs better on a MacBook Air. Astronauts, monsters and plaza props are drawn in fewer pieces, far trees use a lighter copy, and grass, trees and rocks out of view are skipped. Same look; no protocol change.
 - **Playtest numbers (VS-16):** the game now counts, for Saturday, which Institute lab was opened, whether the Neuro Lab was used and which goal card was picked, and how long a player took to reach the Institute. Numbers only: no names, no typed text, nothing shown to players, nothing changes what a child sees or gets. Kept 90 days, deleted by `forget` (after the 90-day prune, the Institute time may be counted once more for a returning player). Protocol change (GAME_VERSION 33): the page refreshes once.
 - **Data retention (VS-00b):** play numbers are kept 90 days, feedback words 30 days, and safety copies of the saves 30 days; the host can now delete a player and all their data at once (`forget <name>`). Little astronauts send feedback with faces only. No protocol change.
 - **Calm lights and a sound limiter (VS-00c):** new "Calm lights" button (Esc menu and Neuro Lab bar) turns off bloom glow, camera shake and brain auto-spin, and keeps the spikes soft. It switches on by itself if your computer is set to "reduce motion", and it is remembered on this device. The red hit flash now shows at most twice a second, in a softer red (never in Calm lights). New big Sound on/off button (44 px) in the Esc menu and Neuro Lab bar; it also mutes read-aloud. All game sound now goes through a limiter that never goes above -12 dBFS. No protocol change.

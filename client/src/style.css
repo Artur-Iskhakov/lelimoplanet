@@ -686,3 +686,9 @@ body:has(#radio:not(.hidden)) #tutorial { top: 150px; }
 #why-barbara { text-align: center; }
 .grownup { display: flex; align-items: center; gap: 10px; margin: 0 0 8px; padding: 6px 10px; border-radius: 10px; background: rgba(255,201,74,0.12); border: 1px dashed var(--gold); font-size: 14px; }
 .grownup .gu-pic { font-size: 32px; line-height: 1; }
+
+/* U8 target sizes: every visible control has a >= 44x44 px hit area (VS-18) */
+.pill, .back { min-height: 44px; }
+.pill { display: inline-flex; align-items: center; justify-content: center; }
+.back { min-width: 44px; }
+button.x { min-width: 44px; min-height: 44px; }

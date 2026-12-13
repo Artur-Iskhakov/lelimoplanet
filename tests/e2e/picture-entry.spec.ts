@@ -47,8 +47,8 @@ test('picture-first entry: portraits, spoken names, E key picture, first-visit h
 
   // U4: standing at the Institute door shows the key picture (>= 64 px) + the Institute icon; voice at most twice
   await page.evaluate(() => { (window as any).__said.length = 0; });
-  await srv.admin('tp PictureKid -7.5 6');
-  await page.waitForFunction(() => { (window as any).__steps = 1; const me = (window as any).__leo.me; return Math.hypot(me.x + 7.5, me.z - 6) < 1; }, null, { polling: 300, timeout: 30_000 });
+  await srv.admin('tp PictureKid -3.9 1.9');
+  await page.waitForFunction(() => { (window as any).__steps = 1; const me = (window as any).__leo.me; return Math.hypot(me.x + 3.9, me.z - 1.9) < 1; }, null, { polling: 300, timeout: 30_000 });
   const key = page.locator('#prompt .keyE');
   await expect(key).toBeVisible();
   const kb = (await key.boundingBox())!;

@@ -19,6 +19,7 @@ export function disposeTree(root: THREE.Object3D | null | undefined) {
   root.removeFromParent();
   root.traverse(o => {
     const m = o as THREE.Mesh;
+    if ((m as unknown as THREE.SkinnedMesh).isSkinnedMesh) (m as unknown as THREE.SkinnedMesh).skeleton?.dispose(); // bone texture
     if (m.geometry && !isShared(m.geometry)) m.geometry.dispose();
     const mat = m.material as THREE.Material | THREE.Material[] | undefined;
     if (Array.isArray(mat)) mat.forEach(disposeMaterial); else if (mat) disposeMaterial(mat);
