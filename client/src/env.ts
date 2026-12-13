@@ -197,6 +197,11 @@ export class Env {
   private nightFill: THREE.MeshStandardMaterial[] = [];
   /** A cheap night rim for a dark metal prop (no light, no draw call): a soft blue emissive that fades out by day. */
   registerNightFill(m: THREE.MeshStandardMaterial) { m.emissive.set(0x5a78b8); m.emissiveIntensity = 0; this.nightFill.push(m); }
+  /** For mergeStatic: lamp materials merge only with lamps, and a dropped duplicate leaves the list. */
+  readonly lamps = {
+    has: (m: THREE.Material) => this.lampMats.includes(m as THREE.MeshStandardMaterial) || this.nightFill.includes(m as THREE.MeshStandardMaterial),
+    drop: (m: THREE.Material) => { this.lampMats = this.lampMats.filter(x => x !== m); this.nightFill = this.nightFill.filter(x => x !== m); },
+  };
 
   set(phase: number, weather: Weather) {
     this.phase = phase; this.phaseAt = performance.now();

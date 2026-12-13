@@ -1288,7 +1288,7 @@ function frame(ts?: number) {
     }
     if (offerEndsAt && performance.now() > offerEndsAt) { $('offer').classList.add('hidden'); offerEndsAt = 0; }
 
-    mapAcc += dt; if (mapAcc > 0.1) { mapAcc = 0; objective.set(pickTarget()); drawMinimap(); world.cullTrees(me.x, me.z); }
+    mapAcc += dt; if (mapAcc > 0.1) { mapAcc = 0; objective.set(pickTarget()); drawMinimap(); }
     objective.update(me, t, base.active || panelOpen() || me.life !== LifeState.Alive || ui.state.intro >= 0);
     base.update(t, dt, me.x, me.z, me.camYaw);
     if (base.deadlineAt && Math.floor(t) !== Math.floor(t - dt)) base.renderReady($('h-ready')); // ⏳ countdown once a second

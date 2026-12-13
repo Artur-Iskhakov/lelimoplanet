@@ -6,7 +6,10 @@ import { GRID_N, heightGrid, heightAt, biomeAt, slopeAt, NOVA_N, novaGrid, NOVA_
 import { NOVA } from '../../shared/planets';
 import { TOY, TOY_GAMES, TOY_HOME_PORTAL, TOY_PORTAL, TOY_STATIONS, onToy } from '../../shared/toymoon';
 import { makeColonyShip } from './models';
-import { instanceModel, models, type ModelName } from './modelLib';
+import { models, type ModelName } from './modelLib';
+import { CulledInstances } from './culledInstances';
+import { mergeStatic } from './merge';
+import { quietRandom } from './quietRandom';
 import { VOLCANO, LAVA_Y, LAB_POS } from '../../shared/config';
 import { decorations, camps } from '../../shared/world';
 import { CREWS } from '../../shared/crews';
@@ -40,6 +43,21 @@ function addWind(mat: THREE.Material, strength: number) {
       transformed.x += sway * ${strength.toFixed(3)} * max(0.0, position.y);
       transformed.z += sway * ${(strength * 0.6).toFixed(3)} * max(0.0, position.y);`);
   };
+}
+/** Grass draw radius (m) for the shader fade; set from the preset. */
+const grassFade = { value: 90 };
+/** Wind plus a distance fade: a tuft shrinks into the ground over the last quarter of the grass radius, so the CPU cut at the radius never pops. */
+function addWindFade(mat: THREE.Material, strength: number) {
+  mat.onBeforeCompile = (sh) => {
+    sh.uniforms.uWind = wind; sh.uniforms.uFadeR = grassFade;
+    sh.vertexShader = 'uniform float uWind;\nuniform float uFadeR;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+      vec3 ip = vec3(instanceMatrix[3][0], instanceMatrix[3][1], instanceMatrix[3][2]);
+      float sway = sin(uWind * 1.7 + ip.x * 0.23 + ip.z * 0.31) + 0.5 * sin(uWind * 3.1 + ip.x * 0.7);
+      transformed.x += sway * ${strength.toFixed(3)} * max(0.0, position.y);
+      transformed.z += sway * ${(strength * 0.6).toFixed(3)} * max(0.0, position.y);
+      transformed *= 1.0 - smoothstep(uFadeR * 0.75, uFadeR, distance(ip, cameraPosition));`);
+  };
+  mat.customProgramCacheKey = () => 'wind-fade'; // grass and flowers shared one program before too (same callback source)
 }
 
 function noiseTexture(size: number, seed: number, lo: number, hi: number) {
@@ -87,10 +105,12 @@ export class WorldView {
     scene.add(this.buildGrass());
     scene.add(this.craters);
     scene.add(this.buildCamps());
+    engine.preRender.push(() => this.cull(engine.camera));
     engine.onPreset.push((p: Preset) => {
       const n = PRESETS[p].grass;
-      this.grass.visible = this.flowers.visible = n > 0;
-      this.grass.count = Math.min(n, (this.grass as any).maxCount); this.flowers.count = Math.min(Math.round(n / 6), (this.flowers as any).maxCount);
+      this.grassN = Math.min(n, (this.grass as any).maxCount); this.flowersN = Math.min(Math.round(n / 6), (this.flowers as any).maxCount);
+      grassFade.value = PRESETS[p].grassR;
+      this.grassAt.set(1e9, 0, 0); // re-pick the tufts on the next frame
     });
   }
 
@@ -139,38 +159,92 @@ export class WorldView {
         '  diffuseColor.rgb *= 1.0 - min(1.0, vGlow) * 0.6;\n' +
         '  totalEmissiveRadiance += g * mix(vec3(1.6, 0.35, 0.06), vec3(2.8, 1.1, 0.25), crust * crust);\n }');
     };
-    const mesh = new THREE.Mesh(geo, mat);
-    mesh.receiveShadow = true;
-    return mesh;
+    // perf (VS-01): 6 x 6 tiles that share the vertex buffers (same triangles, same normals at the seams);
+    // each tile has its own index and bounding sphere, so the tiles outside the view are skipped
+    THREE.MathUtils.generateUUID(); // the single terrain mesh these tiles replace drew one UUID: keep the page's random stream in step
+    return quietRandom(() => {
+      const T = 6, cells = N - 1, g = new THREE.Group(), box = new THREE.Box3(), v = new THREE.Vector3();
+      for (let tj = 0; tj < T; tj++) for (let ti = 0; ti < T; ti++) {
+        const j0 = Math.floor(cells * tj / T), j1 = Math.floor(cells * (tj + 1) / T), i0 = Math.floor(cells * ti / T), i1 = Math.floor(cells * (ti + 1) / T);
+        const sub: number[] = [];
+        box.makeEmpty();
+        for (let j = j0; j < j1; j++) for (let i = i0; i < i1; i++) {
+          const k = (j * cells + i) * 6;
+          for (let q = 0; q < 6; q++) sub.push(idx[k + q]);
+        }
+        for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) box.expandByPoint(v.fromArray(pos, (j * N + i) * 3));
+        const tile = new THREE.BufferGeometry();
+        for (const [name, a] of Object.entries(geo.attributes)) tile.setAttribute(name, a);
+        tile.setIndex(sub);
+        tile.boundingBox = box.clone(); tile.boundingSphere = box.getBoundingSphere(new THREE.Sphere());
+        const mesh = new THREE.Mesh(tile, mat);
+        mesh.receiveShadow = true;
+        g.add(mesh);
+      }
+      return g;
+    });
   }
   lavaTime = { value: 0 };
   /** the hand-made trees (hidden when the professional models arrive) */
   private procTrees: THREE.Object3D[] = [];
-  /** model trees in 100 m chunks: far chunks are hidden (and the camera skips chunks out of view) */
-  private treeChunks: { obj: THREE.Object3D; x: number; z: number }[] = [];
+  /** model trees and rocks: culled (and trees LOD-switched) one by one every frame (culledInstances.ts) */
+  private culled = quietRandom(() => new CulledInstances());
 
   /** 🎨 Medium/High graphics: stylized model trees instead of the hand-made ones (alien trees in the Violet Woods). */
   useModels() {
     const pick = (d: { kind: string; biome: number }, i: number): ModelName =>
       d.biome === 1 ? (['alien1', 'alien2', 'alien3', 'alien4'] as const)[i % 4] : d.kind === 'pine' ? (i % 2 ? 'pine1' : 'pine2') : (['tree1', 'tree2', 'tree3'] as const)[i % 3];
     const H: Partial<Record<ModelName, number>> = { tree1: 5.6, tree2: 5.2, tree3: 5.8, pine1: 6.5, pine2: 6.0, alien1: 4.4, alien2: 4.4, alien3: 4.8, alien4: 4.6 };
-    const groups = new Map<string, { name: ModelName; mats: THREE.Matrix4[]; x: number; z: number }>();
+    const groups = new Map<ModelName, THREE.Matrix4[]>();
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), p = new THREE.Vector3(), s = new THREE.Vector3();
     decorations.filter(d => d.kind === 'tree' || d.kind === 'pine').forEach((d, i) => {
       const name = pick(d, i);
       if (!models.has(name)) return;
-      const cx = Math.floor(d.x / 100), cz = Math.floor(d.z / 100), key = `${name}|${cx}|${cz}`;
-      const gr = groups.get(key) ?? { name, mats: [], x: cx * 100 + 50, z: cz * 100 + 50 };
-      gr.mats.push(m4.clone().compose(p.set(d.x, d.y - 0.15, d.z), q.setFromEuler(e.set(0, d.rot, 0)), s.setScalar(d.s)));
-      groups.set(key, gr);
+      const list = groups.get(name) ?? [];
+      list.push(m4.clone().compose(p.set(d.x, d.y - 0.15, d.z), q.setFromEuler(e.set(0, d.rot, 0)), s.setScalar(d.s)));
+      groups.set(name, list);
     });
     if (!groups.size) return;
-    for (const gr of groups.values()) {
-      const obj = instanceModel(models.scene(gr.name)!, gr.mats, { height: H[gr.name] ?? 5 });
-      this.engine.scene.add(obj);
-      this.treeChunks.push({ obj, x: gr.x, z: gr.z });
-    }
+    for (const [name, mats] of groups) this.culled.addModel(models.scene(name)!, mats, { height: H[name] ?? 5 });
     for (const o of this.procTrees) o.visible = false;
+  }
+
+  private grassAll = { m: new Float32Array(0), c: new Float32Array(0), n: 0 };
+  private flowersAll = { m: new Float32Array(0), c: new Float32Array(0), n: 0 };
+  private grassN = 0; private flowersN = 0;
+  private grassAt = new THREE.Vector3(1e9, 0, 0);
+  /** Only the tufts within the preset's grass radius of the camera are drawn (re-picked after the camera moves 3 m). */
+  private cullGrass(cp: THREE.Vector3) {
+    const R = PRESETS[this.engine.preset].grassR;
+    if (!R || !this.grassN) { this.grass.visible = this.flowers.visible = false; return; }
+    if (cp.distanceToSquared(this.grassAt) < 9) return;
+    this.grassAt.copy(cp);
+    const r2 = (R + 3) ** 2; // + the 3 m the camera may move before the next pick; the shader has shrunk them to 0 at R
+    const pack = (im: THREE.InstancedMesh, all: { m: Float32Array; c: Float32Array; n: number }, limit: number) => {
+      const m = im.instanceMatrix.array as Float32Array, c = im.instanceColor!.array as Float32Array;
+      let k = 0;
+      for (let i = 0, n = Math.min(limit, all.n); i < n; i++) {
+        const o = i * 16, dx = all.m[o + 12] - cp.x, dy = all.m[o + 13] - cp.y, dz = all.m[o + 14] - cp.z;
+        if (dx * dx + dy * dy + dz * dz > r2) continue;
+        m.set(all.m.subarray(o, o + 16), k * 16); c.set(all.c.subarray(i * 3, i * 3 + 3), k * 3); k++;
+      }
+      im.count = k; im.visible = k > 0;
+      if (k) {
+        im.instanceMatrix.clearUpdateRanges(); im.instanceMatrix.addUpdateRange(0, k * 16); im.instanceMatrix.needsUpdate = true;
+        im.instanceColor!.clearUpdateRanges(); im.instanceColor!.addUpdateRange(0, k * 3); im.instanceColor!.needsUpdate = true;
+      }
+    };
+    pack(this.grass, this.grassAll, this.grassN); pack(this.flowers, this.flowersAll, this.flowersN);
+  }
+
+  /** Right before every render: which grass, model trees and rocks are drawn, in which detail, and which cast shadows. */
+  private cull(camera: THREE.Camera) {
+    this.cullGrass((camera as THREE.PerspectiveCamera).position);
+    const pr = PRESETS[this.engine.preset], sun = this.engine.sun;
+    const shadows = sun.castShadow && this.engine.renderer.shadowMap.enabled;
+    if (shadows) { sun.updateMatrixWorld(); sun.target.updateMatrixWorld(); sun.shadow.updateMatrices(sun); }
+    camera.updateMatrixWorld();
+    this.culled.update(camera, shadows ? sun : null, pr.far + 40, pr.treeLod);
   }
 
   /** Low graphics: one soft dark disc under every tree, rock and crystal (a single draw call) — the world looks grounded. */
@@ -189,12 +263,6 @@ export class WorldView {
     });
     mesh.renderOrder = 1;
     return mesh;
-  }
-
-  /** Hide model-tree chunks beyond the fog. */
-  cullTrees(cx: number, cz: number) {
-    const far = PRESETS[this.engine.preset].far + 40;
-    for (const c of this.treeChunks) c.obj.visible = Math.hypot(c.x - cx, c.z - cz) < far;
   }
 
   /** 🪐 Nova: rust-red crystal desert, pink mesas, violet craters, and the spaceport in the middle. */
@@ -303,6 +371,7 @@ export class WorldView {
     g.add(this.portal(TOY_HOME_PORTAL.x, TOY_HOME_PORTAL.z, '🏠 Back to the plaza'));
     g.add(this.portal(TOY_PORTAL.x, TOY_PORTAL.z, '🧸 TOY MOON', Math.PI / 4));
     const title = this.sign('🧸 TOY MOON', '#ff4f8a', 12); at(title, TOY.x, TOY.z + 2, 9);
+    mergeStatic(g, new Set<THREE.Object3D>([...this.toySpin, ...this.toyBob]), this.env.lamps); // perf (VS-01)
     return g;
   }
 
@@ -433,6 +502,10 @@ export class WorldView {
       rockMesh.setColorAt(i, col.setHex(d.biome === 5 ? [0x8a3f2e, 0x6e2f2a, 0x9a5a3a][i % 3] : d.biome === 3 ? [0x26211f, 0x332b27, 0x1f1a18][i % 3] : d.biome === 4 ? [0x9fb0c4, 0xb8c6d6, 0x8a9bb0][i % 3] : [0x7a7480, 0x6a6470, 0x857d78][i % 3]));
     });
     rockMesh.castShadow = true; rockMesh.receiveShadow = true;
+    // perf (VS-01): the rocks are drawn copy by copy (only those in view or shading the view), not all 330 in both passes
+    const rockMats = rocks.map((_, i) => { const m = new THREE.Matrix4(); rockMesh.getMatrixAt(i, m); return m; });
+    this.culled.addMesh(rockGeo, rockMesh.material as THREE.Material, rockMats, (rockMesh.instanceColor!.array as Float32Array).slice(0, rocks.length * 3), true, true);
+    g.add(this.culled.group);
 
     const crystalGeo = new THREE.OctahedronGeometry(0.6, 0).scale(1, 2.6, 1).translate(0, 1.0, 0);
     const mkCrystal = (color: number, list: typeof crystals) => {
@@ -469,7 +542,7 @@ export class WorldView {
     }
     g.add(obsMesh, spikeMesh, this.buildLava());
     this.procTrees = [trunks, canopies, pinesMesh];
-    g.add(trunks, canopies, pinesMesh, rockMesh,
+    g.add(trunks, canopies, pinesMesh,
       mkCrystal(0x2fc8ff, crystals.filter((_, i) => i % 2 === 0)), mkCrystal(0xd23fd8, crystals.filter((_, i) => i % 2 === 1)));
     return g;
   }
@@ -494,16 +567,17 @@ export class WorldView {
 
   private buildGrass() {
     const g = new THREE.Group();
-    const blade = new THREE.ConeGeometry(0.06, 0.6, 3).translate(0, 0.3, 0);
+    // open-ended: the base caps faced the ground and were never seen (half the grass triangles)
+    const blade = new THREE.ConeGeometry(0.06, 0.6, 3, 1, true).translate(0, 0.3, 0);
     const tuft = mergeGeometries([0, 1, 2, 3, 4, 5].map(k => blade.clone().rotateZ((k - 2.5) * 0.16).rotateY(k * 1.1).translate((k - 2.5) * 0.07, 0, (k % 2) * 0.08 - 0.04)));
     const max = 20000;
     const mat = new THREE.MeshStandardMaterial({ roughness: 0.95 });
-    addWind(mat, 0.18);
+    addWindFade(mat, 0.18);
     this.grass = new THREE.InstancedMesh(tuft, mat, max);
     (this.grass as any).maxCount = max;
     const fmat = new THREE.MeshStandardMaterial({ roughness: 0.6, emissive: 0x111111 });
-    addWind(fmat, 0.12);
-    this.flowers = new THREE.InstancedMesh(mergeGeometries([new THREE.CylinderGeometry(0.012, 0.012, 0.45, 3).translate(0, 0.22, 0).toNonIndexed(), new THREE.IcosahedronGeometry(0.08, 0).translate(0, 0.47, 0)]), fmat, 3500);
+    addWindFade(fmat, 0.12);
+    this.flowers = new THREE.InstancedMesh(mergeGeometries([new THREE.CylinderGeometry(0.012, 0.012, 0.45, 3, 1, true).translate(0, 0.22, 0).toNonIndexed(), new THREE.IcosahedronGeometry(0.08, 0).translate(0, 0.47, 0)]), fmat, 3500);
     (this.flowers as any).maxCount = 3500;
     const rnd = mulberry32(5);
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3(), col = new THREE.Color(), up = new THREE.Vector3(0, 1, 0);
@@ -528,6 +602,10 @@ export class WorldView {
       }
     }
     this.grass.receiveShadow = true;
+    // keep every placed tuft; cullGrass() copies only the ones near the camera to the front of the instance buffers
+    this.grassAll = { m: (this.grass.instanceMatrix.array as Float32Array).slice(0, n * 16), c: (this.grass.instanceColor!.array as Float32Array).slice(0, n * 3), n };
+    this.flowersAll = { m: (this.flowers.instanceMatrix.array as Float32Array).slice(0, f * 16), c: (this.flowers.instanceColor!.array as Float32Array).slice(0, f * 3), n: f };
+    for (const im of [this.grass, this.flowers]) { im.frustumCulled = false; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.count = 0; }
     g.add(this.grass, this.flowers);
     return g;
   }
@@ -581,6 +659,8 @@ export class WorldView {
     }
     g.add(this.buildShop(top));
     g.add(this.buildLab(top));
+    // perf (VS-01): static pieces with the same material settings become one mesh (moving ones stay as they are)
+    mergeStatic(g, new Set<THREE.Object3D>([this.shopCoin, this.labStar, this.labHolo]), this.env.lamps);
     return g;
   }
 
@@ -670,6 +750,7 @@ export class WorldView {
 
   private buildCamps() {
     const g = new THREE.Group();
+    const flags = new Set<THREE.Object3D>();
     camps.forEach((c, i) => {
       const crew = CREWS[i];
       const y = heightAt(c.x, c.z);
@@ -682,7 +763,7 @@ export class WorldView {
       const door = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.3, 0.3), accent); door.position.set(c.x, y + 0.6, c.z + 2.05);
       const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 5), shell); pole.position.set(c.x + 3, y + 2.5, c.z);
       const flag = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 1), new THREE.MeshStandardMaterial({ color: crew.color, side: THREE.DoubleSide, emissive: crew.color, emissiveIntensity: 0.25 }));
-      flag.position.set(c.x + 3.8, y + 4.4, c.z); (flag as any).isFlag = true;
+      flag.position.set(c.x + 3.8, y + 4.4, c.z); (flag as any).isFlag = true; flags.add(flag);
       const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.15, 10, 8), glow); beacon.position.set(c.x + 3, y + 5.05, c.z);
       g.add(dome, band, door, pole, flag, beacon);
       for (let k = 0; k < 4; k++) {
@@ -691,6 +772,7 @@ export class WorldView {
         g.add(crate);
       }
     });
+    mergeStatic(g, flags, this.env.lamps); // perf (VS-01): flags wave, the rest is merged by material settings
     this.campGroup = g;
     return g;
   }

@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased: Neuro Lab fits small screens
+- **Neuro Lab no longer gets cut off on small screens.** At 1024×768, 1280×720, 1366×768 and about 800 px wide the top bar wraps onto a second row and the "Brain → body" panel stays fully in view. Every button keeps its 44 px size.
+
 ## Unreleased: Neuro Lab fly anatomy (VS-14)
 - **The arena fly looks more like a real fruit fly:** two small halteres (balance knobs) behind the wings, a feathery branched arista on each antenna, tan legs (not dark) with 5 foot segments and 2 claws, and thin dark bands at the back edge of each abdomen segment. The fly is now drawn at real size (about 2.5 mm), next to the 5 mm scale bar. Costs about 1,000 triangles and 1-2 draw calls. No protocol change.
 ## Unreleased: bigger buttons for small hands
@@ -25,6 +28,7 @@
 - **Every Neuro Lab science string now has a claim id** from `science/claims.json` (kept in code, not shown). A test fails when a string has no id or the id is not in the registry. No protocol change.
 
 ## Unreleased
+- **Smoother on slower computers:** the plaza now draws about 2.5 times fewer pieces and triangles per frame (Medium graphics), so the game runs better on a MacBook Air. Astronauts, monsters and plaza props are drawn in fewer pieces, far trees use a lighter copy, and grass, trees and rocks out of view are skipped. Same look; no protocol change.
 - **Playtest numbers (VS-16):** the game now counts, for Saturday, which Institute lab was opened, whether the Neuro Lab was used and which goal card was picked, and how long a player took to reach the Institute. Numbers only: no names, no typed text, nothing shown to players, nothing changes what a child sees or gets. Kept 90 days, deleted by `forget` (after the 90-day prune, the Institute time may be counted once more for a returning player). Protocol change (GAME_VERSION 33): the page refreshes once.
 - **Data retention (VS-00b):** play numbers are kept 90 days, feedback words 30 days, and safety copies of the saves 30 days; the host can now delete a player and all their data at once (`forget <name>`). Little astronauts send feedback with faces only. No protocol change.
 - **Calm lights and a sound limiter (VS-00c):** new "Calm lights" button (Esc menu and Neuro Lab bar) turns off bloom glow, camera shake and brain auto-spin, and keeps the spikes soft. It switches on by itself if your computer is set to "reduce motion", and it is remembered on this device. The red hit flash now shows at most twice a second, in a softer red (never in Calm lights). New big Sound on/off button (44 px) in the Esc menu and Neuro Lab bar; it also mutes read-aloud. All game sound now goes through a limiter that never goes above -12 dBFS. No protocol change.
