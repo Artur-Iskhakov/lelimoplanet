@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { FACT_CLAIMS, KEY_CLAIMS, NARR_CLAIMS, NARR_NOT_SCIENCE } from '../../client/src/neuro/claims';
 import { NARRATION_EN } from '../../client/src/neuro/experiments';
 import { FACTS, NARR, tr, type Key } from '../../client/src/neuro/i18n';
-import { WORLD_CARDS } from '../../client/src/whySo';
+import { WORLD_CARDS, labelFor } from '../../client/src/whySo';
 
 interface Claim { id: string; label: string; source_title: string | null; where?: string[] }
 const claims: Claim[] = JSON.parse(readFileSync('science/claims.json', 'utf8'));
@@ -78,5 +78,31 @@ describe('registry "where" keys', () => {
       const m = key?.match(/^([A-Za-z0-9]+)(?: \(RU\))?$/);
       if (file === 'client/src/neuro/i18n.ts' && m && !STALE.includes(m[1])) expect(keys, `${c.id}: i18n.ts has no key ${m[1]}`).toContain(m[1]);
     }
+  });
+});
+
+describe('model output is never shown as REAL', () => {
+  const first = (r: readonly string[] | undefined) => claims.find(c => c.id === r?.[0])?.label;
+  it('simulated-fly lines lead with a MODEL id', () => {
+    for (const k of ['train.missed', 'test.pi', 'result.pi']) expect(first(NARR_CLAIMS[k]), k).toBe('MODEL');
+    for (const k of ['aplOff', 'aplExplainOff'] as const) expect(first(KEY_CLAIMS[k] as readonly string[]), k).toBe('MODEL');
+  });
+  it('an unknown label is neutral, not REAL', () => {
+    expect(labelFor(undefined).icon).toBe('?');
+    expect(labelFor('REAL').en).toBe('real');
+  });
+});
+
+describe('scheduled text fixes (registry 1, 2, 4, E1, E6)', () => {
+  it('are applied in EN and RU', () => {
+    expect(NARR.en['viz.aplOff']).toContain('about 3 times');
+    expect(NARR.ru['viz.aplOff']).toContain('в 3 раза');
+    expect(NARR.en['viz.place.odor']).toContain('about 50');
+    expect(NARR.ru['viz.place.odor']).toContain('примерно 50');
+    expect(FACTS.en[6]).toContain('one of the thickest, fastest');
+    expect(FACTS.ru[6]).toContain('один из самых толстых');
+    expect(tr('ru', 'creditsIntro')).not.toContain('живой');
+    expect(tr('en', 'inspNT')).toContain('(predicted)');
+    expect(tr('ru', 'inspNT')).toContain('(предсказан)');
   });
 });

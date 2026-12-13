@@ -13,9 +13,12 @@ test('Neuro Lab "?" chip opens a Why so? card (keyboard, focus return, next step
     // never opens by itself
     await expect(page.getByTestId('why-card')).toHaveCount(0);
     const chip = page.locator('.why-chip').first();
-    const box = await chip.boundingBox();
-    expect(box!.width).toBeGreaterThanOrEqual(44);
-    expect(box!.height).toBeGreaterThanOrEqual(44);
+    for (const c of await page.locator('.why-chip').all()) {
+      if (!(await c.isVisible())) continue;
+      const box = await c.boundingBox();
+      expect(box!.width).toBeGreaterThanOrEqual(44);
+      expect(box!.height).toBeGreaterThanOrEqual(44);
+    }
     // keyboard open (Enter)
     await chip.focus();
     await page.keyboard.press('Enter');
@@ -39,5 +42,24 @@ test('Neuro Lab "?" chip opens a Why so? card (keyboard, focus return, next step
     // Space opens too
     await page.keyboard.press('Space');
     await expect(card).toBeVisible();
+  } finally { await srv.stop(); }
+});
+
+test('the saved-fly world card opens from Neuro Lab (Experiments drawer)', async ({ page }) => {
+  const srv = await startServer();
+  try {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(`http://127.0.0.1:${srv.port}/neurolab.html?mock=1&quality=low`);
+    await page.waitForFunction(() => (window as any).__neuro?.ready === true, null, { timeout: 60_000, polling: 250 });
+    await page.evaluate(() => (window as any).__neuro.api.set({ drawer: true }));
+    const chip = page.locator('.drawer .why-chip[data-claim="neuro-saved-fly-memory"]');
+    await chip.waitFor({ timeout: 10_000 });
+    await chip.focus();
+    await page.keyboard.press('Enter');
+    const card = page.getByTestId('why-card');
+    await expect(card).toContainText('Your saved fly is paused, like a photo.');
+    await expect(card.locator('.why-label')).toContainText('game rule');
+    await page.keyboard.press('Escape');
+    await expect(card).toHaveCount(0);
   } finally { await srv.stop(); }
 });

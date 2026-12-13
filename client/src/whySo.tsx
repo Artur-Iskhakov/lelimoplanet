@@ -28,6 +28,9 @@ export const LABELS: Record<ClaimLabel, { icon: string; shape: string; en: strin
   FICTION: { icon: '✨', shape: '◆', en: 'made-up', ru: 'выдумано' },
   GAME_RULE: { icon: '✨', shape: '◆', en: 'game rule', ru: 'правило игры' },
 };
+const NEUTRAL = { icon: '?', shape: '', en: '', ru: '' };
+/** Label for a card; a missing or unknown label is neutral, never REAL. */
+export const labelFor = (l: ClaimLabel | undefined) => (l && LABELS[l]) || NEUTRAL;
 const TX = {
   en: { why: 'Why so?', close: 'Close', speak: 'Read aloud', grown: 'For grown-ups', source: 'Source', simp: 'Simplified', out: '↗ leaves Leo Planet', loading: '…' },
   ru: { why: 'Почему так?', close: 'Закрыть', speak: 'Читать вслух', grown: 'Для взрослых', source: 'Источник', simp: 'Упрощено', out: '↗ уводит из Leo Planet', loading: '…' },
@@ -54,7 +57,7 @@ export function closeWhy() {
 export const whyIsOpen = () => current !== null;
 
 const CSS = `
-.why-chip{all:unset;pointer-events:auto;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;margin:-10px -6px;cursor:pointer;vertical-align:middle;font:800 16px/1 system-ui,sans-serif;color:#fff;-webkit-tap-highlight-color:transparent}
+.why-chip{all:unset;pointer-events:auto;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;margin:0 2px;cursor:pointer;vertical-align:middle;font:800 16px/1 system-ui,sans-serif;color:#fff;-webkit-tap-highlight-color:transparent}
 .why-chip>span{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;background:#3b6df0;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.5)}
 .why-chip:hover>span{background:#5a85ff}
 .why-chip:focus-visible{outline:3px solid #ffd54a;outline-offset:-4px;border-radius:12px}
@@ -89,7 +92,8 @@ function WhyHost() {
   if (!w) return null;
   const t = TX[w.lang];
   const main = reg?.get(w.claims[0]);
-  const label = LABELS[w.label ?? main?.label ?? 'REAL'];
+  // never guess a label: until the registry answers (or if the id is missing) show a neutral "?" instead of REAL
+  const label = labelFor(w.label ?? main?.label);
   const entries = w.claims.map(id => reg?.get(id)).filter((e): e is Entry => !!e);
   const speak = () => {
     try {
@@ -102,7 +106,7 @@ function WhyHost() {
   return (
     <div class="why-card" role="dialog" aria-modal="false" aria-label={t.why} tabIndex={-1} ref={card} data-testid="why-card" data-claim={w.claims[0]}>
       <h3>{t.why}</h3>
-      <span class="why-label" data-label={w.label ?? main?.label}>{label.icon} {label[w.lang]} {label.shape}</span>
+      <span class="why-label" data-label={w.label ?? main?.label ?? 'unknown'}>{label.icon} {label[w.lang]} {label.shape}</span>
       <p class="why-line">{w.line}</p>
       <div class="why-row">
         <button type="button" onClick={speak} aria-label={t.speak}>🔊</button>
