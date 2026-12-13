@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, expect, it } from 'vitest';
-import { LAB_POS } from '../../shared/config';
+import { LAB_DOOR } from '../../shared/config';
 import { Client, sleep, startServer, type TestServer } from '../helpers';
 
 const RUN = !!process.env.LEO_SOAK;
@@ -60,7 +60,7 @@ it.skipIf(!RUN)(`rehearsal: 3 players × ${MIN} min`, async () => {
         if (t?.t === 'task') { const r = await c.act(() => c.send({ t: 'answer', tid: t.task.tid, resp: t.task.answer, hint: false }), m => m.t === 'result', 4000).catch(() => null); if (r?.ok) stats.right++; }
       }
       if (k % labEvery === 0) { // a Lab task
-        await c.walkTo(LAB_POS.x + 2, LAB_POS.z + 2, 1.2, 40);
+        await c.walkTo(LAB_DOOR.x, LAB_DOOR.z, 1.2, 40);
         await c.act(() => c.send({ t: 'study', open: true }), m => m.t === 'you', 3000).catch(() => null);
         const t = await c.act(() => c.send({ t: 'task', topic: 'power', mode: 'practice', diff: 1 }), m => m.t === 'task' || m.t === 'err', 4000).catch(() => null);
         if (t?.t === 'task') { stats.tasks++; const r = await c.act(() => c.send({ t: 'answer', tid: t.task.tid, resp: t.task.answer, hint: false }), m => m.t === 'result', 4000).catch(() => null); if (r?.ok) stats.right++; }

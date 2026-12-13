@@ -1,4 +1,4 @@
-import { WORLD_SEED, ISLAND_RADIUS, PLAZA_RADIUS, SHOP_POS, LAB_POS, VOLCANO, ICE } from './config';
+import { WORLD_SEED, ISLAND_RADIUS, PLAZA_RADIUS, SHOP_POS, LAB_SCALE, labWorld, VOLCANO, ICE } from './config';
 import { mulberry32 } from './rng';
 import { NOVA, inBounds } from './planets';
 import { onToy } from './toymoon';
@@ -107,7 +107,12 @@ for (let k = 0; k < 6; k++) {
 }
 solids.push({ x: SHOP_POS.x, z: SHOP_POS.z, r: 1.3 }); // counter in the middle
 solids.push({ x: 11, z: 9, r: 1.6 });                  // landing pod
-solids.push({ x: LAB_POS.x, z: LAB_POS.z, r: 1.7 });    // Molly Institute holo-desk
+// Molly Institute (VS-06): body, two glass wings and the airlock chamber; the steps in front stay walkable
+export const INSTITUTE_SOLIDS: { lx: number; lz: number; r: number }[] = [
+  { lx: -3.2, lz: 0.8, r: 3.4 }, { lx: 0, lz: 0.8, r: 3.4 }, { lx: 3.2, lz: 0.8, r: 3.4 },
+  { lx: -6.6, lz: 0, r: 2.6 }, { lx: 6.6, lz: 0, r: 2.6 }, { lx: 0, lz: 5.0, r: 1.6 },
+];
+for (const c of INSTITUTE_SOLIDS) solids.push({ ...labWorld(c.lx, c.lz), r: c.r * LAB_SCALE });
 for (const c of camps) solids.push({ x: c.x, z: c.z, r: 2.2 });   // crew camp domes
 solids.push({ x: NOVA.x, z: NOVA.z - 6, r: 2.4 });                // the rocket at the Nova spaceport
 
