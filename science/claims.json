@@ -913,7 +913,7 @@
     "claim": "A real adult fruit fly (female) is about 2.5 mm long; males are a bit smaller. Arena scale bar 5 mm; the 3D fly is drawn at real size (about 2.5 mm). The Molly Lab exhibit card says \"Real fruit fly: about 2.5 mm long\".",
     "label": "REAL",
     "source_url": "https://animaldiversity.org/accounts/Drosophila_melanogaster/",
-    "source_title": "Animal Diversity Web, University of Michigan: Drosophila melanogaster (about 2.5-3 mm long; secondary source)",
+    "source_title": "Animal Diversity Web, University of Michigan: Drosophila melanogaster (about 2.5-3 mm long; secondary source). Also BioNumbers ID 100750, https://bionumbers.hms.harvard.edu/bionumber.aspx?id=100750 (\"2.5 mm\", citing Matheson 2008, Curr Biol). Primary source still to find: Chyb & Gompel 2013 or DGRP body-size data (Lafuente 2018, https://dgrpool.epfl.ch/phenotypes/2298)",
     "checked_at": "2026-11-22",
     "simplification": "Antennae are drawn 3 times further apart than real (0.3 mm) so the left-right smell gradient works (world.ts). Secondary source only: search 2026-11-22 found BioNumbers ID 100750 (2.5 mm, citing a 2008 Current Biology commentary by Matheson, not a measurement study) and textbook / encyclopedia pages (females about 2.5 mm, males smaller), but no primary measurement paper. A human must supply a primary source for adult body length (review §5.9). Science-gate 22.11 (style lock): one rounded value; real size varies with food, temperature and sex (about 2-3 mm); PMC10726225 shows males smaller than females; candidate primaries: Patterson et al. 1943 or Chyb & Gompel 2013 Atlas of Drosophila Morphology. The \"3 mm\" on the exhibit reference sheet is not used.",
     "fiction_justification": null,
