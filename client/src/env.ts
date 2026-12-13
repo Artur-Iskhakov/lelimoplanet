@@ -10,7 +10,7 @@ import { sfx } from './audio';
 import { GIANT_POS, GIANT_RADIUS, giantDir, giantLitFraction, ringNormal, sunDirection } from '../../shared/sky';
 
 const C = (h: number) => new THREE.Color(h);
-const FOG_DAY = C(0xdcd8d0), FOG_SET = C(0xe3a684), FOG_NIGHT = C(0x0a0f22), FOG_RAIN = C(0x7d8899);
+const FOG_DAY = C(0xdcd8d0), FOG_SET = C(0xf0b982), FOG_NIGHT = C(0x0a0f22), FOG_RAIN = C(0x7d8899);
 const HEMI_SKY_DAY = C(0xbcd8ff), HEMI_SKY_NIGHT = C(0x4a62a8), HEMI_GND_DAY = C(0x4a4038), HEMI_GND_NIGHT = C(0x242a46);
 const FOG_SMOKE = C(0x5a4642), FOG_FROST = C(0x9db8d8), FOG_NOVA = C(0xc48aa8), HEMI_NOVA = C(0xffb0d0);
 const SUN_DAY = C(0xfff2df), SUN_SET = C(0xffa060), MOON = C(0x9fb6ff);
@@ -82,6 +82,7 @@ export class Env {
   giantLit = 0;
   private rain: THREE.LineSegments;
   private rainAmount = 0;
+  private lockZen = new THREE.Color(); private lockHor = new THREE.Color();
   lightDir = new THREE.Vector3(0, 1, 0);
   dayFactor = 1;                 // 1 = full day, 0 = night
   private lightning = 0;
@@ -102,7 +103,7 @@ export class Env {
     (u as any).skyScale = { value: 0.27 };
     // STYLE_LOCK noon gradient (zenith #8DB9DE, warm horizon #E8D9CC) is blended in by day, so the horizon is not a white wall; sunset and night keep the physical sky
     (u as any).lockMix = { value: 0 };
-    (u as any).lockZen = { value: ENV_NOON[0] }; (u as any).lockHor = { value: ENV_NOON[1] };
+    (u as any).lockZen = { value: this.lockZen }; (u as any).lockHor = { value: this.lockHor };
     this.sky.material.fragmentShader = 'uniform float skyScale; uniform float lockMix; uniform vec3 lockZen; uniform vec3 lockHor;\n' + this.sky.material.fragmentShader.replace('gl_FragColor = vec4( texColor, 1.0 );', 'vec3 lockC = mix(lockHor, lockZen, pow(clamp(normalize(vWorldPosition - cameraPosition).y, 0.0, 1.0), 0.5)); gl_FragColor = vec4( mix(texColor * skyScale, lockC * 0.8, lockMix), 1.0 );');
     scene.add(this.sky);
     // night sky glow: deep blue gradient added on top of the (black) night sky
@@ -193,6 +194,9 @@ export class Env {
 
   /** Lamps on the plaza etc. that glow brighter at night. */
   registerLamp(m: THREE.MeshStandardMaterial) { this.lampMats.push(m); }
+  private nightFill: THREE.MeshStandardMaterial[] = [];
+  /** A cheap night rim for a dark metal prop (no light, no draw call): a soft blue emissive that fades out by day. */
+  registerNightFill(m: THREE.MeshStandardMaterial) { m.emissive.set(0x5a78b8); m.emissiveIntensity = 0; this.nightFill.push(m); }
 
   set(phase: number, weather: Weather) {
     this.phase = phase; this.phaseAt = performance.now();
@@ -232,7 +236,7 @@ export class Env {
     const hemi = this.engine.hemi;
     hemi.color.copy(HEMI_SKY_NIGHT).lerp(HEMI_SKY_DAY, day);
     hemi.groundColor.copy(HEMI_GND_NIGHT).lerp(HEMI_GND_DAY, day);
-    hemi.intensity = (1.2 - 0.75 * day) * (1 - r * 0.2);
+    hemi.intensity = (1.6 - 1.15 * day) * (1 - r * 0.2);
     this.skyEnv.update(phase, e);
     this.engine.scene.environmentIntensity = 0.5 + 0.3 * day;
 
@@ -249,7 +253,9 @@ export class Env {
     const far = PRESETS[this.engine.preset].far;
     fog.far = far * (1 - r * 0.35) * (1 - kV * 0.15); fog.near = fog.far * (0.66 - r * 0.4 + kI * 0.15);
     this.engine.renderer.toneMappingExposure = 0.55 + 0.3 * day;
-    (this.sky.material.uniforms as any).lockMix.value = kN ? 0 : 0.8 * day * (1 - set) * (1 - r);
+    const sw = 1 - THREE.MathUtils.smoothstep(e, 0.1, 0.5); // 1 when the sun is low: gold horizon
+    (this.sky.material.uniforms as any).lockMix.value = kN ? 0 : 0.8 * day * (1 - r);
+    this.lockZen.copy(ENV_NOON[0]).lerp(ENV_SET[0], sw); this.lockHor.copy(ENV_NOON[1]).lerp(ENV_SET[1], sw);
     this.sky.material.uniforms.rayleigh.value = kN ? 0.45 : 1.6 + r * 2;
     this.sky.material.uniforms.time.value = performance.now() / 1000;
     this.sky.material.uniforms.cloudCoverage.value = 0.45 + r * 0.45;
@@ -287,6 +293,7 @@ export class Env {
     // helmet lamp & glowing things at night
     this.lamp.intensity = (1 - day) * 26;
     this.lamp.position.set(focus.x, focus.y + 2.2, focus.z);
+    for (const m of this.nightFill) m.emissiveIntensity = 0.3 * (1 - day);
     for (const m of this.lampMats) m.emissiveIntensity = 1.8 + (1 - day) * 3;
   }
 }
