@@ -1,6 +1,6 @@
 // 🏛️ Molly Institute (8 labs → tech nodes, lessons, tasks) and the Library — Preact panels on top of the game.
 import { render } from 'preact';
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { CHALLENGE_TASKS, TECH_BY_ID, researchBlocker, type TechNode } from '../../../shared/learning/tech';
 import { INSTITUTE_SUBTITLE, LABS, PENDING_TECH, isLabId, labOfTech, labPending, labTech, type LabDef } from '../../../shared/learning/labs';
 import { calcTasks } from '../../../shared/learning/tasks';
@@ -46,15 +46,15 @@ function Lab() {
   const s = useUI();
   const [pickLevel, setPickLevel] = useState(false);
   const [more, setMore] = useState(false);
-  const firstLevel = s.labOpen && !!s.you && s.you.learn.level < 0;
-  // U6: a first visit gets Cadet silently, no level screen
-  useEffect(() => { if (firstLevel) ui.send({ t: 'learnLevel', level: SILENT_LEVEL }); }, [firstLevel]);
-  if (!s.labOpen || !s.you) { firstSession = false; return null; }
-  const L = s.you.learn;
-  if (L.level < 0) firstSession = true; // stays picture-first for this whole visit, even after Cadet was applied
-  const pics = picsNow(L.level);
-  const body = pickLevel ? <LevelPick current={L.level} done={() => setPickLevel(false)} />
-    : s.arcadeOn ? <ArcadeScreen /> : s.task ? <TaskScreen /> : s.taskOffer ? <OfferScreen /> : s.node && TECH_BY_ID[s.node] ? <NodeScreen id={s.node} /> : isLabId(s.lab) ? <LabPage lab={s.lab} /> : <Hub />;
+  // U6: only a truly new player (no level on the server, never opened the lab on this device) is on a first visit and gets Cadet silently.
+  const open = s.labOpen && !!s.you;
+  const first = useMemo(() => open && s.you!.learn.level < 0 && !labSeen(), [open]); // decided once per opening
+  useEffect(() => { if (first) { markLabSeen(); ui.send({ t: 'learnLevel', level: SILENT_LEVEL }); } }, [first]);
+  if (!open) return null;
+  const L = s.you!.learn;
+  const pics = pictureFirst(first, isLittle());
+  const body = pickLevel || (L.level < 0 && !first) ? <LevelPick current={L.level} done={() => setPickLevel(false)} />
+    : s.arcadeOn ? <ArcadeScreen /> : s.task ? <TaskScreen /> : s.taskOffer ? <OfferScreen /> : s.node && TECH_BY_ID[s.node] ? <NodeScreen id={s.node} /> : isLabId(s.lab) ? <LabPage lab={s.lab} /> : <Hub pics={pics} />;
   return (
     <div class="overlay dim" id="lab">
       <div class={`panel lab${pics ? ' hub-pics' : ''}`}>
@@ -82,9 +82,9 @@ function Lab() {
 }
 
 /** 🔊 Read every task aloud: on by default for Cadets, a switch for everyone. */
-function readAloud(level: number) { try { const v = localStorage.getItem('leo.readAloud'); return v ? v === '1' : level === 0; } catch { return level === 0; } }
-let firstSession = false;
-const picsNow = (level: number) => firstSession || pictureFirst(level, isLittle());
+function readAloud(level: number) { try { const v = localStorage.getItem('leo.readAloud'); return v ? v === '1' : level === 0 || isLittle(); } catch { return level === 0; } }
+const labSeen = () => { try { return localStorage.getItem('leo.labSeen') === '1'; } catch { return true; } }; // storage blocked: not "new", keep the normal picker
+const markLabSeen = () => { try { localStorage.setItem('leo.labSeen', '1'); } catch { /* */ } };
 /** Little profile: set at login (🧸 box), kept in localStorage. */
 function isLittle() { try { return localStorage.getItem('leo.little') === '1'; } catch { return false; } }
 function ReadAloudPill({ level, icon = false }: { level: number; icon?: boolean }) {
@@ -120,9 +120,8 @@ function nodeState(n: TechNode, nodes: string[], research: { node: string; done:
 }
 
 /** 🏛️ The hub: institute-wide things on top (level tip, 🔁 Daily review), then the 8 labs. */
-function Hub() {
+function Hub({ pics }: { pics: boolean }) {
   const L = useUI().you!.learn;
-  const pics = picsNow(L.level);
   return (
     <div class="hub">
       {!pics && <p class="say">Welcome, scout! Pick a lab and research a topic: explore the lesson, solve {CHALLENGE_TASKS} tasks, unlock a building. Right answers earn ⭐</p>}
@@ -153,13 +152,16 @@ function LabCard({ lab }: { lab: LabDef }) {
   const extra = lab.special.map(x => (x === 'arcade' ? '⚡ Arcade' : '🪰 Fly brain'));
   const hot = st.open || st.running;
   const say = labSpeech(lab.id, lab.name);
-  const [cancel, setCancel] = useState<null | (() => void)>(null);
+  const dwell = useRef<null | (() => void)>(null);
+  const stop = () => { dwell.current?.(); dwell.current = null; };
+  // hover and keyboard focus both speak once after 600 ms, only when read-aloud is on (speak() also respects mute)
+  const later = () => { stop(); dwell.current = hoverDwell(() => { dwell.current = null; if (readAloud(L.level)) speak(say); }); };
+  useEffect(() => stop, []);
   return (
     <div class="labwrap">
-    <button class={`labcard${hot ? ' hot' : ''}`} style={{ '--lc': lab.color }} data-lab={lab.id} onClick={() => { cancel?.(); ui.set({ lab: lab.id, node: null }); }}
-      onFocus={e => { if ((e.currentTarget as HTMLElement).matches(':focus-visible')) speak(say); }}
-      onPointerEnter={() => { cancel?.(); setCancel(() => hoverDwell(() => speak(say))); }}
-      onPointerLeave={() => { cancel?.(); setCancel(null); }}>
+    <button class={`labcard${hot ? ' hot' : ''}`} style={{ '--lc': lab.color }} data-lab={lab.id} onClick={() => { stop(); ui.set({ lab: lab.id, node: null }); }}
+      onFocus={e => { if ((e.currentTarget as HTMLElement).matches(':focus-visible')) later(); }} onBlur={stop}
+      onPointerEnter={later} onPointerLeave={stop}>
       {st.running ? <span class="lbadge run">⏳ researching</span> : st.open ? <span class="lbadge new">NEW!</span> : st.total > 0 && st.done === st.total ? <span class="lbadge all">✔ all done</span> : null}
       <span class="li">{lab.icon}</span>
       <b class="ln">{lab.name}</b>

@@ -94,12 +94,14 @@ for (const [name, phase] of Object.entries(PHASES)) {
 
 test('institute', async ({ page }) => {
   const srv = await startServer({ LEO_NO_BOTS: '1', LEO_FREEZE_PHASE: String(PHASES.noon), LEO_SIEGE_FIRST: '99999' });
+  await page.addInitScript(() => { try { localStorage.setItem('leo.labSeen', '1'); localStorage.removeItem('leo.little'); } catch { /* */ } }); // pinned: not a first visit, so no silent Cadet and the level picker shows
   try {
     await enter(page, srv);
     // Molly Institute hub (the 8 labs)
     await page.evaluate(() => { for (const id of ['hud', 'toasts', 'tutorial', 'hint']) { const el = document.getElementById(id); if (el) el.style.visibility = 'hidden'; } }); // live numbers in the HUD vary
     await page.evaluate(() => (window as any).__ui.set({ labOpen: true, lab: null, node: null }));
     await step(page, 2);
+    await page.locator('#lab .levelcard').first().dispatchEvent('click', undefined, { timeout: 20_000 }); // a returning player (lab seen) who has no level yet picks Cadet: same full hub as before VS-12
     await step(page, 2);
     await page.waitForSelector('#lab .inst-grid', { timeout: 20_000 });
     await page.evaluate(() => document.fonts.ready);

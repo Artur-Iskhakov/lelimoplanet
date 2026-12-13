@@ -184,7 +184,9 @@ let species = Math.min(SPECIES.length - 1, Math.max(0, parseInt(store.get('speci
   const say = () => { label.textContent = SPECIES[species].name + (species && engine.preset === 'low' ? ' (shown on Medium/High graphics)' : ''); };
   const mark = () => { for (const el of [...box.querySelectorAll<HTMLElement>('button'), ...pbox.querySelectorAll<HTMLElement>('button')]) el.classList.toggle('on', +el.dataset.i! === species); pbox.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(+(b as HTMLElement).dataset.i! === species))); };
   const pick = (i: number, voice: boolean) => { species = i; store.set('species', String(species)); mark(); myAvatar.setSpecies(species); say(); if (voice) speak(heroSpeech(species)); };
-  $('f-name-hint').textContent = REAL_NAME_HINT;
+  const hint = $('f-name-hint'); hint.textContent = REAL_NAME_HINT;
+  // spoken for non-readers when the callsign box gets focus (once per focus)
+  $('f-name').addEventListener('focus', () => speak(REAL_NAME_HINT));
   // big portrait buttons for the two heroes: picture + name caption; the name is spoken on click (U3)
   pbox.innerHTML = PORTRAIT_HEROES.map(h => `<button type="button" class="portrait" data-i="${h.species}" data-hero="${h.key}" aria-label="${h.say}"><img src="${h.img}" alt="" width="96" height="96" /><span>${h.say}</span></button>`).join('');
   pbox.querySelectorAll<HTMLButtonElement>('button').forEach(b => b.onclick = () => pick(+b.dataset.i!, true));
@@ -1398,4 +1400,4 @@ function frame(ts?: number) {
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
-if (TEST_MODE) { (window as any).__leo = { me, engine, env, items, bots, remotes, npcs, fx, world, base, models, myAvatar, Avatar, objective, gameEvent }; (window as any).__ui = ui; }
+if (TEST_MODE) { (window as any).__leo = { me, engine, env, items, bots, remotes, npcs, fx, world, base, models, myAvatar, Avatar, objective, gameEvent, ePrompt }; (window as any).__ui = ui; }

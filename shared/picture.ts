@@ -35,8 +35,8 @@ export function stepEPrompt(s: EPromptState, inRange: boolean, dt: number): { pu
 }
 
 // ---- Institute first visit / little (U6)
-/** Picture-first hub: a first visit (no level picked yet) or a little profile. Adults who picked a level keep the full hub. */
-export const pictureFirst = (level: number, little: boolean): boolean => little || level < 0;
+/** Picture-first hub: a truly new player on a first visit, or a little profile. Everyone else keeps the full hub (and a returning player without a level keeps the picker). */
+export const pictureFirst = (newPlayer: boolean, little: boolean): boolean => little || newPlayer;
 /** The level applied silently on a first visit (Cadet). */
 export const SILENT_LEVEL = 0;
 

@@ -35,6 +35,9 @@ test('picture-first entry: portraits, spoken names, E key picture, first-visit h
   expect(await said()).toEqual(['Finn the Frog', 'Barbara the Bee']);
   await expect(page.locator('#f-species-name')).toContainText('Barbara the Bee');
 
+  await page.evaluate(() => { (window as any).__said.length = 0; });
+  await page.focus('#f-name');
+  expect(await said()).toEqual(["Don't use your real name."]);
   await page.fill('#f-name', 'PictureKid'); await page.fill('#f-pin', '1234'); await page.click('#f-join');
   await page.waitForFunction(() => !document.getElementById('hud')!.classList.contains('hidden'), null, { polling: 300, timeout: 60_000 });
   await page.evaluate(() => { document.getElementById('game')!.style.display = 'none'; });
@@ -48,7 +51,8 @@ test('picture-first entry: portraits, spoken names, E key picture, first-visit h
   const kb = (await key.boundingBox())!;
   expect(kb.width).toBeGreaterThanOrEqual(64); expect(kb.height).toBeGreaterThanOrEqual(64);
   await expect(page.locator('#prompt .instIcon')).toBeVisible();
-  await page.evaluate(() => { (window as any).__steps = 700; }); // ~10+ s of game time in range
+  // jump the in-range clock to just before 10 s (slow software GPUs would need minutes of real time), then let real frames cross it
+  await page.evaluate(() => { const w = window as any; w.__leo.ePrompt.secs = 9.9; w.__steps = 400; });
   await expect(page.locator('#prompt')).toHaveClass(/hard/, { timeout: 30_000 });
   await page.waitForTimeout(500);
   const spoken = (await said()).filter(t => /Press E/.test(t));
@@ -66,6 +70,12 @@ test('picture-first entry: portraits, spoken names, E key picture, first-visit h
   await page.evaluate(() => { (window as any).__said.length = 0; });
   await neuro.locator('xpath=..').locator('.lspeak').click();
   expect(await said()).toEqual(['Brain lab']);
+  // keyboard focus speaks once after 600 ms (not at once)
+  await page.evaluate(() => { (window as any).__said.length = 0; });
+  await page.keyboard.press('Shift'); await neuro.focus();
+  await page.waitForTimeout(300); expect(await said()).toEqual([]);
+  await page.waitForTimeout(500); expect(await said()).toEqual(['Brain lab']);
+  await neuro.blur();
   await page.evaluate(() => { (window as any).__said.length = 0; });
   await neuro.hover();
   await page.waitForTimeout(300);

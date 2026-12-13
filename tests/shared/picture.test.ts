@@ -27,9 +27,9 @@ describe('VS-12 picture-first entry', () => {
     expect(stepEPrompt(s, true, 0.1).speak).toBe(true); // new visit
   });
   it('first visit or little profile = picture-first hub; adults with a level keep the full hub', () => {
-    expect(pictureFirst(-1, false)).toBe(true);
-    expect(pictureFirst(0, true)).toBe(true);
-    expect(pictureFirst(1, false)).toBe(false);
+    expect(pictureFirst(true, false)).toBe(true);
+    expect(pictureFirst(false, true)).toBe(true);
+    expect(pictureFirst(false, false)).toBe(false); // a returning player keeps the full hub
   });
   it('lab voice: "Brain lab" for Neuroscience, name otherwise; hover speaks once after 600 ms', () => {
     expect(labSpeech('neuro', 'Neuroscience Lab')).toBe('Brain lab');
