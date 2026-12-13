@@ -1,0 +1,50 @@
+// VS-18: axe on login, hub, a lab page and Neuro Lab (?mock=1). Fails on any axe A/AA violation (0 today) and when a page has more
+// controls under 44 px than the baseline (it can only go down).
+import { expect, test } from '@playwright/test';
+import { startServer, type TestServer } from '../helpers';
+import { runAxe, smallTargets, stubSpeech, type AxeFinding } from './a11y-helpers';
+
+let srv: TestServer;
+test.beforeAll(async () => { srv = await startServer({ LEO_NO_BOTS: '1' }); });
+test.afterAll(async () => { await srv?.stop(); });
+
+// Baseline of visible controls under 44 px (2026-12-13). The gate fails if a page gets MORE; lower it as VS-12 / VS-13 fix them.
+const SMALL_BASELINE: Record<string, number> = { login: 19, hub: 6, lab: 7, neurolab: 40 };
+
+async function report(name: string, page: import('@playwright/test').Page, findings: AxeFinding[]) {
+  const small = await smallTargets(page, 44);
+  console.log(`A11Y ${name} ${JSON.stringify({ axe: findings, smallTargets44: small.length, smallSample: small.slice(0, 8) })}`);
+  await test.info().attach(`a11y-${name}.json`, { body: JSON.stringify({ axe: findings, small }, null, 1), contentType: 'application/json' });
+  expect(findings, `axe A/AA violations on ${name}`).toEqual([]);
+  expect(small.length, `controls under 44 px on ${name} (baseline ${SMALL_BASELINE[name]})`).toBeLessThanOrEqual(SMALL_BASELINE[name]);
+}
+
+test('axe baseline: login, hub, lab page, Neuro Lab', async ({ page }) => {
+  test.setTimeout(180_000);
+  await stubSpeech(page);
+  await page.route(/fonts\.(googleapis|gstatic)\.com/, r => r.abort());
+  await page.addInitScript(() => { try { localStorage.setItem('leo.preset', 'low'); localStorage.setItem('leo.seen.labkid', '1'); localStorage.setItem('leo.news', '9999'); } catch { /* */ } (window as any).__pause = true; (window as any).__steps = 3; });
+  await page.goto(`http://127.0.0.1:${srv.port}/?test=1#pass=test`);
+  await page.waitForSelector('#f-name');
+  await report('login', page, await runAxe(page));
+
+  await page.fill('#f-name', 'A11y'); await page.fill('#f-pin', '1234'); await page.click('#f-join');
+  await page.waitForFunction(() => !document.getElementById('hud')!.classList.contains('hidden'), null, { polling: 300, timeout: 60_000 });
+  await page.evaluate(() => { document.getElementById('game')!.style.display = 'none'; });
+  await srv.admin('tp A11y -7.5 6');
+  await page.waitForFunction(() => { (window as any).__steps = 1; const me = (window as any).__leo.me; return Math.hypot(me.x + 7.5, me.z - 6) < 1; }, null, { polling: 300, timeout: 30_000 });
+  await page.keyboard.press('KeyE');
+  await page.locator('.levelcard').first().click();
+  await expect(page.locator('#lab .inst-grid .labcard')).toHaveCount(8);
+  await report('hub', page, await runAxe(page));
+
+  await page.locator('.labcard', { hasText: 'Chemistry Lab' }).click();
+  await expect(page.locator('.labhero h3')).toHaveText('Chemistry Lab');
+  await report('lab', page, await runAxe(page));
+
+  const nl = await page.context().newPage();
+  await stubSpeech(nl);
+  await nl.goto(`http://127.0.0.1:${srv.port}/neurolab.html?mock=1&quality=low`);
+  await nl.waitForFunction(() => (window as any).__neuro?.ready === true, null, { timeout: 60_000, polling: 250 });
+  await report('neurolab', nl, await runAxe(nl));
+});

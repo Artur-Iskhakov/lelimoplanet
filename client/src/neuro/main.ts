@@ -468,10 +468,14 @@ function start(port: BrainPort, neurons: NeuronTable, mb: MBData, hook: (h: Hook
   const curveCanvas = $('curve-canvas') as HTMLCanvasElement;
   const perf = { frameMs: 16, brainMs: 0, flyMs: 0, mbMs: 0, chartsMs: 0 };
   let raf = 0;
+  // ?perf=1 HUD (VS-01): loaded on demand, null (and free) otherwise
+  let perfHud: import('../perf').PerfHud | null = null;
+  if (qs.has('perf')) void import('../perf').then(m => { perfHud = m.mountPerf([{ renderer: fly.renderer, scene: fly.scene }, { renderer: brain.renderer, scene: brain.scene }], 'neuro'); });
   const loop = (t: number) => {
     raf = requestAnimationFrame(loop);
     const rawDt = Math.max(0, Math.min(1000, t - last)), dt = Math.min(100, rawDt); last = t;
     const t0 = performance.now();
+    perfHud?.begin();
     fly.render(t);
     const t1 = performance.now();
     brain.render(dt);
@@ -509,6 +513,7 @@ function start(port: BrainPort, neurons: NeuronTable, mb: MBData, hook: (h: Hook
       slowFor = perf.frameMs > 20 ? slowFor + dt : 0;
       if (slowFor > 2000) { S.quality = 'low'; brain.setQuality('low'); fly.setQuality('low'); }
     }
+    perfHud?.frame(t);
     frames++;
     if (t - fpsT > 1000) { S.fps = (frames * 1000) / (t - fpsT); frames = 0; fpsT = t; }
     updManual(performance.now());
