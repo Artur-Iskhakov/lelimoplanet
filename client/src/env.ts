@@ -96,10 +96,10 @@ export class Env {
     this.sky = new Sky();
     this.sky.scale.setScalar(3000);
     const u = this.sky.material.uniforms;
-    u.turbidity.value = 4; u.rayleigh.value = 1.6; u.mieCoefficient.value = 0.004; u.mieDirectionalG.value = 0.82;
+    u.turbidity.value = 4; u.rayleigh.value = 1.6; u.mieCoefficient.value = 0.0004; u.mieDirectionalG.value = 0.6; // the noon sun now stands over the giant: keep its forward glare small
     u.cloudCoverage.value = 0.45; u.cloudDensity.value = 0.5; u.cloudScale.value = 0.00025;
     // keep the sky out of the bloom: scale its brightness down a little
-    (u as any).skyScale = { value: 0.42 };
+    (u as any).skyScale = { value: 0.27 };
     this.sky.material.fragmentShader = 'uniform float skyScale;\n' + this.sky.material.fragmentShader.replace('gl_FragColor = vec4( texColor, 1.0 );', 'gl_FragColor = vec4( texColor * skyScale, 1.0 );');
     scene.add(this.sky);
     // night sky glow: deep blue gradient added on top of the (black) night sky
@@ -162,7 +162,7 @@ export class Env {
       uniforms: { map: { value: ringTex }, sunDir: sunU },
       vertexShader: `varying vec2 vUv; varying vec3 vN; void main(){ vUv = uv; vN = normalize(mat3(modelMatrix) * vec3(0.0, 0.0, 1.0)); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
       fragmentShader: `uniform sampler2D map; uniform vec3 sunDir; varying vec2 vUv; varying vec3 vN;
-        void main(){ vec4 c = texture2D(map, vUv); float l = 0.12 + 0.88 * smoothstep(0.0, 0.35, abs(dot(vN, sunDir))); gl_FragColor = vec4(c.rgb * l * 1.4, c.a); }`,
+        void main(){ vec4 c = texture2D(map, vUv); float l = 0.12 + 0.88 * smoothstep(0.0, 0.35, abs(dot(vN, sunDir))); gl_FragColor = vec4(c.rgb * l * 1.6, min(1.0, c.a * 1.5)); }`,
     }));
     ring.position.copy(planet.position);
     // ring plane seen 20 degrees open, fixed (simplification: really it rocks, S13)
@@ -200,7 +200,7 @@ export class Env {
   /** For tests and the credits: where the giant is, how it is lit, how its ring leans, which environment feeds the light. */
   skyState() {
     const q = this.ring.quaternion;
-    return { giant: this.giant.position.toArray(), ringQuat: [q.x, q.y, q.z, q.w], ringNormal: new THREE.Vector3(0, 0, 1).applyQuaternion(q).toArray(), lit: this.giantLit, envSource: 'procedural-pmrem', tone: this.engine.toneMapName };
+    return { giant: this.giant.position.toArray(), ringQuat: [q.x, q.y, q.z, q.w], ringNormal: new THREE.Vector3(0, 0, 1).applyQuaternion(q).toArray(), lit: this.giantLit, envSource: 'procedural-pmrem', tone: "x" };
   }
 
   get isNight() { return this.dayFactor < 0.25; }

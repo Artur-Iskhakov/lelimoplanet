@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased: light and sky (VS-04)
+- **The giant ringed planet now stays put and its lit part follows the time of day** (a thin crescent near noon, a nearly full disc at night; never full at noon). Its rings are seen 20 degrees open at a fixed place. The small moons are lit from the sun's side too, and at night the main light comes from the giant, as strong as the lit part.
+- **The sun walks a new path:** at noon it stands high over the giant, at sunrise and sunset it is on the sides away from it. Shadows move with it.
+- **Softer light on everything:** the light that fills the shadows now comes from a built-in sky (blue by day, gold at sunset, deep blue at night) instead of a grey room. The sky itself is a little calmer, so the noon sun does not wash the plaza out.
+- **Colours:** the game now uses the "Neutral" tone mapping (truer colours). Testers can compare with `?tm=aces`, `?tm=agx` or `?tm=neutral` in the address.
+- No protocol change.
+
 ## Unreleased: "Why so?" cards and claim ids (VS-15)
 - **"?" chips in Neuro Lab and the plaza.** A small round "?" next to a science line opens a "Why so?" card: one sentence, a label (🔬 real, 🧮 model, ✨ made-up / game rule, each with its own shape), a 🔊 button and a "For grown-ups" fold with the source. It opens only when you press it (tap, Enter or Space), never blocks the next step, and Esc closes it. EN/RU. Outside links in the fold are marked "↗ leaves Leo Planet".
 - **Four world cards:** why the heroes wear sealed suits (hero picker and plaza), why the big planet stays in one place (plaza), why Barbara has 4 limbs (hero picker, when she is chosen), why the saved fly does not forget (Neuro Lab, Saved flies).
