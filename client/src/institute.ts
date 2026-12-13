@@ -46,12 +46,15 @@ export function buildInstitute(): InstituteParts {
   };
 
   // plinth
-  box(17.6, 0.18, 9.6, 0, 0.09, 0.5, shade);
+  box(17.6, 0.18, 9.2, 0, 0.09, 0.7, shade);
   // central arch: glass body, end arches (ceramic, rounded), ribs between
   add(extrude(archShape(0.25), ARCH_D - 0.6, -ARCH_D / 2 + 0.3, 0), glass);
   const front = ARCH_D / 2, back = -ARCH_D / 2;
   for (const z of [front - 0.45, back]) add(extrude(ringShape(archShape(0), archShape(0.55)), 0.45, z, 0.12), shell);
   for (let i = 1; i <= 5; i++) add(extrude(ringShape(archShape(0), archShape(0.3)), 0.16, back + (i * ARCH_D) / 6, 0), shell);
+  // opaque back wall (sealed building) with a service door
+  add(extrude(archShape(0.05), 0.4, back + 0.02, 0), shell);
+  box(1.8, 2.8, 0.1, 0, 1.5, back - 0.03, dark); box(2.1, 0.12, 0.14, 0, 2.95, back - 0.03, gold);
   // ridge band along the roof
   box(0.5, 0.35, ARCH_D, 0, ARCH_H - 0.1, 0, shell);
   // front glass grid (mullions and transoms on the arch face)
@@ -63,6 +66,7 @@ export function buildInstitute(): InstituteParts {
     add(extrude(wingShape(side, 0.12), d - 0.5, z0 + 0.25, 0), glass);
     for (const z of [z0, z0 + d - 0.45]) add(extrude(ringShape(wingShape(side, 0), wingShape(side, 0.45)), 0.45, z, 0.1), shell);
     for (let i = 1; i <= 3; i++) add(extrude(ringShape(wingShape(side, 0), wingShape(side, 0.25)), 0.14, z0 + (i * d) / 4, 0), shell);
+    add(extrude(wingShape(side, 0.05), 0.4, z0 + 0.02, 0), shell); // opaque wing back
     // ceramic spine where wing meets arch, and a low outer foot
     box(0.7, 5.6, d, side * 4.15, 2.8, z0 + d / 2, shell);
     box(0.5, 0.7, d, side * 8.55, 0.35, z0 + d / 2, shade);

@@ -3,6 +3,7 @@
 ## Unreleased: Molly Institute building (VS-06)
 - **The Molly Institute is a real building now.** A glass arch in a white frame with two swept glass wings, a gold-framed airlock door with steps and rails, a gold star above the door and a picture sign (star and microscope, no words). The spinning Molly Star stays on top. It stands on the plaza facing the middle, and at night its windows and star glow. The old holo-desk is gone.
 - **Walls are solid:** you walk round the building, up the steps to the door, and press E there to open the Institute. The 📍 marker now points at the door. Study range is measured from the door.
+- Sealed back wall with a service door. Deferred (art-director, later): pink neuro dome + glass corridor, sealed planter, wing framing.
 - Procedural (no new files): about 4,200 triangles, about 5 draw calls after merging. No protocol change.
 
 ## Unreleased: Neuro Lab fly anatomy (VS-14)

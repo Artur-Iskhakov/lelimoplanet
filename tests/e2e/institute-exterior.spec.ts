@@ -61,7 +61,7 @@ for (const s of SHOTS) {
         const i = e.renderer.info;
         return { url: e.renderer.domElement.toDataURL('image/png'), calls: i.render.calls, tris: i.render.triangles };
       }, s.cam);
-      fs.writeFileSync(path.join(OUT, `${s.name}.png`), Buffer.from(r.url.split(',')[1], 'base64'));
+      fs.writeFileSync(path.join(OUT, `${s.name}-v2.png`), Buffer.from(r.url.split(',')[1], 'base64'));
       console.log('INFO', s.name, r.calls, r.tris);
     } finally { await srv.stop(); }
   });
