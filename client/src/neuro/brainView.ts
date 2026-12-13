@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { CALM_HEAT_CAP } from '../../../shared/calm';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import type { NeuronTable } from './neurons';
@@ -124,6 +125,10 @@ export class BrainView {
   selected = -1;
   private lastInteract = -1e9;
   private useBloom = true;
+  private heatMax = 1; // Calm lights caps spike heat so nothing goes white-hot
+  private calm = false;
+  /** U17 Calm lights: bloom off, spike heat capped, no auto-rotate drift. */
+  setCalm(on: boolean) { this.calm = on; this.heatMax = on ? CALM_HEAT_CAP : 1; if (on) this.controls.autoRotate = false; this.mat.uniforms.uRest.value = on || !this.useBloom ? 0.3 : 0.2; }
   private w = 0;
   private h = 0;
   private pr = 1;
@@ -249,7 +254,7 @@ export class BrainView {
     for (let s = 0; s < list.length; s++) {
       const i = list[s];
       if (i >= N) continue;
-      h[i] = 1;
+      h[i] = this.heatMax;
       this.heatDirty = true;
       if (!inA[i]) { inA[i] = 1; act[this.actN++] = i; }
     }
@@ -316,7 +321,7 @@ export class BrainView {
     if (i < 0) return;
     this.controls.target.set(this.pos[i * 3], this.pos[i * 3 + 1], this.pos[i * 3 + 2]);
   }
-  resetCamera() { this.controls.target.copy(this.ctr); this.camera.position.set(1.3, 0.6, 3.6).add(this.ctr); this.controls.autoRotate = true; this.w = 0; }
+  resetCamera() { this.controls.target.copy(this.ctr); this.camera.position.set(1.3, 0.6, 3.6).add(this.ctr); this.controls.autoRotate = !this.calm; this.w = 0; }
 
   /** Distance at which the whole cloud fits the free part of the panel (right of the legend), keeping the view direction. */
   private fit(w: number, h: number) {
@@ -395,7 +400,7 @@ export class BrainView {
   render(dtMs: number) {
     if (this.disposed) return;
     this.resize();
-    if (!this.controls.autoRotate && performance.now() - this.lastInteract > 6000) this.controls.autoRotate = true;
+    if (!this.calm && !this.controls.autoRotate && performance.now() - this.lastInteract > 6000) this.controls.autoRotate = true;
     this.controls.update(dtMs / 1000);
 
     // spike heat decays white-hot → base colour in ~250 ms (τ = 110 ms → 10 % left at 250 ms)
@@ -412,7 +417,7 @@ export class BrainView {
     const t1 = performance.now();
     if (this.heatDirty) { this.heatAttr.needsUpdate = true; this.heatDirty = false; }
     if (this.mbDirty) { this.mbAttr.needsUpdate = true; this.mbDirty = false; }
-    if (this.useBloom) this.composer.render(dtMs / 1000);
+    if (this.useBloom && !this.calm) this.composer.render(dtMs / 1000);
     else this.renderer.render(this.scene, this.camera);
     const t2 = performance.now();
     this.stats.decayMs = this.stats.decayMs * 0.9 + (t1 - t0) * 0.1;
