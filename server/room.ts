@@ -37,6 +37,9 @@ import { clansMethods, forgetClanPlayer } from './world/clans';
 import { forgetRaidPlayer, raidsMethods } from './world/raids';
 import { teamplayMethods } from './world/teamplay';
 import type { Database } from './store';
+
+/** 📈 length of one lag report window (ms): 60 s; tests shorten it with LEO_LAG_WINDOW (seconds) */
+export const LAG_WINDOW_MS = Number(process.env.LEO_LAG_WINDOW ?? 60) * 1000;
 export { newPlayer, type Player } from './world/common';
 
 export class World {
@@ -117,11 +120,12 @@ export class World {
       this.skipSnap = false;
       if (acc >= STEP) acc = 0; // too far behind (the Mac slept): skip ahead
       ticks += n; if (n > 1) behind += n - 1; busy += performance.now() - now;
-      if (Date.now() - lastReport > 60_000) {
+      if (Date.now() - lastReport > LAG_WINDOW_MS) {
         // 📈 last minute's numbers for /health: share of late ticks and the average time one tick takes
         this.lag = { latePct: ticks ? Math.round((behind / ticks) * 100) : 0, tickMs: ticks ? Math.round((busy / ticks) * 100) / 100 : 0 };
         if (ticks && behind / ticks > 0.2) log.warn(`[lag] the server ran ${this.lag.latePct}% of its ticks late in the last minute (slow or sleepy computer; ${this.lag.tickMs} ms per tick; ${JSON.stringify(this.counts())})`);
         behind = ticks = busy = 0; lastReport = Date.now();
+        this.onLag?.(this.lag); // the in-process watchdog (server/watchdog.ts) restarts a stuck server
       }
     }, STEP);
     setInterval(() => this.refill(), 2500);
@@ -138,6 +142,8 @@ export class World {
 
   /** 📈 tick health of the last minute (see the tick loop) */
   lag = { latePct: 0, tickMs: 0 };
+  /** called with every lag report (once per LAG_WINDOW_MS) */
+  onLag?: (lag: { latePct: number; tickMs: number }) => void;
   /** 📈 sizes of the collections that live in memory (shown on /health; a number that only grows is a leak) */
   counts() {
     let loot = 0, lootCapped = 0; // all dropped items / the dropped coins + crystals the cap (LOOT_MAX) applies to

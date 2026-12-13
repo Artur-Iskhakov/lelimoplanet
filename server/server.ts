@@ -10,11 +10,12 @@ import { speciesOk } from '../shared/species';
 import type { ServerMsg } from '../shared/protocol';
 import { parseClientMsg, type ValidClientMsg } from '../shared/schema';
 import { Database, Store, WorldSave, type Profile } from './store';
-import { World, newPlayer, type Player } from './room';
+import { World, newPlayer, LAG_WINDOW_MS, type Player } from './room';
 import { Guard, clientIp, viaTunnel } from './guard';
 import { log } from './log';
 import { runAdmin, type AdminCtx } from './admin';
 import { createFlyGoalHandler, serveFlyGoal } from './flygoal';
+import { watchdogFromEnv } from './watchdog';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(here, '..');
@@ -318,13 +319,26 @@ server.listen(PORT, HOST, () => {
 });
 
 let stopping = false;
+/** write every save and close the database (throws if it could not) */
+const saveAll = () => { store.markDirty(); store.flush(); worldSave.flush(); database.db.close(); };
 const shutdown = () => {
   if (stopping) return; stopping = true;
-  try { store.markDirty(); store.flush(); worldSave.flush(); database.db.close(); } catch (e) { log.error('[shutdown]', e); }
+  try { saveAll(); } catch (e) { log.error('[shutdown]', e); }
   log.info('Saved. Bye!'); log.close();
   process.exit(0);
 };
 for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) process.on(sig, shutdown);
+// self-heal on Fly (LEO_WATCHDOG=1, ADR 002): a tick loop stuck for minutes → save everything, exit non-zero, Fly restarts us
+const watchdog = watchdogFromEnv(process.env, LAG_WINDOW_MS, {
+  save: () => { if (stopping) throw new Error('already shutting down'); saveAll(); stopping = true; log.info('Saved.'); },
+  exit: code => { log.close(); process.exit(code); },
+  log,
+});
+if (watchdog) {
+  world.onLag = lag => watchdog.report(lag);
+  watchdog.start();
+  log.info(`[watchdog] on: saves and restarts after ${watchdog.windows} lag reports in a row with ${watchdog.pct}%+ late ticks`);
+}
 // one bug must not end everyone's game: log it, save, keep running
 process.on('uncaughtException', e => { log.error('[error] uncaught', e); try { store.flush(); worldSave.flush(); } catch { /* ignore */ } });
 process.on('unhandledRejection', e => { log.error('[error] unhandled rejection', e); });

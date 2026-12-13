@@ -1,13 +1,17 @@
 # Watchdog for the live game (incident 2026-11-27/28: the server slowed down after 4 days, /health stopped answering,
 # players saw "Cannot reach the game server" for over a day until a manual restart). Runbook: docs/DEPLOY.md
-# Every 30 minutes: check https://lelimoplanet.com/health. Two failed checks in a row (2 minutes apart, 3 tries each)
+# SECOND LINE. The first line is the server itself (ADR 002): a stuck tick loop saves and exits, Fly's [[restart]] policy brings it back.
+# This one covers what the server cannot see from inside (a frozen process, a proxy that stopped routing, a stopped machine).
+# Scheduled every 30 min, but GitHub throttles schedules: in practice it runs every few hours (8–15 h gaps seen in 11–12.2026).
+# Never count on it for a fast restart; run it by hand (Run workflow) when the game looks down.
+# Each run: check https://lelimoplanet.com/health. Two failed checks in a row (2 minutes apart, 3 tries each)
 # → `flyctl apps restart` once, at most once per 6 hours, never while a Deploy is past its wait step (actually deploying).
 # If GitHub's API does not answer, the run does not restart and the next run tries again. Everything goes to the job summary.
 # A red run means "the restart did not help" (GitHub e-mails the repo owner): run Fly ops → status / logs.
 name: Watchdog
 on:
   schedule:
-    - cron: '7,37 * * * *' # every 30 min (off the full hour, when GitHub's scheduler is busiest)
+    - cron: '7,37 * * * *' # asks for every 30 min (off the full hour); GitHub actually runs it every few hours
   workflow_dispatch:
 permissions:
   contents: read
@@ -65,9 +69,9 @@ jobs:
         id: may
         run: |
           if [ -z "$FLY_API_TOKEN" ]; then echo "::error::FLY_API_TOKEN is not set (see docs/DEPLOY.md)"; echo "ok=false" >> "$GITHUB_OUTPUT"; exit 1; fi
-          # if GitHub can't tell us, don't guess: skip this run, the next one (in 30 min) tries again
+          # if GitHub can't tell us, don't guess: skip this run, the next one (whenever GitHub schedules it) tries again
           blocked() {
-            echo "::warning::$1 No restart this run; the watchdog tries again on its next run (30 min)."
+            echo "::warning::$1 No restart this run; the watchdog tries again on its next run."
             echo "⏸️ $1 No restart this run; retrying on the next watchdog run." >> "$GITHUB_STEP_SUMMARY"
             echo "ok=false" >> "$GITHUB_OUTPUT"; exit 0
           }

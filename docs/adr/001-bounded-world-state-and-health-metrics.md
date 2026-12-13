@@ -26,6 +26,9 @@ over all items (Zips and crews look for the nearest coin, `refill` counts them),
 3. Ops: Deploy never decides silently when `/health` is unreachable; `flyctl deploy` runs under `timeout 900`; a Watchdog
    workflow restarts the app after two failed checks (at most once per 6 h, never while a Deploy is past its wait step; no restart if the Actions API does not answer); the release gate
    requires a live `/health` with the right build.
+   *Amended by ADR 002 (2026-12-13):* GitHub throttles the scheduled Watchdog to every few hours, and Fly's HTTP check only
+   removes the machine from routing. The first line is now the server's own watchdog + Fly `[[restart]] on-failure`; the
+   Watchdog workflow stays as the second line.
 
 ## Consequences
 - Player-visible: coins and crystals on the ground vanish after 15 minutes (knock-out bags, diamonds and boss loot are never removed by the cap).
