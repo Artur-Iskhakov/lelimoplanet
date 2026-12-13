@@ -102,7 +102,7 @@ const adminCtx: AdminCtx = {
   world, store, guard, online, database, sessions,
   password: () => cfg.password,
   rotatePassword: () => { cfg.password = newPassword(); saveCfg(); for (const s of sessions.keys()) sessions.delete(s); return cfg.password; },
-  kick: (p, why) => { send(p.ws, { t: 'kicked', msg: why }); p.ws.close(); },
+  kick: (p, why, detach) => { if (detach) for (const x of conns) if (x.player === p) x.player = null; /* forget: in-flight messages must not write under that name */ send(p.ws, { t: 'kicked', msg: why }); p.ws.close(); },
 };
 
 const server = http.createServer((req, res) => {

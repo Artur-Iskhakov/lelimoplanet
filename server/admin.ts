@@ -14,7 +14,7 @@ export interface AdminCtx {
   world: World; store: Store; guard: Guard; online: Map<string, Player>; database: Database;
   sessions: Map<string, { name: string; exp: number }>;
   password: () => string; rotatePassword: () => string;
-  kick: (p: Player, why: string) => void;
+  kick: (p: Player, why: string, detach?: boolean) => void;
 }
 
 const HELP = `Commands:
@@ -230,7 +230,7 @@ export function runAdmin(c: AdminCtx, line: string): string {
       const n = emptyForget();
       // 1. off the server first (not through the normal leave path, so nothing is logged with the name)
       const pl = c.online.get(key);
-      if (pl) { c.online.delete(key); c.world.remove(pl); c.kick(pl, 'This player was removed at the request of a parent.'); }
+      if (pl) { c.online.delete(key); c.world.remove(pl); c.kick(pl, 'This player was removed at the request of a parent.', true); }
       for (const [t, s] of c.sessions) if (s.name === key) c.sessions.delete(t);
       // 2. live memory: profile, links, buildings, clan seat
       c.store.flush(); c.world.save.flush();

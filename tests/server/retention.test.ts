@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterAll, describe, expect, it, vi } from 'vitest';
 import { Database } from '../../server/store';
-import { addTombstone, applyTombstones, forgetInDb, keyHash, pruneData, readTombstones, scrubWorld, emptyForget } from '../../server/retention';
+import { addTombstone, applyTombstones, forgetInDb, keyHash, pruneData, readTombstones, scrubWorld, emptyForget, RETENTION } from '../../server/retention';
 import { log } from '../../server/log';
 import { LAB_POS, SHOP_POS } from '../../shared/config';
 import { placementError } from '../../shared/buildings';
@@ -92,9 +92,10 @@ describe('pruneData windows', () => {
     expect(count(db, 'SELECT COUNT(*) AS n FROM metrics')).toBe(1);
   });
 
-  it('is idempotent and tombstones age out after 30 days', async () => {
+  it('is idempotent and tombstones age out after 32 days', async () => {
     const { dir, db } = await open();
-    addTombstone(dir, 'oldone', NOW - 31 * DAY); addTombstone(dir, 'newone', NOW - 2 * DAY);
+    expect(RETENTION.tombstoneDays).toBe(32);
+    addTombstone(dir, 'oldone', NOW - 33 * DAY); addTombstone(dir, 'newone', NOW - 2 * DAY);
     expect(pruneData(db, dir, NOW).tombstones).toBe(1);
     expect(readTombstones(dir).map(t => t.h)).toEqual([keyHash('newone')]);
     expect(pruneData(db, dir, NOW)).toEqual({ metrics: 0, feedbackText: 0, backups: 0, leftovers: 0, tombstones: 0 });
@@ -118,7 +119,7 @@ describe('pruneData windows', () => {
 
 /** Seed a small world: players, metrics, attempts, buildings, a clan, a parent link. */
 function seed(db: any) {
-  const prof = (name: string, extra: object = {}) => db.prepare('INSERT INTO players (key, data, updated_at) VALUES (?, ?, ?)').run(name.toLowerCase(), JSON.stringify({ name, ...extra }), iso(0));
+  const prof = (name: string, extra: object = {}) => db.prepare('INSERT INTO players (key, data, updated_at) VALUES (?, ?, ?)').run(name.toLowerCase(), JSON.stringify({ name, createdAt: '2020-01-01T00:00:00.000Z', ...extra }), iso(0));
   prof('Zorbo'); prof('Mum', {}); prof('Kid', { parent: 'zorbo' }); prof('Other', { parent: 'mum' });
   for (const p of ['zorbo', 'other']) {
     insMetric(db, 1, p, 'min'); insMetric(db, 1, p, 'feedback', `hi from ${p}`);
@@ -187,12 +188,52 @@ describe('tombstones (R4)', () => {
     const d1 = await Database.open(dir);
     seed(d1.db);
     d1.db.close();
-    addTombstone(dir, 'zorbo'); // forgotten earlier; the restored save (seeded above) still has him
+    addTombstone(dir, 'zorbo', NOW + DAY); // forgotten earlier; the restored save (seeded above) still has him
     const d2 = await Database.open(dir); // "start after restore"
     expect(dump(d2.db)).not.toContain('zorbo');
     expect(count(d2.db, 'SELECT COUNT(*) AS n FROM players')).toBe(3);
     expect(applyTombstones(d2.db, dir)).toBe(0); // nothing left to do
+    d2.close();
   });
+
+  it('a name registered again after forget survives the next start (only older data goes)', async () => {
+    const dir = tmp();
+    const d1 = await Database.open(dir);
+    seed(d1.db);
+    addTombstone(dir, 'zorbo', NOW);
+    // the same name registers after the tombstone: new profile, new metrics, a new building
+    d1.db.prepare('DELETE FROM players WHERE key = ?').run('zorbo');
+    d1.db.prepare('INSERT INTO players (key, data, updated_at) VALUES (?, ?, ?)').run('zorbo', JSON.stringify({ name: 'Zorbo', createdAt: new Date(NOW + DAY).toISOString() }), iso(0));
+    d1.db.prepare('INSERT INTO metrics (ts, player, kind, value, info) VALUES (?, ?, ?, 1, NULL)').run(new Date(NOW + 2 * DAY).toISOString(), 'zorbo', 'min');
+    d1.db.prepare('INSERT INTO attempts (player, ts, topic, level, mode, ok, task, resp) VALUES (?, ?, ?, 1, ?, 1, ?, ?)').run('zorbo', new Date(NOW + 2 * DAY).toISOString(), 't', 'm', '{}', '{}');
+    d1.close();
+    const d2 = await Database.open(dir);
+    expect(count(d2.db, "SELECT COUNT(*) AS n FROM players WHERE key = 'zorbo'")).toBe(1);
+    expect(count(d2.db, "SELECT COUNT(*) AS n FROM metrics WHERE player = 'zorbo'")).toBe(1);   // the old rows went, the new one stays
+    expect(count(d2.db, "SELECT COUNT(*) AS n FROM attempts WHERE player = 'zorbo'")).toBe(1);
+    d2.close();
+  });
+
+  it('server: forget X, register a new X, restart: the new X and its data survive', async () => {
+    const s = await startServer({ LEO_NO_BOTS: '1' });
+    try {
+      const a = await Client.open(s.port, { 'cf-connecting-ip': '10.55.0.1' });
+      expect((await a.join('Revive', '1111')).t).toBe('welcome'); a.close();
+      await s.admin('forget Revive');
+      await new Promise(r => setTimeout(r, 1100)); // the new profile is strictly later than the tombstone
+      const b = await Client.open(s.port, { 'cf-connecting-ip': '10.55.0.2' });
+      expect((await b.join('Revive', '2222')).t).toBe('welcome');
+      await s.admin('give Revive 77');
+      await b.flush(); b.close();
+      await new Promise(r => setTimeout(r, 2500)); // flush interval
+      await s.restart();
+      const c = await Client.open(s.port, { 'cf-connecting-ip': '10.55.0.3' });
+      const w = await c.join('Revive', '2222'); // the new PIN still works: not erased
+      expect(w.t).toBe('welcome');
+      expect(w.you?.vault ?? (c.you?.vault)).toBe(77);
+      c.close();
+    } finally { await s.stop(); }
+  }, 60_000);
 });
 
 describe('server: forget end to end', () => {

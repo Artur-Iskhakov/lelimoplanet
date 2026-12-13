@@ -9,7 +9,7 @@ import { log } from './log';
 
 const DAY = 86400_000;
 /** Reversible numbers (spec §8). */
-export const RETENTION = { metricsDays: 90, feedbackTextDays: 30, backupsDays: 30, leftoverDays: 30, tombstoneDays: 30 } as const;
+export const RETENTION = { metricsDays: 90, feedbackTextDays: 30, backupsDays: 30, leftoverDays: 30, tombstoneDays: 32 } as const;
 
 export interface PruneCounts { metrics: number; feedbackText: number; backups: number; leftovers: number; tombstones: number }
 
@@ -62,9 +62,9 @@ export function pruneData(db: Db, dir: string, now = Date.now()): PruneCounts {
 }
 
 /** Prune now (at start) and then once a day. */
-export function startRetention(db: Db, dir: string) {
+export function startRetention(db: Db, dir: string): NodeJS.Timeout {
   pruneData(db, dir);
-  setInterval(() => pruneData(db, dir), DAY).unref();
+  return setInterval(() => pruneData(db, dir), DAY).unref();
 }
 
 // ---------- tombstones (R4): SHA-256 of the lower-case key + the date; kept OUTSIDE leo.db so a restore cannot bring a player back ----------
@@ -120,16 +120,22 @@ export function scrubWorld(data: WorldData, key: string, counts = emptyForget())
  * Database part of `forget`: the player's profile, metrics (incl. feedback), attempts, buildings and clan membership in the saved
  * world, and `parent` links of other players that point to them. Idempotent. Live in-memory copies are the caller's job.
  */
-export function forgetInDb(db: Db, rawKey: string, counts = emptyForget()): ForgetCounts {
+export function forgetInDb(db: Db, rawKey: string, counts = emptyForget(), before?: string): ForgetCounts {
   const key = rawKey.toLowerCase();
   db.exec('PRAGMA secure_delete = ON');
-  db.tx(() => {
-    counts.profiles += db.prepare('SELECT COUNT(*) AS n FROM players WHERE key = ?').get<{ n: number }>(key)?.n ?? 0;
-    db.prepare('DELETE FROM players WHERE key = ?').run(key);
-    counts.metrics += db.prepare('SELECT COUNT(*) AS n FROM metrics WHERE lower(player) = ?').get<{ n: number }>(key)?.n ?? 0;
-    db.prepare('DELETE FROM metrics WHERE lower(player) = ?').run(key);
-    counts.attempts += db.prepare('SELECT COUNT(*) AS n FROM attempts WHERE lower(player) = ?').get<{ n: number }>(key)?.n ?? 0;
-    db.prepare('DELETE FROM attempts WHERE lower(player) = ?').run(key);
+  db.tx(() => { // one transaction: all or nothing
+    // `before` (tombstone re-apply): only what existed before the tombstone date; a player who registered the name later is a new person
+    const row = db.prepare('SELECT data FROM players WHERE key = ?').get<{ data: string }>(key);
+    let newer = false;
+    if (row && before) { try { const ca = JSON.parse(row.data)?.createdAt; newer = typeof ca !== 'string' || ca >= before; } catch { newer = true; } }
+    const tsCut = before ? ' AND ts < ?' : '';
+    const args = before ? [key, before] : [key];
+    if (row && !newer) { counts.profiles++; db.prepare('DELETE FROM players WHERE key = ?').run(key); }
+    counts.metrics += db.prepare(`SELECT COUNT(*) AS n FROM metrics WHERE lower(player) = ?${tsCut}`).get<{ n: number }>(...args)?.n ?? 0;
+    db.prepare(`DELETE FROM metrics WHERE lower(player) = ?${tsCut}`).run(...args);
+    counts.attempts += db.prepare(`SELECT COUNT(*) AS n FROM attempts WHERE lower(player) = ?${tsCut}`).get<{ n: number }>(...args)?.n ?? 0;
+    db.prepare(`DELETE FROM attempts WHERE lower(player) = ?${tsCut}`).run(...args);
+    if (newer) return; // buildings, clan seat and parent links now belong to the new player
     for (const r of db.prepare('SELECT key, data FROM players').all<{ key: string; data: string }>()) {
       let p: any; try { p = JSON.parse(r.data); } catch { continue; }
       if (typeof p?.parent === 'string' && p.parent.toLowerCase() === key) {
@@ -137,9 +143,9 @@ export function forgetInDb(db: Db, rawKey: string, counts = emptyForget()): Forg
         db.prepare('UPDATE players SET data = ? WHERE key = ?').run(JSON.stringify(p), r.key);
       }
     }
-    const row = db.prepare('SELECT value FROM kv WHERE key = ?').get<{ value: string }>('world');
-    if (row) {
-      let w: WorldData | null = null; try { w = JSON.parse(row.value); } catch { /* damaged world: WorldSave refuses it anyway */ }
+    const wrow = db.prepare('SELECT value FROM kv WHERE key = ?').get<{ value: string }>('world');
+    if (wrow) {
+      let w: WorldData | null = null; try { w = JSON.parse(wrow.value); } catch { /* damaged world: WorldSave refuses it anyway */ }
       if (w && scrubWorld(w, key, counts).changed) db.prepare('UPDATE kv SET value = ? WHERE key = ?').run(JSON.stringify(w), 'world');
     }
   });
@@ -150,7 +156,7 @@ export function forgetInDb(db: Db, rawKey: string, counts = emptyForget()): Forg
 /** After a restore (or any start): forget again every player whose hashed key has a tombstone. Returns the number of players forgotten. */
 export function applyTombstones(db: Db, dir: string): number {
   try {
-    const tombs = new Set(readTombstones(dir).map(t => t.h));
+    const tombs = new Map(readTombstones(dir).map(t => [t.h, t.at] as const));
     if (!tombs.size) return 0;
     const keys = new Set<string>();
     for (const r of db.prepare('SELECT key FROM players').all<{ key: string }>()) keys.add(r.key.toLowerCase());
@@ -163,7 +169,7 @@ export function applyTombstones(db: Db, dir: string): number {
       for (const c of w?.clans ?? []) for (const k of c.members) if (typeof k === 'string') keys.add(k.toLowerCase());
     } catch { /* ignore */ }
     let n = 0;
-    for (const k of keys) if (tombs.has(keyHash(k))) { forgetInDb(db, k); n++; }
+    for (const k of keys) { const at = tombs.get(keyHash(k)); if (at) { const c = forgetInDb(db, k, emptyForget(), at); if (c.profiles + c.metrics + c.attempts + c.buildings + c.clans + c.parentLinks) n++; } }
     if (n) log.info(`[retention] tombstones re-applied: ${n} player(s) forgotten again`);
     return n;
   } catch { log.error('[retention] re-applying tombstones failed'); return 0; }
