@@ -1,7 +1,7 @@
 // 🪰 Neuro Lab little path UI (VS-13): pictures first. Three result cards, one big NOW!, six result pictures, Back to the
 // plaza. No text box, no off-origin link, no number, no timer, no "missed"/"wrong" text (U10, U11, U13, U15, U19).
 // Rendered only when LabState.little is true; the full-lab panels render nothing then (ui.tsx), so nothing hidden is in the DOM.
-import { useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import type { LabApi, LabState } from './ui';
 import { LINES, LITTLE_CARDS, resultPictures, smellShape, type LittleCard } from './little';
 import type { OdorId } from './odors';
@@ -46,8 +46,10 @@ function CardPicture({ card }: { card: LittleCard }) {
         <ellipse cx="70" cy="124" rx="26" ry="6" fill="#0a1a2c" /><Fly x={78} y={44} rot={-35} />
       </>}
       {card.id === 'eat' && <>
-        <rect x="116" y="82" width="38" height="38" rx="6" fill="#fff" stroke="#ffc23d" stroke-width="4" />
-        <path d="M122 92 L148 92 M122 102 L148 102" stroke="#ffe08a" stroke-width="3" />
+        <g stroke="#9bb8d8" stroke-width="2.5" stroke-linejoin="round">
+          <path d="M112 100 L130 92 L148 100 L130 108 Z" fill="#fff" /><path d="M112 100 V116 L130 124 V108 Z" fill="#dbe7f5" /><path d="M148 100 V116 L130 124 V108 Z" fill="#eef4fb" />
+        </g>
+        <g fill="#ffd76a"><path d="M150 76 l3 7 7 3 -7 3 -3 7 -3 -7 -7 -3 7 -3 Z" /><path d="M110 78 l2 5 5 2 -5 2 -2 5 -2 -5 -5 -2 5 -2 Z" /></g>
         <Fly x={84} y={98} rot={0} />
         <path d="M108 98 q6 -4 10 0" stroke="#ff8fb3" stroke-width="5" fill="none" stroke-linecap="round" />
       </>}
@@ -61,12 +63,20 @@ function CardPicture({ card }: { card: LittleCard }) {
 }
 
 /** U15: a home icon, ≥ 64 px. window.close() works only for tabs a script opened; if it is blocked, show the game tab as a picture. */
+/** timeouts that must not outlive the component (the little path can unmount while one is pending) */
+function useTimers() {
+  const ids = useRef<number[]>([]);
+  useEffect(() => () => { for (const id of ids.current) clearTimeout(id); }, []);
+  return (fn: () => void, ms: number) => { ids.current.push(window.setTimeout(fn, ms)); };
+}
+
 function BackButton({ s, a }: { s: LabState; a: LabApi }) {
+  const later = useTimers();
   const label = s.lang === 'ru' ? 'Назад на площадь' : 'Back to the plaza';
   const go = () => {
     try { window.close(); } catch { /* blocked */ }
     // a tab that really closed never runs this; a blocked one is still here a moment later
-    setTimeout(() => { if (!window.closed) { a.set({ blocked: true }); a.say(LINES.blocked[s.lang]); } }, 350);
+    later(() => { if (!window.closed) { a.set({ blocked: true }); a.say(LINES.blocked[s.lang]); } }, 350);
   };
   return (
     <button class="lt-btn lt-back" onClick={go} aria-label={label} title={label} data-testid="lt-back">
@@ -75,17 +85,22 @@ function BackButton({ s, a }: { s: LabState; a: LabApi }) {
   );
 }
 
-/** The game tab as a picture (never a keyboard shortcut): a tab strip with the glowing Leo Planet star, first on the left. */
+/** The game tab as a picture (never a keyboard shortcut): a browser window, its first tab glowing with the Leo Planet star, and an arrow. A click tries again and answers (pulse + voice); it never just vanishes. */
 function TabPicture({ s, a }: { s: LabState; a: LabApi }) {
   const cap = text(s, 'blocked');
+  const [tapped, setTapped] = useState(false);
+  const later = useTimers();
+  const tap = () => { try { window.close(); } catch { /* blocked */ } a.say(cap); setTapped(true); later(() => setTapped(false), 900); };
   return (
-    <button class="lt-tabpic" data-testid="lt-tabpic" onClick={() => { try { window.close(); } catch { /* blocked */ } a.set({ blocked: false }); }} aria-label={cap}>
-      <svg viewBox="0 0 320 110" width="100%" aria-hidden="true" focusable="false">
-        <rect x="4" y="4" width="312" height="102" rx="14" fill="#0b1630" stroke="#38e0ff" stroke-width="3" />
-        <rect x="14" y="14" width="110" height="40" rx="10" fill="#ffc23d"><animate attributeName="opacity" values="1;.55;1" dur="1.6s" repeatCount="indefinite" /></rect>
-        <path d="M69 20 l5 11 12 1 -9 8 3 12 -11 -6 -11 6 3 -12 -9 -8 12 -1 Z" fill="#fff" />
-        <rect x="132" y="14" width="110" height="40" rx="10" fill="#26456f" />
-        <rect x="14" y="62" width="292" height="36" rx="8" fill="#122848" />
+    <button class={`lt-tabpic ${tapped ? 'tapped' : ''}`} data-testid="lt-tabpic" onClick={tap} aria-label={cap}>
+      <svg viewBox="0 0 320 170" width="100%" aria-hidden="true" focusable="false">
+        <rect x="4" y="24" width="312" height="142" rx="14" fill="#0b1630" stroke="#8fb3e6" stroke-width="3" />
+        <rect x="4" y="24" width="312" height="34" rx="14" fill="#16294a" />
+        <path d="M14 58 V40 a10 10 0 0 1 10 -10 H104 a10 10 0 0 1 10 10 V58 Z" fill="#ffc23d"><animate attributeName="opacity" values="1;.6;1" dur="1.4s" repeatCount="indefinite" /></path>
+        <path d="M64 33 l4 9 10 1 -8 7 2 10 -8 -5 -8 5 2 -10 -8 -7 10 -1 Z" fill="#fff" />
+        <path d="M122 58 V42 a8 8 0 0 1 8 -8 H196 a8 8 0 0 1 8 8 V58 Z" fill="#26456f" />
+        <circle cx="160" cy="130" r="30" fill="#1b3a66" /><path d="M148 130 h24 M164 120 l10 10 -10 10" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+        <path d="M64 2 V20 M54 12 L64 2 L74 12" stroke="#ffc23d" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"><animate attributeName="opacity" values="1;.3;1" dur="1.4s" repeatCount="indefinite" /></path>
       </svg>
       <span>{cap}</span>
     </button>
@@ -105,9 +120,10 @@ function Cards({ s, a }: { s: LabState; a: LabApi }) {
 }
 
 function Now({ s, a }: { s: LabState; a: LabApi }) {
+  const later = useTimers();
   if (!s.now) return null;
   const pam = s.now === 'pam';
-  const press = () => { a.dopamine(s.now!, true); setTimeout(() => a.dopamine(pam ? 'pam' : 'ppl1', false), 60); };
+  const press = () => { a.dopamine(s.now!, true); later(() => a.dopamine(pam ? 'pam' : 'ppl1', false), 60); };
   return (
     <button class={`lt-btn lt-now ${pam ? 'reward' : 'punish'} ${s.nudge ? 'nudge' : ''}`} data-testid="lt-now" onClick={press}>
       <span class="em" aria-hidden="true">{pam ? '🍬' : '⚡'}</span>{LINES.now[s.lang]}

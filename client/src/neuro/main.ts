@@ -41,6 +41,8 @@ const factTimer = window.setInterval(showFact, 5200);
 // U20: the fly outline fills up (no percent); after 10 s without progress "Still loading…" is captioned and spoken once
 const PATH_LITTLE = qs.get('path') === 'little';
 let earlyLittle = false; // a little profile in the game tab answers the ping while the 33 MB download runs (U9)
+/** Read-aloud gate for everything the little path says, also before the lab has started. VS-00c (PR #46) wires the stored mute here. */
+const readAloudAllowed = (): boolean => true;
 let loadP = 0, loadAt = performance.now(), stillSaid = false;
 const setLoad = (p: number, msg: string) => {
   if (p > loadP) { loadP = p; loadAt = performance.now(); }
@@ -51,7 +53,7 @@ const stillTimer = window.setInterval(() => {
   if (stillSaid || performance.now() - loadAt < STILL_LOADING_MS) return;
   stillSaid = true;
   $('load-still').textContent = LINES.still[lang];
-  if (PATH_LITTLE || earlyLittle) speak(LINES.still.en);
+  if ((PATH_LITTLE || earlyLittle) && readAloudAllowed()) speak(LINES.still.en);
 }, 1000);
 try {
   if (typeof BroadcastChannel !== 'undefined' && !PATH_LITTLE) {
@@ -63,6 +65,7 @@ try {
 } catch { /* no BroadcastChannel: the query or the grown-up decides */ }
 
 boot().catch(err => {
+  window.clearInterval(factTimer); window.clearInterval(stillTimer);
   console.error(err);
   setLoad(1, tr(lang, 'loadError', { msg: String((err as Error)?.message ?? err) }));
   $('loading').classList.add('error');
@@ -259,7 +262,7 @@ function start(port: BrainPort, neurons: NeuronTable, mb: MBData, hook: (h: Hook
     S.little = want;
     document.body.classList.toggle('little', want);
     if (want) {
-      S.autoSpeak = true; // U1: read-aloud is on in the little path (the 🔊 turns it off)
+      S.autoSpeak = readAloudAllowed(); // U1: read-aloud is on by default in the little path, unless a mute is stored (the 🔊 turns it off)
       brain.setQuality('low'); // no bloom, and the brain panel is not shown: nothing flashes (U17)
       api.setGoal('free'); // nothing starts by itself: the child picks a picture
       S.captions = []; S.choices = [];

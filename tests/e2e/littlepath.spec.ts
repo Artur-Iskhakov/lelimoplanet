@@ -74,13 +74,13 @@ test('little path: teach Blue with no input at all: untimed NOW!, nudge, Molly h
     await expect(now).toBeVisible({ timeout: 90_000 });
     const b = (await now.boundingBox())!; expect(b.width).toBeGreaterThanOrEqual(64); expect(b.height).toBeGreaterThanOrEqual(64);
     // U11: no countdown number, shrinking bar, "missed"/"wrong" text or red state anywhere in the little path
-    const dom = async () => page.evaluate(() => ({ text: document.querySelector('.nl')!.textContent ?? '', bars: document.querySelectorAll('.nl .prog, .nl .fillbar, .nl progress, .nl meter').length, red: [...document.querySelectorAll('.lt *')].filter(e => { const c = getComputedStyle(e); return /rgb\(2[2-5]\d, ?(0|[1-7]?\d), ?(0|[1-7]?\d)\)/.test(c.backgroundColor) || /rgb\(2[2-5]\d, ?(0|[1-7]?\d), ?(0|[1-7]?\d)\)/.test(c.color); }).length }));
+    const dom = async () => page.evaluate(() => ({ text: document.querySelector('.nl')!.textContent ?? '', bars: document.querySelectorAll('.nl .prog, .nl .fillbar, .nl progress, .nl meter').length, red: [...document.querySelectorAll('.lt *')].filter(e => { const c = getComputedStyle(e); return [c.backgroundColor, c.color].some(col => { const m = col.match(/\d+(\.\d+)?/g)?.map(Number); if (!m || m.length < 3 || (m.length > 3 && m[3] === 0)) return false; const [r, g, b] = m; return r > 200 && g < 90 && b < 90; }); }).length }));
     let d = await dom();
     expect(d.text).not.toMatch(/miss|wrong|fail|[0-9]\s*%|\bPI\b|countdown/i);
     expect(d.bars).toBe(0); expect(d.red).toBe(0);
     // after miss 1 NOW! pulses harder (class nudge); after miss 2 Molly says she helps
-    await page.waitForFunction(() => !!document.querySelector('.lt-now.nudge') || (window as any).__neuro.S.exp.missed >= 1, null, { timeout: 120_000, polling: 250 });
-    await expect.poll(() => page.evaluate(() => (window as any).__neuro.S.exp.missed >= 1)).toBe(true);
+    await expect.poll(() => page.evaluate(() => (window as any).__neuro.S.exp.missed), { timeout: 120_000 }).toBeGreaterThanOrEqual(1);
+    await expect.poll(() => page.evaluate(() => (window as any).__caps.some((c: string) => /Next time, tap the NOW button/.test(c))), { timeout: 30_000 }).toBe(true);
     await expect.poll(() => page.evaluate(() => (window as any).__caps.some((c: string) => /Molly helps/.test(c))), { timeout: 150_000 }).toBe(true);
     // the path still reaches the result with no input
     await expect(page.getByTestId('lt-result')).toBeVisible({ timeout: 300_000 });
@@ -90,7 +90,7 @@ test('little path: teach Blue with no input at all: untimed NOW!, nudge, Molly h
     await expect(shapes).toHaveCount(6);
     const filled = await page.locator('[data-testid=lt-result] .lt-shape.filled').count();
     const cap = await page.getByTestId('lt-caption').textContent();
-    expect(cap).toBe(`The fly went to Blue ${filled} times out of 6.`);
+    expect(cap).toBe(`Our model fly went to Blue ${filled} times out of 6.`);
     expect(await page.evaluate(() => (window as any).__spoken)).toContain(cap);
     d = await dom();
     expect(d.text).not.toMatch(/%|\bPI\b|perfect/i);
@@ -102,7 +102,10 @@ test('little path: teach Blue with no input at all: untimed NOW!, nudge, Molly h
     expect(await page.evaluate(() => (window as any).__closed)).toBeGreaterThanOrEqual(1);
     const pic = page.getByTestId('lt-tabpic');
     await expect(pic).toBeVisible();
+    expect((await pic.textContent()) ?? '').toBe('Go back to the game!');
     expect((await pic.textContent()) ?? '').not.toMatch(/ctrl|cmd|⌘|alt|shift|\bkey\b|\+/i);
+    await pic.click(); // it answers, it does not vanish
+    await expect(pic).toBeVisible();
     const pb = (await pic.boundingBox())!; expect(pb.height).toBeGreaterThanOrEqual(64);
     expect(errors).toEqual([]);
   } finally { await srv.stop(); }

@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { ExperimentRunner } from '../../client/src/neuro/experiments';
-import { LINES, LITTLE_CARDS, LITTLE_CHOICES, LITTLE_WINDOW_MS, SMELL_SHAPE, choiceOf, filledCount, isLittlePath, lineForNarration, nudgeFor, resultLine, resultPictures, smellShape } from '../../client/src/neuro/little';
+import { LINES, LITTLE_CARDS, RESULT_CLAIMS, LITTLE_CHOICES, LITTLE_WINDOW_MS, SMELL_SHAPE, choiceOf, filledCount, isLittlePath, lineForNarration, nudgeFor, resultLine, resultPictures, smellShape } from '../../client/src/neuro/little';
 import { World } from '../../client/src/neuro/world';
 
 const ids = new Set((JSON.parse(readFileSync('science/claims.json', 'utf8')) as { id: string }[]).map(c => c.id));
@@ -49,7 +49,7 @@ describe('little path: the result is 6 pictures (U13)', () => {
     for (let n = 0; n <= 6; n++) {
       const choices = Array.from({ length: 6 }, (_, i) => (i < n ? 'cs' : 'other')) as ('cs' | 'other')[];
       const en = resultLine('en', 'Blue', filledCount(choices));
-      expect(en).toBe(`The fly went to Blue ${n} times out of 6.`);
+      expect(en).toBe(`Our model fly went to Blue ${n} times out of 6.`);
       for (const lang of ['en', 'ru'] as const) { const t = resultLine(lang, 'Blue', n); expect(t).not.toMatch(/%|\bPI\b|perfect|learned/i); expect(t).toContain(String(n)); }
     }
   });
@@ -103,6 +103,18 @@ describe('little path: lines stand on registry claims (spec §4)', () => {
       for (const c of l.claims) expect(ids.has(c), `${k}: ${c}`).toBe(true);
       expect(l.en.split(/\s+/).length, k).toBeLessThanOrEqual(14);
     }
+  });
+  it('the result line is "our model fly" and stands on the model and T-maze claims', () => {
+    expect(resultLine('ru', 'Синий', 5)).toBe('Наша модель мушки пошла к запаху «Синий» 5 из 6 раз.');
+    for (const c of RESULT_CLAIMS) expect(ids.has(c)).toBe(true);
+    expect(RESULT_CLAIMS).toContain('neuro-learning-rule-model');
+  });
+  it('the child never hears "dopamine" or "T-maze" (those words stay in the grown-ups text)', () => {
+    for (const l of Object.values(LINES)) for (const lang of ['en', 'ru'] as const) expect(l[lang]).not.toMatch(/dopamine|t-maze|дофамин|т-лабиринт/i);
+  });
+  it('registry lists each little line under its claims', () => {
+    const reg = JSON.parse(readFileSync('science/claims.json', 'utf8')) as { id: string; where?: string[] }[];
+    for (const [k, l] of Object.entries(LINES)) for (const c of l.claims) expect(reg.find(e => e.id === c)?.where, `${k}`).toContain(`client/src/neuro/little.ts#LINES.${k}`);
   });
   it('the made-up smell and the reflex sentence are said', () => {
     expect(LINES.teach.en).toContain('made-up'); expect(LINES.teach.claims).toContain('neuro-made-up-smells');

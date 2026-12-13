@@ -212,7 +212,8 @@
       "client/src/neuro/i18n.ts#FACTS.ru[4]",
       "client/src/neuro/i18n.ts#rewardHint",
       "client/src/neuro/i18n.ts#punishHint",
-      "client/src/neuro/i18n.ts#mbDA"
+      "client/src/neuro/i18n.ts#mbDA",
+      "client/src/neuro/little.ts#LINES.hit"
     ],
     "needs_human_review": false
   },
@@ -359,7 +360,8 @@
       "client/src/neuro/i18n.ts#grpMN9",
       "client/src/neuro/i18n.ts#motorFeed",
       "client/src/neuro/circuits.ts#SENSORS.sugar",
-      "client/src/neuro/circuits.ts#MOTORS.mn9"
+      "client/src/neuro/circuits.ts#MOTORS.mn9",
+      "client/src/neuro/little.ts#LINES.eat"
     ],
     "needs_human_review": false
   },
@@ -429,7 +431,8 @@
       "client/src/neuro/i18n.ts#grpGF",
       "client/src/neuro/i18n.ts#motorEscape",
       "shared/neuro.ts#NEURO_LABEL.reflex",
-      "client/src/neuro/circuits.ts#MOTORS.gf"
+      "client/src/neuro/circuits.ts#MOTORS.gf",
+      "client/src/neuro/little.ts#LINES.jump"
     ],
     "needs_human_review": false
   },
@@ -562,7 +565,8 @@
       "client/src/neuro/i18n.ts#resetMemoryHint",
       "client/src/neuro/i18n.ts#NARR.viz.reset",
       "client/src/neuro/experiments.ts#NARRATION_EN.mem.formed",
-      "client/src/neuro/i18n.ts#mbFeel"
+      "client/src/neuro/i18n.ts#mbFeel",
+      "client/src/neuro/little.ts#resultLine"
     ],
     "needs_human_review": false
   },
@@ -653,7 +657,9 @@
       "client/src/neuro/experiments.ts#NARRATION_EN.result.pi",
       "client/src/neuro/i18n.ts#curveEmptyPI",
       "client/src/neuro/i18n.ts#curveChance",
-      "client/src/neuro/i18n.ts#curvePI"
+      "client/src/neuro/i18n.ts#curvePI",
+      "client/src/neuro/little.ts#LINES.test",
+      "client/src/neuro/little.ts#resultLine"
     ],
     "needs_human_review": false
   },
@@ -679,7 +685,7 @@
     "source_url": "https://doi.org/10.1016/j.cell.2019.05.040",
     "source_title": "Handler A. et al. (2019) Distinct dopamine receptor pathways underlie the temporal sensitivity of associative learning. Cell 178:60-75; Tanimoto H., Heisenberg M. & Gerber B. (2004) Event timing turns punishment to reward. Nature 430:983 (doi 10.1038/430983a); Tully T. & Quinn W.G. (1985) J Comp Physiol A 157:263 (doi 10.1007/BF01350033); game timing in docs/FLY_MODE.md",
     "checked_at": "2026-11-22",
-    "simplification": "Real flies: dopamine that comes while the smell is on writes the memory. Dopamine that comes BEFORE the smell can write the opposite memory (Tanimoto 2004, Handler 2019). Dopamine long after the smell writes little. 'Nothing was learned' is our model. Separately: the child's 2.5 s window is a game rule. RU parity OK.",
+    "simplification": "Real flies: dopamine that comes while the smell is on writes the memory. Dopamine that comes BEFORE the smell can write the opposite memory (Tanimoto 2004, Handler 2019). Dopamine long after the smell writes little. 'Nothing was learned' is our model. Separately: the child's 2.5 s window is a game rule; in the little path the window is 8 s, also a game rule (VS-13, U11). RU parity OK.",
     "fiction_justification": null,
     "where": [
       "client/src/neuro/experiments.ts#NARRATION_EN.phase.training",
@@ -804,7 +810,8 @@
       "client/src/neuro/ui.tsx#CREDITS[7]",
       "client/src/neuro/ui.tsx#tool title '(made-up smell)'",
       "client/src/neuro/experiments.ts#GOALS.conditionOdor",
-      "client/src/neuro/experiments.ts#GOALS.avoidOdor"
+      "client/src/neuro/experiments.ts#GOALS.avoidOdor",
+      "client/src/neuro/little.ts#LINES.teach"
     ],
     "needs_human_review": false
   },
@@ -859,7 +866,10 @@
       "client/src/neuro/i18n.ts#punishHint",
       "client/src/neuro/i18n.ts#coach",
       "client/src/neuro/i18n.ts#coachHint",
-      "client/src/neuro/experiments.ts#NARRATION_EN.coach.reward"
+      "client/src/neuro/experiments.ts#NARRATION_EN.coach.reward",
+      "client/src/neuro/little.ts#LINES.teach",
+      "client/src/neuro/little.ts#LINES.hit",
+      "client/src/neuro/little.ts#LINES.help"
     ],
     "needs_human_review": false
   },

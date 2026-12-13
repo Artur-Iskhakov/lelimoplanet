@@ -34,22 +34,24 @@ export const LINES = {
   pick: { en: 'Tap a picture!', ru: 'Нажми на картинку!', claims: [] },
   jump: { en: 'The shadow grew and the fly jumped! That was a reflex: no learning needed.', ru: 'Тень выросла, и мушка прыгнула! Это рефлекс: учиться не нужно.', claims: ['neuro-giant-fiber-escape-reflex'] },
   eat: { en: 'The fly found sugar. Its tongue touched the sugar, so it eats!', ru: 'Мушка нашла сахар. Язычок коснулся сахара, и она ест!', claims: ['neuro-sugar-taste-mn9-feeding'] },
-  teach: { en: 'Blue is a made-up smell. Tap NOW when you see it!', ru: 'Синий запах выдуманный. Нажми СЕЙЧАС, когда увидишь!', claims: ['neuro-made-up-smells', 'neuro-dopamine-buttons-coach'] },
+  teach: { en: 'Blue is a made-up smell. Tap NOW to give a treat!', ru: 'Синий запах выдуманный. Нажми СЕЙЧАС, чтобы дать угощение!', claims: ['neuro-made-up-smells', 'neuro-dopamine-buttons-coach'] },
   now: { en: 'NOW!', ru: 'СЕЙЧАС!', claims: [] },
   nudge: { en: 'Next time, tap the NOW button!', ru: 'В следующий раз нажми кнопку СЕЙЧАС!', claims: [] },
-  hit: { en: 'Dopamine is a teacher signal: remember what just happened!', ru: 'Дофамин это сигнал учителя: запомни, что сейчас было!', claims: ['neuro-dopamine-teacher-signal'] },
-  help: { en: 'Molly helps. She gives the dopamine!', ru: 'Молли помогает. Она даёт дофамин!', claims: ['neuro-dopamine-buttons-coach'] },
-  test: { en: 'Now the T-maze: Blue in one arm, the other smell in the other.', ru: 'Теперь Т-лабиринт: Синий в одном рукаве, другой запах в другом.', claims: ['neuro-tmaze-performance-index'] },
+  hit: { en: 'A treat right now tells the fly: remember this!', ru: 'Угощение сейчас говорит мушке: запомни это!', claims: ['neuro-dopamine-teacher-signal', 'neuro-dopamine-buttons-coach'] },
+  help: { en: 'Molly helps. She gives the treat!', ru: 'Молли помогает. Она даёт угощение!', claims: ['neuro-dopamine-buttons-coach'] },
+  test: { en: 'Now the maze: Blue in one arm, the other smell in the other.', ru: 'Теперь лабиринт: Синий в одном рукаве, другой запах в другом.', claims: ['neuro-tmaze-performance-index'] },
   again: { en: 'Let us try again!', ru: 'Давай ещё раз!', claims: [] },
   more: { en: 'Pick another picture, or go back to the plaza.', ru: 'Выбери другую картинку или вернись на площадь.', claims: [] },
   still: { en: 'Still loading…', ru: 'Ещё загружается…', claims: [] },
-  blocked: { en: 'Tap the glowing tab at the top to go back.', ru: 'Нажми на светящуюся вкладку сверху, чтобы вернуться.', claims: [] },
+  blocked: { en: 'Go back to the game!', ru: 'Вернись в игру!', claims: [] },
 } as const satisfies Record<string, LittleLine>;
 export type LineId = keyof typeof LINES;
 
 /** U13: Molly's spoken count. n = the number of filled pictures, so what is said always matches what is drawn. */
+/** claims behind the result line (it says "our model fly": the T-maze count is from our model) */
+export const RESULT_CLAIMS = ['neuro-learning-rule-model', 'neuro-tmaze-performance-index'] as const;
 export function resultLine(lang: Lang, smell: string, n: number, total = LITTLE_CHOICES): string {
-  return lang === 'ru' ? `Мушка пошла к запаху «${smell}» ${n} из ${total} раз.` : `The fly went to ${smell} ${n} times out of ${total}.`;
+  return lang === 'ru' ? `Наша модель мушки пошла к запаху «${smell}» ${n} из ${total} раз.` : `Our model fly went to ${smell} ${n} times out of ${total}.`;
 }
 
 /** Which line a runner narration key triggers in the little path (null = say nothing). The full lab's text never shows here. */
