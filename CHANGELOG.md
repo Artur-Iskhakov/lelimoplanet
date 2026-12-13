@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased: "Why so?" cards and claim ids (VS-15)
+- **"?" chips in Neuro Lab and the plaza.** A small round "?" next to a science line opens a "Why so?" card: one sentence, a label (🔬 real, 🧮 model, ✨ made-up / game rule, each with its own shape), a 🔊 button and a "For grown-ups" fold with the source. It opens only when you press it (tap, Enter or Space), never blocks the next step, and Esc closes it. EN/RU. Outside links in the fold are marked "↗ leaves Leo Planet".
+- **Four world cards:** why the heroes wear sealed suits (hero picker and plaza), why the big planet stays in one place (plaza), why Barbara has 4 limbs (hero picker, when she is chosen), why the saved fly does not forget (Neuro Lab, Saved flies).
+- **Every Neuro Lab science string now has a claim id** from `science/claims.json` (kept in code, not shown). A test fails when a string has no id or the id is not in the registry. No protocol change.
+
 ## Unreleased
 - **Playtest numbers (VS-16):** the game now counts, for Saturday, which Institute lab was opened, whether the Neuro Lab was used and which goal card was picked, and how long a player took to reach the Institute. Numbers only: no names, no typed text, nothing shown to players, nothing changes what a child sees or gets. Kept 90 days, deleted by `forget` (after the 90-day prune, the Institute time may be counted once more for a returning player). Protocol change (GAME_VERSION 33): the page refreshes once.
 - **Data retention (VS-00b):** play numbers are kept 90 days, feedback words 30 days, and safety copies of the saves 30 days; the host can now delete a player and all their data at once (`forget <name>`). Little astronauts send feedback with faces only. No protocol change.
