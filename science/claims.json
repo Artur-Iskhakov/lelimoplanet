@@ -233,12 +233,12 @@
   },
   {
     "id": "neuro-fact-giant-fiber-fastest",
-    "claim": "The Giant Fiber is the fastest wire in the fly. It makes the fly jump in a few thousandths of a second.",
+    "claim": "The Giant Fiber is one of the thickest, fastest wires in the fly. Once it fires, the jump starts in a few thousandths of a second.",
     "label": "REAL",
     "source_url": "https://doi.org/10.1038/nn.3741",
     "source_title": "von Reyn C.R. et al. (2014) A spike-timing mechanism for action selection. Nat Neurosci 17:962-970; Tanouye M.A. & Wyman R.J. (1980) Motor outputs of giant nerve fiber in Drosophila. J Neurophysiol 44:405 (doi 10.1152/jn.1980.44.2.405)",
     "checked_at": "2026-11-22",
-    "simplification": "The Giant Fiber axon (about 7-8 µm, per science-gate) is among the largest in the fly, but no source says 'THE fastest wire'. 'A few thousandths of a second' is the time from a Giant Fiber spike to the leg kick (GF short-mode takeoffs are on average about 8 ms faster than other takeoffs, von Reyn 2014); the whole reaction to a shadow takes much longer, and the game's own jump timer shows tenths of a second. Scheduled text fix 4 (fix from 2026-11-30): EN 'The Giant Fiber is one of the thickest, fastest wires in the fly. Once it fires, the jump starts in a few thousandths of a second.' RU «Гигантское волокно — один из самых толстых и быстрых проводов мушки. Когда оно срабатывает, прыжок начинается за несколько тысячных секунды.» Open for a scientist: review §5.8.",
+    "simplification": "The Giant Fiber axon (about 7-8 µm, per science-gate) is among the largest in the fly, but no source says 'THE fastest wire'. 'A few thousandths of a second' is the time from a Giant Fiber spike to the leg kick (GF short-mode takeoffs are on average about 8 ms faster than other takeoffs, von Reyn 2014); the whole reaction to a shadow takes much longer, and the game's own jump timer shows tenths of a second. Text fix 4 APPLIED (on screen EN and RU): EN 'The Giant Fiber is one of the thickest, fastest wires in the fly. Once it fires, the jump starts in a few thousandths of a second.' RU «Гигантское волокно — один из самых толстых и быстрых проводов мушки. Когда оно срабатывает, прыжок начинается за несколько тысячных секунды.» Open for a scientist: review §5.8.",
     "fiction_justification": null,
     "where": [
       "client/src/neuro/i18n.ts#FACTS.en[6]",
@@ -621,12 +621,12 @@
   },
   {
     "id": "neuro-apl-off-thousands-kc",
-    "claim": "APL is off: in our model, like in the 2014 experiment, thousands of Kenyon cells now fire for a smell.",
+    "claim": "APL is off: in our model about 3 times more Kenyon cells now fire for each smell. Scientists saw this kind of change in 2014.",
     "label": "MODEL",
     "source_url": "https://doi.org/10.1038/nn.3660",
     "source_title": "Lin A.C. et al. (2014) Nat Neurosci 17:559; model value APL_OFF_SPARSITY = 0.16 in client/src/neuro/mushroom.ts",
     "checked_at": "2026-11-22",
-    "simplification": "WRONG on screen (science-gate 2026-11-22): the model fires 16% of 5,177 = about 828 Kenyon cells with APL off vs 258 with APL on (about 3 times more), not 'thousands'. The learning-centre panel shows the live count ('{n} lit') and is right. 'Thousands' was true only for the abandoned no-APL prototype (3,331 KCs). Scheduled text fix 1 (fix from 2026-11-30): EN 'APL is off: in our model about 3 times more Kenyon cells now fire for each smell. Scientists saw this kind of change in 2014. Similar smells like Blue and Teal get mixed up.' RU «APL выключен: в нашей модели на каждый запах вспыхивает примерно в 3 раза больше клеток Кеньона. Похожее учёные видели в опыте 2014 года. Похожие запахи, Синий и Бирюзовый, путаются.» No number in the text (the panel shows it). Real KC response fraction with the loop blocked vs model 5% -> 16%: review §5.4.",
+    "simplification": "FIXED (was WRONG on screen, science-gate 2026-11-22): the model fires 16% of 5,177 = about 828 Kenyon cells with APL off vs 258 with APL on (about 3 times more), not 'thousands'. The learning-centre panel shows the live count ('{n} lit') and is right. 'Thousands' was true only for the abandoned no-APL prototype (3,331 KCs). Text fix 1 APPLIED (on screen EN and RU): EN 'APL is off: in our model about 3 times more Kenyon cells now fire for each smell. Scientists saw this kind of change in 2014. Similar smells like Blue and Teal get mixed up.' RU «APL выключен: в нашей модели на каждый запах вспыхивает примерно в 3 раза больше клеток Кеньона. Похожее учёные видели в опыте 2014 года. Похожие запахи, Синий и Бирюзовый, путаются.» No number in the text (the panel shows it). Real KC response fraction with the loop blocked vs model 5% -> 16%: review §5.4.",
     "fiction_justification": null,
     "where": [
       "client/src/neuro/i18n.ts#NARR.en.viz.aplOff",
@@ -759,12 +759,12 @@
   },
   {
     "id": "neuro-glomeruli-53-detectors",
-    "claim": "The fly smells it with 53 kinds of smell detectors.",
+    "claim": "The fly smells it with about 50 kinds of smell detectors.",
     "label": "REAL",
     "source_url": "https://doi.org/10.7554/eLife.66018",
     "source_title": "Schlegel P. et al. (2021) Information flow, cell types and stereotypy in a full olfactory connectome. eLife 10:e66018; Task D. et al. (2022) Chemoreceptor co-expression in Drosophila melanogaster olfactory neurons. eLife 11:e72599 (doi 10.7554/eLife.72599) (VM6 subdivisions)",
     "checked_at": "2026-11-22",
-    "simplification": "Why 53: client/public/neuro/mb.json lists 53 glomeruli because it counts VM6 as three (VM6l, VM6m, VM6v; VM6 split by Task et al. 2022). Schlegel 2021 counts 51 olfactory glomeruli plus 7 heat/humidity glomeruli, with VM6 as one. The code comment in odors.ts says 'the real fly has about 50'. Scheduled text fix 2 (fix from 2026-11-30): EN 'A smell: {odor}. The fly smells it with about 50 kinds of smell detectors.', RU «Запах: {odor}. Мушка чует его примерно 50 видами датчиков запаха.» Count check vs FlyWire Codex: review §5.3.",
+    "simplification": "Why 53: client/public/neuro/mb.json lists 53 glomeruli because it counts VM6 as three (VM6l, VM6m, VM6v; VM6 split by Task et al. 2022). Schlegel 2021 counts 51 olfactory glomeruli plus 7 heat/humidity glomeruli, with VM6 as one. The code comment in odors.ts says 'the real fly has about 50'. Text fix 2 APPLIED (on screen EN and RU): EN 'A smell: {odor}. The fly smells it with about 50 kinds of smell detectors.', RU «Запах: {odor}. Мушка чует его примерно 50 видами датчиков запаха.» Count check vs FlyWire Codex: review §5.3.",
     "fiction_justification": null,
     "where": [
       "client/src/neuro/i18n.ts#NARR.en.viz.place.odor",
