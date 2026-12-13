@@ -4,6 +4,7 @@ import { LAB_POS } from '../../shared/config';
 import { ClientMsgSchema } from '../../shared/schema';
 import { parseNeuroBus } from '../../shared/neuro';
 import { goalTm, instBucket, labTm, TM_COUNT } from '../../shared/telemetry';
+import { learningMethods } from '../../server/world/learning';
 import { tmAllowed } from '../../server/guard';
 import { Database } from '../../server/store';
 import { pruneData } from '../../server/retention';
@@ -114,4 +115,15 @@ describe('server', () => {
     expect(r[0].info).toBeNull();
     c.close();
   }, 30_000);
+});
+
+describe('inst_open lookup is cached per session', () => {
+  it('hasMetric is called at most once however often the Institute opens', () => {
+    const calls: string[] = [], written: string[] = [];
+    const w: any = { database: { hasMetric: (_p: string, k: string) => { calls.push(k); return false; } }, metric: (_p: unknown, k: string) => written.push(k), atLab: () => true, err() {}, sendYou() {} };
+    const p: any = { life: 0, x: LAB_POS.x, z: LAB_POS.z, profile: { name: 'A' }, loginAt: Date.now() };
+    for (let i = 0; i < 20; i++) learningMethods.onStudy.call(w, p, true);
+    expect(calls).toEqual(['inst_open']);
+    expect(written).toEqual(['inst_open']);
+  });
 });

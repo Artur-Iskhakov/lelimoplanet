@@ -51,8 +51,10 @@ function onStudy(this: World, p: Player, open: boolean) {
     if (!this.atLab(p)) return this.err(p, 'Study at the Molly Institute on the plaza, or inside your own Habitat Dome.');
     p.studying = true; p.rover = false; p.hover = false;
     // 📊 inst_open (spec §8): first time the Institute opens for this player: seconds since login as a bucket, once, no info
-    if (Math.hypot(p.x - LAB_POS.x, p.z - LAB_POS.z) < RANGE.lab + 1 && !this.database?.hasMetric(p.profile.name, 'inst_open'))
-      this.metric(p, 'inst_open', instBucket((Date.now() - (p.loginAt ?? Date.now())) / 1000));
+    if (Math.hypot(p.x - LAB_POS.x, p.z - LAB_POS.z) < RANGE.lab + 1 && !p.instChecked) {
+      p.instChecked = true; // one database look per session, never again
+      if (!this.database?.hasMetric(p.profile.name, 'inst_open')) this.metric(p, 'inst_open', instBucket((Date.now() - (p.loginAt ?? Date.now())) / 1000));
+    }
   } else { p.studying = false; p.task = null; p.arcade = undefined; }
   this.sendYou(p);
 }
