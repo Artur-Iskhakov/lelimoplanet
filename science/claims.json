@@ -913,7 +913,7 @@
     "claim": "A real adult fruit fly (female) is about 2.5 mm long; males are a bit smaller. Arena scale bar 5 mm; the 3D fly is drawn at real size (about 2.5 mm). The Molly Lab exhibit card says \"Real fruit fly: about 2.5 mm long\".",
     "label": "REAL",
     "source_url": "https://animaldiversity.org/accounts/Drosophila_melanogaster/",
-    "source_title": "Animal Diversity Web, University of Michigan: Drosophila melanogaster (about 2.5-3 mm long; secondary source)",
+    "source_title": "Animal Diversity Web, University of Michigan: Drosophila melanogaster (about 2.5-3 mm long; secondary source). Also BioNumbers ID 100750, https://bionumbers.hms.harvard.edu/bionumber.aspx?id=100750 (\"2.5 mm\", citing Matheson 2008, Curr Biol). Primary source still to find: Chyb & Gompel 2013 or DGRP body-size data (Lafuente 2018, https://dgrpool.epfl.ch/phenotypes/2298)",
     "checked_at": "2026-11-22",
     "simplification": "Antennae are drawn 3 times further apart than real (0.3 mm) so the left-right smell gradient works (world.ts). Secondary source only: search 2026-11-22 found BioNumbers ID 100750 (2.5 mm, citing a 2008 Current Biology commentary by Matheson, not a measurement study) and textbook / encyclopedia pages (females about 2.5 mm, males smaller), but no primary measurement paper. A human must supply a primary source for adult body length (review §5.9). Science-gate 22.11 (style lock): one rounded value; real size varies with food, temperature and sex (about 2-3 mm); PMC10726225 shows males smaller than females; candidate primaries: Patterson et al. 1943 or Chyb & Gompel 2013 Atlas of Drosophila Morphology. The \"3 mm\" on the exhibit reference sheet is not used.",
     "fiction_justification": null,
@@ -1063,7 +1063,7 @@
     "source_url": "https://journals.biologists.com/dev/article/127/1/97/40733/",
     "source_title": "Roch F. & Akam M. (2000) Ultrabithorax and the control of cell morphology in Drosophila halteres. Development 127:97; Crickmore M.A. & Mann R.S. (2006) Development 133:4495; Kopp et al. / Wittkopp et al. on abdominal pigmentation; Chyb S. & Gompel N. (2013) Atlas of Drosophila Morphology (to be checked by a human)",
     "checked_at": "2026-11-22",
-    "simplification": "Shown giant; bristle count reduced; haltere proportion is estimated (length about 1/5 of the wing, knob <= 1/4 of eye height), not measured. Arena fly today: legs dark (wrong, must be tan), bands 7 % (too thick), no halteres or claws, plain arista: fix in VS-14 (after 2026-11-30). Source: science/reviews/2026-11-22-science-gate-style-lock.md.",
+    "simplification": "Shown giant; bristle count reduced; haltere proportion is estimated (length about 1/5 of the wing, knob <= 1/4 of eye height), not measured. Arena fly (VS-14, 2026-12-13): halteres, feathery arista (8 dorsal + 2 ventral branches, drawn schematically), tan legs, 5 tarsal segments + 2 claws, 6 thin rear-edge tergite bands (3.5 %); body scaled to about 2.5 mm. Source: science/reviews/2026-11-22-science-gate-style-lock.md.",
     "fiction_justification": null,
     "where": [
       "docs/art/STYLE_LOCK.md#Molly Lab exhibit",
