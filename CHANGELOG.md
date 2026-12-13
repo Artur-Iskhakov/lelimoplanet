@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased: Neuro Lab fits small screens
+- **Neuro Lab no longer gets cut off on small screens.** At 1024×768, 1280×720, 1366×768 and about 800 px wide the top bar wraps onto a second row and the "Brain → body" panel stays fully in view. Every button keeps its 44 px size.
+
 ## Unreleased: bigger buttons for small hands
 - **Bigger buttons for small hands.** Buttons in the Molly Institute and the Neuro Lab now have at least 44 px to tap, so little fingers hit them more easily. Same look, a little more room.
 

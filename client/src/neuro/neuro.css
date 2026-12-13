@@ -35,7 +35,7 @@ a { color: var(--cyan); }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 
 /* ---------------------------------------------------------------- layout */
-.nl { position: fixed; inset: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: 58px minmax(0, 1fr) clamp(236px, 31vh, 292px); gap: var(--gap); padding: var(--gap); }
+.nl { position: fixed; inset: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(58px, auto) minmax(0, 1fr) clamp(236px, 31vh, 292px); gap: var(--gap); padding: var(--gap); }
 .nl-main { display: grid; grid-template-columns: 58fr 42fr; gap: var(--gap); min-height: 0; }
 .nl-bottom { display: grid; grid-template-columns: minmax(0, 1fr) clamp(250px, 21vw, 320px) clamp(280px, 23vw, 350px); gap: var(--gap); min-height: 0; }
 .nl-panel { position: relative; min-height: 0; min-width: 0; border-radius: var(--r); background: var(--glass); border: 1px solid var(--line); overflow: hidden; }
@@ -65,7 +65,7 @@ a { color: var(--cyan); }
 .kpi { font: 800 13px var(--display); color: var(--ink); padding: 0 6px; }
 
 /* ---------------------------------------------------------------- top bar */
-.nl-top { min-width: 0; display: flex; align-items: center; gap: 10px; padding: 0 10px 0 8px; border-radius: var(--r); background: var(--glass-strong); border: 1px solid var(--line); position: relative; z-index: 6; }
+.nl-top { min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding-block: 4px; padding-inline: 8px 10px; border-radius: var(--r); background: var(--glass-strong); border: 1px solid var(--line); position: relative; z-index: 6; }
 .brand { display: flex; align-items: center; gap: 8px; padding-right: 6px; }
 .brand img { width: 34px; height: 34px; filter: drop-shadow(0 0 10px rgba(255, 194, 61, 0.55)); }
 .brand b { white-space: nowrap; display: block; font: 800 19px/1 var(--display); letter-spacing: 1px; color: #fff; }
@@ -272,7 +272,7 @@ a { color: var(--cyan); }
   .tell input { font-size: 14px; }
 }
 @media (max-height: 780px) {
-  .nl { grid-template-rows: 54px minmax(0, 1fr) 226px; }
+  .nl { grid-template-rows: minmax(54px, auto) minmax(0, 1fr) 226px; }
   .captions { bottom: 68px; }
   .captions img { width: 42px; height: 42px; }
   .cap { font-size: 15px; }
@@ -363,3 +363,14 @@ body.little .nl-main { grid-template-columns: minmax(0, 1fr); }
 .lg { padding-top: 0; padding-bottom: 0; align-items: center; }
 .lg-more { min-width: 44px; }
 @media (max-width: 1320px) { .tool { min-width: 44px; } }
+
+/* narrow windows (1024 and below): the top bar wraps into rows, the lower panels get less width, the arena/brain split stacks nothing but shrinks */
+@media (max-width: 1100px) {
+  .ctl { margin-left: 0; flex-wrap: wrap; }
+  .nl-bottom { grid-template-columns: minmax(0, 1fr) minmax(190px, 24vw) minmax(220px, 28vw); }
+  .goalbtn { max-width: 180px; min-width: 130px; }
+}
+@media (max-width: 860px) {
+  .nl-bottom { grid-template-columns: minmax(0, 1fr) minmax(150px, 22vw) minmax(190px, 28vw); }
+  .tell { flex-basis: 140px; }
+}
