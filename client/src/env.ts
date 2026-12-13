@@ -7,12 +7,60 @@ import { Weather } from '../../shared/protocol';
 import { onNova } from '../../shared/planets';
 import { PRESETS, type Engine, type Preset } from './engine';
 import { sfx } from './audio';
+import { GIANT_POS, GIANT_RADIUS, giantDir, giantLitFraction, ringNormal, sunDirection } from '../../shared/sky';
 
 const C = (h: number) => new THREE.Color(h);
 const FOG_DAY = C(0xb9cfe8), FOG_SET = C(0xe3a684), FOG_NIGHT = C(0x0a0f22), FOG_RAIN = C(0x7d8899);
 const HEMI_SKY_DAY = C(0xbcd8ff), HEMI_SKY_NIGHT = C(0x2a3a6e), HEMI_GND_DAY = C(0x4a4038), HEMI_GND_NIGHT = C(0x0c0c18);
 const FOG_SMOKE = C(0x5a4642), FOG_FROST = C(0x9db8d8), FOG_NOVA = C(0xc48aa8), HEMI_NOVA = C(0xffb0d0);
 const SUN_DAY = C(0xfff2df), SUN_SET = C(0xffa060), MOON = C(0x9fb6ff);
+
+/** Sky colours for the image-based light: [zenith, horizon] per time of day (STYLE_LOCK palette) and the ground bounce. */
+const ENV_NOON = [C(0x8db9de), C(0xe8d9cc)], ENV_SET = [C(0x3c5a97), C(0xf7c27a)], ENV_NIGHT = [C(0x0a1230), C(0x2a2e55)];
+const GND_DAY = C(0x8a5a46), GND_NIGHT = C(0x14121c);
+
+/**
+ * Procedural outdoor environment (VS-04): a gradient sky dome run through PMREM, rebuilt about every 4 s of game time as
+ * the colours move (64 px faces, a few ms). Stands in for a CC0 HDRI: none could be fetched and verified (see PROVENANCE).
+ */
+class SkyEnv {
+  private pmrem: THREE.PMREMGenerator;
+  private scene = new THREE.Scene();
+  private mat: THREE.ShaderMaterial;
+  private target: THREE.WebGLRenderTarget | null = null;
+  private key = -1;
+  private zen = new THREE.Color(); private hor = new THREE.Color(); private gnd = new THREE.Color();
+  constructor(private engine: Engine) {
+    this.pmrem = new THREE.PMREMGenerator(engine.renderer);
+    this.mat = new THREE.ShaderMaterial({
+      side: THREE.BackSide, depthWrite: false,
+      uniforms: { zen: { value: this.zen }, hor: { value: this.hor }, gnd: { value: this.gnd }, sun: { value: new THREE.Vector3(0, 1, 0) }, sunCol: { value: new THREE.Color(1, 0.9, 0.7) } },
+      vertexShader: `varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+      fragmentShader: `uniform vec3 zen; uniform vec3 hor; uniform vec3 gnd; uniform vec3 sun; uniform vec3 sunCol; varying vec3 vP;
+        void main(){ float h = vP.y; vec3 c = h > 0.0 ? mix(hor, zen, pow(h, 0.55)) : mix(hor, gnd, smoothstep(0.0, 0.35, -h));
+          c += sunCol * pow(max(dot(vP, sun), 0.0), 24.0) * 0.6; gl_FragColor = vec4(c, 1.0); }`,
+    });
+    this.scene.add(new THREE.Mesh(new THREE.SphereGeometry(10, 24, 16), this.mat));
+  }
+  update(phase: number, e: number) {
+    const key = Math.round(phase * 120);
+    if (key === this.key) return;
+    this.key = key;
+    const t = (a: number, b: number, x: number) => THREE.MathUtils.smoothstep(x, a, b);
+    // night -> sunset around the horizon, sunset -> noon as the sun climbs
+    const toSet = t(-0.2, 0.0, e), toNoon = t(0.05, 0.5, e);
+    this.zen.copy(ENV_NIGHT[0]).lerp(ENV_SET[0], toSet).lerp(ENV_NOON[0], toNoon);
+    this.hor.copy(ENV_NIGHT[1]).lerp(ENV_SET[1], toSet).lerp(ENV_NOON[1], toNoon);
+    this.gnd.copy(GND_NIGHT).lerp(GND_DAY, t(-0.2, 0.3, e));
+    const s = sunDirection(phase);
+    (this.mat.uniforms.sun.value as THREE.Vector3).set(s[0], Math.max(s[1], 0.02), s[2]).normalize();
+    (this.mat.uniforms.sunCol.value as THREE.Color).set(0xfff0d0).multiplyScalar(t(-0.05, 0.1, e));
+    const prev = this.target;
+    this.target = this.pmrem.fromScene(this.scene, 0, 0.1, 100, { size: 64 });
+    this.engine.scene.environment = this.target.texture;
+    prev?.dispose();
+  }
+}
 
 /** Day/night cycle, sky, weather, rain and lightning. */
 export class Env {
@@ -25,6 +73,13 @@ export class Env {
   /** 🪐 Nova's pink-amber sky tint (a dome over the normal sky) */
   private novaDome: THREE.Mesh;
   private planets = new THREE.Group();
+  /** the giant and its ring (fixed in the sky) and the sun vector their shader reads */
+  giant!: THREE.Mesh;
+  ring!: THREE.Mesh;
+  private bodySun!: THREE.Vector3;
+  private skyEnv: SkyEnv;
+  /** lit fraction of the giant's disc, 0..1 (S13) */
+  giantLit = 0;
   private rain: THREE.LineSegments;
   private rainAmount = 0;
   lightDir = new THREE.Vector3(0, 1, 0);
@@ -37,6 +92,7 @@ export class Env {
 
   constructor(private engine: Engine) {
     const scene = engine.scene;
+    this.skyEnv = new SkyEnv(engine);
     this.sky = new Sky();
     this.sky.scale.setScalar(3000);
     const u = this.sky.material.uniforms;
@@ -80,9 +136,18 @@ export class Env {
     this.stars.renderOrder = -5;
     scene.add(this.stars);
 
-    // ringed planet and moons — always visible, brighter at night
-    const planet = new THREE.Mesh(new THREE.SphereGeometry(110, 48, 32), new THREE.MeshStandardMaterial({ color: 0xc98fb8, emissive: 0x3a1840, roughness: 0.9, fog: false }));
-    planet.position.set(-620, 330, -980);
+    // the giant (ringed), fixed in the sky (S13). Sky bodies are lit by the scene sun, never painted: one shader, one sun vector.
+    const sunU = { value: new THREE.Vector3(0, 1, 0) };
+    this.bodySun = sunU.value;
+    const body = (r: number, color: number, earth: number) => new THREE.Mesh(new THREE.SphereGeometry(r, 48, 32), new THREE.ShaderMaterial({
+      fog: false, uniforms: { sunDir: sunU, tint: { value: new THREE.Color(color) }, earth: { value: earth } },
+      vertexShader: `varying vec3 vN; void main(){ vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+      fragmentShader: `uniform vec3 sunDir; uniform vec3 tint; uniform float earth; varying vec3 vN;
+        void main(){ float l = smoothstep(-0.04, 0.3, dot(normalize(vN), sunDir)); gl_FragColor = vec4(tint * (earth + (1.0 - earth) * l) * 1.5, 1.0); }`,
+    }));
+    const planet = body(GIANT_RADIUS, 0xc98fb8, 0.06);
+    planet.position.set(...GIANT_POS);
+    this.giant = planet;
     const ringGeo = new THREE.RingGeometry(150, 250, 128, 1);
     const p = ringGeo.attributes.position, uv = ringGeo.attributes.uv;
     for (let i = 0; i < p.count; i++) uv.setXY(i, (Math.hypot(p.getX(i), p.getY(i)) - 150) / 100, 0.5);
@@ -91,12 +156,20 @@ export class Env {
     [[0, 'rgba(255,255,255,0)'], [0.15, 'rgba(230,200,230,0.55)'], [0.3, 'rgba(160,140,200,0.15)'], [0.45, 'rgba(240,220,200,0.7)'], [0.62, 'rgba(180,150,200,0.25)'], [0.8, 'rgba(230,210,230,0.5)'], [1, 'rgba(255,255,255,0)']]
       .forEach(([o, c]) => gr.addColorStop(o as number, c as string));
     rx.fillStyle = gr; rx.fillRect(0, 0, 512, 4);
-    const ring = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(rc), transparent: true, side: THREE.DoubleSide, fog: false, depthWrite: false }));
-    ring.position.copy(planet.position); ring.rotation.set(-1.2, 0.3, 0.4);
-    const moon1 = new THREE.Mesh(new THREE.SphereGeometry(28, 32, 16), new THREE.MeshStandardMaterial({ color: 0xdfe8f0, emissive: 0x24304a, roughness: 1, fog: false }));
-    moon1.position.set(700, 420, -600);
-    const moon2 = new THREE.Mesh(new THREE.SphereGeometry(16, 24, 16), new THREE.MeshStandardMaterial({ color: 0xe8c9a0, emissive: 0x3a2410, roughness: 1, fog: false }));
-    moon2.position.set(820, 300, -380);
+    const ringTex = new THREE.CanvasTexture(rc); ringTex.colorSpace = THREE.SRGBColorSpace;
+    const ring = new THREE.Mesh(ringGeo, new THREE.ShaderMaterial({
+      transparent: true, side: THREE.DoubleSide, fog: false, depthWrite: false,
+      uniforms: { map: { value: ringTex }, sunDir: sunU },
+      vertexShader: `varying vec2 vUv; varying vec3 vN; void main(){ vUv = uv; vN = normalize(mat3(modelMatrix) * vec3(0.0, 0.0, 1.0)); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+      fragmentShader: `uniform sampler2D map; uniform vec3 sunDir; varying vec2 vUv; varying vec3 vN;
+        void main(){ vec4 c = texture2D(map, vUv); float l = 0.12 + 0.88 * smoothstep(0.0, 0.35, abs(dot(vN, sunDir))); gl_FragColor = vec4(c.rgb * l * 1.4, c.a); }`,
+    }));
+    ring.position.copy(planet.position);
+    // ring plane seen 20 degrees open, fixed (simplification: really it rocks, S13)
+    ring.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(...ringNormal()));
+    this.ring = ring;
+    const moon1 = body(28, 0xdfe8f0, 0.05); moon1.position.set(700, 420, -600);
+    const moon2 = body(16, 0xe8c9a0, 0.05); moon2.position.set(820, 300, -380);
     this.planets.add(planet, ring, moon1, moon2);
     scene.add(this.planets);
 
@@ -124,6 +197,12 @@ export class Env {
     this.weather = weather;
   }
 
+  /** For tests and the credits: where the giant is, how it is lit, how its ring leans, which environment feeds the light. */
+  skyState() {
+    const q = this.ring.quaternion;
+    return { giant: this.giant.position.toArray(), ringQuat: [q.x, q.y, q.z, q.w], ringNormal: new THREE.Vector3(0, 0, 1).applyQuaternion(q).toArray(), lit: this.giantLit, envSource: 'procedural-pmrem', tone: this.engine.toneMapName };
+  }
+
   get isNight() { return this.dayFactor < 0.25; }
   frozen = false;
   get current() { return this.frozen ? this.phase : (this.phase + (performance.now() - this.phaseAt) / 1000 / DAY_SECONDS) % 1; }
@@ -131,8 +210,9 @@ export class Env {
   update(dt: number, cam: THREE.Camera, focus: THREE.Vector3) {
     const phase = this.current;
     const e = sunElevation(phase);
-    const a = phase * Math.PI * 2;
-    const sunDir = new THREE.Vector3(Math.cos(a) * 0.85, e, 0.45).normalize();
+    const sunDir = new THREE.Vector3(...sunDirection(phase));
+    this.bodySun.copy(sunDir);
+    this.giantLit = giantLitFraction(phase);
     this.sky.material.uniforms.sunPosition.value.copy(sunDir);
     const day = THREE.MathUtils.smoothstep(e, -0.18, 0.22);
     const set = 1 - Math.min(1, Math.abs(e) / 0.3); // 1 near sunrise/sunset
@@ -144,12 +224,14 @@ export class Env {
     // light: sun by day, moon by night
     const sun = this.engine.sun;
     if (e > -0.05) { this.lightDir.copy(sunDir); sun.color.copy(SUN_DAY).lerp(SUN_SET, set * 0.85); sun.intensity = 2.5 * THREE.MathUtils.smoothstep(e, -0.05, 0.15) * (1 - r * 0.6); }
-    else { this.lightDir.set(-sunDir.x, -sunDir.y, -sunDir.z * 0.5 + 0.3).normalize(); sun.color.copy(MOON); sun.intensity = 0.45 * (1 - day) * (1 - r * 0.5); }
+    else { // night key = giant-shine: from the giant's direction, scaled by how much of it is lit (STYLE_LOCK sky bodies)
+      this.lightDir.set(...giantDir()); sun.color.copy(MOON); sun.intensity = 0.55 * this.giantLit * (1 - day) * (1 - r * 0.5); }
     const hemi = this.engine.hemi;
     hemi.color.copy(HEMI_SKY_NIGHT).lerp(HEMI_SKY_DAY, day);
     hemi.groundColor.copy(HEMI_GND_NIGHT).lerp(HEMI_GND_DAY, day);
-    hemi.intensity = (0.32 + 0.38 * day) * (1 - r * 0.2);
-    this.engine.scene.environmentIntensity = 0.1 + 0.22 * day;
+    hemi.intensity = (0.2 + 0.22 * day) * (1 - r * 0.2);
+    this.skyEnv.update(phase, e);
+    this.engine.scene.environmentIntensity = 0.25 + 0.55 * day;
 
     // fog & sky
     const fog = this.engine.scene.fog as THREE.Fog;
