@@ -17,6 +17,7 @@ import { resolveCircuits } from './circuits';
 import { MockBrain, type BrainPort } from './mock';
 import { optoPolicy as simOptoPolicy, optoPolicyReason } from './sim';
 import { speak, stopSpeaking } from '../ui/speak';
+import { isCalm, isMuted, onCalmChange, setCalm, setMuted } from '../calm';
 import { AchievementDetector, NeuroLink, achText, starsText } from './achievements';
 import type { NeuroKind } from '../../../shared/neuro';
 import { goalTm } from '../../../shared/telemetry';
@@ -120,6 +121,7 @@ function start(port: BrainPort, neurons: NeuronTable, mb: MBData, hook: (h: Hook
 
   const quality: 'high' | 'low' = QUALITY === 'low' ? 'low' : 'high';
   brain.setQuality(quality); fly.setQuality(quality);
+  brain.setCalm(isCalm());
 
   // ---- legend groups (all from the FlyWire annotations / mb.json)
   const pam = mb.dan.filter((_, d) => mb.danCluster[d] === 0), ppl1 = mb.dan.filter((_, d) => mb.danCluster[d] === 1);
@@ -162,7 +164,7 @@ function start(port: BrainPort, neurons: NeuronTable, mb: MBData, hook: (h: Hook
 
   // ---- state shared with the UI
   const S: LabState = {
-    lang, mock: MOCK, exp: null, coach: true, running: true, speed: 1, manual: { pam: 0, ppl1: 0 }, reinforce: { pam: 0, ppl1: 0 },
+    lang, mock: MOCK, exp: null, coach: true, calm: isCalm(), muted: isMuted(), running: true, speed: 1, manual: { pam: 0, ppl1: 0 }, reinforce: { pam: 0, ppl1: 0 },
     captions: [], autoSpeak: false, selected: -1, selRate: 0, simTime: 0, spikeRate: 0, brainSpeed: 0, fps: 60, quality,
     apl: true, learnRate: 1, forget: 0.02, opto: [], saves: [], tool: 'look', cam: 'chase', drawer: false, credits: false,
     goalMenu: false, tellMsg: '', tellBusy: false, aiHelper: false, hl: null, kcActive: 0, sparseness: 0, valence: 0, smell: null, flyState: 'resting', now: null,
@@ -199,7 +201,7 @@ function start(port: BrainPort, neurons: NeuronTable, mb: MBData, hook: (h: Hook
   function say(text: string) {
     const clean = text.replace(/[\u{1F300}-\u{1FAFF}☀-➿]/gu, '').replace(/→/g, lang === 'ru' ? ' — ' : ' → ');
     if (lang === 'ru') {
-      if (typeof speechSynthesis === 'undefined') return;
+      if (typeof speechSynthesis === 'undefined' || isMuted()) return;
       speechSynthesis.cancel();
       const u = new SpeechSynthesisUtterance(clean);
       u.lang = 'ru-RU'; u.voice = speechSynthesis.getVoices().find(v => /^ru/i.test(v.lang)) ?? null; u.rate = 0.95;
@@ -374,6 +376,8 @@ function start(port: BrainPort, neurons: NeuronTable, mb: MBData, hook: (h: Hook
       }
       updManual(now); S.manual = { ...manual }; notify();
     },
+    setCalm(on) { setCalm(on); },
+    setMuted(on) { setMuted(on); if (on) stopSpeaking(); if (on && typeof speechSynthesis !== 'undefined') speechSynthesis.cancel(); },
     setCoach(on) { runner.setCoach(on); S.coach = on; notify(); },
     setRunning(on) { S.running = on; port.postMessage({ t: 'control', running: on }); notify(); },
     setSpeed(x) { S.speed = x; port.postMessage({ t: 'control', speed: x }); notify(); },
@@ -448,6 +452,7 @@ function start(port: BrainPort, neurons: NeuronTable, mb: MBData, hook: (h: Hook
     else if (['sugar', 'bitter', 'water', 'threat', 'puff'].includes(tool)) caption(narr(`viz.place.${tool}`), tool === 'threat' ? 'reflex' : 'info', `viz.place.${tool}`, 12000);
   };
   brain.onPick = i => api.select(i);
+  onCalmChange(() => { S.calm = isCalm(); S.muted = isMuted(); brain.setCalm(S.calm); notify(); });
   mountUI(S, api, statusFmt);
   const legendInset = () => { const el = document.querySelector('.legend') as HTMLElement | null; brain.setInset(el ? el.offsetWidth + 10 : 0); };
   legendInset(); addEventListener('resize', legendInset);

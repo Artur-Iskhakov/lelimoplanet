@@ -1,14 +1,26 @@
 // Tiny synthesized sound effects (no audio files needed).
 import { Music } from './music';
+import { limiterCurve } from '../../shared/calm';
+import { isMuted, onCalmChange, setMuted } from './calm';
 export let music: Music | null = null;
 let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
-export let muted = false;
+const MASTER_GAIN = 0.35;
+export const muted = () => isMuted();
 export function initAudio() {
   if (ctx) return;
-  try { ctx = new AudioContext(); master = ctx.createGain(); master.gain.value = 0.35; master.connect(ctx.destination); music = new Music(ctx, master); } catch { ctx = null; }
+  try {
+    ctx = new AudioContext(); master = ctx.createGain(); master.gain.value = isMuted() ? 0 : MASTER_GAIN;
+    // U16 master bus: compressor (tames loud cues) then a soft clip whose curve never exceeds -12 dBFS (shared/calm.ts)
+    const comp = ctx.createDynamicsCompressor();
+    comp.threshold.value = -24; comp.knee.value = 6; comp.ratio.value = 12; comp.attack.value = 0.003; comp.release.value = 0.25;
+    const clip = ctx.createWaveShaper(); clip.curve = limiterCurve() as Float32Array<ArrayBuffer>; clip.oversample = '2x';
+    master.connect(comp); comp.connect(clip); clip.connect(ctx.destination);
+    music = new Music(ctx, master);
+  } catch { ctx = null; }
 }
-export function toggleMute() { muted = !muted; if (master) master.gain.value = muted ? 0 : 0.35; return muted; }
+onCalmChange(() => { if (master) master.gain.value = isMuted() ? 0 : MASTER_GAIN; });
+export function toggleMute() { setMuted(!isMuted()); return isMuted(); }
 
 function tone(freq: number, dur: number, type: OscillatorType = 'sine', vol = 0.5, slideTo?: number, delay = 0) {
   if (!ctx || !master) return;
