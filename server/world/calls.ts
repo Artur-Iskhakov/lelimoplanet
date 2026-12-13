@@ -8,7 +8,7 @@ import { LifeState } from '../../shared/protocol';
 import { toView } from '../../shared/learning/tasks';
 import { onToy } from '../../shared/toymoon';
 import { DAY_SECONDS } from '../../shared/config';
-import { log } from '../log';
+import { log, tag as ltag } from '../log';
 import type { World } from '../room';
 import type { Player } from './common';
 
@@ -80,7 +80,7 @@ function offerCall(this: World, p: Player, kind: CallKind, task: Task, mod: numb
   p.call = { id: ++callId, kind, task, mod, until: this.time + 25 };
   this.send(p, { t: 'call', id: p.call.id, title, text });
   this.metric(p, 'call', 1, kind);
-  log.event(`[call] ${p.profile.name} ${kind}`);
+  log.event(`[call] ${ltag(p.profile.name)} ${kind}`);
 }
 
 /** Y = help Molly (the task opens), N = later. */

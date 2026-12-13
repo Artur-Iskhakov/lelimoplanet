@@ -1,6 +1,7 @@
 // Small logger: prints to the Terminal and appends to data/logs/leo-YYYY-MM-DD.log (kept for 14 days).
 import fs from 'node:fs';
 import path from 'node:path';
+import crypto from 'node:crypto';
 
 let dir = '';
 let day = '';
@@ -30,6 +31,10 @@ function write(level: string, args: unknown[], toConsole: boolean) {
   if (toConsole) (level === 'ERROR' ? console.error : console.log)(level === 'INFO' ? text : `${level} ${text}`);
   file()?.write(line + '\n');
 }
+
+const SALT = crypto.randomBytes(16).toString('hex'); // random per process start: tags cannot be linked across restarts or reversed
+/** Short non-reversible tag for a player / clan in logs (never log the name itself). */
+export const tag = (s: string) => crypto.createHash('sha256').update(SALT + String(s).toLowerCase()).digest('hex').slice(0, 6);
 
 export const log = {
   init(dataDir: string) { dir = path.join(dataDir, 'logs'); fs.mkdirSync(dir, { recursive: true }); },
