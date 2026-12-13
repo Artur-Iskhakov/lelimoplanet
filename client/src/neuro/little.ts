@@ -73,7 +73,9 @@ export type Nudge = 'none' | 'pulse' | 'help';
 export const nudgeFor = (missed: number): Nudge => (missed >= 2 ? 'help' : missed === 1 ? 'pulse' : 'none');
 
 // ------------------------------------------------------------------ the result (U13)
-export const smellName = (o: OdorId, lang: Lang) => odorById(o)?.name[lang] ?? o;
+const SMELL_NAME: Partial<Record<OdorId, { en: string; ru: string }>> = { blue: { en: 'Blue', ru: 'Синий' }, orange: { en: 'Orange', ru: 'Оранжевый' }, teal: { en: 'Teal', ru: 'Бирюзовый' } };
+/** the short name a child hears ("Blue"), not the tooltip name ("Blue scent") */
+export const smellName = (o: OdorId, lang: Lang) => SMELL_NAME[o]?.[lang] ?? odorById(o)?.name[lang] ?? o;
 export type Choice = 'cs' | 'other' | 'none';
 export function choiceOf(chosen: unknown, cs: OdorId): Choice {
   if (typeof chosen !== 'string' || chosen === 'none') return 'none';

@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased: Neuro Lab little path (VS-13)
+- **A picture-only Neuro Lab for the youngest players.** It opens with `?path=little`, and always for a little-astronaut profile (the game tab tells the Neuro Lab). Three big picture cards show the result: the fly jumps, the fly eats sugar, teach the fly Blue. No text box, no numbers, no timer. Molly reads every line aloud and shows it as a caption (🔊 turns it off). Smells are shapes (Blue circle, Orange triangle, Teal square).
+- **Untimed NOW!:** the 🍬 NOW! button waits 8 seconds, with no countdown and no "missed" or red. After one miss it pulses harder; after two Molly gives the dopamine and says so.
+- **Result in 6 pictures:** one per T-maze choice, filled for Blue and outlined for the other; Molly's count ("The fly went to Blue 5 times out of 6") matches the filled pictures. No percent, no PI.
+- **Back to the plaza** (home button, 64 px) closes the tab; if the browser refuses, a picture of the game tab shows where to click. A "For grown-ups" fold opens the full lab.
+- **Loading** shows a fly outline that fills up; after 10 seconds without progress Molly says "Still loading…".
+- Full lab unchanged. Only the tab-to-tab message `neuroPong` gains a `little` flag (checked: only `true` counts), so no server protocol change and no GAME_VERSION bump.
+
 ## Unreleased: "Why so?" cards and claim ids (VS-15)
 - **"?" chips in Neuro Lab and the plaza.** A small round "?" next to a science line opens a "Why so?" card: one sentence, a label (🔬 real, 🧮 model, ✨ made-up / game rule, each with its own shape), a 🔊 button and a "For grown-ups" fold with the source. It opens only when you press it (tap, Enter or Space), never blocks the next step, and Esc closes it. EN/RU. Outside links in the fold are marked "↗ leaves Leo Planet".
 - **Four world cards:** why the heroes wear sealed suits (hero picker and plaza), why the big planet stays in one place (plaza), why Barbara has 4 limbs (hero picker, when she is chosen), why the saved fly does not forget (Neuro Lab, Saved flies).

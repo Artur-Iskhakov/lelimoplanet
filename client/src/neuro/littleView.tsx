@@ -94,7 +94,7 @@ function TabPicture({ s, a }: { s: LabState; a: LabApi }) {
 
 function Cards({ s, a }: { s: LabState; a: LabApi }) {
   return (
-    <div class="lt-cards" role="group" aria-label={text(s, 'pick')}>
+    <div class="lt-cards">
       {LITTLE_CARDS.map(c => (
         <button key={c.id} class={`lt-card lt-card-${c.id}`} data-card={c.id} onClick={() => a.littleStart(c.id)} aria-label={c.name[s.lang]}>
           <CardPicture card={c} />
