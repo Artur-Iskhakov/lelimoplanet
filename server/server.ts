@@ -11,7 +11,7 @@ import type { ServerMsg } from '../shared/protocol';
 import { parseClientMsg, type ValidClientMsg } from '../shared/schema';
 import { Database, Store, WorldSave, type Profile } from './store';
 import { World, newPlayer, type Player } from './room';
-import { Guard, clientIp, viaTunnel } from './guard';
+import { Guard, clientIp, tmAllowed, viaTunnel } from './guard';
 import { log } from './log';
 import { runAdmin, type AdminCtx } from './admin';
 import { createFlyGoalHandler, serveFlyGoal } from './flygoal';
@@ -295,6 +295,7 @@ function route(p: Player, m: ValidClientMsg) {
     case 'callReply': w.onCall(p, m.id, m.accept); break;
     case 'gearTune': w.onGearTune(p, m.id as any); break;
     case 'progress': w.onProgress(p, m); break;
+    case 'tm': if (tmAllowed(p.tm ??= { last: 0, n: 0 })) w.metric(p, m.k, m.v); break; // 📊 numbers only; never stars, never NEURO_KINDS
     case 'feedback': if (Date.now() - (p.lastFeedbackAt ?? 0) > 5000) { p.lastFeedbackAt = Date.now(); w.metric(p, 'feedback', m.face, p.little ? undefined : m.text.replace(/[\x00-\x1f\x7f]+/g, ' ').slice(0, 300)); } break;
     case 'toy': w.onToyMoon(p, m); break;
     case 'fly': w.onFly(p); break;

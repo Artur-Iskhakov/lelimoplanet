@@ -65,7 +65,7 @@ export interface LabApi {
   neurons: NeuronTable;
   groups: Group[];
   regions: Region[];
-  setGoal(kind: GoalKind, odor?: OdorId, control?: OdorId): void;
+  setGoal(kind: GoalKind, odor?: OdorId, control?: OdorId, src?: 'card' | 'parser' | 'helper'): void;
   /** opto policy for a cell type: ok, l2 (acts in the learning centre) or blocked (with the reason) */
   optoPolicy(type: string, n: number): { mode: 'ok' | 'l2' | 'blocked'; why?: string };
   hasTeal: boolean;
