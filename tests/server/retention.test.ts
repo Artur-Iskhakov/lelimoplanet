@@ -6,6 +6,9 @@ import { afterAll, describe, expect, it, vi } from 'vitest';
 import { Database } from '../../server/store';
 import { addTombstone, applyTombstones, forgetInDb, keyHash, pruneData, readTombstones, scrubWorld, emptyForget } from '../../server/retention';
 import { log } from '../../server/log';
+import { LAB_POS, SHOP_POS } from '../../shared/config';
+import { placementError } from '../../shared/buildings';
+import { camps } from '../../shared/world';
 import { Client, startServer, type TestServer } from '../helpers';
 
 const DAY = 86400_000;
@@ -240,6 +243,36 @@ describe('server: forget end to end', () => {
     expect(logs).not.toMatch(/mangoo/i);
     expect(logs).not.toContain(ip);
   }, 30_000);
+
+  it('a full game (join, buy, clan, build, raid, research) leaves no planted name or IP in any log', async () => {
+    const s = await startServer({ LEO_FREEZE_PHASE: '0.75', LEO_SHIELD_DAYS: '0', LEO_NO_BOTS: '1', LEO_NPC_RAID_CHANCE: '0', LEO_PROXY: 'fly' }); servers.push(s);
+    const NAME = 'Zq7Planted', ip = '10.88.4.7';
+    const c = await Client.open(s.port, { 'fly-client-ip': ip });
+    expect((await c.join(NAME, '2468')).t).toBe('welcome');
+    await c.act(() => s.admin(`give ${NAME} 200`), m => m.t === 'you' && m.you.vault >= 200);
+    await c.walkTo(SHOP_POS.x + 1, SHOP_POS.z + 2);
+    await c.act(() => c.send({ t: 'buy', id: 'boots' }), m => m.t === 'you' && m.you.arts.boots === 1);
+    await c.act(() => c.send({ t: 'clan', act: 'create', name: 'Planted Crew', tag: 'ZQP', color: 2 }), m => m.t === 'clans' && m.clans.some((x: any) => x.tag === 'ZQP'));
+    let spot = { x: 0, z: 0 };
+    find: for (let x = 30; x <= 80; x += 2) for (let z = 20; z <= 60; z += 2) if (placementError('solar', x, z, [], camps) === null) { spot = { x, z }; break find; }
+    await c.walkTo(spot.x - 4, spot.z);
+    const built = await c.act(() => c.send({ t: 'build', m: 'solar', x: spot.x, z: spot.z, rot: 0 }), m => m.t === 'mods' || m.t === 'err');
+    expect(built.t).toBe('mods');
+    await c.walkTo(0, 0);
+    expect(await s.admin(`npcraid ${NAME}`)).toMatch(/on their way/);
+    await c.walkTo(LAB_POS.x + 2, LAB_POS.z + 2);
+    await c.act(() => c.send({ t: 'study', open: true }), m => m.t === 'you' && m.you.studying);
+    await c.act(() => c.send({ t: 'learnLevel', level: 0 }), m => m.t === 'you' && m.you.learn.level === 0);
+    await c.act(() => c.send({ t: 'research', node: 'oxygen' }), m => m.t === 'you' && m.you.learn.research?.node === 'oxygen');
+    await s.admin(`forget ${NAME}`);
+    c.close();
+    await new Promise(r => setTimeout(r, 600));
+    const logs = fs.readdirSync(path.join(s.dir, 'logs')).map(f => fs.readFileSync(path.join(s.dir, 'logs', f), 'utf8')).join('\n') + s.out.join('');
+    for (const k of ['[buy]', '[clan]', '[raid] Void Raiders', '[research]', '[join]']) expect(logs, k).toContain(k);
+    expect(logs).not.toMatch(/Zq7Planted/i);
+    expect(logs).not.toMatch(/planted crew/i);
+    expect(logs).not.toContain(ip);
+  }, 90_000);
 
   it('is not reachable through the proxy (headers) or without the token', async () => {
     const s = await startServer({ LEO_NO_BOTS: '1' }); servers.push(s);

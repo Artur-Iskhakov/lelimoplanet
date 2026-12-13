@@ -54,7 +54,7 @@ export function runAdmin(c: AdminCtx, line: string): string {
   const [cmd, ...rest] = line.split(/\s+/);
   const arg = rest.join(' ');
   const find = (n: string) => c.store.get(n.trim());
-  log.event(`[admin] ${(cmd || '').toLowerCase() === 'forget' ? 'forget' : line}`); // R5: forget never logs the callsign
+  log.event(`[admin] ${(cmd || '').toLowerCase().slice(0, 20)}`); // R5: the command name only; arguments carry callsigns
   switch ((cmd || '').toLowerCase()) {
     case '': case 'help': return HELP;
     case 'players': {

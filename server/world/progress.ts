@@ -1,7 +1,7 @@
 // World system: 📈 progress — the week in numbers, the weekly Molly streak, goals from the child or a linked parent.
 import { badgeOf, effectiveStreak, prevWeek, WEEK_TASKS, weekKey, weekStart, type ProgressView } from '../../shared/progress';
 import { mastery } from './learning';
-import { log } from '../log';
+import { log, tag as ltag } from '../log';
 import type { Profile } from '../store';
 import type { World } from '../room';
 import type { Player } from './common';
@@ -73,7 +73,7 @@ function onProgress(this: World, p: Player, m: ProgressMsg) {
     this.store.markDirty(who);
     const kid = this.findOnline(who);
     if (kid && kid !== p) this.send(kid, { t: 'sys', text: `🎯 ${p.profile.name} set your goal for this week: ${tasks} right Lab answers${prof.goal.reward ? ` → ${prof.goal.reward}` : ''}. Press P to see it.` });
-    log.event(`[goal] ${p.profile.name} → ${prof.name}: ${tasks} tasks`);
+    log.event(`[goal] ${ltag(p.profile.name)} → ${ltag(prof.name)}: ${tasks} tasks`);
   }
   this.send(p, { t: 'progress', me: this.viewOf(p.profile), kids: kids().map(k => this.viewOf(k)) });
 }
