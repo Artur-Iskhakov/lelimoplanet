@@ -10,6 +10,15 @@ kill_timeout = "30s"
   LEO_DATA = "/data"
   LEO_PROXY = "fly"   # real player address from Fly-Client-IP (rate limits)
   LEO_OPEN = "1"      # no room password; each player's PIN still protects their coins
+  LEO_WATCHDOG = "1"  # self-heal (ADR 002): 80%+ late ticks 3 min in a row → save, exit 70; no tick > 4 min → worker asks to save+exit, SIGKILL after 60 s; not in the first 10 min; max 1 per 30 min, 3 per 6 h
+
+# Fly restarts the machine when the server exits with a non-zero code or is killed (the in-process watchdog above, a crash, out of memory).
+# The watchdog's own budget (3 per 6 h, LEO_DATA/watchdog.json) keeps it far below these 10 retries.
+# Health checks below do NOT restart anything: they only take the machine out of routing (incident 28.11).
+# Not "always": a clean exit 0 (SIGINT from a deploy or `flyctl machine stop`) must stay a stop.
+[[restart]]
+  policy = "on-failure"
+  retries = 10
 
 # player saves + hourly/daily backups (data/backups) live here
 [mounts]
@@ -29,6 +38,7 @@ kill_timeout = "30s"
     soft_limit = 150
     hard_limit = 200
 
+  # routing only: a failing check takes the machine out of the proxy, it never restarts it (see [[restart]] above)
   [[http_service.checks]]
     method = "GET"
     path = "/health"

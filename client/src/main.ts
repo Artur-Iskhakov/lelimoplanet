@@ -10,6 +10,7 @@ import { Avatar, BotView, CoinField, makeBag, makeChest, makeCoinMesh, makeCryst
 import { LocalPlayer } from './player';
 import { Net } from './net';
 import { Fx } from './fx';
+import { CALM_LOCK_HINT, isCalmLocked, isCalm, isMuted, onCalmChange, setCalm, setMuted } from './calm';
 import { initAudio, music, sfx, toggleMute } from './audio';
 import { GAME_VERSION, INPUT_HZ, PLAYER, RANGE, SHOP_POS, LAB_POS, WORLD_HALF, SAFE_RADIUS, SUIT_COLORS, VISOR_COLORS, VOLCANO, ICE, LAVA_Y } from '../../shared/config';
 import { SPECIES } from '../../shared/species';
@@ -43,6 +44,9 @@ import { startNeuroBridge } from './neuroBridge';
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 /** Test hooks (window.__leo, __pause) only exist when the page is opened with ?test=1 */
 const TEST_MODE = new URLSearchParams(location.search).has('test');
+/** ?perf=1 HUD (VS-01): loaded on demand, null (and free) otherwise */
+let perfHud: import('./perf').PerfHud | null = null;
+if (new URLSearchParams(location.search).has('perf')) void import('./perf').then(m => { perfHud = m.mountPerf([{ renderer: engine.renderer, scene: engine.scene }], 'game'); });
 const store = {
   get(k: string) { try { return localStorage.getItem('leo.' + k); } catch { return null; } },
   set(k: string, v: string) { try { localStorage.setItem('leo.' + k, v); } catch { /* private mode */ } },
@@ -365,7 +369,7 @@ function wireNet(n: Net) {
     }
     if (m.id !== myId && m.kind !== 'pet' && !npc) { const r = remotes.get(m.id); if (r) r.zapT = 0.3; }
   });
-  n.on('kb', m => { myAvatar.flinch(); lastHurtAt = performance.now(); me.knock(m.vx, m.vy, m.vz); sfx.hurt(); engine.shake(0.45); engine.grade.uniforms.flash.value = 1; });
+  n.on('kb', m => { myAvatar.flinch(); lastHurtAt = performance.now(); me.knock(m.vx, m.vy, m.vz); sfx.hurt(); engine.shake(0.45); engine.hitFlash(performance.now()); });
   n.on('tp', m => { me.x = m.x; me.y = m.y; me.z = m.z; me.vx = me.vy = me.vz = 0; me.kx = me.kz = 0; });
   n.on('poof', m => { fx.burst(m.x, m.y, m.z, m.color, 60, 8, 0.45); fx.ring(m.x, m.y - 0.6, m.z, m.color, 4, 0.4); sfx.poof(); });
   n.on('meteor', m => {
@@ -709,6 +713,14 @@ $('m-preset').onchange = (e) => { const p = (e.target as HTMLSelectElement).valu
 ($('m-sens') as HTMLInputElement).value = String(sens);
 ($('m-music') as HTMLInputElement).value = store.get('music') || '0.5';
 $('m-music').oninput = (e) => { const v = (e.target as HTMLInputElement).value; music?.setVolume(+v); store.set('music', v); };
+const paintCalm = () => {
+  const c = $('m-calm'), m = $('m-mute');
+  c.textContent = isCalmLocked() ? '🌙 ' + CALM_LOCK_HINT : isCalm() ? '🌙 Calm lights: on' : '✨ Calm lights: off'; c.setAttribute('aria-pressed', String(isCalm())); (c as HTMLButtonElement).disabled = isCalmLocked();
+  m.textContent = isMuted() ? '🔇 Sound: off' : '🔊 Sound: on'; m.setAttribute('aria-pressed', String(isMuted()));
+};
+$('m-calm').onclick = () => setCalm(!isCalm());
+$('m-mute').onclick = () => setMuted(!isMuted());
+onCalmChange(paintCalm); paintCalm();
 ($('m-hints') as HTMLInputElement).checked = store.get('hints') !== 'off';
 $('m-hints').onchange = (e) => { store.set('hints', (e.target as HTMLInputElement).checked ? 'on' : 'off'); if (!(e.target as HTMLInputElement).checked) ui.set({ hint: null }); };
 $('m-rules').onclick = () => { $('menu').classList.add('hidden'); ui.set({ rulesOpen: true }); };
@@ -985,7 +997,7 @@ window.addEventListener('keydown', e => {
     if (e.code === 'KeyX') ability('teleport');
     if (e.code === 'KeyB') net?.send({ t: 'battle', on: !you?.battle });
     if (e.code === 'KeyV') { net?.send({ t: 'emote' }); if (e.shiftKey) myAvatar.emote('angry'); } // Shift+V: show an angry face on demand (never automatic)
-    if (e.code === 'KeyM') toast(toggleMute() ? 'Sound off' : 'Sound on');
+    if (e.code === 'KeyM') { toggleMute(); toast(isMuted() ? 'Sound off' : 'Sound on'); };
     if (e.code === 'KeyI') { const a = aimPoint(); net?.send({ t: 'ping', x: a.x, z: a.z }); } // 📍 ping for my team
     if (e.code === 'KeyO') { objective.off = !objective.off; store.set('objOff', objective.off ? '1' : ''); toast(objective.off ? '🎯 Objective marker hidden (O)' : '🎯 Objective marker on'); }
   }
@@ -1371,7 +1383,9 @@ function frame(ts?: number) {
     }
   }
   fx.update(dt);
+  perfHud?.begin();
   engine.render(dt);
+  perfHud?.frame(performance.now());
 
   fpsAcc += timer.getDelta() || dt; fpsFrames++;
   if (fpsAcc > 4) {

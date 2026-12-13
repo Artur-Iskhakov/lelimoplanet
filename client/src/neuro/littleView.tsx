@@ -2,6 +2,7 @@
 // plaza. No text box, no off-origin link, no number, no timer, no "missed"/"wrong" text (U10, U11, U13, U15, U19).
 // Rendered only when LabState.little is true; the full-lab panels render nothing then (ui.tsx), so nothing hidden is in the DOM.
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { isCalmLocked } from '../calm';
 import type { LabApi, LabState } from './ui';
 import { LINES, LITTLE_CARDS, resultPictures, smellShape, type LittleCard } from './little';
 import type { OdorId } from './odors';
@@ -158,7 +159,9 @@ export function LittlePath({ s, a }: { s: LabState; a: LabApi }) {
     <div class="lt" data-scene={s.scene} data-testid="little-path">
       <BackButton s={s} a={a} />
       <button class={`lt-btn lt-speak ${s.autoSpeak ? 'on' : ''}`} aria-pressed={s.autoSpeak} aria-label={s.lang === 'ru' ? 'Читать вслух' : 'Read aloud'} data-testid="lt-speak"
-        onClick={() => { const on = !s.autoSpeak; a.setAutoSpeak(on); if (on && last) a.say(last.text); }}>🔊</button>
+        onClick={() => { const on = !s.autoSpeak; a.setMuted(!on); a.setAutoSpeak(on); if (on && last) a.say(last.text); }}>{s.autoSpeak ? '🔊' : '🔇'}</button>
+      <button class={`lt-btn lt-calm ${s.calm ? 'on' : ''}`} aria-pressed={s.calm} disabled={isCalmLocked()} data-testid="lt-calm" aria-label={s.lang === 'ru' ? 'Спокойный свет' : 'Calm lights'}
+        onClick={() => a.setCalm(!s.calm)}>🌙</button>
       {again && <Cards s={s} a={a} />}
       {s.scene === 'play' && <Now s={s} a={a} />}
       {s.scene === 'result' && <Result s={s} />}

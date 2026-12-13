@@ -110,6 +110,7 @@ a { color: var(--cyan); }
 .toggle input:focus-visible + i { outline: 2px solid var(--cyan); outline-offset: 2px; }
 .ctl { display: flex; align-items: center; gap: 6px; margin-left: auto; }
 .icon, .plain { height: 34px; min-width: 34px; padding: 0 9px; border-radius: 9px; border: 1px solid var(--line); background: rgba(255, 255, 255, 0.04); white-space: nowrap; font-size: 14px; }
+.icon.tap { min-height: 44px; min-width: 44px; }
 .icon:hover, .plain:hover, .plain.on { border-color: var(--line-hi); background: rgba(255, 255, 255, 0.08); }
 .seg { margin: 0; padding: 0; min-width: 0; display: inline-flex; border: 1px solid var(--line); border-radius: 9px; overflow: hidden; background: rgba(255, 255, 255, 0.03); }
 .seg button { height: 32px; padding: 0 8px; border: 0; background: none; color: var(--dim); font-size: 14px; }
@@ -323,6 +324,8 @@ body.little .nl-main { grid-template-columns: minmax(0, 1fr); }
 .lt-btn:focus-visible, .lt-card:focus-visible, .lt-tabpic:focus-visible, .lt-grown summary:focus-visible { outline: 4px solid var(--gold); outline-offset: 3px; }
 .lt-back { position: absolute; top: 16px; right: 16px; width: 72px; height: 72px; }
 .lt-speak { position: absolute; top: 16px; right: 100px; width: 72px; height: 72px; font-size: 34px; }
+.lt-calm { position: absolute; top: 16px; right: 184px; width: 72px; height: 72px; font-size: 34px; }
+.lt-calm.on { border-color: var(--cyan); background: #0b2a3a; }
 .lt-speak.on { border-color: var(--gold); background: #3a2a06; }
 .lt-cards { position: absolute; left: 50%; top: 18%; transform: translateX(-50%); display: flex; gap: 28px; width: min(1000px, 94%); }
 .lt-card { flex: 1; aspect-ratio: 10 / 7; min-width: 160px; min-height: 112px; padding: 0; border-radius: 22px; border: 4px solid #fff; background: #12304f; cursor: pointer; overflow: hidden; transition: transform 0.15s; }

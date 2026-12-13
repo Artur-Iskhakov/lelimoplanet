@@ -1,3 +1,4 @@
+import { isMuted } from '../calm';
 // "Read aloud" with the browser's built-in voice (no downloads). Optional — silently does nothing if not supported.
 let voice: SpeechSynthesisVoice | null = null;
 function pickVoice() {
@@ -15,7 +16,7 @@ function plain(s: string) {
 }
 
 export function speak(text: string) {
-  if (typeof speechSynthesis === 'undefined') return;
+  if (typeof speechSynthesis === 'undefined' || isMuted()) return;
   speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(plain(text));
   if (voice) u.voice = voice;

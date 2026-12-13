@@ -1,3 +1,5 @@
+import { generalFlashLimiter } from '../../shared/calm';
+import { isCalm } from './calm';
 import * as THREE from 'three';
 import { Sky } from 'three/addons/objects/Sky.js';
 import { DAY_SECONDS, sunElevation, VOLCANO, ICE } from '../../shared/config';
@@ -28,6 +30,7 @@ export class Env {
   lightDir = new THREE.Vector3(0, 1, 0);
   dayFactor = 1;                 // 1 = full day, 0 = night
   private lightning = 0;
+  private readonly boltFlash = generalFlashLimiter();
   private nextBolt = 0;
   lamp = new THREE.PointLight(0xffe8c8, 0, 22, 1.6);
   private lampMats: THREE.MeshStandardMaterial[] = [];
@@ -190,7 +193,8 @@ export class Env {
     // lightning in storms
     if (this.weather === Weather.Storm && performance.now() > this.nextBolt) {
       this.nextBolt = performance.now() + 5000 + Math.random() * 12000;
-      this.lightning = 1; setTimeout(() => sfx.thunder(1), 300 + Math.random() * 1200);
+      this.lightning = !isCalm() && this.boltFlash.try(performance.now()) ? 1 : 0; // U17: flash cap, none in Calm lights
+      setTimeout(() => sfx.thunder(1), 300 + Math.random() * 1200);
     }
     if (this.lightning > 0) { hemi.intensity += this.lightning * 2.5; this.lightning = Math.max(0, this.lightning - dt * 5 * (Math.random() + 0.5)); }
 

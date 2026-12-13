@@ -2,6 +2,8 @@
 // posts it on a BroadcastChannel; the game tab forwards it to the server, which pays stars with caps.
 // The rules live here so the server, the game client, the Neuro Lab page and the tests share one source.
 
+import { tmValid, type TmKind } from './telemetry';
+
 export const NEURO_KINDS = ['reflex', 'memory', 'tmaze', 'apl', 'opto'] as const;
 export type NeuroKind = (typeof NEURO_KINDS)[number];
 export const isNeuroKind = (k: unknown): k is NeuroKind => typeof k === 'string' && (NEURO_KINDS as readonly string[]).includes(k);
@@ -72,6 +74,8 @@ export type NeuroBus =
   | { t: 'neuroAch'; kind: NeuroKind; ts: number }
   /** Neuro Lab page asks "is a game tab there?" */
   | { t: 'neuroPing' }
+  /** Neuro Lab page → game tab: telemetry number (the game tab forwards it as `tm`) */
+  | { t: 'neuroTm'; k: TmKind; v: number }
   /** game tab answers; ready = logged in and connected; little = a little-astronaut profile (U9): open the little path */
   | { t: 'neuroPong'; ready: boolean; little: boolean }
   /** game tab → Neuro Lab page: the server's answer */
@@ -83,6 +87,7 @@ export function parseNeuroBus(d: unknown): NeuroBus | null {
   const m = d as Record<string, unknown>;
   switch (m.t) {
     case 'neuroAch': return isNeuroKind(m.kind) && typeof m.ts === 'number' && Number.isFinite(m.ts) ? { t: 'neuroAch', kind: m.kind, ts: m.ts } : null;
+    case 'neuroTm': return tmValid(m.k, m.v) && (m.k === 'neuro_open' || m.k === 'neuro_goal') ? { t: 'neuroTm', k: m.k, v: m.v as number } : null;
     case 'neuroPing': return { t: 'neuroPing' };
     case 'neuroPong': return { t: 'neuroPong', ready: m.ready === true, little: m.little === true };
     case 'neuroStars': return isNeuroKind(m.kind) && typeof m.stars === 'number' && typeof m.text === 'string'

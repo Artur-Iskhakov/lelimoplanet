@@ -39,7 +39,8 @@ test('little path: no text box, 3 picture cards with shapes, targets, no off-ori
       await expect(cards).toHaveCount(3);
       for (const c of await cards.all()) { const b = (await c.boundingBox())!; expect(b.width).toBeGreaterThanOrEqual(64); expect(b.height).toBeGreaterThanOrEqual(64); }
       // U8: the big targets ≥ 64, every other visible control ≥ 44
-      for (const id of ['lt-back', 'lt-speak']) { const b = (await page.getByTestId(id).boundingBox())!; expect(b.width, id).toBeGreaterThanOrEqual(64); expect(b.height, id).toBeGreaterThanOrEqual(64); }
+      await expect(page.getByTestId('lt-calm')).toHaveAttribute('aria-pressed', 'true'); // U17: Calm lights on by default
+      for (const id of ['lt-back', 'lt-speak', 'lt-calm']) { const b = (await page.getByTestId(id).boundingBox())!; expect(b.width, id).toBeGreaterThanOrEqual(64); expect(b.height, id).toBeGreaterThanOrEqual(64); }
       for (const el of await page.locator('.nl button:visible, .nl summary:visible, .nl a:visible').all()) {
         const b = (await el.boundingBox())!;
         expect(b.width, await el.innerHTML()).toBeGreaterThanOrEqual(44); expect(b.height, await el.innerHTML()).toBeGreaterThanOrEqual(44);

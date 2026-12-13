@@ -1,5 +1,6 @@
 // 🪰 Neuro Lab: Preact panels. main.ts owns the brain, the world and the canvases; this file only renders the
 // controls around them from one small mutable state object (LabState) and calls LabApi for every action.
+import { CALM_LOCK_HINT, isCalmLocked } from '../calm';
 import { render, type ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { GOALS, type ExperimentState, type GoalKind } from './experiments';
@@ -24,6 +25,8 @@ export interface LabState {
   mock: boolean;
   exp: ExperimentState | null;
   coach: boolean;
+  calm: boolean;
+  muted: boolean;
   running: boolean;
   speed: number;
   manual: { pam: number; ppl1: number };
@@ -83,13 +86,15 @@ export interface LabApi {
   neurons: NeuronTable;
   groups: Group[];
   regions: Region[];
-  setGoal(kind: GoalKind, odor?: OdorId, control?: OdorId): void;
+  setGoal(kind: GoalKind, odor?: OdorId, control?: OdorId, src?: 'card' | 'parser' | 'helper'): void;
   /** opto policy for a cell type: ok, l2 (acts in the learning centre) or blocked (with the reason) */
   optoPolicy(type: string, n: number): { mode: 'ok' | 'l2' | 'blocked'; why?: string };
   hasTeal: boolean;
   tell(text: string): void;
   dopamine(kind: 'pam' | 'ppl1', down: boolean): void;
   setCoach(on: boolean): void;
+  setCalm(on: boolean): void;
+  setMuted(on: boolean): void;
   setRunning(on: boolean): void;
   setSpeed(x: number): void;
   setLang(l: Lang): void;
@@ -187,6 +192,12 @@ function TopBar() {
         <fieldset class="seg lang" aria-label="Language">
           {(['en', 'ru'] as const).map(l => <button key={l} class={s.lang === l ? 'on' : ''} onClick={() => A.setLang(l)}>{l.toUpperCase()}</button>)}
         </fieldset>
+        <button class={`icon tap ${s.calm ? 'on' : ''}`} data-testid="calm-toggle" disabled={isCalmLocked()} aria-pressed={s.calm} onClick={() => A.setCalm(!s.calm)} title={isCalmLocked() ? (s.lang === 'ru' ? 'Вкл: устройство просит меньше движения' : CALM_LOCK_HINT) : s.lang === 'ru' ? 'Спокойный свет: без вспышек' : 'Calm lights: no bright flashes'}>
+          {s.calm ? '🌙' : '✨'} {isCalmLocked() ? (s.lang === 'ru' ? 'Свет: спокойный' : 'Calm: on') : s.lang === 'ru' ? 'Спокойный свет' : 'Calm lights'}
+        </button>
+        <button class={`icon tap ${s.muted ? 'on' : ''}`} data-testid="mute-toggle" aria-pressed={s.muted} onClick={() => A.setMuted(!s.muted)} aria-label={s.muted ? (s.lang === 'ru' ? 'Включить звук' : 'Sound on') : (s.lang === 'ru' ? 'Выключить звук' : 'Sound off')}>
+          {s.muted ? '🔇' : '🔊'} {s.muted ? (s.lang === 'ru' ? 'Без звука' : 'Muted') : (s.lang === 'ru' ? 'Звук' : 'Sound')}
+        </button>
         <button class="icon" onClick={() => A.set({ credits: true })} title={T('credits')} aria-label={T('credits')}>ⓘ</button>
       </div>
     </>

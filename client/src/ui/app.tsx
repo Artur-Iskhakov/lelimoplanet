@@ -2,6 +2,7 @@
 import { render } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 import { CHALLENGE_TASKS, TECH_BY_ID, researchBlocker, type TechNode } from '../../../shared/learning/tech';
+import { labTm } from '../../../shared/telemetry';
 import { INSTITUTE_SUBTITLE, LABS, PENDING_TECH, isLabId, labOfTech, labPending, labTech, type LabDef } from '../../../shared/learning/labs';
 import { calcTasks } from '../../../shared/learning/tasks';
 import { TOPIC_BY_ID, TOPICS } from '../../../shared/learning/topics';
@@ -135,7 +136,7 @@ function LabCard({ lab }: { lab: LabDef }) {
   const extra = lab.special.map(x => (x === 'arcade' ? '⚡ Arcade' : '🪰 Fly brain'));
   const hot = st.open || st.running;
   return (
-    <button class={`labcard${hot ? ' hot' : ''}`} style={{ '--lc': lab.color }} data-lab={lab.id} onClick={() => ui.set({ lab: lab.id, node: null })}>
+    <button class={`labcard${hot ? ' hot' : ''}`} style={{ '--lc': lab.color }} data-lab={lab.id} onClick={() => { ui.send({ t: 'tm', k: 'lab_open', v: labTm(lab.id) }); ui.set({ lab: lab.id, node: null }); }}>
       {st.running ? <span class="lbadge run">⏳ researching</span> : st.open ? <span class="lbadge new">NEW!</span> : st.total > 0 && st.done === st.total ? <span class="lbadge all">✔ all done</span> : null}
       <span class="li">{lab.icon}</span>
       <b class="ln">{lab.name}</b>
