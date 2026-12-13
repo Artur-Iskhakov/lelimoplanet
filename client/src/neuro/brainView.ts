@@ -128,7 +128,9 @@ export class BrainView {
   private heatMax = 1; // Calm lights caps spike heat so nothing goes white-hot
   private calm = false;
   /** U17 Calm lights: bloom off, spike heat capped, no auto-rotate drift. */
-  setCalm(on: boolean) { this.calm = on; this.heatMax = on ? CALM_HEAT_CAP : 1; if (on) this.controls.autoRotate = false; this.mat.uniforms.uRest.value = on || !this.useBloom ? 0.3 : 0.2; }
+  setCalm(on: boolean) { this.calm = on; this.heatMax = on ? CALM_HEAT_CAP : 1; this.controls.autoRotate = !on; this.applyRest(); this.w = 0; }
+  // without bloom (low quality or Calm lights) the cloud needs a little more resting light to read as a brain
+  private applyRest() { this.mat.uniforms.uRest.value = this.useBloom && !this.calm ? 0.2 : 0.3; }
   private w = 0;
   private h = 0;
   private pr = 1;
@@ -367,7 +369,7 @@ export class BrainView {
   setQuality(q: 'high' | 'low') {
     this.useBloom = q === 'high';
     // without bloom the cloud needs a little more resting light to read as a brain
-    this.mat.uniforms.uRest.value = q === 'high' ? 0.2 : 0.3;
+    this.applyRest();
     this.pr = q === 'high' ? Math.min(window.devicePixelRatio || 1, 2) : 1;
     this.w = 0; // force resize
   }

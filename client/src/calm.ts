@@ -14,6 +14,13 @@ mq?.addEventListener?.('change', () => { const c = calmOn(get('calm'), mq.matche
 
 export const isCalm = () => calm;
 export const isMuted = () => muted;
-export function setCalm(on: boolean) { calm = on || !!mq?.matches; set('calm', on ? '1' : '0'); fire(); }
-export function setMuted(on: boolean) { muted = on; set('muted', on ? '1' : '0'); fire(); }
+/** True when the device asks for less motion: Calm lights stays on and cannot be switched off. */
+export const isCalmLocked = () => !!mq?.matches;
+export const CALM_LOCK_HINT = 'On (your device asks for less motion)';
+export function setCalm(on: boolean) { if (mq?.matches) { calm = true; fire(); return; } calm = on; set('calm', on ? '1' : '0'); fire(); }
+export function setMuted(on: boolean) {
+  muted = on; set('muted', on ? '1' : '0');
+  if (on && typeof speechSynthesis !== 'undefined') speechSynthesis.cancel(); // everywhere mute is set: Esc menu, M key, Neuro Lab
+  fire();
+}
 export function onCalmChange(fn: () => void) { subs.push(fn); }

@@ -19,7 +19,7 @@ describe('flash limiter', () => {
   it('red hit flash: at most 1 per 500 ms (5 hits in 2 s)', () => {
     const l = redFlashLimiter();
     const ok = [0, 400, 800, 1200, 1600].filter(t => l.try(t));
-    expect(ok).toEqual([0, 800, 1600].filter(t => ok.includes(t)));
+    expect(ok).toEqual([0, 800, 1600]);
     for (let i = 1; i < ok.length; i++) expect(ok[i] - ok[i - 1]).toBeGreaterThanOrEqual(500);
   });
   it('allows the first flash and one exactly at the gap', () => {
@@ -42,6 +42,11 @@ describe('master limiter curve (-12 dBFS)', () => {
     const peak = Math.max(...Array.from(c, Math.abs));
     expect(20 * Math.log10(peak)).toBeLessThanOrEqual(-12);
     expect(peak).toBeLessThanOrEqual(PEAK_CEILING);
+  });
+  it('passes small signals at about unity (within 1 dB)', () => {
+    const n = c.length, at = (x: number) => c[Math.round(((x + 1) / 2) * (n - 1))];
+    const gainDb = 20 * Math.log10(at(0.02) / 0.02);
+    expect(Math.abs(gainDb)).toBeLessThanOrEqual(1);
   });
   it('is monotonic and passes silence', () => {
     for (let i = 1; i < c.length; i++) expect(c[i]).toBeGreaterThanOrEqual(c[i - 1]);

@@ -28,12 +28,13 @@ export class FlashLimiter {
 export const generalFlashLimiter = () => new FlashLimiter(Math.ceil(1000 / MAX_FLASHES_PER_SEC));
 export const redFlashLimiter = () => new FlashLimiter(RED_FLASH_GAP_MS);
 
+const CEIL = PEAK_CEILING * 0.999;
 /** Soft-clip curve for a WaveShaper: smooth, monotonic, and |y| <= PEAK_CEILING for every input. */
 export function limiterCurve(n = 1024): Float32Array {
   const c = new Float32Array(n);
   for (let i = 0; i < n; i++) {
     const x = (i / (n - 1)) * 2 - 1;
-    c[i] = Math.tanh(x * 2) * PEAK_CEILING * 0.999;
+    c[i] = CEIL * Math.tanh(x / CEIL); // slope 1 at 0 (unity for small signals), never above CEIL
   }
   return c;
 }

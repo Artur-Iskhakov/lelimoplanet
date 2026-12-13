@@ -10,7 +10,7 @@ import { Avatar, BotView, CoinField, makeBag, makeChest, makeCoinMesh, makeCryst
 import { LocalPlayer } from './player';
 import { Net } from './net';
 import { Fx } from './fx';
-import { isCalm, isMuted, onCalmChange, setCalm, setMuted } from './calm';
+import { CALM_LOCK_HINT, isCalmLocked, isCalm, isMuted, onCalmChange, setCalm, setMuted } from './calm';
 import { initAudio, music, sfx, toggleMute } from './audio';
 import { GAME_VERSION, INPUT_HZ, PLAYER, RANGE, SHOP_POS, LAB_POS, WORLD_HALF, SAFE_RADIUS, SUIT_COLORS, VISOR_COLORS, VOLCANO, ICE, LAVA_Y } from '../../shared/config';
 import { SPECIES } from '../../shared/species';
@@ -710,7 +710,7 @@ $('m-preset').onchange = (e) => { const p = (e.target as HTMLSelectElement).valu
 $('m-music').oninput = (e) => { const v = (e.target as HTMLInputElement).value; music?.setVolume(+v); store.set('music', v); };
 const paintCalm = () => {
   const c = $('m-calm'), m = $('m-mute');
-  c.textContent = isCalm() ? '🌙 Calm lights: on' : '✨ Calm lights: off'; c.setAttribute('aria-pressed', String(isCalm()));
+  c.textContent = isCalmLocked() ? '🌙 ' + CALM_LOCK_HINT : isCalm() ? '🌙 Calm lights: on' : '✨ Calm lights: off'; c.setAttribute('aria-pressed', String(isCalm())); (c as HTMLButtonElement).disabled = isCalmLocked();
   m.textContent = isMuted() ? '🔇 Sound: off' : '🔊 Sound: on'; m.setAttribute('aria-pressed', String(isMuted()));
 };
 $('m-calm').onclick = () => setCalm(!isCalm());

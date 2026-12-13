@@ -1,5 +1,6 @@
 // 🪰 Neuro Lab: Preact panels. main.ts owns the brain, the world and the canvases; this file only renders the
 // controls around them from one small mutable state object (LabState) and calls LabApi for every action.
+import { CALM_LOCK_HINT, isCalmLocked } from '../calm';
 import { render, type ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { GOALS, type ExperimentState, type GoalKind } from './experiments';
@@ -163,8 +164,8 @@ function TopBar() {
         <fieldset class="seg lang" aria-label="Language">
           {(['en', 'ru'] as const).map(l => <button key={l} class={s.lang === l ? 'on' : ''} onClick={() => A.setLang(l)}>{l.toUpperCase()}</button>)}
         </fieldset>
-        <button class={`icon tap ${s.calm ? 'on' : ''}`} data-testid="calm-toggle" aria-pressed={s.calm} onClick={() => A.setCalm(!s.calm)} title={s.lang === 'ru' ? 'Спокойный свет: без вспышек' : 'Calm lights: no bright flashes'}>
-          {s.calm ? '🌙' : '✨'} {s.lang === 'ru' ? 'Спокойный свет' : 'Calm lights'}
+        <button class={`icon tap ${s.calm ? 'on' : ''}`} data-testid="calm-toggle" disabled={isCalmLocked()} aria-pressed={s.calm} onClick={() => A.setCalm(!s.calm)} title={isCalmLocked() ? (s.lang === 'ru' ? 'Вкл: устройство просит меньше движения' : CALM_LOCK_HINT) : s.lang === 'ru' ? 'Спокойный свет: без вспышек' : 'Calm lights: no bright flashes'}>
+          {s.calm ? '🌙' : '✨'} {isCalmLocked() ? (s.lang === 'ru' ? 'Свет: спокойный' : 'Calm: on') : s.lang === 'ru' ? 'Спокойный свет' : 'Calm lights'}
         </button>
         <button class={`icon tap ${s.muted ? 'on' : ''}`} data-testid="mute-toggle" aria-pressed={s.muted} onClick={() => A.setMuted(!s.muted)} aria-label={s.muted ? (s.lang === 'ru' ? 'Включить звук' : 'Sound on') : (s.lang === 'ru' ? 'Выключить звук' : 'Sound off')}>
           {s.muted ? '🔇' : '🔊'} {s.muted ? (s.lang === 'ru' ? 'Без звука' : 'Muted') : (s.lang === 'ru' ? 'Звук' : 'Sound')}
