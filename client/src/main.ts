@@ -42,6 +42,9 @@ import { startNeuroBridge } from './neuroBridge';
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 /** Test hooks (window.__leo, __pause) only exist when the page is opened with ?test=1 */
 const TEST_MODE = new URLSearchParams(location.search).has('test');
+/** ?perf=1 HUD (VS-01): loaded on demand, null (and free) otherwise */
+let perfHud: import('./perf').PerfHud | null = null;
+if (new URLSearchParams(location.search).has('perf')) void import('./perf').then(m => { perfHud = m.mountPerf([{ renderer: engine.renderer, scene: engine.scene }], 'game'); });
 const store = {
   get(k: string) { try { return localStorage.getItem('leo.' + k); } catch { return null; } },
   set(k: string, v: string) { try { localStorage.setItem('leo.' + k, v); } catch { /* private mode */ } },
@@ -1369,7 +1372,9 @@ function frame(ts?: number) {
     }
   }
   fx.update(dt);
+  perfHud?.begin();
   engine.render(dt);
+  perfHud?.frame(performance.now());
 
   fpsAcc += timer.getDelta() || dt; fpsFrames++;
   if (fpsAcc > 4) {
