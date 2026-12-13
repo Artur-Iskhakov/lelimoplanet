@@ -212,7 +212,8 @@
       "client/src/neuro/i18n.ts#FACTS.ru[4]",
       "client/src/neuro/i18n.ts#rewardHint",
       "client/src/neuro/i18n.ts#punishHint",
-      "client/src/neuro/i18n.ts#mbDA"
+      "client/src/neuro/i18n.ts#mbDA",
+      "client/src/neuro/little.ts#LINES.hit"
     ],
     "needs_human_review": false
   },
@@ -359,7 +360,8 @@
       "client/src/neuro/i18n.ts#grpMN9",
       "client/src/neuro/i18n.ts#motorFeed",
       "client/src/neuro/circuits.ts#SENSORS.sugar",
-      "client/src/neuro/circuits.ts#MOTORS.mn9"
+      "client/src/neuro/circuits.ts#MOTORS.mn9",
+      "client/src/neuro/little.ts#LINES.eat"
     ],
     "needs_human_review": false
   },
@@ -429,7 +431,8 @@
       "client/src/neuro/i18n.ts#grpGF",
       "client/src/neuro/i18n.ts#motorEscape",
       "shared/neuro.ts#NEURO_LABEL.reflex",
-      "client/src/neuro/circuits.ts#MOTORS.gf"
+      "client/src/neuro/circuits.ts#MOTORS.gf",
+      "client/src/neuro/little.ts#LINES.jump"
     ],
     "needs_human_review": false
   },
@@ -562,7 +565,8 @@
       "client/src/neuro/i18n.ts#resetMemoryHint",
       "client/src/neuro/i18n.ts#NARR.viz.reset",
       "client/src/neuro/experiments.ts#NARRATION_EN.mem.formed",
-      "client/src/neuro/i18n.ts#mbFeel"
+      "client/src/neuro/i18n.ts#mbFeel",
+      "client/src/neuro/little.ts#resultLine"
     ],
     "needs_human_review": false
   },
@@ -653,7 +657,9 @@
       "client/src/neuro/experiments.ts#NARRATION_EN.result.pi",
       "client/src/neuro/i18n.ts#curveEmptyPI",
       "client/src/neuro/i18n.ts#curveChance",
-      "client/src/neuro/i18n.ts#curvePI"
+      "client/src/neuro/i18n.ts#curvePI",
+      "client/src/neuro/little.ts#LINES.test",
+      "client/src/neuro/little.ts#resultLine"
     ],
     "needs_human_review": false
   },
@@ -679,7 +685,7 @@
     "source_url": "https://doi.org/10.1016/j.cell.2019.05.040",
     "source_title": "Handler A. et al. (2019) Distinct dopamine receptor pathways underlie the temporal sensitivity of associative learning. Cell 178:60-75; Tanimoto H., Heisenberg M. & Gerber B. (2004) Event timing turns punishment to reward. Nature 430:983 (doi 10.1038/430983a); Tully T. & Quinn W.G. (1985) J Comp Physiol A 157:263 (doi 10.1007/BF01350033); game timing in docs/FLY_MODE.md",
     "checked_at": "2026-11-22",
-    "simplification": "Real flies: dopamine that comes while the smell is on writes the memory. Dopamine that comes BEFORE the smell can write the opposite memory (Tanimoto 2004, Handler 2019). Dopamine long after the smell writes little. 'Nothing was learned' is our model. Separately: the child's 2.5 s window is a game rule. RU parity OK.",
+    "simplification": "Real flies: dopamine that comes while the smell is on writes the memory. Dopamine that comes BEFORE the smell can write the opposite memory (Tanimoto 2004, Handler 2019). Dopamine long after the smell writes little. 'Nothing was learned' is our model. Separately: the child's 2.5 s window is a game rule; in the little path the window is 8 s, also a game rule (VS-13, U11). RU parity OK.",
     "fiction_justification": null,
     "where": [
       "client/src/neuro/experiments.ts#NARRATION_EN.phase.training",
@@ -804,7 +810,8 @@
       "client/src/neuro/ui.tsx#CREDITS[7]",
       "client/src/neuro/ui.tsx#tool title '(made-up smell)'",
       "client/src/neuro/experiments.ts#GOALS.conditionOdor",
-      "client/src/neuro/experiments.ts#GOALS.avoidOdor"
+      "client/src/neuro/experiments.ts#GOALS.avoidOdor",
+      "client/src/neuro/little.ts#LINES.teach"
     ],
     "needs_human_review": false
   },
@@ -859,7 +866,10 @@
       "client/src/neuro/i18n.ts#punishHint",
       "client/src/neuro/i18n.ts#coach",
       "client/src/neuro/i18n.ts#coachHint",
-      "client/src/neuro/experiments.ts#NARRATION_EN.coach.reward"
+      "client/src/neuro/experiments.ts#NARRATION_EN.coach.reward",
+      "client/src/neuro/little.ts#LINES.teach",
+      "client/src/neuro/little.ts#LINES.hit",
+      "client/src/neuro/little.ts#LINES.help"
     ],
     "needs_human_review": false
   },
@@ -1158,11 +1168,12 @@
     "source_url": "https://science.nasa.gov/moon/tidal-locking/",
     "source_title": "NASA Science: Tidal locking (the Moon spins once per orbit and keeps one face to Earth; seen from the Moon, Earth stays in about the same place in the sky, with a small libration wobble); NASA/JPL PIA01272 Edge-on view of Saturn's rings (rings look like a thin line when seen from their own plane); NASA Science: Titan (a moon of a ringed planet with thick nitrogen air, orbit about 16 Earth days); NASA/JPL/Space Science Institute PIA08387 'The View from Iapetus' (Cassini, 2007-10-15; https://photojournal.jpl.nasa.gov/catalog/PIA08387; Saturn's rings appear tilted because Iapetus has an unusually inclined orbit)",
     "checked_at": "2026-11-23",
-    "simplification": "Simplifications: ring tilt fixed (really ±20° and edge-on twice per orbit); no libration; day length 8 min instead of one orbit (days or weeks); giant drawn larger than a 20°-inclined orbit would allow; no solar eclipses by the giant; small moon fixed if it is fixed in code. (At an Iapetus-like distance the giant would be about 1.9° wide, about 4 full Moons; a huge disc implies a close, equatorial orbit with the rings edge-on. The small ringless moon would really move and show phases on its own period.) The game still calls our world a planet (Leo Planet, Planet Readiness). World lore 'we are a tidally locked moon of a ringed giant' decided 2026-11-23 (DECISIONS, option A; Lev may change). Drafted by learning-science-designer (task 3.2), fixed per science-gate 2026-11-23.",
+    "simplification": "Simplifications: ring tilt fixed (really ±20° and edge-on twice per orbit); no libration; day length 8 min instead of one orbit (days or weeks); giant drawn larger than a 20°-inclined orbit would allow; no solar eclipses by the giant; small moon fixed if it is fixed in code. Sun path stylised: noon sun stays high, so the giant is never new or full (lit 0.27–0.86). (At an Iapetus-like distance the giant would be about 1.9° wide, about 4 full Moons; a huge disc implies a close, equatorial orbit with the rings edge-on. The small ringless moon would really move and show phases on its own period.) The game still calls our world a planet (Leo Planet, Planet Readiness). World lore 'we are a tidally locked moon of a ringed giant' decided 2026-11-23 (DECISIONS, option A; Lev may change). Drafted by learning-science-designer (task 3.2), fixed per science-gate 2026-11-23.",
     "fiction_justification": "Physical setup: the colony world is a large moon of a ringed giant planet, tidally locked to it (spins once per orbit) on an orbit tilted about 20° to the giant's ring plane. Consequence: the giant stands at a fixed azimuth and height over the plaza, its rings look tilted, and the giant and its rings are lit from the side where the sun is; only the lighting changes with the time of day. Real precedent: Iapetus (Saturn), tidally locked, orbit ~15.5° to Saturn's equator, sees the rings open (JPL PIA08387). Consequence: the giant's phase follows the time of day — crescent near noon, nearly full at night.",
     "where": [
       "docs/art/STYLE_LOCK.md#Plaza (ringed planet)",
       "client/src/env.ts#ringed planet",
+      "shared/sky.ts",
       "docs/specs/vertical-slice.md#S13"
     ],
     "needs_human_review": true

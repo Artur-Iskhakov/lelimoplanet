@@ -29,10 +29,10 @@ World lore decisions of 2026-11-23 (all A) are used here. Every card ends with: 
 
 - **id:** `why-giant-fixed`
 - **Where:** plaza, "?" chip on the ringed giant in the sky.
-- **Picture:** the ringed giant hanging still over the plaza; two small frames below: a thin crescent at noon, an almost full disc at night.
+- **Picture:** the ringed giant hanging still over the plaza; two small frames below: a crescent at noon, an almost full disc at night.
 - **Kid line EN (10 words):** "The big planet stays in one spot in our sky."
 - **Kid line RU:** «Большая планета всегда на одном месте в нашем небе.»
-- **More (EN, 30 words):** "Our moon always shows one face to the giant, like Iapetus at Saturn. So the giant stays in one spot. Its lit part changes: a thin crescent near noon, almost full at night."
+- **More (EN, 30 words):** "Our moon always shows one face to the giant, like Iapetus at Saturn. So the giant stays in one spot. Its lit part changes: a crescent near noon, almost full at night."
 - **More (RU):** «Наша луна всегда повёрнута к гиганту одной стороной, как Япет у Сатурна. Поэтому гигант стоит на месте. Меняется его освещённая часть: тонкий серп около полудня, почти полный круг ночью.»
 - **Label:** FICTION (✨ made-up) with a REAL precedent. Justification, one line: a moon locked by tides to a giant planet sees it fixed in the sky, and its phase follows the time of day (we look at its night side when the sun is on the far side).
 - **Grown-ups fold:**

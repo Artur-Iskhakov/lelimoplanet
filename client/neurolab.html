@@ -39,6 +39,7 @@
       </section>
     </footer>
     <div id="layer"></div>
+    <div id="little"></div>
   </div>
 
   <div id="loading" class="nl-loading">
@@ -46,8 +47,14 @@
       <img class="nl-load-molly" src="/assets/molly/molly-avatar-256.png" alt="Professor Dr. Molly" />
       <h1 id="load-title">Waking up a real fly brain</h1>
       <p class="nl-load-sub">FlyWire connectome v783 · 138,639 neurons · 15,091,983 connections</p>
-      <div class="nl-load-bar"><i id="load-bar"></i></div>
+      <!-- U20: a fly outline that fills up (no percent number) -->
+      <svg class="nl-load-fly" viewBox="0 0 120 80" width="160" height="107" role="img" aria-label="Loading">
+        <defs><clipPath id="load-clip"><rect id="load-fill" x="0" y="80" width="120" height="80" /></clipPath></defs>
+        <g id="fly-shape"><ellipse cx="46" cy="40" rx="30" ry="17" /><circle cx="82" cy="40" r="14" /><ellipse cx="38" cy="14" rx="22" ry="9" transform="rotate(-20 38 14)" /><ellipse cx="38" cy="66" rx="22" ry="9" transform="rotate(20 38 66)" /></g>
+        <g id="fly-fill" clip-path="url(#load-clip)"><ellipse cx="46" cy="40" rx="30" ry="17" /><circle cx="82" cy="40" r="14" /><ellipse cx="38" cy="14" rx="22" ry="9" transform="rotate(-20 38 14)" /><ellipse cx="38" cy="66" rx="22" ry="9" transform="rotate(20 38 66)" /></g>
+      </svg>
       <p id="load-msg" class="nl-load-msg">Starting…</p>
+      <p id="load-still" class="nl-load-still" role="status" aria-live="polite"></p>
       <div class="nl-fact">
         <b id="fact-k">Did you know?</b>
         <p id="fact"></p>

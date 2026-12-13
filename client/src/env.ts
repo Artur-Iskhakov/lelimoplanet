@@ -10,14 +10,10 @@ import { sfx } from './audio';
 import { GIANT_POS, GIANT_RADIUS, giantDir, giantLitFraction, ringNormal, sunDirection } from '../../shared/sky';
 
 const C = (h: number) => new THREE.Color(h);
-const FOG_DAY = C(0xb9cfe8), FOG_SET = C(0xe3a684), FOG_NIGHT = C(0x0a0f22), FOG_RAIN = C(0x7d8899);
-const HEMI_SKY_DAY = C(0xbcd8ff), HEMI_SKY_NIGHT = C(0x2a3a6e), HEMI_GND_DAY = C(0x4a4038), HEMI_GND_NIGHT = C(0x0c0c18);
+const FOG_DAY = C(0xdcd8d0), FOG_SET = C(0xe3a684), FOG_NIGHT = C(0x0a0f22), FOG_RAIN = C(0x7d8899);
+const HEMI_SKY_DAY = C(0xbcd8ff), HEMI_SKY_NIGHT = C(0x4a62a8), HEMI_GND_DAY = C(0x4a4038), HEMI_GND_NIGHT = C(0x242a46);
 const FOG_SMOKE = C(0x5a4642), FOG_FROST = C(0x9db8d8), FOG_NOVA = C(0xc48aa8), HEMI_NOVA = C(0xffb0d0);
 const SUN_DAY = C(0xfff2df), SUN_SET = C(0xffa060), MOON = C(0x9fb6ff);
-
-/** Sky colours for the image-based light: [zenith, horizon] per time of day (STYLE_LOCK palette) and the ground bounce. */
-const ENV_NOON = [C(0x8db9de), C(0xe8d9cc)], ENV_SET = [C(0x3c5a97), C(0xf7c27a)], ENV_NIGHT = [C(0x0a1230), C(0x2a2e55)];
-const GND_DAY = C(0x8a5a46), GND_NIGHT = C(0x14121c);
 
 /**
  * Procedural outdoor environment (VS-04): a gradient sky dome run through PMREM, rebuilt about every 4 s of game time as
@@ -62,6 +58,10 @@ class SkyEnv {
   }
 }
 
+/** Sky colours for the image-based light: [zenith, horizon] per time of day (STYLE_LOCK palette) and the ground bounce. */
+const ENV_NOON = [C(0x8db9de), C(0xe8d9cc)], ENV_SET = [C(0x3c5a97), C(0xf7c27a)], ENV_NIGHT = [C(0x0a1230), C(0x2a2e55)];
+const GND_DAY = C(0x8a5a46), GND_NIGHT = C(0x14121c);
+
 /** Day/night cycle, sky, weather, rain and lightning. */
 export class Env {
   phase = 0.05;
@@ -100,7 +100,10 @@ export class Env {
     u.cloudCoverage.value = 0.45; u.cloudDensity.value = 0.5; u.cloudScale.value = 0.00025;
     // keep the sky out of the bloom: scale its brightness down a little
     (u as any).skyScale = { value: 0.27 };
-    this.sky.material.fragmentShader = 'uniform float skyScale;\n' + this.sky.material.fragmentShader.replace('gl_FragColor = vec4( texColor, 1.0 );', 'gl_FragColor = vec4( texColor * skyScale, 1.0 );');
+    // STYLE_LOCK noon gradient (zenith #8DB9DE, warm horizon #E8D9CC) is blended in by day, so the horizon is not a white wall; sunset and night keep the physical sky
+    (u as any).lockMix = { value: 0 };
+    (u as any).lockZen = { value: ENV_NOON[0] }; (u as any).lockHor = { value: ENV_NOON[1] };
+    this.sky.material.fragmentShader = 'uniform float skyScale; uniform float lockMix; uniform vec3 lockZen; uniform vec3 lockHor;\n' + this.sky.material.fragmentShader.replace('gl_FragColor = vec4( texColor, 1.0 );', 'vec3 lockC = mix(lockHor, lockZen, pow(clamp(normalize(vWorldPosition - cameraPosition).y, 0.0, 1.0), 0.5)); gl_FragColor = vec4( mix(texColor * skyScale, lockC * 0.8, lockMix), 1.0 );');
     scene.add(this.sky);
     // night sky glow: deep blue gradient added on top of the (black) night sky
     this.nightDome = new THREE.Mesh(new THREE.SphereGeometry(1500, 32, 16), new THREE.ShaderMaterial({
@@ -143,9 +146,9 @@ export class Env {
       fog: false, uniforms: { sunDir: sunU, tint: { value: new THREE.Color(color) }, earth: { value: earth } },
       vertexShader: `varying vec3 vN; void main(){ vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
       fragmentShader: `uniform vec3 sunDir; uniform vec3 tint; uniform float earth; varying vec3 vN;
-        void main(){ float l = smoothstep(-0.04, 0.3, dot(normalize(vN), sunDir)); gl_FragColor = vec4(tint * (earth + (1.0 - earth) * l) * 1.5, 1.0); }`,
+        void main(){ float d = dot(normalize(vN), sunDir); float l = smoothstep(-0.02, 0.1, d) * (0.5 + 0.5 * clamp(d, 0.0, 1.0)); gl_FragColor = vec4(tint * (earth + (1.0 - earth) * l) * 1.6, 1.0); }`,
     }));
-    const planet = body(GIANT_RADIUS, 0xc98fb8, 0.06);
+    const planet = body(GIANT_RADIUS, 0xd9b4cc, 0.12);
     planet.position.set(...GIANT_POS);
     this.giant = planet;
     const ringGeo = new THREE.RingGeometry(150, 250, 128, 1);
@@ -225,13 +228,13 @@ export class Env {
     const sun = this.engine.sun;
     if (e > -0.05) { this.lightDir.copy(sunDir); sun.color.copy(SUN_DAY).lerp(SUN_SET, set * 0.85); sun.intensity = 2.5 * THREE.MathUtils.smoothstep(e, -0.05, 0.15) * (1 - r * 0.6); }
     else { // night key = giant-shine: from the giant's direction, scaled by how much of it is lit (STYLE_LOCK sky bodies)
-      this.lightDir.set(...giantDir()); sun.color.copy(MOON); sun.intensity = 0.55 * this.giantLit * (1 - day) * (1 - r * 0.5); }
+      this.lightDir.set(...giantDir()); sun.color.copy(MOON); sun.intensity = 0.95 * this.giantLit * (1 - day) * (1 - r * 0.5); }
     const hemi = this.engine.hemi;
     hemi.color.copy(HEMI_SKY_NIGHT).lerp(HEMI_SKY_DAY, day);
     hemi.groundColor.copy(HEMI_GND_NIGHT).lerp(HEMI_GND_DAY, day);
-    hemi.intensity = (0.2 + 0.22 * day) * (1 - r * 0.2);
+    hemi.intensity = (1.2 - 0.75 * day) * (1 - r * 0.2);
     this.skyEnv.update(phase, e);
-    this.engine.scene.environmentIntensity = 0.25 + 0.55 * day;
+    this.engine.scene.environmentIntensity = 0.5 + 0.3 * day;
 
     // fog & sky
     const fog = this.engine.scene.fog as THREE.Fog;
@@ -244,8 +247,9 @@ export class Env {
     const kN = onNova(focus.x) ? 1 : 0;
     fog.color.lerp(FOG_NOVA, kN * 0.6 * Math.max(0.35, day)); hemi.color.lerp(HEMI_NOVA, kN * 0.45 * day);
     const far = PRESETS[this.engine.preset].far;
-    fog.far = far * (1 - r * 0.35) * (1 - kV * 0.15); fog.near = fog.far * (0.5 - r * 0.3 + kI * 0.15);
+    fog.far = far * (1 - r * 0.35) * (1 - kV * 0.15); fog.near = fog.far * (0.66 - r * 0.4 + kI * 0.15);
     this.engine.renderer.toneMappingExposure = 0.55 + 0.3 * day;
+    (this.sky.material.uniforms as any).lockMix.value = kN ? 0 : 0.8 * day * (1 - set) * (1 - r);
     this.sky.material.uniforms.rayleigh.value = kN ? 0.45 : 1.6 + r * 2;
     this.sky.material.uniforms.time.value = performance.now() / 1000;
     this.sky.material.uniforms.cloudCoverage.value = 0.45 + r * 0.45;

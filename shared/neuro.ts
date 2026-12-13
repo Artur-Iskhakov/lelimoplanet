@@ -76,8 +76,8 @@ export type NeuroBus =
   | { t: 'neuroPing' }
   /** Neuro Lab page → game tab: telemetry number (the game tab forwards it as `tm`) */
   | { t: 'neuroTm'; k: TmKind; v: number }
-  /** game tab answers; ready = logged in and connected */
-  | { t: 'neuroPong'; ready: boolean }
+  /** game tab answers; ready = logged in and connected; little = a little-astronaut profile (U9): open the little path */
+  | { t: 'neuroPong'; ready: boolean; little: boolean }
   /** game tab → Neuro Lab page: the server's answer */
   | { t: 'neuroStars'; kind: NeuroKind; stars: number; first: boolean; text: string };
 
@@ -89,7 +89,7 @@ export function parseNeuroBus(d: unknown): NeuroBus | null {
     case 'neuroAch': return isNeuroKind(m.kind) && typeof m.ts === 'number' && Number.isFinite(m.ts) ? { t: 'neuroAch', kind: m.kind, ts: m.ts } : null;
     case 'neuroTm': return tmValid(m.k, m.v) && (m.k === 'neuro_open' || m.k === 'neuro_goal') ? { t: 'neuroTm', k: m.k, v: m.v as number } : null;
     case 'neuroPing': return { t: 'neuroPing' };
-    case 'neuroPong': return { t: 'neuroPong', ready: m.ready === true };
+    case 'neuroPong': return { t: 'neuroPong', ready: m.ready === true, little: m.little === true };
     case 'neuroStars': return isNeuroKind(m.kind) && typeof m.stars === 'number' && typeof m.text === 'string'
       ? { t: 'neuroStars', kind: m.kind, stars: m.stars, first: m.first === true, text: m.text.slice(0, 300) } : null;
   }

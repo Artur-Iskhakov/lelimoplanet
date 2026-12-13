@@ -382,3 +382,8 @@ Saturday questions the data answers: did the little one reach the Institute (`in
 | Chat | **Not "not planned": free-text chat exists today; it stays open in the family stage (Q-S1 = C) and goes off before any public build** (U5, risk 13, pre-beta item BACKLOG E9) |
 | Opening registration to strangers (public beta); other contact channels (callsigns, clan names/tags/invites, trades, gifts between unlinked players) | separate safety-gate review before the beta (risk 13, R8; `BACKLOG.md` E9, extended) |
 | Cost or money estimates | not part of this spec |
+
+### VS-13 note (2026-12-13)
+- The 6 result pictures differ by **fill** (solid vs outline) of the trained smell's shape, not by colour. That reads in grayscale and for colour-blind players, so it is accepted for [GS] (U10, U13).
+- The child hears "a treat" and "the maze"; "dopamine" and "T-maze" stay in the grown-ups / "Why so?" text. The result says "Our model fly went to Blue N times out of 6" (`neuro-learning-rule-model`, `neuro-tmaze-performance-index`).
+- The little-path NOW! window is 8 s: a game rule (`neuro-conditioning-timing`).
