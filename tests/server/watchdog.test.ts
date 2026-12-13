@@ -156,6 +156,7 @@ describe('saves report failure (a locked or closed database is never a silent "S
     store.markDirty('ghost'); ws.markDirty();
     expect(store.flush()).toBe(false); expect(ws.flush()).toBe(false);
     expect(store.flush()).toBe(false); // still dirty: tried again, still refused, no throw
+    try { db.close(); } catch { /* the handle is already closed; close() still stops the 2 s save timers */ }
     fs.rmSync(dir, { recursive: true, force: true });
   });
 });
