@@ -83,11 +83,6 @@ function WhyHost() {
   useEffect(() => { loadRegistry().then(setReg, () => setReg(new Map())); }, []);
   // focus moves to the card when it opens (so Esc and Tab start there); the page behind it stays usable
   useEffect(() => { if (current) card.current?.focus(); }, [current]);
-  useEffect(() => {
-    const k = (e: KeyboardEvent) => { if (e.key === 'Escape' && current) { e.stopPropagation(); closeWhy(); } };
-    addEventListener('keydown', k, true);
-    return () => removeEventListener('keydown', k, true);
-  }, []);
   const w = current;
   if (!w) return null;
   const t = TX[w.lang];
@@ -134,8 +129,11 @@ function WhyHost() {
 // the chip is styled from the first render (not only when a card opens)
 if (typeof document !== 'undefined') { const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st); }
 let host: HTMLElement | null = null;
+let escWired = false;
 function ensureHost() {
   if (host?.isConnected) return;
+  // Esc is wired right now, not in an effect: effects run after the next paint, and a fast Esc (or a slow machine) must still close the card
+  if (!escWired) { escWired = true; addEventListener('keydown', e => { if (e.key === 'Escape' && current) { e.stopPropagation(); closeWhy(); } }, true); }
   host = document.createElement('div'); host.id = 'why-host'; document.body.appendChild(host);
   render(<WhyHost />, host);
 }
