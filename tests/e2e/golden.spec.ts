@@ -100,7 +100,6 @@ test('institute', async ({ page }) => {
     await page.evaluate(() => { for (const id of ['hud', 'toasts', 'tutorial', 'hint']) { const el = document.getElementById(id); if (el) el.style.visibility = 'hidden'; } }); // live numbers in the HUD vary
     await page.evaluate(() => (window as any).__ui.set({ labOpen: true, lab: null, node: null }));
     await step(page, 2);
-    await page.locator('#lab .levelcard').first().dispatchEvent('click', undefined, { timeout: 20_000 }); // first visit asks for a level
     await step(page, 2);
     await page.waitForSelector('#lab .inst-grid', { timeout: 20_000 });
     await page.evaluate(() => document.fonts.ready);

@@ -14,7 +14,8 @@ test('research in the Molly Institute (Chemistry Lab) unlocks the Oxygen Generat
   await srv.admin('tp LabKid -7.5 6');
   await page.waitForFunction(() => { (window as any).__steps = 1; const me = (window as any).__leo.me; return Math.hypot(me.x + 7.5, me.z - 6) < 1; }, null, { polling: 300, timeout: 30_000 });
   await page.keyboard.press('KeyE');
-  await page.locator('.levelcard').first().click();
+  await expect(page.locator('.levelpick')).toHaveCount(0); // VS-12: a first visit gets Cadet silently
+  await page.locator('.inst-grid').waitFor();
   // 🏛️ the hub: the institute header and its 8 labs
   await expect(page.locator('#lab .lab-title h2')).toHaveText('MOLLY INSTITUTE');
   await expect(page.locator('#lab .inst-grid .labcard')).toHaveCount(8);
@@ -65,6 +66,8 @@ test('every task widget works with the mouse', async ({ page }) => {
   await srv.admin('tp WidgetKid -7.5 6');
   await page.waitForFunction(() => { (window as any).__steps = 1; const me = (window as any).__leo.me; return Math.hypot(me.x + 7.5, me.z - 6) < 1; }, null, { polling: 300, timeout: 30_000 });
   await page.keyboard.press('KeyE');
+  await page.locator('.inst-grid').waitFor();
+  await page.locator('.molly-more > button').click(); await page.locator('.molly-more >> text=Level').click(); // Cadet was applied silently; the level lives behind ⋯ on a first visit
   await page.locator('.levelcard').nth(1).click();
   const seen: Record<string, number> = {};
   const topics = ['power', 'oxygen', 'plants', 'heat', 'area', 'motion'];

@@ -652,3 +652,31 @@ body:has(#radio:not(.hidden)) #tutorial { top: 150px; }
 .arcade.done .top .me { color: #5cff9d; font-weight: 700; }
 .arcade.done .row { display: flex; gap: 10px; justify-content: center; margin-top: 12px; }
 .arcadecard.neurocard { border-color: rgba(120, 220, 255, 0.55); background: linear-gradient(90deg, rgba(90, 200, 255, 0.12), rgba(255, 196, 64, 0.08)); }
+
+/* VS-12 picture-first entry */
+.name-hint { margin: -4px 0 8px; font-size: 13px; color: var(--dim); }
+.portraits { display: flex; gap: 12px; }
+.portrait { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 112px; min-height: 132px; padding: 6px; border-radius: 14px; border: 3px solid rgba(255,255,255,0.18); background: rgba(255,255,255,0.06); color: var(--ink); font-size: 14px; font-weight: 700; }
+.portrait img { width: 96px; height: 96px; border-radius: 10px; object-fit: cover; }
+.portrait.on { border-color: #fff; box-shadow: 0 0 0 3px var(--cyan); background: rgba(56,224,255,0.15); }
+.portrait.on img { animation: heroWave 0.9s ease-in-out 2; transform-origin: 50% 90%; }
+@keyframes heroWave { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-6deg) scale(1.04); } 75% { transform: rotate(6deg) scale(1.04); } }
+.more-heroes { margin: 0 0 8px; font-size: 13px; color: var(--dim); }
+.more-heroes summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; }
+.more-heroes .species button { width: 44px; height: 44px; }
+.prompt:has(.keyE) { display: flex; align-items: center; gap: 12px; }
+.prompt .keyE { display: inline-flex; align-items: center; justify-content: center; width: 72px; height: 72px; box-sizing: border-box; border-radius: 14px; border: 3px solid var(--gold); background: #1a2540; color: var(--gold); font: 800 40px 'Exo 2', sans-serif; box-shadow: 0 5px 0 #0b1226; animation: keyPulse 1.2s ease-in-out infinite; }
+.prompt.hard .keyE { animation-duration: 0.5s; border-color: #fff; }
+.prompt .instIcon { width: 48px; height: 48px; }
+@keyframes keyPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.14); } }
+@media (prefers-reduced-motion: reduce) { .prompt .keyE, .portrait.on img { animation: none; } .prompt.hard .keyE { outline: 4px solid #fff; } }
+.hub-pics .inst-grid { grid-template-columns: repeat(4, 1fr); }
+.hub-pics .labcard { min-width: 120px; min-height: 120px; }
+.hub-pics .labcard.neuro-first { box-shadow: 0 0 0 3px var(--lc); }
+.labwrap .lspeak { min-width: 44px; min-height: 44px; }
+.labcard { position: relative; }
+.labwrap .lspeak { position: absolute; z-index: 2; top: 4px; right: 4px; border-radius: 10px; border: 1px solid var(--line); background: rgba(255,255,255,0.08); font-size: 18px; padding: 0; }
+.hub-pics .lab-right .pill, .hub-pics .lab-right .x { min-height: 44px; min-width: 44px; }
+.molly-more { position: relative; }
+.molly-more > div { position: absolute; right: 0; top: 48px; z-index: 5; display: flex; flex-direction: column; gap: 6px; padding: 8px; background: var(--glass-strong); border: 1px solid var(--line); border-radius: 8px; }
+.labwrap { position: relative; display: flex; min-width: 0; } .labwrap > .labcard { flex: 1; } .labwrap .lbadge { right: 54px !important; }

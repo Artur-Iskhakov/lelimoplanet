@@ -31,8 +31,7 @@ test('Molly Institute hub and Neuroscience Lab', async ({ page }) => {
     await page.route(/fonts\.(googleapis|gstatic)\.com/, r => r.abort());
     await page.setViewportSize({ width: 1440, height: 900 });
     for (let i = 0; i < 60; i++) { try { await page.goto(`http://localhost:${port}/harness.html`); break; } catch { await page.waitForTimeout(500); } }
-    await page.waitForSelector('.levelpick');
-    await page.locator('.levelcard').first().click();
+    await page.waitForSelector('.inst-grid'); // VS-12: first visit = Cadet silently, no level screen
     // a scout a few sessions in: three topics learned, one research running, stars to spend, the daily review waiting
     await page.evaluate(() => {
       const w = window as any; const L = w.__learn;
@@ -40,6 +39,9 @@ test('Molly Institute hub and Neuroscience Lab', async ({ page }) => {
       L.know = { power: { solved: 9, tries: 11 }, oxygen: { solved: 6, tries: 8 }, teams: { solved: 3, tries: 5 }, area: { solved: 7, tries: 7 } };
       w.__push();
     });
+    await page.evaluate(() => (window as any).__ui.set({ labOpen: false }));
+    await page.waitForSelector('#lab', { state: 'detached' });
+    await page.evaluate(() => (window as any).__ui.set({ labOpen: true })); // a new visit: this scout is not on a first visit any more, the full hub shows
     await page.evaluate(() => document.fonts.ready);
     const hub = page.locator('#lab .inst-grid');
     await expect(hub).toBeVisible();

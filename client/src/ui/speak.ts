@@ -14,8 +14,13 @@ function plain(s: string) {
     .replace(/→/g, ' gives ').replace(/≈/g, ' about ');
 }
 
+/** Other code (a mute toggle, Calm mode) can veto speech; also honours a stored `leo.mute = 1` if some build sets it. */
+let gate: () => boolean = () => true;
+export function setSpeechGate(fn: () => boolean) { gate = fn; }
+function allowed() { try { if (localStorage.getItem('leo.mute') === '1') return false; } catch { /* */ } return gate(); }
+
 export function speak(text: string) {
-  if (typeof speechSynthesis === 'undefined') return;
+  if (typeof speechSynthesis === 'undefined' || !allowed()) return;
   speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(plain(text));
   if (voice) u.voice = voice;

@@ -19,12 +19,14 @@
         <div><h1>LEO PLANET</h1><p class="tag">Scout · Survive · Build · Colonize</p></div>
       </div>
       <label>Callsign<input id="f-name" maxlength="16" autocomplete="nickname" placeholder="e.g. Levi" /></label>
+      <p class="name-hint" id="f-name-hint"></p>
       <label>PIN <small>(4–6 digits — protects your coins)</small><input id="f-pin" type="password" inputmode="numeric" maxlength="6" placeholder="••••" /></label>
       <label>Room password<input id="f-pass" autocomplete="off" placeholder="from the host" /></label>
       <div class="look"><span>Suit</span><div id="f-suit" class="swatches"></div></div>
       <div class="look"><span>Visor</span><div id="f-visor" class="swatches"></div></div>
-      <div class="look"><span>Hero</span><div id="f-species" class="species"></div></div>
-      <div id="f-species-name" class="species-name"></div>
+      <div class="look hero-look"><span>Hero</span><div id="f-portraits" class="portraits" role="group" aria-label="Pick your hero"></div></div>
+      <div id="f-species-name" class="species-name" aria-live="polite"></div>
+      <details class="more-heroes"><summary>More heroes</summary><div id="f-species" class="species"></div></details>
       <label class="little"><input type="checkbox" id="f-little" /> 🧸 Little astronaut (5–7 years): play picture games on Toy Moon — just tap, no keyboard</label>
       <label>Graphics
         <select id="f-preset">

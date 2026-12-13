@@ -1,0 +1,77 @@
+// VS-12 picture-first entry: hero portraits with spoken names, the E key picture at the Institute door, the first-visit hub.
+import { expect, test } from '@playwright/test';
+import { startServer } from '../helpers';
+
+test('picture-first entry: portraits, spoken names, E key picture, first-visit hub', async ({ page }) => {
+  test.setTimeout(120_000);
+  const srv = await startServer();
+  const errors: string[] = [];
+  page.on('pageerror', e => errors.push(e.message));
+  await page.addInitScript(() => {
+    try { localStorage.setItem('leo.preset', 'low'); localStorage.setItem('leo.seen.picturekid', '1'); localStorage.setItem('leo.news', '9999'); } catch { /* */ }
+    (window as any).__pause = true; (window as any).__steps = 3;
+    const said: string[] = []; (window as any).__said = said;
+    const ss: any = window.speechSynthesis;
+    ss.speak = (u: SpeechSynthesisUtterance) => { said.push(u.text); };
+    ss.cancel = () => {};
+  });
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto(`http://127.0.0.1:${srv.port}/?test=1#pass=test`);
+  const said = () => page.evaluate(() => (window as any).__said as string[]);
+
+  // U3: two big portrait buttons (picture + name), a real-name hint
+  const portraits = page.locator('#f-portraits .portrait');
+  await expect(portraits).toHaveCount(2);
+  for (const p of await portraits.all()) {
+    const b = (await p.boundingBox())!, i = (await p.locator('img').boundingBox())!;
+    expect(b.width).toBeGreaterThanOrEqual(64); expect(b.height).toBeGreaterThanOrEqual(64);
+    expect(i.width).toBeGreaterThanOrEqual(64);
+  }
+  await expect(page.locator('#f-name-hint')).toHaveText("Don't use your real name.");
+  await portraits.nth(0).click();
+  expect(await said()).toEqual(['Finn the Frog']);
+  await expect(portraits.nth(0)).toHaveClass(/on/);
+  await portraits.nth(1).click();
+  expect(await said()).toEqual(['Finn the Frog', 'Barbara the Bee']);
+  await expect(page.locator('#f-species-name')).toContainText('Barbara the Bee');
+
+  await page.fill('#f-name', 'PictureKid'); await page.fill('#f-pin', '1234'); await page.click('#f-join');
+  await page.waitForFunction(() => !document.getElementById('hud')!.classList.contains('hidden'), null, { polling: 300, timeout: 60_000 });
+  await page.evaluate(() => { document.getElementById('game')!.style.display = 'none'; });
+
+  // U4: standing at the Institute door shows the key picture (>= 64 px) + the Institute icon; voice at most twice
+  await page.evaluate(() => { (window as any).__said.length = 0; });
+  await srv.admin('tp PictureKid -7.5 6');
+  await page.waitForFunction(() => { (window as any).__steps = 1; const me = (window as any).__leo.me; return Math.hypot(me.x + 7.5, me.z - 6) < 1; }, null, { polling: 300, timeout: 30_000 });
+  const key = page.locator('#prompt .keyE');
+  await expect(key).toBeVisible();
+  const kb = (await key.boundingBox())!;
+  expect(kb.width).toBeGreaterThanOrEqual(64); expect(kb.height).toBeGreaterThanOrEqual(64);
+  await expect(page.locator('#prompt .instIcon')).toBeVisible();
+  await page.evaluate(() => { (window as any).__steps = 700; }); // ~10+ s of game time in range
+  await expect(page.locator('#prompt')).toHaveClass(/hard/, { timeout: 30_000 });
+  await page.waitForTimeout(500);
+  const spoken = (await said()).filter(t => /Press E/.test(t));
+  expect(spoken.length).toBeGreaterThanOrEqual(1); expect(spoken.length).toBeLessThanOrEqual(2);
+
+  // U6 / U7: first-visit hub
+  await page.keyboard.press('KeyE');
+  await page.locator('#lab .inst-grid').waitFor();
+  await expect(page.locator('.levelpick, .levelcard, #lab .leveltip, #lab .review, #lab .say')).toHaveCount(0);
+  for (const sel of ['#lab .lab-right .pill', '#lab .lab-right .x']) for (const el of await page.locator(sel).all()) { const b = (await el.boundingBox())!; expect(b.width).toBeGreaterThanOrEqual(44); expect(b.height).toBeGreaterThanOrEqual(44); }
+  const neuro = page.locator('#lab .labcard[data-lab="neuro"]');
+  const nb = (await neuro.boundingBox())!;
+  expect(nb.width).toBeGreaterThanOrEqual(120); expect(nb.height).toBeGreaterThanOrEqual(120);
+  expect(nb.y + nb.height).toBeLessThanOrEqual(720);
+  await page.evaluate(() => { (window as any).__said.length = 0; });
+  await neuro.locator('xpath=..').locator('.lspeak').click();
+  expect(await said()).toEqual(['Brain lab']);
+  await page.evaluate(() => { (window as any).__said.length = 0; });
+  await neuro.hover();
+  await page.waitForTimeout(300);
+  expect(await said()).toEqual([]); // not before 600 ms
+  await page.waitForTimeout(500);
+  expect(await said()).toEqual(['Brain lab']);
+  expect(errors).toEqual([]);
+  await srv.stop();
+});

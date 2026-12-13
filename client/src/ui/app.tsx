@@ -12,6 +12,7 @@ import { ARTIFACT_BY_ID } from '../../../shared/artifacts';
 import { lessonSlider } from './sims';
 import { exploreGoal } from '../../../shared/learning/explore';
 import { speak, stopSpeaking } from './speak';
+import { SILENT_LEVEL, hoverDwell, labSpeech, pictureFirst } from '../../../shared/picture';
 import { ui, useUI } from './store';
 import { SimCanvas, Speak, TaskWidget, Tex } from './widgets';
 import { HintCard, Intro, Journal, News, Rules, Tutorial } from './guide';
@@ -44,21 +45,33 @@ function closeLibrary() { stopSpeaking(); ui.set({ libraryOpen: false }); ui.onC
 function Lab() {
   const s = useUI();
   const [pickLevel, setPickLevel] = useState(false);
-  if (!s.labOpen || !s.you) return null;
+  const [more, setMore] = useState(false);
+  const firstLevel = s.labOpen && !!s.you && s.you.learn.level < 0;
+  // U6: a first visit gets Cadet silently, no level screen
+  useEffect(() => { if (firstLevel) ui.send({ t: 'learnLevel', level: SILENT_LEVEL }); }, [firstLevel]);
+  if (!s.labOpen || !s.you) { firstSession = false; return null; }
   const L = s.you.learn;
-  const body = L.level < 0 || pickLevel ? <LevelPick current={L.level} done={() => setPickLevel(false)} />
+  if (L.level < 0) firstSession = true; // stays picture-first for this whole visit, even after Cadet was applied
+  const pics = picsNow(L.level);
+  const body = pickLevel ? <LevelPick current={L.level} done={() => setPickLevel(false)} />
     : s.arcadeOn ? <ArcadeScreen /> : s.task ? <TaskScreen /> : s.taskOffer ? <OfferScreen /> : s.node && TECH_BY_ID[s.node] ? <NodeScreen id={s.node} /> : isLabId(s.lab) ? <LabPage lab={s.lab} /> : <Hub />;
   return (
     <div class="overlay dim" id="lab">
-      <div class="panel lab">
+      <div class={`panel lab${pics ? ' hub-pics' : ''}`}>
         <div class="lab-head">
           <img class="molly" src="/assets/molly/molly-avatar-256.png" alt="Professor Dr. Molly" />
           <div class="lab-title"><h2>{s.task?.mode === 'tune' || s.task?.mode === 'gear' ? '🔧 FIELD ENGINEERING' : s.task?.mode === 'call' ? '📻 MOLLY IS CALLING' : 'MOLLY INSTITUTE'}</h2><small>{s.task?.mode === 'tune' || s.task?.mode === 'gear' ? 'Real numbers from YOUR base — use what you learned' : s.task?.mode === 'call' ? 'A real problem at your base — solve it and help arrives' : <><span class="inst-sub">{INSTITUTE_SUBTITLE}</span>🛡️ Safe zone — you are shielded while you study</>}</small></div>
           <div class="lab-right">
             <Stars n={L.stars} />
-            <ReadAloudPill level={L.level} />
-            {L.level >= 0 && <button class="pill" onClick={() => setPickLevel(true)}>Level: {LEVELS[L.level]}</button>}
-            <button class="pill" onClick={() => { ui.set({ libraryOpen: true }); ui.send({ t: 'library' }); }}>📚 Library</button>
+            <ReadAloudPill level={L.level} icon={pics} />
+            {pics ? (
+              <div class="molly-more"><button class="pill" aria-label="More" title="More" aria-expanded={more} onClick={() => setMore(!more)}>⋯</button>
+                {more && <div><button class="pill" onClick={() => { setMore(false); setPickLevel(true); }}>Level</button><button class="pill" onClick={() => { setMore(false); ui.set({ libraryOpen: true }); ui.send({ t: 'library' }); }}>📚 Library</button></div>}
+              </div>
+            ) : <>
+              {L.level >= 0 && <button class="pill" onClick={() => setPickLevel(true)}>Level: {LEVELS[L.level]}</button>}
+              <button class="pill" onClick={() => { ui.set({ libraryOpen: true }); ui.send({ t: 'library' }); }}>📚 Library</button>
+            </>}
             <button class="x" onClick={closeLab}>✕</button>
           </div>
         </div>
@@ -70,10 +83,14 @@ function Lab() {
 
 /** 🔊 Read every task aloud: on by default for Cadets, a switch for everyone. */
 function readAloud(level: number) { try { const v = localStorage.getItem('leo.readAloud'); return v ? v === '1' : level === 0; } catch { return level === 0; } }
-function ReadAloudPill({ level }: { level: number }) {
+let firstSession = false;
+const picsNow = (level: number) => firstSession || pictureFirst(level, isLittle());
+/** Little profile: set at login (🧸 box), kept in localStorage. */
+function isLittle() { try { return localStorage.getItem('leo.little') === '1'; } catch { return false; } }
+function ReadAloudPill({ level, icon = false }: { level: number; icon?: boolean }) {
   const [, force] = useState(0);
   const on = readAloud(level);
-  return <button class={`pill ${on ? 'go' : ''}`} title="Read every task aloud" onClick={() => { try { localStorage.setItem('leo.readAloud', on ? '0' : '1'); } catch { /* */ } if (on) stopSpeaking(); force(x => x + 1); }}>{on ? '🔊' : '🔈'} Read aloud</button>;
+  return <button class={`pill ${on ? 'go' : ''}`} title="Read every task aloud" aria-label="Read aloud" onClick={() => { try { localStorage.setItem('leo.readAloud', on ? '0' : '1'); } catch { /* */ } if (on) stopSpeaking(); force(x => x + 1); }}>{on ? '🔊' : '🔈'}{!icon && ' Read aloud'}</button>;
 }
 
 function LevelPick({ current, done }: { current: number; done: () => void }) {
@@ -105,13 +122,14 @@ function nodeState(n: TechNode, nodes: string[], research: { node: string; done:
 /** 🏛️ The hub: institute-wide things on top (level tip, 🔁 Daily review), then the 8 labs. */
 function Hub() {
   const L = useUI().you!.learn;
+  const pics = picsNow(L.level);
   return (
     <div class="hub">
-      <p class="say">Welcome, scout! Pick a lab and research a topic: explore the lesson, solve {CHALLENGE_TASKS} tasks, unlock a building. Right answers earn ⭐</p>
-      <LevelTip />
-      {L.review.available && (
+      {!pics && <p class="say">Welcome, scout! Pick a lab and research a topic: explore the lesson, solve {CHALLENGE_TASKS} tasks, unlock a building. Right answers earn ⭐</p>}
+      {!pics && <LevelTip />}
+      {!pics && L.review.available && (
         <div class="review">
-          <div><b>🔁 Daily review</b> <small>{L.review.done >= L.review.need ? 'done for today — great memory! ✔' : `${L.review.done}/${L.review.need} today · mixed tasks from your topics · ×2 ⭐`}</small></div>
+          <div><b>🔁 Daily review</b> <small>{L.review.done >= L.review.need ? 'done — great memory! ✔' : `${L.review.done}/${L.review.need} · mixed tasks from your topics · ×2 ⭐`}</small></div>
           {L.review.done < L.review.need && <button class="pill go" onClick={() => ui.send({ t: 'task', mode: 'review' })}>START REVIEW</button>}
         </div>
       )}
@@ -134,8 +152,14 @@ function LabCard({ lab }: { lab: LabDef }) {
   const st = labStats(lab, L);
   const extra = lab.special.map(x => (x === 'arcade' ? '⚡ Arcade' : '🪰 Fly brain'));
   const hot = st.open || st.running;
+  const say = labSpeech(lab.id, lab.name);
+  const [cancel, setCancel] = useState<null | (() => void)>(null);
   return (
-    <button class={`labcard${hot ? ' hot' : ''}`} style={{ '--lc': lab.color }} data-lab={lab.id} onClick={() => ui.set({ lab: lab.id, node: null })}>
+    <div class="labwrap">
+    <button class={`labcard${hot ? ' hot' : ''}`} style={{ '--lc': lab.color }} data-lab={lab.id} onClick={() => { cancel?.(); ui.set({ lab: lab.id, node: null }); }}
+      onFocus={e => { if ((e.currentTarget as HTMLElement).matches(':focus-visible')) speak(say); }}
+      onPointerEnter={() => { cancel?.(); setCancel(() => hoverDwell(() => speak(say))); }}
+      onPointerLeave={() => { cancel?.(); setCancel(null); }}>
       {st.running ? <span class="lbadge run">⏳ researching</span> : st.open ? <span class="lbadge new">NEW!</span> : st.total > 0 && st.done === st.total ? <span class="lbadge all">✔ all done</span> : null}
       <span class="li">{lab.icon}</span>
       <b class="ln">{lab.name}</b>
@@ -149,6 +173,8 @@ function LabCard({ lab }: { lab: LabDef }) {
       </span>
       <small class="lmast">{st.mastery === null ? (st.total ? 'research progress' : 'experiments inside') : `mastery ${st.mastery}%`}</small>
     </button>
+    <button class="lspeak" aria-label={`Say: ${say}`} title="Say the name" onClick={() => speak(say)}>🔊</button>
+    </div>
   );
 }
 
@@ -404,7 +430,7 @@ function TaskScreen() {
           {r.researched && (TECH_BY_ID[r.researched].unlocks.length
             ? <p class="ok">🔬 Research complete! You can now build: {TECH_BY_ID[r.researched].unlocks.map(m => MODULE_BY_ID[m].icon + ' ' + MODULE_BY_ID[m].name).join(', ')}. Press C to build.</p>
             : <p class="ok">🔬 Research complete! You got: {TECH_BY_ID[r.researched].perk}.</p>)}
-          {reviewDone && finished && <p class="ok">🔁 Daily review done — see you tomorrow!</p>}
+          {reviewDone && finished && <p class="ok">🔁 Daily review done — great memory!</p>}
           {finished && <button class="big" onClick={next}>{field ? (r.ok ? '⚙️ BACK TO MY BASE' : 'BACK TO MY BASE') : r.researched ? 'BACK TO THE LAB' : reviewDone ? 'BACK TO THE INSTITUTE' : 'NEXT TASK →'}</button>}
         </div>
       )}

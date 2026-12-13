@@ -4,6 +4,13 @@
 - **More stable server:** it no longer slows down after days without a restart. Coins and crystals that lie on the ground for 15 minutes now vanish (a turret next to a monster spawn used to pile up thousands of them). A watchdog restarts the server by itself if it stops answering.
 - **AI line in Neuro Lab (VS-00a):** when the optional Claude goal helper is on, Neuro Lab shows (and reads aloud when the helper picks a card) a short line: "A computer helper (Claude AI) reads your words only to pick a card. Don't write names." (EN/RU). The helper's answer is now only `{kind, odor}` from fixed lists; anything else is rejected and the page falls back to the offline parser. No change without `ANTHROPIC_API_KEY`.
 
+## Unreleased: picture-first entry (VS-12)
+- **Pick your hero by picture:** the login shows big portraits of Finn the Frog and Barbara the Bee with their names; click one and a voice says the name. Your hero waves when you land. A hint reminds grown-ups: "Don't use your real name." The other heroes sit under "More heroes".
+- **Institute door:** a big pulsing **E** key picture and the Molly star show at the door. The voice says it once, and once more if you wait 10 seconds. The key pulses faster while you wait.
+- **First visit to Molly Institute:** no level screen (Cadet is set for you), no long text, a short header with the star, sound, close and "⋯" (Level and Library live there). Big picture cards; the Brain lab card is pink with the brain. Every lab card has a 🔊 button; keyboard focus and a short hover also say the lab name.
+- Neuro Lab star toasts no longer say "more today" or "tomorrow": when stars are full it says "You did it! Stars are full for now. Experiments are still fun." The Daily review text has no "today" or "tomorrow" any more.
+- No protocol change, no GAME_VERSION bump.
+
 ## Unreleased: Finn and Barbara get their new 3D models + emotion icons (VS-09, VS-10, VS-11)
 - **Finn the Frog and Barbara the Bee** (hero picker, Medium/High graphics) now use the new hand-made models with real animations (walk, run, jump, wave, punch, fall, hit). Barbara is 0.8 times Finn's height; her wings flap when she punches, is hit or falls. Far-away players use a lighter version of the model. Toy Moon hats sit on the head (on Barbara's antenna tips). Low graphics and the other heroes look the same as before.
 - **Emotion bubbles:** a picture bubble pops above your hero's head for 2-3 seconds: coin = smile, meteor = "!", lab task = three thinking dots, knocked out = tear drop, high five = open laughing mouth. Finn's and Barbara's faces change too. Hold Shift and press V to show an angry lightning bolt (never automatic).

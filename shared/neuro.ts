@@ -60,8 +60,8 @@ export function neuroText(kind: NeuroKind, a: NeuroAward): string {
   const what = NEURO_LABEL[kind].en;
   switch (a.why) {
     case 'first': return `🪰 Neuro Lab — first time! ${what}. +${a.stars} ⭐ Molly Stars`;
-    case 'repeat': return `🪰 Neuro Lab: ${what}. +${a.stars} ⭐ (${a.left} more today)`;
-    case 'cap': return `🪰 Neuro Lab: ${what}. Today's ${NEURO_DAILY_CAP} ⭐ from experiments are collected — more tomorrow!`;
+    case 'repeat': return `🪰 Neuro Lab: ${what}. +${a.stars} ⭐`;
+    case 'cap': return `🪰 Neuro Lab: ${what}. You did it! Stars are full for now. Experiments are still fun.`;
     case 'research': return `🪰 Neuro Lab: ${what}. Research 🧠 How a Fly Learns in Dr. Molly's Lab to earn ⭐ for repeat experiments.`;
   }
 }
