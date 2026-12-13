@@ -37,7 +37,10 @@ test('picture-first entry: portraits, spoken names, E key picture, first-visit h
 
   await page.evaluate(() => { (window as any).__said.length = 0; });
   await page.focus('#f-name');
-  expect(await said()).toEqual(["Don't use your real name."]);
+  expect(await said()).toEqual(['Ask a grown-up to help type your name. Don\'t use your real name.']);
+  await expect(page.locator('.grownup')).toBeVisible();
+  await expect(page.locator('#f-pass')).toBeVisible(); // this test server needs a room password
+  for (const sel of ['#f-suit button', '#f-visor button', '.little']) for (const el of await page.locator(sel).all()) { const b = (await el.boundingBox())!; expect(b.width).toBeGreaterThanOrEqual(44); expect(b.height).toBeGreaterThanOrEqual(44); }
   await page.fill('#f-name', 'PictureKid'); await page.fill('#f-pin', '1234'); await page.click('#f-join');
   await page.waitForFunction(() => !document.getElementById('hud')!.classList.contains('hidden'), null, { polling: 300, timeout: 60_000 });
   await page.evaluate(() => { document.getElementById('game')!.style.display = 'none'; });

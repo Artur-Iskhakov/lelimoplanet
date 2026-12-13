@@ -215,7 +215,7 @@ button { font: inherit; cursor: pointer; }
 .look { display: flex; align-items: center; gap: 10px; margin: 10px 0; font-size: 13px; letter-spacing: 1px; text-transform: uppercase; color: var(--dim); }
 .look span { width: 52px; }
 .swatches { display: flex; gap: 6px; flex-wrap: wrap; }
-.swatches button { width: 26px; height: 26px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.15); padding: 0; }
+.swatches button { width: 44px; height: 44px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.15); padding: 0; }
 .swatches button.on { border-color: #fff; box-shadow: 0 0 0 2px var(--cyan); }
 .species { display: flex; gap: 6px; flex-wrap: wrap; }
 .species button { width: 38px; height: 38px; border-radius: 10px; border: 2px solid rgba(255,255,255,0.15); background: rgba(255,255,255,0.06); font-size: 22px; padding: 0; line-height: 1; }
@@ -225,8 +225,8 @@ button { font: inherit; cursor: pointer; }
 .mkrow { padding: 4px 0; }
 .mkrow.have { color: var(--green, #5cff9d); }
 .next.bad { color: #ffb36b; }
-.little { display: flex; align-items: center; gap: 8px; margin: 2px 0 10px; font-size: 13px; color: #ffd1e8; text-transform: none; letter-spacing: 0; cursor: pointer; }
-.little input { width: 20px; height: 20px; accent-color: #ff6fae; }
+.little { display: flex; align-items: center; gap: 8px; min-height: 44px; margin: 2px 0 10px; font-size: 13px; color: #ffd1e8; text-transform: none; letter-spacing: 0; cursor: pointer; }
+.little input { width: 44px; height: 44px; flex: none; accent-color: #ff6fae; }
 .toy-menu .toy-choices { gap: 20px; }
 .toy-menu .toy-choice { min-width: 190px; min-height: 170px; font-size: 72px; }
 .toy-menu .toy-choice small { font-size: 18px; letter-spacing: 0; color: #3a2a5a; font-weight: 800; margin-top: 6px; }
@@ -684,3 +684,5 @@ body:has(#radio:not(.hidden)) #tutorial { top: 150px; }
 /* VS-15 "Why so?" chips of the plaza (the cards themselves are styled by client/src/whySo.tsx) */
 .why-plaza { position: absolute; left: 12px; bottom: 120px; display: flex; align-items: center; gap: 2px; font-size: 18px; }
 #why-barbara { text-align: center; }
+.grownup { display: flex; align-items: center; gap: 10px; margin: 0 0 8px; padding: 6px 10px; border-radius: 10px; background: rgba(255,201,74,0.12); border: 1px dashed var(--gold); font-size: 14px; }
+.grownup .gu-pic { font-size: 32px; line-height: 1; }

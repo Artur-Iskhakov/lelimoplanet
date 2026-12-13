@@ -15,7 +15,7 @@ import { initAudio, music, sfx, toggleMute } from './audio';
 import { GAME_VERSION, INPUT_HZ, PLAYER, RANGE, SHOP_POS, LAB_POS, WORLD_HALF, SAFE_RADIUS, SUIT_COLORS, VISOR_COLORS, VOLCANO, ICE, LAVA_Y } from '../../shared/config';
 import { SPECIES } from '../../shared/species';
 import { speak } from './ui/speak';
-import { PORTRAIT_HEROES, REAL_NAME_HINT, heroSpeech, newEPrompt, stepEPrompt, E_VOICE } from '../../shared/picture';
+import { GROWNUP_LINE, PORTRAIT_HEROES, REAL_NAME_HINT, heroSpeech, newEPrompt, stepEPrompt, E_VOICE } from '../../shared/picture';
 import type { GameEvent } from '../../shared/emotes';
 import { heightAt, biomeAt, BIOME_NAMES } from '../../shared/terrain';
 import { ARTIFACTS, ARTIFACT_BY_ID, GEAR_TUNE_BOOST, MAX_LEVEL, levelCost, sellBackValue, TRADE_TAX, type ArtifactId } from '../../shared/artifacts';
@@ -192,7 +192,7 @@ let species = Math.min(SPECIES.length - 1, Math.max(0, parseInt(store.get('speci
   const pick = (i: number, voice: boolean) => { species = i; store.set('species', String(species)); mark(); myAvatar.setSpecies(species); say(); whyWorldSpecies(species); if (voice) speak(heroSpeech(species)); };
   const hint = $('f-name-hint'); hint.textContent = REAL_NAME_HINT;
   // spoken for non-readers when the callsign box gets focus (once per focus)
-  $('f-name').addEventListener('focus', () => speak(REAL_NAME_HINT));
+  $('f-name').addEventListener('focus', () => speak(GROWNUP_LINE + ' ' + REAL_NAME_HINT));
   // big portrait buttons for the two heroes: picture + name caption; the name is spoken on click (U3)
   pbox.innerHTML = PORTRAIT_HEROES.map(h => `<button type="button" class="portrait" data-i="${h.species}" data-hero="${h.key}" aria-label="${h.say}"><img src="${h.img}" alt="" width="96" height="96" /><span>${h.say}</span></button>`).join('');
   pbox.querySelectorAll<HTMLButtonElement>('button').forEach(b => b.onclick = () => pick(+b.dataset.i!, true));

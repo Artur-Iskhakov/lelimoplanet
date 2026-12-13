@@ -9,6 +9,8 @@ export const PORTRAIT_HEROES = [
 
 /** Hint for grown-ups under the callsign box (spec U3). */
 export const REAL_NAME_HINT = "Don't use your real name.";
+/** Spoken when the callsign box gets focus: a non-reader asks a grown-up to type (caption: the "grown-up helps" picture above the fields). */
+export const GROWNUP_LINE = 'Ask a grown-up to help type your name.';
 /** Portrait buttons are at least this big (px); the spec asks 64 for the little path. */
 export const PORTRAIT_MIN_PX = 88;
 /** The E key picture is at least this big (px, U4). */

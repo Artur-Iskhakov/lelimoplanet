@@ -25,6 +25,7 @@
 - **Institute door:** a big pulsing **E** key picture and the Molly star show at the door. The voice says it once, and once more if you wait 10 seconds. The key pulses faster while you wait.
 - **First visit to Molly Institute:** no level screen (Cadet is set for you), no long text, a short header with the star, sound, close and "⋯" (Level and Library live there). Big picture cards; the Brain lab card is pink with the brain. Every lab card has a 🔊 button; keyboard focus and a short hover also say the lab name.
 - Neuro Lab star toasts no longer say "more today" or "tomorrow": when stars are full it says "You did it! Stars are full for now. Experiments are still fun." The Daily review text has no "today" or "tomorrow" any more.
+- **Login for little ones:** a "grown-up helps with the typing" picture sits above the fields, and the voice says "Ask a grown-up to help type your name" when the name box is clicked. Colour buttons and the little-astronaut tick box are now big (44 px).
 - No protocol change, no GAME_VERSION bump.
 
 ## Unreleased: Finn and Barbara get their new 3D models + emotion icons (VS-09, VS-10, VS-11)
