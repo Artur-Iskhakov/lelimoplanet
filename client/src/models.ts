@@ -8,6 +8,7 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { SPECIES } from '../../shared/species';
 import { EMOTE_SECS, EMOTION_MORPH, emotionCell, emotionForEvent, type Emotion, type GameEvent } from '../../shared/emotes';
 import { EmoteBubble } from './emote';
+import { mergeGrouped, rigidMerge } from './merge';
 
 /** Accepted hero models (VS-09/VS-10), measured in model units. Finn is 2.6 tall; Barbara is authored at 0.8 x Finn, so the SAME scale factor is used for both (no bbox fit: her wings and antennae would shrink her). */
 const HERO_H = 2.6, HERO_SCALE = 2.2 / HERO_H;
@@ -209,6 +210,9 @@ export class Avatar {
     this.torso.add(this.armL.upper, this.armR.upper);
     this.body.add(this.torso, this.legL.upper, this.legR.upper);
     this.root.add(this.body);
+    // perf (VS-01): one rigid-skinned mesh per material, so 6 draw calls (3 in the shadow pass) instead of 27 + 27.
+    // Same triangles and poses; the accent, glow and visor pieces sit inside the body's shadow, so they cast none.
+    rigidMerge(this.body, { bounds: new THREE.Sphere(new THREE.Vector3(0, 0.3, 0), 1.7), noShadow: new Set<THREE.Material>([accent, glow, visor]) });
 
     // KO stars
     this.stars = new THREE.Group();
@@ -681,16 +685,20 @@ export class BotView {
       eye.position.z = 0.4;
       this.body.add(hull, eye);
       this.flashMats.push(metal);
+      const rotorMat = new THREE.MeshBasicMaterial({ color: 0x99aacc, transparent: true, opacity: 0.35 });
       for (let k = 0; k < 4; k++) {
         const a = (k / 4) * Math.PI * 2 + Math.PI / 4;
         const armM = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.04, 0.06), metal); armM.position.set(Math.cos(a) * 0.4, 0.05, Math.sin(a) * 0.4); armM.rotation.y = -a;
-        const rotor = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.01, 16), new THREE.MeshBasicMaterial({ color: 0x99aacc, transparent: true, opacity: 0.35 }));
-        rotor.position.set(Math.cos(a) * 0.62, 0.1, Math.sin(a) * 0.62);
+        // the rotor spins on its own pivot (a bone for rigidMerge below), so all four merge into one draw call
+        const rotor = new THREE.Group(); rotor.position.set(Math.cos(a) * 0.62, 0.1, Math.sin(a) * 0.62);
+        rotor.add(new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.01, 16), rotorMat));
         this.rotors.push(rotor);
         this.body.add(armM, rotor);
       }
       const loot = new THREE.Group();
-      for (let k = 0; k < 3; k++) { const c = makeCoinMesh(0.2); c.rotation.x = Math.PI / 2; c.position.y = -0.3 - k * 0.05; loot.add(c); }
+      const coins: THREE.Mesh[] = [];
+      for (let k = 0; k < 3; k++) { const c = makeCoinMesh(0.2); c.rotation.x = Math.PI / 2; c.position.y = -0.3 - k * 0.05; loot.add(c); coins.push(c); }
+      mergeGrouped(loot, coins); // 2 draw calls (gold side, coin face) instead of 9
       this.loot = loot;
       this.body.add(loot);
     } else {
@@ -724,6 +732,8 @@ export class BotView {
       if (queen) this.body.scale.setScalar(1.6);
     }
     this.body.traverse(o => { if ((o as THREE.Mesh).isMesh) o.castShadow = true; });
+    // perf (VS-01): a hand-made monster body is drawn as one rigid-skinned mesh per material (spinning rotors and the loot stay apart)
+    if (!cl) rigidMerge(this.body, { pad: 0.6, skip: new Set<THREE.Object3D>(this.loot ? [this.loot] : []) });
     const h = kind === BotKind.Overlord ? 10.5 : kind === BotKind.Queen ? 6.2 : kind === BotKind.Brute ? 4.5 : kind === BotKind.Rocko || kind === BotKind.Yeti ? 3.9 : kind === BotKind.Zip ? 0.9 : kind === BotKind.Mite ? 1.1 : 1.7;
     this.hpBg = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.12), new THREE.MeshBasicMaterial({ color: 0x0a0a12, depthTest: false, transparent: true, opacity: 0.75 }));
     this.hpFg = new THREE.Mesh(new THREE.PlaneGeometry(1.16, 0.08).translate(0.58, 0, 0), new THREE.MeshBasicMaterial({ color: kind === BotKind.Shadow ? 0xc04fff : 0xff4f5a, depthTest: false }));

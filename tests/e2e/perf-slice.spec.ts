@@ -40,6 +40,9 @@ test('slice stress: plaza, 6 avatars, bots on, Medium stays within count budgets
     await page.waitForFunction(() => (window as any).__leo);
     await page.fill('#f-name', 'Lev'); await page.fill('#f-pin', '1234'); await page.click('#f-join');
     await page.waitForFunction(() => !document.getElementById('hud')!.classList.contains('hidden'), null, { polling: 300, timeout: 240_000 });
+    // a new player starts with the story intro, whose camera looks down on the WHOLE island from 670 m: skip it (as the
+    // other specs do), so the numbers are the plaza at play height (the intro overview is reported in the VS-01 perf PR)
+    await page.evaluate(() => (window as any).__ui.set({ intro: -1, tutorial: -1 }));
     await srv.admin('tp Lev 0 2');
     await page.waitForFunction(() => (window as any).__leo.remotes.size >= 5, null, { polling: 500, timeout: 30_000 });
     // let frames run (software GL is slow), then read the HUD numbers
@@ -59,7 +62,7 @@ test('slice stress: plaza, 6 avatars, bots on, Medium stays within count budgets
     expect.soft(s.calls).toBeLessThanOrEqual(BUDGET.calls);
     expect.soft(s.tris).toBeLessThanOrEqual(BUDGET.tris);
     expect.soft(s.texMB).toBeLessThanOrEqual(BUDGET.texMB);
-    // soft: all three numbers are reported even when one is over budget (today calls and tris are: baseline in the PR, fixed by VS-03 / VS-05)
+    // soft: all three numbers are reported even when one is over budget
     // p50 / p95 frame ms: recorded above, deliberately NOT asserted on SwiftShader
   } finally { mates.forEach(c => c.close()); await srv.stop(); }
 });
