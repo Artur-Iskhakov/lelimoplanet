@@ -131,7 +131,10 @@ describe('🪰 Neuro Lab → Molly Stars rules', () => {
     expect(parseNeuroBus({ t: 'neuroAch', kind: 'apl', ts: 5 })).toEqual({ t: 'neuroAch', kind: 'apl', ts: 5 });
     expect(parseNeuroBus({ t: 'neuroAch', kind: 'apl' })).toBeNull();
     expect(parseNeuroBus({ t: 'neuroAch', kind: 'hack', ts: 5 })).toBeNull();
-    expect(parseNeuroBus({ t: 'neuroPong', ready: 'yes' })).toEqual({ t: 'neuroPong', ready: false });
+    expect(parseNeuroBus({ t: 'neuroPong', ready: 'yes' })).toEqual({ t: 'neuroPong', ready: false, little: false });
+    // R7: only a real boolean true makes a little path; anything else is the full lab
+    expect(parseNeuroBus({ t: 'neuroPong', ready: true, little: true })).toEqual({ t: 'neuroPong', ready: true, little: true });
+    for (const bad of ['true', 1, 'yes', null, {}, [], undefined]) expect((parseNeuroBus({ t: 'neuroPong', ready: true, little: bad }) as { little: boolean }).little).toBe(false);
     expect(parseNeuroBus({ t: 'neuroStars', kind: 'opto', stars: 3, first: true, text: 'x'.repeat(999) })?.t).toBe('neuroStars');
     expect((parseNeuroBus({ t: 'neuroStars', kind: 'opto', stars: 3, first: true, text: 'x'.repeat(999) }) as { text: string }).text.length).toBe(300);
     for (const bad of [null, 1, 'neuroPing', {}, { t: 'other' }]) expect(parseNeuroBus(bad)).toBeNull();

@@ -72,8 +72,8 @@ export type NeuroBus =
   | { t: 'neuroAch'; kind: NeuroKind; ts: number }
   /** Neuro Lab page asks "is a game tab there?" */
   | { t: 'neuroPing' }
-  /** game tab answers; ready = logged in and connected */
-  | { t: 'neuroPong'; ready: boolean }
+  /** game tab answers; ready = logged in and connected; little = a little-astronaut profile (U9): open the little path */
+  | { t: 'neuroPong'; ready: boolean; little: boolean }
   /** game tab → Neuro Lab page: the server's answer */
   | { t: 'neuroStars'; kind: NeuroKind; stars: number; first: boolean; text: string };
 
@@ -84,7 +84,7 @@ export function parseNeuroBus(d: unknown): NeuroBus | null {
   switch (m.t) {
     case 'neuroAch': return isNeuroKind(m.kind) && typeof m.ts === 'number' && Number.isFinite(m.ts) ? { t: 'neuroAch', kind: m.kind, ts: m.ts } : null;
     case 'neuroPing': return { t: 'neuroPing' };
-    case 'neuroPong': return { t: 'neuroPong', ready: m.ready === true };
+    case 'neuroPong': return { t: 'neuroPong', ready: m.ready === true, little: m.little === true };
     case 'neuroStars': return isNeuroKind(m.kind) && typeof m.stars === 'number' && typeof m.text === 'string'
       ? { t: 'neuroStars', kind: m.kind, stars: m.stars, first: m.first === true, text: m.text.slice(0, 300) } : null;
   }

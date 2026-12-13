@@ -101,7 +101,7 @@ mountUI($('ui-root'));
 mountWhyWorld();
 ui.send = m => net?.send(m);
 // 🪰 the Neuro Lab tab (no server connection of its own) earns Molly Stars through this tab
-const neuroBridge = startNeuroBridge(m => ui.send(m), () => inGame && !!net);
+const neuroBridge = startNeuroBridge(m => ui.send(m), () => inGame && !!net, () => ui.state.toyMenu);
 ui.onClose = () => lock();
 let riding = 0;
 let lastBiome = -1;
