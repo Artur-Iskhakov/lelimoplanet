@@ -666,6 +666,9 @@ export class WorldView {
 
   labStar!: THREE.Object3D;
   private labStarY = 11;
+  private labGroup: THREE.Group | null = null;
+  /** Frees the Institute's geometry, materials and the star texture (nothing else shares them). */
+  disposeLab() { disposeTree(this.labGroup); this.labGroup = null; }
   private labGold!: THREE.MeshStandardMaterial;
   private labGlass!: THREE.MeshStandardMaterial;
   /** The Molly Institute (VS-06): glass-arch building at LAB_POS, entrance towards the plaza, spinning Molly Star on top. */
@@ -682,6 +685,7 @@ export class WorldView {
     const star = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 2.2), new THREE.MeshBasicMaterial({ map: starTex, transparent: true, side: THREE.DoubleSide, depthWrite: false }));
     star.position.y = this.labStarY; this.labStar = star; g.add(star);
     const light = new THREE.PointLight(0xffd890, 4, 10, 1.6); light.position.set(0, 2.5, 5); g.add(light);
+    this.labGroup = g;
     return g;
   }
 

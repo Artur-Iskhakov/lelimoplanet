@@ -38,6 +38,8 @@ export function buildInstitute(): InstituteParts {
   const gold = new THREE.MeshStandardMaterial({ color: 0xe7a935, roughness: 0.35, metalness: 0.5, emissive: 0x4a3000, emissiveIntensity: 0.5 });
   const dark = new THREE.MeshStandardMaterial({ color: 0x2b3140, roughness: 0.5, metalness: 0.3 });
   const glass = new THREE.MeshStandardMaterial({ color: 0x86b0d6, roughness: 0.08, metalness: 0.1, transparent: true, opacity: 0.62, depthWrite: false, emissive: 0xffd9a0, emissiveIntensity: 0, envMapIntensity: 1.6 });
+  // the night-glow materials change at run time: a unique hook keeps mergeStatic from swapping them for a look-alike (merge.ts matKey)
+  for (const m of [glass, gold]) m.onBeforeCompile = () => {};
   const add = (geo: THREE.BufferGeometry, mat: THREE.Material, cast = true, recv = true) => {
     const m = new THREE.Mesh(geo, mat); m.castShadow = cast && mat !== glass; m.receiveShadow = recv && mat !== glass; group.add(m); return m;
   };
