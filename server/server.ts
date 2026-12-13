@@ -15,6 +15,7 @@ import { Guard, clientIp, tmAllowed, viaTunnel } from './guard';
 import { log } from './log';
 import { runAdmin, type AdminCtx } from './admin';
 import { createFlyGoalHandler, serveFlyGoal } from './flygoal';
+import { Watchdog, fileBudget, startStallWorker, watchdogEnv } from './watchdog';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(here, '..');
@@ -318,14 +319,48 @@ server.listen(PORT, HOST, () => {
   log.info('');
 });
 
-let stopping = false;
+let stopping = false, closed = false;
+/** write every save, then close the database. Throws (database left open, nothing dropped from memory) when a write
+ *  failed, e.g. a locked database. Safe to call again: after a successful close it does nothing. */
+const saveAll = () => {
+  if (closed) return;
+  store.markDirty();
+  const players = store.flush(), worldOk = worldSave.flush(); // both, even when the first one failed
+  if (!players || !worldOk) throw new Error(`saves NOT written (${[!players && 'players', !worldOk && 'world'].filter(Boolean).join(' + ')}; database locked?)`);
+  database.db.close(); closed = true;
+};
 const shutdown = () => {
   if (stopping) return; stopping = true;
-  try { store.markDirty(); store.flush(); worldSave.flush(); database.db.close(); } catch (e) { log.error('[shutdown]', e); }
-  log.info('Saved. Bye!'); log.close();
+  try { saveAll(); log.info('Saved. Bye!'); } catch (e) { log.error('[shutdown] !!! SAVES NOT WRITTEN, recent progress is lost:', e); }
+  log.close();
   process.exit(0);
 };
 for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) process.on(sig, shutdown);
+// self-heal on Fly (LEO_WATCHDOG=1, ADR 002): a stuck tick loop → save everything, exit 70, Fly restarts us (with a restart budget)
+const wd = watchdogEnv(process.env);
+if (wd) {
+  const bootAt = Date.now();
+  const watchdog = new Watchdog({
+    ...wd, bootAt, budget: fileBudget(path.join(DATA_DIR, 'watchdog.json')), log,
+    save: () => {
+      if (stopping) throw new Error('already shutting down');
+      saveAll(); stopping = true; log.info('Saved.');
+    },
+    exit: code => { log.close(); process.exit(code); },
+  });
+  world.onLag = lag => watchdog.report(lag);
+  const stall = startStallWorker(new URL('./watchdog-worker.mjs', import.meta.url), { stallMs: wd.stallMs, hardMs: wd.hardMs, graceMs: wd.graceMs, bootAt, dataDir: DATA_DIR },
+    quietMs => watchdog.trip(`no game tick for ${Math.round(quietMs / 1000)} s`), log);
+  world.onTick = stall.beat;
+  log.info(`[watchdog] on: restart after ${watchdog.windows} lag reports in a row with ${watchdog.pct}%+ late ticks or ${wd.stallMs / 1000} s without a tick (not in the first ${wd.graceMs / 1000} s; budget: 30 min apart, 3 per 6 h)`);
+  // automated tests only: pretend to hang (busy = the main thread never returns to the event loop: an endless synchronous
+  // loop that sleeps inside, so it does not eat a CPU other tests need; ticks = the tick loop stops beating)
+  const hang = process.env.LEO_TEST_HANG;
+  if (hang) setTimeout(() => {
+    if (hang === 'busy') { const z = new Int32Array(new SharedArrayBuffer(4)); for (;;) Atomics.wait(z, 0, 0, 100); }
+    world.onTick = undefined;
+  }, Number(process.env.LEO_TEST_HANG_AFTER ?? 1) * 1000).unref();
+}
 // one bug must not end everyone's game: log it, save, keep running
-process.on('uncaughtException', e => { log.error('[error] uncaught', e); try { store.flush(); worldSave.flush(); } catch { /* ignore */ } });
+process.on('uncaughtException', e => { log.error('[error] uncaught', e); if (!closed) { store.flush(); worldSave.flush(); } });
 process.on('unhandledRejection', e => { log.error('[error] unhandled rejection', e); });
