@@ -40,7 +40,7 @@ export async function startServer(env: Record<string, string> = {}, dir = fs.mkd
       return r.text();
     },
     async stop() {
-      if (s.proc.exitCode !== null) return;
+      if (s.proc.exitCode !== null || s.proc.signalCode !== null) return; // already exited (or killed by a signal)
       await new Promise<void>(res => { s.proc.once('exit', () => res()); s.proc.kill('SIGTERM'); });
     },
     async restart(extra = {}) { await s.stop(); out.length = 0; s.proc = await launch(extra); },

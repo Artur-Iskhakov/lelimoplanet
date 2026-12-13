@@ -2,6 +2,7 @@
 import { render } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { CHALLENGE_TASKS, TECH_BY_ID, researchBlocker, type TechNode } from '../../../shared/learning/tech';
+import { labTm } from '../../../shared/telemetry';
 import { INSTITUTE_SUBTITLE, LABS, PENDING_TECH, isLabId, labOfTech, labPending, labTech, type LabDef } from '../../../shared/learning/labs';
 import { calcTasks } from '../../../shared/learning/tasks';
 import { TOPIC_BY_ID, TOPICS } from '../../../shared/learning/topics';
@@ -159,7 +160,7 @@ function LabCard({ lab }: { lab: LabDef }) {
   useEffect(() => stop, []);
   return (
     <div class="labwrap">
-    <button class={`labcard${hot ? ' hot' : ''}`} style={{ '--lc': lab.color }} data-lab={lab.id} onClick={() => { stop(); ui.set({ lab: lab.id, node: null }); }}
+    <button class={`labcard${hot ? ' hot' : ''}`} style={{ '--lc': lab.color }} data-lab={lab.id} onClick={() => { stop(); ui.send({ t: 'tm', k: 'lab_open', v: labTm(lab.id) }); ui.set({ lab: lab.id, node: null }); }}
       onFocus={e => { if ((e.currentTarget as HTMLElement).matches(':focus-visible')) later(); }} onBlur={stop}
       onPointerEnter={later} onPointerLeave={stop}>
       {st.running ? <span class="lbadge run">⏳ researching</span> : st.open ? <span class="lbadge new">NEW!</span> : st.total > 0 && st.done === st.total ? <span class="lbadge all">✔ all done</span> : null}

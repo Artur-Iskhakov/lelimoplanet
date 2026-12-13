@@ -1,6 +1,14 @@
 # Changelog
 
+## Unreleased: "Why so?" cards and claim ids (VS-15)
+- **"?" chips in Neuro Lab and the plaza.** A small round "?" next to a science line opens a "Why so?" card: one sentence, a label (🔬 real, 🧮 model, ✨ made-up / game rule, each with its own shape), a 🔊 button and a "For grown-ups" fold with the source. It opens only when you press it (tap, Enter or Space), never blocks the next step, and Esc closes it. EN/RU. Outside links in the fold are marked "↗ leaves Leo Planet".
+- **Four world cards:** why the heroes wear sealed suits (hero picker and plaza), why the big planet stays in one place (plaza), why Barbara has 4 limbs (hero picker, when she is chosen), why the saved fly does not forget (Neuro Lab, Saved flies).
+- **Every Neuro Lab science string now has a claim id** from `science/claims.json` (kept in code, not shown). A test fails when a string has no id or the id is not in the registry. No protocol change.
+
 ## Unreleased
+- **Playtest numbers (VS-16):** the game now counts, for Saturday, which Institute lab was opened, whether the Neuro Lab was used and which goal card was picked, and how long a player took to reach the Institute. Numbers only: no names, no typed text, nothing shown to players, nothing changes what a child sees or gets. Kept 90 days, deleted by `forget` (after the 90-day prune, the Institute time may be counted once more for a returning player). Protocol change (GAME_VERSION 33): the page refreshes once.
+- **Data retention (VS-00b):** play numbers are kept 90 days, feedback words 30 days, and safety copies of the saves 30 days; the host can now delete a player and all their data at once (`forget <name>`). Little astronauts send feedback with faces only. No protocol change.
+- **Calm lights and a sound limiter (VS-00c):** new "Calm lights" button (Esc menu and Neuro Lab bar) turns off bloom glow, camera shake and brain auto-spin, and keeps the spikes soft. It switches on by itself if your computer is set to "reduce motion", and it is remembered on this device. The red hit flash now shows at most twice a second, in a softer red (never in Calm lights). New big Sound on/off button (44 px) in the Esc menu and Neuro Lab bar; it also mutes read-aloud. All game sound now goes through a limiter that never goes above -12 dBFS. No protocol change.
 - **More stable server:** it no longer slows down after days without a restart. Coins and crystals that lie on the ground for 15 minutes now vanish (a turret next to a monster spawn used to pile up thousands of them). A watchdog restarts the server by itself if it stops answering.
 - **AI line in Neuro Lab (VS-00a):** when the optional Claude goal helper is on, Neuro Lab shows (and reads aloud when the helper picks a card) a short line: "A computer helper (Claude AI) reads your words only to pick a card. Don't write names." (EN/RU). The helper's answer is now only `{kind, odor}` from fixed lists; anything else is rejected and the page falls back to the offline parser. No change without `ANTHROPIC_API_KEY`.
 
@@ -17,6 +25,8 @@
 - No protocol change (the hero choice was already sent), so no GAME_VERSION bump.
 
 ## Unreleased: dev tooling only, no player-visible change
+- Perf HUD (VS-01): open the game or Neuro Lab with `?perf=1` to see p50/p95 frame ms, draw calls, triangles and texture MB. Off (and not even downloaded) without the flag. New e2e `perf-slice.spec.ts` (stress run needs `LEO_PERF=1`).
+- Accessibility harness (VS-18): `@axe-core/playwright` (dev only, MPL-2.0), shared target-size helper, silent `speechSynthesis` stub with a `speak()` counter, `tests/e2e/a11y.spec.ts`.
 - Golden screenshot harness (VS-02): `npm run test:golden` compares plaza (noon / sunset / night), Molly Institute, today's avatar turntable and Neuro Lab (`?mock=1`) with `tests/golden/*.png` (1280×720, SwiftShader). Not part of `npm run check`.
 - Asset pipeline: `tools/assets/` (budget check for every model, offline meshopt/resize/KTX2 script, `budgets.json`), run inside `npm run check`. No change to the game.
 

@@ -4,7 +4,7 @@
 import { isBroken, maxHpOf } from '../../shared/buildings';
 import { heightAt } from '../../shared/terrain';
 import { SHIELD_MULT, SHIELD_PER_PLAYER, SHIELD_SECONDS } from '../../shared/teamplay';
-import { log } from '../log';
+import { log, tag as ltag } from '../log';
 import type { World } from '../room';
 import { r2, type Player } from './common';
 
@@ -69,7 +69,7 @@ function resolveShield(this: World) {
     const text = `🛡️ The Meteor Shield held! ${fund} coins × ${SHIELD_MULT} = ${Math.round(fund * SHIELD_MULT)}, shared by ${s.team.size} → ${each} each.${free ? ` ${free} scout${free > 1 ? 's' : ''} gave nothing and still got ${each} — free riders. If everyone did that, the shield would fail.` : ' Everybody helped — the best result for the whole team!'}`;
     this.sys(text);
     for (const p of online) this.send(p, { t: 'shield', state: 'done', target: s.target, fund, secsLeft: 0, mine: s.fund.get(p.profile.name) ?? 0, givers: givers.length, text });
-    log.event(`[shield] funded ${fund}/${s.target} by ${givers.map(([n, v]) => `${n}:${v}`).join(' ')}`);
+    log.event(`[shield] funded ${fund}/${s.target} by ${givers.map(([n, v]) => `${ltag(n)}:${v}`).join(' ')}`);
     return;
   }
   // not funded: everyone gets their coins back, and the storm hits

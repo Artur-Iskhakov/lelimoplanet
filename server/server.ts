@@ -11,10 +11,11 @@ import type { ServerMsg } from '../shared/protocol';
 import { parseClientMsg, type ValidClientMsg } from '../shared/schema';
 import { Database, Store, WorldSave, type Profile } from './store';
 import { World, newPlayer, type Player } from './room';
-import { Guard, clientIp, viaTunnel } from './guard';
+import { Guard, clientIp, tmAllowed, viaTunnel } from './guard';
 import { log } from './log';
 import { runAdmin, type AdminCtx } from './admin';
 import { createFlyGoalHandler, serveFlyGoal } from './flygoal';
+import { Watchdog, fileBudget, startStallWorker, watchdogEnv } from './watchdog';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(here, '..');
@@ -102,7 +103,7 @@ const adminCtx: AdminCtx = {
   world, store, guard, online, database, sessions,
   password: () => cfg.password,
   rotatePassword: () => { cfg.password = newPassword(); saveCfg(); for (const s of sessions.keys()) sessions.delete(s); return cfg.password; },
-  kick: (p, why) => { send(p.ws, { t: 'kicked', msg: why }); p.ws.close(); },
+  kick: (p, why, detach) => { if (detach) for (const x of conns) if (x.player === p) x.player = null; /* forget: in-flight messages must not write under that name */ send(p.ws, { t: 'kicked', msg: why }); p.ws.close(); },
 };
 
 const server = http.createServer((req, res) => {
@@ -193,7 +194,7 @@ wss.on('connection', (ws: WebSocket, req) => {
       return;
     }
     try { route(c.player, m); }
-    catch (e) { log.error('[error] message', m.t, 'from', c.player.profile.name, e); }
+    catch (e) { log.error('[error] message', m.t, e); }
   });
 
   ws.on('close', () => {
@@ -204,7 +205,7 @@ wss.on('connection', (ws: WebSocket, req) => {
     if (p && online.get(p.profile.name.toLowerCase()) === p) {
       online.delete(p.profile.name.toLowerCase());
       world.remove(p);
-      log.info(`[leave] ${p.profile.name}`);
+      log.info(`[leave] (${world.players.size} online)`);
     }
   });
   ws.on('error', () => {});
@@ -214,7 +215,7 @@ wss.on('connection', (ws: WebSocket, req) => {
     if (!OPEN) {
       const pb = guard.passwordBlocked(ip); if (pb) return fail(pb);
       const a = crypto.createHash('sha256').update(m.pass).digest(), b = crypto.createHash('sha256').update(cfg.password).digest();
-      if (!crypto.timingSafeEqual(a, b)) { guard.passwordWrong(ip); log.event(`[auth] wrong password from ${ip}`); return fail('Wrong room password.'); }
+      if (!crypto.timingSafeEqual(a, b)) { guard.passwordWrong(ip); log.event('[auth] wrong password'); return fail('Wrong room password.'); }
     }
     const name = m.name.trim();
     if (!NAME_RE.test(name)) return fail('Name: 2–16 letters, numbers, spaces, - or _.');
@@ -230,11 +231,11 @@ wss.on('connection', (ws: WebSocket, req) => {
       if (!online.has(key) && world.players.size >= MAX_PLAYERS_PER_ROOM) return fail(`The planet is full (${MAX_PLAYERS_PER_ROOM} players).`);
       const r = await store.login(name, m.pin!, () => guard.canRegister(ip));
       if (typeof r === 'string') {
-        if (r.startsWith('Wrong PIN')) { guard.pinWrong(ip, key); log.event(`[auth] wrong PIN for ${key} from ${ip}`); }
+        if (r.startsWith('Wrong PIN')) { guard.pinWrong(ip, key); log.event('[auth] wrong PIN'); }
         return fail(r);
       }
       guard.pinOk(ip, key);
-      if (r.created) { guard.registered(ip); log.info(`[new] ${name} (from ${ip})`); }
+      if (r.created) { guard.registered(ip); log.info(`[new] player created (${store.count()} saved)`); }
       prof = r.p;
     }
     if (ws.readyState !== 1) return; // left while we were checking the PIN
@@ -254,7 +255,7 @@ wss.on('connection', (ws: WebSocket, req) => {
     online.set(key, player);
     world.add(player, token);
     if (m.little) world.littleStart(player); // 🧸 little astronaut: straight to Toy Moon, games from a tap menu
-    log.info(`[join] ${name} (${world.players.size} online)`);
+    log.info(`[join] (${world.players.size} online)`);
   }
 });
 
@@ -295,7 +296,8 @@ function route(p: Player, m: ValidClientMsg) {
     case 'callReply': w.onCall(p, m.id, m.accept); break;
     case 'gearTune': w.onGearTune(p, m.id as any); break;
     case 'progress': w.onProgress(p, m); break;
-    case 'feedback': if (Date.now() - (p.lastFeedbackAt ?? 0) > 5000) { p.lastFeedbackAt = Date.now(); w.metric(p, 'feedback', m.face, m.text.replace(/[\x00-\x1f\x7f]+/g, ' ').slice(0, 300)); } break;
+    case 'tm': if (tmAllowed(p.tm ??= { last: {}, n: 0 }, m.k)) w.metric(p, m.k, m.v); break; // 📊 numbers only; never stars, never NEURO_KINDS
+    case 'feedback': if (Date.now() - (p.lastFeedbackAt ?? 0) > 5000) { p.lastFeedbackAt = Date.now(); w.metric(p, 'feedback', m.face, p.little ? undefined : m.text.replace(/[\x00-\x1f\x7f]+/g, ' ').slice(0, 300)); } break;
     case 'toy': w.onToyMoon(p, m); break;
     case 'fly': w.onFly(p); break;
     case 'reinforce': w.onReinforce(p, m.id); break;
@@ -317,14 +319,48 @@ server.listen(PORT, HOST, () => {
   log.info('');
 });
 
-let stopping = false;
+let stopping = false, closed = false;
+/** write every save, then close the database. Throws (database left open, nothing dropped from memory) when a write
+ *  failed, e.g. a locked database. Safe to call again: after a successful close it does nothing. */
+const saveAll = () => {
+  if (closed) return;
+  store.markDirty();
+  const players = store.flush(), worldOk = worldSave.flush(); // both, even when the first one failed
+  if (!players || !worldOk) throw new Error(`saves NOT written (${[!players && 'players', !worldOk && 'world'].filter(Boolean).join(' + ')}; database locked?)`);
+  database.db.close(); closed = true;
+};
 const shutdown = () => {
   if (stopping) return; stopping = true;
-  try { store.markDirty(); store.flush(); worldSave.flush(); database.db.close(); } catch (e) { log.error('[shutdown]', e); }
-  log.info('Saved. Bye!'); log.close();
+  try { saveAll(); log.info('Saved. Bye!'); } catch (e) { log.error('[shutdown] !!! SAVES NOT WRITTEN, recent progress is lost:', e); }
+  log.close();
   process.exit(0);
 };
 for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) process.on(sig, shutdown);
+// self-heal on Fly (LEO_WATCHDOG=1, ADR 002): a stuck tick loop → save everything, exit 70, Fly restarts us (with a restart budget)
+const wd = watchdogEnv(process.env);
+if (wd) {
+  const bootAt = Date.now();
+  const watchdog = new Watchdog({
+    ...wd, bootAt, budget: fileBudget(path.join(DATA_DIR, 'watchdog.json')), log,
+    save: () => {
+      if (stopping) throw new Error('already shutting down');
+      saveAll(); stopping = true; log.info('Saved.');
+    },
+    exit: code => { log.close(); process.exit(code); },
+  });
+  world.onLag = lag => watchdog.report(lag);
+  const stall = startStallWorker(new URL('./watchdog-worker.mjs', import.meta.url), { stallMs: wd.stallMs, hardMs: wd.hardMs, graceMs: wd.graceMs, bootAt, dataDir: DATA_DIR },
+    quietMs => watchdog.trip(`no game tick for ${Math.round(quietMs / 1000)} s`), log);
+  world.onTick = stall.beat;
+  log.info(`[watchdog] on: restart after ${watchdog.windows} lag reports in a row with ${watchdog.pct}%+ late ticks or ${wd.stallMs / 1000} s without a tick (not in the first ${wd.graceMs / 1000} s; budget: 30 min apart, 3 per 6 h)`);
+  // automated tests only: pretend to hang (busy = the main thread never returns to the event loop: an endless synchronous
+  // loop that sleeps inside, so it does not eat a CPU other tests need; ticks = the tick loop stops beating)
+  const hang = process.env.LEO_TEST_HANG;
+  if (hang) setTimeout(() => {
+    if (hang === 'busy') { const z = new Int32Array(new SharedArrayBuffer(4)); for (;;) Atomics.wait(z, 0, 0, 100); }
+    world.onTick = undefined;
+  }, Number(process.env.LEO_TEST_HANG_AFTER ?? 1) * 1000).unref();
+}
 // one bug must not end everyone's game: log it, save, keep running
-process.on('uncaughtException', e => { log.error('[error] uncaught', e); try { store.flush(); worldSave.flush(); } catch { /* ignore */ } });
+process.on('uncaughtException', e => { log.error('[error] uncaught', e); if (!closed) { store.flush(); worldSave.flush(); } });
 process.on('unhandledRejection', e => { log.error('[error] unhandled rejection', e); });

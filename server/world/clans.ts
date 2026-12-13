@@ -1,7 +1,7 @@
 // World system: player clans and diplomacy (ally / neutral / war), invitations and proposals.
 import { CLAN_COLORS, CLAN_MAX, OFFER_TTL, REL_COOLDOWN, ROLES, ROLE_COOLDOWN, isRole, relKey, validClanName, validTag, type Clan, type ClanView, type Rel, type Role } from '../../shared/clans';
 import type { ClientMsg } from '../../shared/protocol';
-import { log } from '../log';
+import { log, tag as ltag } from '../log';
 import type { World } from '../room';
 import type { Player } from './common';
 
@@ -101,7 +101,7 @@ function mergeClans(this: World, a: Clan, b: Clan) {
   for (const m of this.save.data.modules) if (m.occupiedBy === b.id) { delete m.occupiedBy; delete m.occupiedUntil; delete m.occupiers; this.broadcast({ t: 'mods', add: [this.modSnap(m)] }); }
   this.pruneOffers();
   this.save.markDirty();
-  log.event(`[clan] [${b.tag}] merged into [${a.tag}]`);
+  log.event(`[clan] [${ltag(b.tag)}] merged into [${ltag(a.tag)}]`);
   this.sys(`🔗 [${b.tag}] ${b.name} joined [${a.tag}] ${a.name} — one clan, one rocket!`);
 }
 
@@ -124,7 +124,7 @@ function onClan(this: World, p: Player, m: ClanMsg) {
       lastFounded.set(p.id, t);
       this.save.data.nextClanId = c.id + 1;
       this.clans().push(c); this.save.markDirty();
-      log.event(`[clan] ${p.profile.name} created [${tag}] ${name}`);
+      log.event(`[clan] ${ltag(p.profile.name)} created [${ltag(tag)}]`);
       this.sys(`🏴 ${p.profile.name} founded the clan [${tag}] ${name}!`);
       break;
     }

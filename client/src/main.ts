@@ -10,6 +10,7 @@ import { Avatar, BotView, CoinField, makeBag, makeChest, makeCoinMesh, makeCryst
 import { LocalPlayer } from './player';
 import { Net } from './net';
 import { Fx } from './fx';
+import { CALM_LOCK_HINT, isCalmLocked, isCalm, isMuted, onCalmChange, setCalm, setMuted } from './calm';
 import { initAudio, music, sfx, toggleMute } from './audio';
 import { GAME_VERSION, INPUT_HZ, PLAYER, RANGE, SHOP_POS, LAB_POS, WORLD_HALF, SAFE_RADIUS, SUIT_COLORS, VISOR_COLORS, VOLCANO, ICE, LAVA_Y } from '../../shared/config';
 import { SPECIES } from '../../shared/species';
@@ -24,6 +25,7 @@ import { camps, setPassable } from '../../shared/world';
 import { BaseView } from './building';
 import { disposeTree } from './dispose';
 import { answerCall, closeLab, closeLibrary, mountUI, uiPanelOpen } from './ui/app';
+import { mountWhyWorld, whyWorldSpecies } from './ui/whyWorld';
 import { closeToy, openToyGame } from './ui/toy';
 import { closeProgress, openProgress } from './ui/progress';
 import { GEAR_TUNABLE, TUNABLE } from '../../shared/learning/tune';
@@ -44,6 +46,9 @@ import { startNeuroBridge } from './neuroBridge';
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 /** Test hooks (window.__leo, __pause) only exist when the page is opened with ?test=1 */
 const TEST_MODE = new URLSearchParams(location.search).has('test');
+/** ?perf=1 HUD (VS-01): loaded on demand, null (and free) otherwise */
+let perfHud: import('./perf').PerfHud | null = null;
+if (new URLSearchParams(location.search).has('perf')) void import('./perf').then(m => { perfHud = m.mountPerf([{ renderer: engine.renderer, scene: engine.scene }], 'game'); });
 const store = {
   get(k: string) { try { return localStorage.getItem('leo.' + k); } catch { return null; } },
   set(k: string, v: string) { try { localStorage.setItem('leo.' + k, v); } catch { /* private mode */ } },
@@ -99,6 +104,7 @@ objective.off = store.get('objOff') === '1';
 const teamOfName = (n: string) => { const c = clanOfName(n); return c ? `c${c.id}` : 'free'; };
 const myTeam = () => teamOfName(ui.state.myName);
 mountUI($('ui-root'));
+mountWhyWorld();
 ui.send = m => net?.send(m);
 // 🪰 the Neuro Lab tab (no server connection of its own) earns Molly Stars through this tab
 const neuroBridge = startNeuroBridge(m => ui.send(m), () => inGame && !!net);
@@ -183,7 +189,7 @@ let species = Math.min(SPECIES.length - 1, Math.max(0, parseInt(store.get('speci
   const box = $('f-species'), label = $('f-species-name'), pbox = $('f-portraits');
   const say = () => { label.textContent = SPECIES[species].name + (species && engine.preset === 'low' ? ' (shown on Medium/High graphics)' : ''); };
   const mark = () => { for (const el of [...box.querySelectorAll<HTMLElement>('button'), ...pbox.querySelectorAll<HTMLElement>('button')]) el.classList.toggle('on', +el.dataset.i! === species); pbox.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(+(b as HTMLElement).dataset.i! === species))); };
-  const pick = (i: number, voice: boolean) => { species = i; store.set('species', String(species)); mark(); myAvatar.setSpecies(species); say(); if (voice) speak(heroSpeech(species)); };
+  const pick = (i: number, voice: boolean) => { species = i; store.set('species', String(species)); mark(); myAvatar.setSpecies(species); say(); whyWorldSpecies(species); if (voice) speak(heroSpeech(species)); };
   const hint = $('f-name-hint'); hint.textContent = REAL_NAME_HINT;
   // spoken for non-readers when the callsign box gets focus (once per focus)
   $('f-name').addEventListener('focus', () => speak(REAL_NAME_HINT));
@@ -193,7 +199,7 @@ let species = Math.min(SPECIES.length - 1, Math.max(0, parseInt(store.get('speci
   box.innerHTML = SPECIES.map((s, i) => `<button class="${i === species ? 'on' : ''}" data-i="${i}" title="${s.name}" aria-label="${s.name}">${s.icon}</button>`).join('');
   box.querySelectorAll<HTMLButtonElement>('button').forEach(b => b.onclick = () => pick(+b.dataset.i!, true));
   mark();
-  say(); myAvatar.setSpecies(species);
+  say(); myAvatar.setSpecies(species); whyWorldSpecies(species);
 }
 // 🧸 little astronaut mode: start on Toy Moon, games from a tap menu
 const fLittle = $<HTMLInputElement>('f-little');
@@ -382,7 +388,7 @@ function wireNet(n: Net) {
     }
     if (m.id !== myId && m.kind !== 'pet' && !npc) { const r = remotes.get(m.id); if (r) r.zapT = 0.3; }
   });
-  n.on('kb', m => { myAvatar.flinch(); lastHurtAt = performance.now(); me.knock(m.vx, m.vy, m.vz); sfx.hurt(); engine.shake(0.45); engine.grade.uniforms.flash.value = 1; });
+  n.on('kb', m => { myAvatar.flinch(); lastHurtAt = performance.now(); me.knock(m.vx, m.vy, m.vz); sfx.hurt(); engine.shake(0.45); engine.hitFlash(performance.now()); });
   n.on('tp', m => { me.x = m.x; me.y = m.y; me.z = m.z; me.vx = me.vy = me.vz = 0; me.kx = me.kz = 0; });
   n.on('poof', m => { fx.burst(m.x, m.y, m.z, m.color, 60, 8, 0.45); fx.ring(m.x, m.y - 0.6, m.z, m.color, 4, 0.4); sfx.poof(); });
   n.on('meteor', m => {
@@ -713,10 +719,10 @@ $('m-resume').onclick = closePanels;
 $('m-progress').onclick = () => { closePanels(); openProgress(); if (document.pointerLockElement) document.exitPointerLock(); };
 // 💬 feedback for the playtests: a face + a few words, saved on the server (host: feedback)
 let fbFace = 0;
-$('m-feedback').onclick = () => $('m-fb').classList.toggle('hidden');
+$('m-feedback').onclick = () => { $('m-fbtext').classList.toggle('hidden', ui.state.toyMenu); $('m-fb').classList.toggle('hidden'); }; // little astronauts: faces only (U22)
 $('m-fb').querySelectorAll<HTMLButtonElement>('.fbfaces button').forEach(b => b.onclick = () => { fbFace = +b.dataset.f!; $('m-fb').querySelectorAll('.fbfaces button').forEach(x => x.classList.toggle('on', x === b)); });
 $('m-fbsend').onclick = () => {
-  const text = $<HTMLTextAreaElement>('m-fbtext').value.trim();
+  const text = ui.state.toyMenu ? '' : $<HTMLTextAreaElement>('m-fbtext').value.trim();
   if (!fbFace && !text) return;
   net?.send({ t: 'feedback', face: fbFace, text });
   $<HTMLTextAreaElement>('m-fbtext').value = ''; fbFace = 0; $('m-fb').classList.add('hidden'); toast('Thank you! 💬', 'good');
@@ -726,6 +732,14 @@ $('m-preset').onchange = (e) => { const p = (e.target as HTMLSelectElement).valu
 ($('m-sens') as HTMLInputElement).value = String(sens);
 ($('m-music') as HTMLInputElement).value = store.get('music') || '0.5';
 $('m-music').oninput = (e) => { const v = (e.target as HTMLInputElement).value; music?.setVolume(+v); store.set('music', v); };
+const paintCalm = () => {
+  const c = $('m-calm'), m = $('m-mute');
+  c.textContent = isCalmLocked() ? '🌙 ' + CALM_LOCK_HINT : isCalm() ? '🌙 Calm lights: on' : '✨ Calm lights: off'; c.setAttribute('aria-pressed', String(isCalm())); (c as HTMLButtonElement).disabled = isCalmLocked();
+  m.textContent = isMuted() ? '🔇 Sound: off' : '🔊 Sound: on'; m.setAttribute('aria-pressed', String(isMuted()));
+};
+$('m-calm').onclick = () => setCalm(!isCalm());
+$('m-mute').onclick = () => setMuted(!isMuted());
+onCalmChange(paintCalm); paintCalm();
 ($('m-hints') as HTMLInputElement).checked = store.get('hints') !== 'off';
 $('m-hints').onchange = (e) => { store.set('hints', (e.target as HTMLInputElement).checked ? 'on' : 'off'); if (!(e.target as HTMLInputElement).checked) ui.set({ hint: null }); };
 $('m-rules').onclick = () => { $('menu').classList.add('hidden'); ui.set({ rulesOpen: true }); };
@@ -1002,7 +1016,7 @@ window.addEventListener('keydown', e => {
     if (e.code === 'KeyX') ability('teleport');
     if (e.code === 'KeyB') net?.send({ t: 'battle', on: !you?.battle });
     if (e.code === 'KeyV') { net?.send({ t: 'emote' }); if (e.shiftKey) myAvatar.emote('angry'); } // Shift+V: show an angry face on demand (never automatic)
-    if (e.code === 'KeyM') toast(toggleMute() ? 'Sound off' : 'Sound on');
+    if (e.code === 'KeyM') { toggleMute(); toast(isMuted() ? 'Sound off' : 'Sound on'); };
     if (e.code === 'KeyI') { const a = aimPoint(); net?.send({ t: 'ping', x: a.x, z: a.z }); } // 📍 ping for my team
     if (e.code === 'KeyO') { objective.off = !objective.off; store.set('objOff', objective.off ? '1' : ''); toast(objective.off ? '🎯 Objective marker hidden (O)' : '🎯 Objective marker on'); }
   }
@@ -1389,7 +1403,9 @@ function frame(ts?: number) {
     }
   }
   fx.update(dt);
+  perfHud?.begin();
   engine.render(dt);
+  perfHud?.frame(performance.now());
 
   fpsAcc += timer.getDelta() || dt; fpsFrames++;
   if (fpsAcc > 4) {

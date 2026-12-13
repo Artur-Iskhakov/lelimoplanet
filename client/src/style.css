@@ -48,6 +48,7 @@ button { font: inherit; cursor: pointer; }
 .big:hover { filter: brightness(1.1); }
 .big:disabled { filter: grayscale(0.7); opacity: 0.6; }
 .ghost { width: 100%; margin-top: 10px; padding: 10px; border-radius: 4px; border: 1px solid var(--line); background: rgba(255, 255, 255, 0.04); color: var(--ink); letter-spacing: 1px; }
+.tap44 { min-height: 44px; min-width: 44px; }
 .ghost:hover { border-color: var(--cyan); }
 .err { min-height: 20px; margin-top: 10px; color: var(--red); font-size: 15px; }
 .fine { margin: 6px 0 0; font-size: 13px; color: var(--dim); }
@@ -680,3 +681,6 @@ body:has(#radio:not(.hidden)) #tutorial { top: 150px; }
 .molly-more { position: relative; }
 .molly-more > div { position: absolute; right: 0; top: 48px; z-index: 5; display: flex; flex-direction: column; gap: 6px; padding: 8px; background: var(--glass-strong); border: 1px solid var(--line); border-radius: 8px; }
 .labwrap { position: relative; display: flex; min-width: 0; } .labwrap > .labcard { flex: 1; } .labwrap .lbadge { right: 54px !important; }
+/* VS-15 "Why so?" chips of the plaza (the cards themselves are styled by client/src/whySo.tsx) */
+.why-plaza { position: absolute; left: 12px; bottom: 120px; display: flex; align-items: center; gap: 2px; font-size: 18px; }
+#why-barbara { text-align: center; }

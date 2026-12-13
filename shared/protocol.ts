@@ -103,6 +103,8 @@ export type ClientMsg =
   | { t: 'callReply'; id: number; accept: boolean }
   /** 🔧 tune a gadget with a task from its real numbers */
   | { t: 'gearTune'; id: string }
+  /** 📊 slice telemetry (numbers only, see shared/telemetry.ts) */
+  | { t: 'tm'; k: import('./telemetry').TmKind; v: number }
   /** 💬 playtest feedback: a face (1–3) and a few words */
   | { t: 'feedback'; face: number; text: string }
   /** 📈 progress: view, set this week's goal (self or own child), link a parent */

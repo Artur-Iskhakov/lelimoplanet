@@ -1,5 +1,6 @@
 // 🪰 Neuro Lab: Preact panels. main.ts owns the brain, the world and the canvases; this file only renders the
 // controls around them from one small mutable state object (LabState) and calls LabApi for every action.
+import { CALM_LOCK_HINT, isCalmLocked } from '../calm';
 import { render, type ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { GOALS, type ExperimentState, type GoalKind } from './experiments';
@@ -7,6 +8,8 @@ import { ODORS, type OdorId } from './odors';
 import type { NeuronTable } from './neurons';
 import { tr, type Key, type Lang } from './i18n';
 import { linkHint } from './achievements';
+import { WhyChip, WorldWhyChip } from '../whySo';
+import { KEY_CLAIMS } from './claims';
 
 // ------------------------------------------------------------------ state + api
 export interface Group { id: string; key: Key; color: string; idx: number[] }
@@ -20,6 +23,8 @@ export interface LabState {
   mock: boolean;
   exp: ExperimentState | null;
   coach: boolean;
+  calm: boolean;
+  muted: boolean;
   running: boolean;
   speed: number;
   manual: { pam: number; ppl1: number };
@@ -65,13 +70,15 @@ export interface LabApi {
   neurons: NeuronTable;
   groups: Group[];
   regions: Region[];
-  setGoal(kind: GoalKind, odor?: OdorId, control?: OdorId): void;
+  setGoal(kind: GoalKind, odor?: OdorId, control?: OdorId, src?: 'card' | 'parser' | 'helper'): void;
   /** opto policy for a cell type: ok, l2 (acts in the learning centre) or blocked (with the reason) */
   optoPolicy(type: string, n: number): { mode: 'ok' | 'l2' | 'blocked'; why?: string };
   hasTeal: boolean;
   tell(text: string): void;
   dopamine(kind: 'pam' | 'ppl1', down: boolean): void;
   setCoach(on: boolean): void;
+  setCalm(on: boolean): void;
+  setMuted(on: boolean): void;
   setRunning(on: boolean): void;
   setSpeed(x: number): void;
   setLang(l: Lang): void;
@@ -103,8 +110,14 @@ function useLab(): LabState {
 const T = (k: Key, v?: Record<string, string | number>) => tr(S.lang, k, v);
 
 // ------------------------------------------------------------------ small pieces
+/** "?" chip for an i18n string that has a claim id (claims.ts). Plain UI strings get no chip. */
+function Why({ k }: { k: Key }) {
+  const c = KEY_CLAIMS[k];
+  return c === 'ui' ? null : <WhyChip claims={c} line={T(k)} lang={S.lang} />;
+}
 export function Chip({ kind }: { kind: 'real' | 'model' }) {
-  return <span class={`chip ${kind}`} title={T(kind === 'real' ? 'realTip' : 'modelTip')}>{T(kind === 'real' ? 'real' : 'model')}</span>;
+  const tip = kind === 'real' ? 'realTip' : 'modelTip';
+  return <><span class={`chip ${kind}`} title={T(tip)}>{T(kind === 'real' ? 'real' : 'model')}</span><Why k={tip} /></>;
 }
 function Head({ title, sub, tip, children }: { title: string; sub?: string; tip?: string; children?: ComponentChildren }) {
   return <div class="head-row"><h2 title={tip}>{title}{sub && <small>{sub}</small>}</h2><div class="chips">{children}</div></div>;
@@ -159,6 +172,12 @@ function TopBar() {
         <fieldset class="seg lang" aria-label="Language">
           {(['en', 'ru'] as const).map(l => <button key={l} class={s.lang === l ? 'on' : ''} onClick={() => A.setLang(l)}>{l.toUpperCase()}</button>)}
         </fieldset>
+        <button class={`icon tap ${s.calm ? 'on' : ''}`} data-testid="calm-toggle" disabled={isCalmLocked()} aria-pressed={s.calm} onClick={() => A.setCalm(!s.calm)} title={isCalmLocked() ? (s.lang === 'ru' ? 'Вкл: устройство просит меньше движения' : CALM_LOCK_HINT) : s.lang === 'ru' ? 'Спокойный свет: без вспышек' : 'Calm lights: no bright flashes'}>
+          {s.calm ? '🌙' : '✨'} {isCalmLocked() ? (s.lang === 'ru' ? 'Свет: спокойный' : 'Calm: on') : s.lang === 'ru' ? 'Спокойный свет' : 'Calm lights'}
+        </button>
+        <button class={`icon tap ${s.muted ? 'on' : ''}`} data-testid="mute-toggle" aria-pressed={s.muted} onClick={() => A.setMuted(!s.muted)} aria-label={s.muted ? (s.lang === 'ru' ? 'Включить звук' : 'Sound on') : (s.lang === 'ru' ? 'Выключить звук' : 'Sound off')}>
+          {s.muted ? '🔇' : '🔊'} {s.muted ? (s.lang === 'ru' ? 'Без звука' : 'Muted') : (s.lang === 'ru' ? 'Звук' : 'Sound')}
+        </button>
         <button class="icon" onClick={() => A.set({ credits: true })} title={T('credits')} aria-label={T('credits')}>ⓘ</button>
       </div>
     </>
@@ -215,7 +234,7 @@ function ArenaUI() {
               <b>{g.name[s.lang]}</b>
               <small>{status}</small>
               {e && e.goal !== 'free' && <div class="prog"><i style={{ width: `${Math.round((e.progress ?? 0) * 100)}%` }} /></div>}
-              <p class="honest" title={T('modelTip')}>{T('honestNav')}</p>
+              <p class="honest" title={T('modelTip')}>{T('honestNav')}<Why k="honestNav" /></p>
             </div>
           </div>
         )}
@@ -308,7 +327,7 @@ function BrainUI() {
   return (
     <>
       <div class="ov-tl">
-        <Head title={T('brain')} sub={T('brainSub')}><Chip kind="real" /></Head>
+        <Head title={T('brain')} sub={T('brainSub')}><Chip kind="real" /><Why k="brainSub" /></Head>
       </div>
       <div class="legend" onPointerLeave={() => A.highlight(null)}>
         {A.regions.map(r => (
@@ -353,12 +372,12 @@ function Inspector() {
       <p class="sc">{n.superClassOf(i).replace(/_/g, ' ')}{n.classOf(i) ? ` · ${n.classOf(i).replace(/_/g, ' ')}` : ''}</p>
       <dl>
         <dt>{T('inspType')}</dt><dd>{type || '—'}</dd>
-        <dt>{T('inspNT')}</dt><dd>{n.ntOf(i) || '—'}</dd>
+        <dt>{T('inspNT')}<Why k="inspNT" /></dt><dd>{n.ntOf(i) || '—'}</dd>
         <dt>{T('inspSide')}</dt><dd>{sideT}</dd>
         <dt>{T('inspIn')} / {T('inspOut')}</dt><dd class="num">{n.inDeg[i]} / {n.outDeg[i]}</dd>
         <dt>{T('inspRate')}</dt><dd class="num rate">{s.selRate.toFixed(1)} Hz</dd>
       </dl>
-      <a href={`https://codex.flywire.ai/app/cell_details?root_id=${n.ids[i]}`} target="_blank" rel="noopener noreferrer">{T('inspCodex')} ↗</a>
+      <a href={`https://codex.flywire.ai/app/cell_details?root_id=${n.ids[i]}`} target="_blank" rel="noopener noreferrer" title={S.lang === 'ru' ? '↗ уводит из Leo Planet' : '↗ leaves Leo Planet'}>{T('inspCodex')} ↗</a>
       <p class="rid">FlyWire root id {n.ids[i]}</p>
       {type && (
         <div class="row">
@@ -373,7 +392,7 @@ function Inspector() {
 // ------------------------------------------------------------------ bottom heads
 function MBHead() {
   useLab();
-  return <Head title={T('mbTitle')} sub={T('mbSub')} tip={T('mbLines')}><span class="headhint" title={T('mbLines')}>{T('mbLinesShort')}</span><Chip kind="real" /><Chip kind="model" /></Head>;
+  return <Head title={T('mbTitle')} sub={T('mbSub')} tip={T('mbLines')}><span class="headhint" title={T('mbLines')}>{T('mbLinesShort')}</span><Why k="mbTitle" /><Chip kind="real" /><Chip kind="model" /></Head>;
 }
 function CurveHead() {
   const s = useLab();
@@ -388,7 +407,7 @@ function CurveHead() {
 }
 function MotorHead() {
   useLab();
-  return <Head title={T('motorTitle')}><Chip kind="real" /><Chip kind="model" /></Head>;
+  return <Head title={T('motorTitle')}><Chip kind="real" /><Chip kind="model" /><Why k="motorModelTip" /></Head>;
 }
 
 // ------------------------------------------------------------------ drawer
@@ -402,7 +421,7 @@ function Drawer() {
     <aside class="drawer" aria-label={T('experiments')}>
       <div class="dh"><h2>⚗ {T('experiments')}</h2><button class="x" onClick={() => A.set({ drawer: false })} aria-label={T('close')}>✕</button></div>
       <section>
-        <h3>{T('aplTitle')} <Chip kind="model" /></h3>
+        <h3>{T('aplTitle')} <Chip kind="model" /><Why k="aplTitle" /></h3>
         <label class="toggle big">
           <input type="checkbox" checked={s.apl} onChange={e => A.setMB({ apl: (e.currentTarget as HTMLInputElement).checked })} />
           <i /><span>{s.apl ? T('aplOn') : T('aplOff')}</span>
@@ -419,7 +438,7 @@ function Drawer() {
         <input type="range" min={0} max={0.5} step={0.01} value={s.forget} onInput={e => A.setMB({ forget: +(e.currentTarget as HTMLInputElement).value })} />
       </section>
       <section>
-        <h3>{T('optoTitle')} <Chip kind="real" /></h3>
+        <h3>{T('optoTitle')} <Chip kind="real" /><Why k="optoTitle" /></h3>
         <p class="hint">{T('optoHint')}</p>
         <input type="search" value={q} onInput={e => setQ((e.currentTarget as HTMLInputElement).value)} placeholder={T('optoSearch')} aria-label={T('optoSearch')} />
         <div class="hits">
@@ -452,7 +471,7 @@ function Drawer() {
         </div>
       </section>
       <section>
-        <h3>{T('saveTitle')}</h3>
+        <h3>{T('saveTitle')} <WorldWhyChip card="why-saved-fly-paused" lang={s.lang} links /></h3>
         <form class="saverow" onSubmit={e => { e.preventDefault(); A.save(name.trim() || `Fly ${s.saves.length + 1}`); setName(''); }}>
           <input value={name} onInput={e => setName((e.currentTarget as HTMLInputElement).value)} placeholder={`Fly ${s.saves.length + 1}`} maxLength={24} aria-label={T('saveBtn')} />
           <button type="submit">{T('saveBtn')}</button>
@@ -491,7 +510,7 @@ function Credits() {
       <div class="card">
         <button class="x" onClick={() => A.set({ credits: false })} aria-label={T('close')}>✕</button>
         <h2>{T('creditsTitle')}</h2>
-        <p class="intro">{T('creditsIntro')}</p>
+        <p class="intro">{T('creditsIntro')}<Why k="creditsIntro" /></p>
         {s.aiHelper && <p class="intro" data-testid="ai-note">{T('aiNote')}</p>}
         <div class="legendchips"><Chip kind="real" /> <span>{T('realTip')}</span></div>
         <div class="legendchips"><Chip kind="model" /> <span>{T('modelTip')}</span></div>
@@ -500,7 +519,7 @@ function Credits() {
             <li key={c.who}>
               <b>{c.what[s.lang]}</b>
               <span>{c.note ? T('pplNote') : c.who}{c.lic && <em> · {c.lic}</em>}</span>
-              {c.url && <a href={c.url} target="_blank" rel="noopener noreferrer">{c.url.replace('https://', '')}</a>}
+              {c.url && <a href={c.url} target="_blank" rel="noopener noreferrer" title={s.lang === 'ru' ? '↗ уводит из Leo Planet' : '↗ leaves Leo Planet'}>{c.url.replace('https://', '')} ↗</a>}
             </li>
           ))}
         </ul>
