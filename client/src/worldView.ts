@@ -371,7 +371,7 @@ export class WorldView {
     g.add(this.portal(TOY_HOME_PORTAL.x, TOY_HOME_PORTAL.z, '🏠 Back to the plaza'));
     g.add(this.portal(TOY_PORTAL.x, TOY_PORTAL.z, '🧸 TOY MOON', Math.PI / 4));
     const title = this.sign('🧸 TOY MOON', '#ff4f8a', 12); at(title, TOY.x, TOY.z + 2, 9);
-    mergeStatic(g, new Set<THREE.Object3D>([...this.toySpin, ...this.toyBob])); // perf (VS-01)
+    mergeStatic(g, new Set<THREE.Object3D>([...this.toySpin, ...this.toyBob]), this.env.lamps); // perf (VS-01)
     return g;
   }
 
@@ -659,7 +659,7 @@ export class WorldView {
     g.add(this.buildShop(top));
     g.add(this.buildLab(top));
     // perf (VS-01): static pieces with the same material settings become one mesh (moving ones stay as they are)
-    mergeStatic(g, new Set<THREE.Object3D>([this.shopCoin, this.labStar, this.labHolo]));
+    mergeStatic(g, new Set<THREE.Object3D>([this.shopCoin, this.labStar, this.labHolo]), this.env.lamps);
     return g;
   }
 
@@ -771,7 +771,7 @@ export class WorldView {
         g.add(crate);
       }
     });
-    mergeStatic(g, flags); // perf (VS-01): flags wave, the rest is merged by material settings
+    mergeStatic(g, flags, this.env.lamps); // perf (VS-01): flags wave, the rest is merged by material settings
     this.campGroup = g;
     return g;
   }

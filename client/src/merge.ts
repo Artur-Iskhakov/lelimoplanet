@@ -30,7 +30,7 @@ function rigidMergeImpl(root: THREE.Object3D, opts: { bounds?: THREE.Sphere; pad
   root.updateMatrixWorld(true);
   const meshes: THREE.Mesh[] = [];
   const walk = (o: THREE.Object3D) => {
-    if (skip.has(o)) return;
+    if (skip.has(o) || !o.visible) return; // a hidden subtree stays as it is (and hidden)
     const m = o as THREE.Mesh;
     if (m.isMesh && !(m as THREE.SkinnedMesh).isSkinnedMesh && !(m as THREE.InstancedMesh).isInstancedMesh && !Array.isArray(m.material) && m.visible && !m.geometry.morphAttributes.position) meshes.push(m);
     for (const c of o.children) walk(c);
@@ -86,16 +86,17 @@ function rigidMergeImpl(root: THREE.Object3D, opts: { bounds?: THREE.Sphere; pad
  * Static props: meshes under `root` that share a material (and shadow flags) become one mesh, in `root` space.
  * `skip`: objects that move or are changed later (their whole subtree stays as it is).
  */
-function mergeStaticImpl(root: THREE.Object3D, skip: Set<THREE.Object3D> = new Set()) {
+function mergeStaticImpl(root: THREE.Object3D, skip: Set<THREE.Object3D> = new Set(), lamps?: { has(m: THREE.Material): boolean; drop(m: THREE.Material): void }) {
   root.updateMatrixWorld(true);
   const rootInv = root.matrixWorld.clone().invert();
   const groups = new Map<string, { mat: THREE.Material; cast: boolean; recv: boolean; order: number; list: THREE.Mesh[] }>();
   const walk = (o: THREE.Object3D) => {
-    if (skip.has(o)) return;
+    if (skip.has(o) || !o.visible) return; // a hidden subtree stays as it is (and hidden)
     const m = o as THREE.Mesh;
     if (m.isMesh && !(m as THREE.InstancedMesh).isInstancedMesh && !(m as THREE.SkinnedMesh).isSkinnedMesh && !Array.isArray(m.material) && m.visible && !m.geometry.morphAttributes.position) {
       const mat = m.material as THREE.Material;
-      const key = `${matKey(mat)}|${m.castShadow}|${m.receiveShadow}|${m.renderOrder}`;
+      // a night lamp merges only with other lamps (every lamp gets the same glow), never with a look-alike plain material
+      const key = `${matKey(mat)}|${lamps?.has(mat) ? 'lamp' : ''}|${m.castShadow}|${m.receiveShadow}|${m.renderOrder}`;
       const e = groups.get(key) ?? { mat, cast: m.castShadow, recv: m.receiveShadow, order: m.renderOrder, list: [] };
       e.list.push(m); groups.set(key, e);
     }
@@ -103,18 +104,22 @@ function mergeStaticImpl(root: THREE.Object3D, skip: Set<THREE.Object3D> = new S
   };
   walk(root);
   const toRoot = new THREE.Matrix4();
+  const dropped = new Set<THREE.Material>();
   let saved = 0;
   for (const e of groups.values()) {
     if (e.list.length < 2) continue;
     const geos = harmonise(e.list.map(m => m.geometry.clone().applyMatrix4(toRoot.multiplyMatrices(rootInv, m.matrixWorld))));
     const geo = mergeGeometries(geos);
     if (!geo) continue;
-    for (const m of e.list) { m.removeFromParent(); if (!m.geometry.userData.shared) m.geometry.dispose(); }
+    for (const m of e.list) { m.removeFromParent(); if (!m.geometry.userData.shared) m.geometry.dispose(); if (m.material !== e.mat) dropped.add(m.material as THREE.Material); }
     const mesh = new THREE.Mesh(geo, e.mat);
     mesh.castShadow = e.cast; mesh.receiveShadow = e.recv; mesh.renderOrder = e.order;
     root.add(mesh);
     saved += e.list.length - 1;
   }
+  // free the duplicate materials nothing under `root` uses any more (and stop the lamp list from updating them)
+  root.traverse(o => { const m = (o as THREE.Mesh).material; for (const x of Array.isArray(m) ? m : m ? [m] : []) dropped.delete(x); });
+  for (const m of dropped) { if (lamps?.has(m)) lamps.drop(m); if (!m.userData.shared) m.dispose(); }
   return saved;
 }
 
@@ -161,7 +166,8 @@ function mergeGroupedImpl(root: THREE.Object3D, meshes: THREE.Mesh[]) {
 function matKey(m: THREE.Material) {
   const a = m as THREE.MeshStandardMaterial & { clearcoat?: number };
   return [m.type, a.color?.getHex(), a.emissive?.getHex(), a.emissiveIntensity, a.roughness, a.metalness, a.clearcoat, a.flatShading, a.wireframe,
-    m.transparent, m.opacity, m.side, m.blending, m.depthWrite, m.depthTest, a.map?.uuid, a.emissiveMap?.uuid, a.envMapIntensity, a.vertexColors,
+    m.transparent, m.opacity, m.alphaTest, m.side, m.blending, m.depthWrite, m.depthTest, m.toneMapped, (m as THREE.MeshBasicMaterial).fog, a.envMapIntensity, a.vertexColors,
+    a.map?.uuid, a.emissiveMap?.uuid, a.normalMap?.uuid, a.roughnessMap?.uuid, a.metalnessMap?.uuid, a.alphaMap?.uuid, a.bumpMap?.uuid, a.aoMap?.uuid, a.lightMap?.uuid, a.envMap?.uuid,
     m.onBeforeCompile.toString() === THREE.Material.prototype.onBeforeCompile.toString() ? '' : m.uuid].join(',');
 }
 

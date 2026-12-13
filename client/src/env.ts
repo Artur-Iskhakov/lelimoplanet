@@ -117,6 +117,11 @@ export class Env {
 
   /** Lamps on the plaza etc. that glow brighter at night. */
   registerLamp(m: THREE.MeshStandardMaterial) { this.lampMats.push(m); }
+  /** For mergeStatic: lamp materials merge only with lamps, and a dropped duplicate leaves the list. */
+  readonly lamps = {
+    has: (m: THREE.Material) => this.lampMats.includes(m as THREE.MeshStandardMaterial),
+    drop: (m: THREE.Material) => { this.lampMats = this.lampMats.filter(x => x !== m); },
+  };
 
   set(phase: number, weather: Weather) {
     this.phase = phase; this.phaseAt = performance.now();
