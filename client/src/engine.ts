@@ -7,10 +7,12 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 export type Preset = 'low' | 'medium' | 'high';
-export const PRESETS: Record<Preset, { pr: number; shadows: number; bloom: boolean; grass: number; far: number; rain: number; label: string }> = {
-  low:    { pr: 1,   shadows: 0,    bloom: false, grass: 0,     far: 190, rain: 600,  label: 'Low — older laptops' },
-  medium: { pr: 1.5, shadows: 2048, bloom: true,  grass: 9000,  far: 280, rain: 1500, label: 'Medium — MacBook Air' },
-  high:   { pr: 2,   shadows: 4096, bloom: true,  grass: 20000, far: 360, rain: 3000, label: 'High — MacBook Pro / gaming PC' },
+// treeLod: model trees farther than this (m) use their simplified copy. grassR: grass tufts farther than this from the
+// camera are not drawn (they shrink to nothing over the last quarter, so nothing pops). Budgets: docs/art/STYLE_LOCK.md §Budgets.
+export const PRESETS: Record<Preset, { pr: number; shadows: number; bloom: boolean; grass: number; grassR: number; treeLod: number; far: number; rain: number; label: string }> = {
+  low:    { pr: 1,   shadows: 0,    bloom: false, grass: 0,     grassR: 0,   treeLod: 0,   far: 190, rain: 600,  label: 'Low — older laptops' },
+  medium: { pr: 1.5, shadows: 2048, bloom: true,  grass: 9000,  grassR: 90,  treeLod: 80,  far: 280, rain: 1500, label: 'Medium — MacBook Air' },
+  high:   { pr: 2,   shadows: 4096, bloom: true,  grass: 20000, grassR: 140, treeLod: 120, far: 360, rain: 3000, label: 'High — MacBook Pro / gaming PC' },
 };
 
 /** Final colour grade: a touch of contrast and saturation, cool shadows, warm highlights, vignette. */
@@ -42,6 +44,8 @@ export class Engine {
   grade: ShaderPass;
   preset: Preset = 'medium';
   onPreset: ((p: Preset) => void)[] = [];
+  /** Run right before every render, after the camera is final (per-copy culling of grass, trees, rocks). */
+  preRender: (() => void)[] = [];
   shakeAmt = 0;
   baseFov = 62;
 
@@ -124,6 +128,7 @@ export class Engine {
       this.camera.rotation.z += (Math.random() - 0.5) * s * 0.05;
       this.shakeAmt *= Math.exp(-dt * 6);
     }
+    for (const f of this.preRender) f();
     const g = this.grade.uniforms;
     g.flash.value = Math.max(0, g.flash.value - dt * 4);
     if (PRESETS[this.preset].bloom) this.composer.render(dt);
