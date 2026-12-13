@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased: "Why so?" cards and claim ids (VS-15)
+- **"?" chips in Neuro Lab and the plaza.** A small round "?" next to a science line opens a "Why so?" card: one sentence, a label (🔬 real, 🧮 model, ✨ made-up / game rule, each with its own shape), a 🔊 button and a "For grown-ups" fold with the source. It opens only when you press it (tap, Enter or Space), never blocks the next step, and Esc closes it. EN/RU. Outside links in the fold are marked "↗ leaves Leo Planet".
+- **Four world cards:** why the heroes wear sealed suits (hero picker and plaza), why the big planet stays in one place (plaza), why Barbara has 4 limbs (hero picker, when she is chosen), why the saved fly does not forget (Neuro Lab, Saved flies).
+- **Every Neuro Lab science string now has a claim id** from `science/claims.json` (kept in code, not shown). A test fails when a string has no id or the id is not in the registry. No protocol change.
+
 ## Unreleased
 - **More stable server:** it no longer slows down after days without a restart. Coins and crystals that lie on the ground for 15 minutes now vanish (a turret next to a monster spawn used to pile up thousands of them). A watchdog restarts the server by itself if it stops answering.
 - **AI line in Neuro Lab (VS-00a):** when the optional Claude goal helper is on, Neuro Lab shows (and reads aloud when the helper picks a card) a short line: "A computer helper (Claude AI) reads your words only to pick a card. Don't write names." (EN/RU). The helper's answer is now only `{kind, odor}` from fixed lists; anything else is rejected and the page falls back to the offline parser. No change without `ANTHROPIC_API_KEY`.

@@ -652,3 +652,7 @@ body:has(#radio:not(.hidden)) #tutorial { top: 150px; }
 .arcade.done .top .me { color: #5cff9d; font-weight: 700; }
 .arcade.done .row { display: flex; gap: 10px; justify-content: center; margin-top: 12px; }
 .arcadecard.neurocard { border-color: rgba(120, 220, 255, 0.55); background: linear-gradient(90deg, rgba(90, 200, 255, 0.12), rgba(255, 196, 64, 0.08)); }
+
+/* VS-15 "Why so?" chips of the plaza (the cards themselves are styled by client/src/whySo.tsx) */
+.why-plaza { position: absolute; left: 12px; bottom: 120px; display: flex; align-items: center; gap: 2px; font-size: 18px; }
+#why-barbara { text-align: center; }

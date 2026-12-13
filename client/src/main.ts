@@ -22,6 +22,7 @@ import { camps, setPassable } from '../../shared/world';
 import { BaseView } from './building';
 import { disposeTree } from './dispose';
 import { answerCall, closeLab, closeLibrary, mountUI, uiPanelOpen } from './ui/app';
+import { mountWhyWorld, whyWorldSpecies } from './ui/whyWorld';
 import { closeToy, openToyGame } from './ui/toy';
 import { closeProgress, openProgress } from './ui/progress';
 import { GEAR_TUNABLE, TUNABLE } from '../../shared/learning/tune';
@@ -97,6 +98,7 @@ objective.off = store.get('objOff') === '1';
 const teamOfName = (n: string) => { const c = clanOfName(n); return c ? `c${c.id}` : 'free'; };
 const myTeam = () => teamOfName(ui.state.myName);
 mountUI($('ui-root'));
+mountWhyWorld();
 ui.send = m => net?.send(m);
 // 🪰 the Neuro Lab tab (no server connection of its own) earns Molly Stars through this tab
 const neuroBridge = startNeuroBridge(m => ui.send(m), () => inGame && !!net);
@@ -181,8 +183,8 @@ let species = Math.min(SPECIES.length - 1, Math.max(0, parseInt(store.get('speci
   const box = $('f-species'), label = $('f-species-name');
   const say = () => { label.textContent = SPECIES[species].name + (species && engine.preset === 'low' ? ' (shown on Medium/High graphics)' : ''); };
   box.innerHTML = SPECIES.map((s, i) => `<button class="${i === species ? 'on' : ''}" data-i="${i}" title="${s.name}">${s.icon}</button>`).join('');
-  box.querySelectorAll<HTMLButtonElement>('button').forEach(b => b.onclick = () => { species = +b.dataset.i!; store.set('species', String(species)); box.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); myAvatar.setSpecies(species); say(); });
-  say(); myAvatar.setSpecies(species);
+  box.querySelectorAll<HTMLButtonElement>('button').forEach(b => b.onclick = () => { species = +b.dataset.i!; store.set('species', String(species)); box.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); myAvatar.setSpecies(species); say(); whyWorldSpecies(species); });
+  say(); myAvatar.setSpecies(species); whyWorldSpecies(species);
 }
 // 🧸 little astronaut mode: start on Toy Moon, games from a tap menu
 const fLittle = $<HTMLInputElement>('f-little');
