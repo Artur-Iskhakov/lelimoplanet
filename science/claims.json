@@ -212,7 +212,8 @@
       "client/src/neuro/i18n.ts#FACTS.ru[4]",
       "client/src/neuro/i18n.ts#rewardHint",
       "client/src/neuro/i18n.ts#punishHint",
-      "client/src/neuro/i18n.ts#mbDA"
+      "client/src/neuro/i18n.ts#mbDA",
+      "client/src/neuro/little.ts#LINES.hit"
     ],
     "needs_human_review": false
   },
@@ -359,7 +360,8 @@
       "client/src/neuro/i18n.ts#grpMN9",
       "client/src/neuro/i18n.ts#motorFeed",
       "client/src/neuro/circuits.ts#SENSORS.sugar",
-      "client/src/neuro/circuits.ts#MOTORS.mn9"
+      "client/src/neuro/circuits.ts#MOTORS.mn9",
+      "client/src/neuro/little.ts#LINES.eat"
     ],
     "needs_human_review": false
   },
@@ -429,7 +431,8 @@
       "client/src/neuro/i18n.ts#grpGF",
       "client/src/neuro/i18n.ts#motorEscape",
       "shared/neuro.ts#NEURO_LABEL.reflex",
-      "client/src/neuro/circuits.ts#MOTORS.gf"
+      "client/src/neuro/circuits.ts#MOTORS.gf",
+      "client/src/neuro/little.ts#LINES.jump"
     ],
     "needs_human_review": false
   },
@@ -562,7 +565,8 @@
       "client/src/neuro/i18n.ts#resetMemoryHint",
       "client/src/neuro/i18n.ts#NARR.viz.reset",
       "client/src/neuro/experiments.ts#NARRATION_EN.mem.formed",
-      "client/src/neuro/i18n.ts#mbFeel"
+      "client/src/neuro/i18n.ts#mbFeel",
+      "client/src/neuro/little.ts#resultLine"
     ],
     "needs_human_review": false
   },
@@ -653,7 +657,9 @@
       "client/src/neuro/experiments.ts#NARRATION_EN.result.pi",
       "client/src/neuro/i18n.ts#curveEmptyPI",
       "client/src/neuro/i18n.ts#curveChance",
-      "client/src/neuro/i18n.ts#curvePI"
+      "client/src/neuro/i18n.ts#curvePI",
+      "client/src/neuro/little.ts#LINES.test",
+      "client/src/neuro/little.ts#resultLine"
     ],
     "needs_human_review": false
   },
@@ -679,7 +685,7 @@
     "source_url": "https://doi.org/10.1016/j.cell.2019.05.040",
     "source_title": "Handler A. et al. (2019) Distinct dopamine receptor pathways underlie the temporal sensitivity of associative learning. Cell 178:60-75; Tanimoto H., Heisenberg M. & Gerber B. (2004) Event timing turns punishment to reward. Nature 430:983 (doi 10.1038/430983a); Tully T. & Quinn W.G. (1985) J Comp Physiol A 157:263 (doi 10.1007/BF01350033); game timing in docs/FLY_MODE.md",
     "checked_at": "2026-11-22",
-    "simplification": "Real flies: dopamine that comes while the smell is on writes the memory. Dopamine that comes BEFORE the smell can write the opposite memory (Tanimoto 2004, Handler 2019). Dopamine long after the smell writes little. 'Nothing was learned' is our model. Separately: the child's 2.5 s window is a game rule. RU parity OK.",
+    "simplification": "Real flies: dopamine that comes while the smell is on writes the memory. Dopamine that comes BEFORE the smell can write the opposite memory (Tanimoto 2004, Handler 2019). Dopamine long after the smell writes little. 'Nothing was learned' is our model. Separately: the child's 2.5 s window is a game rule; in the little path the window is 8 s, also a game rule (VS-13, U11). RU parity OK.",
     "fiction_justification": null,
     "where": [
       "client/src/neuro/experiments.ts#NARRATION_EN.phase.training",
@@ -804,7 +810,8 @@
       "client/src/neuro/ui.tsx#CREDITS[7]",
       "client/src/neuro/ui.tsx#tool title '(made-up smell)'",
       "client/src/neuro/experiments.ts#GOALS.conditionOdor",
-      "client/src/neuro/experiments.ts#GOALS.avoidOdor"
+      "client/src/neuro/experiments.ts#GOALS.avoidOdor",
+      "client/src/neuro/little.ts#LINES.teach"
     ],
     "needs_human_review": false
   },
@@ -859,7 +866,10 @@
       "client/src/neuro/i18n.ts#punishHint",
       "client/src/neuro/i18n.ts#coach",
       "client/src/neuro/i18n.ts#coachHint",
-      "client/src/neuro/experiments.ts#NARRATION_EN.coach.reward"
+      "client/src/neuro/experiments.ts#NARRATION_EN.coach.reward",
+      "client/src/neuro/little.ts#LINES.teach",
+      "client/src/neuro/little.ts#LINES.hit",
+      "client/src/neuro/little.ts#LINES.help"
     ],
     "needs_human_review": false
   },
@@ -903,7 +913,7 @@
     "claim": "A real adult fruit fly (female) is about 2.5 mm long; males are a bit smaller. Arena scale bar 5 mm; the 3D fly is drawn at real size (about 2.5 mm). The Molly Lab exhibit card says \"Real fruit fly: about 2.5 mm long\".",
     "label": "REAL",
     "source_url": "https://animaldiversity.org/accounts/Drosophila_melanogaster/",
-    "source_title": "Animal Diversity Web, University of Michigan: Drosophila melanogaster (about 2.5-3 mm long; secondary source)",
+    "source_title": "Animal Diversity Web, University of Michigan: Drosophila melanogaster (about 2.5-3 mm long; secondary source). Also BioNumbers ID 100750, https://bionumbers.hms.harvard.edu/bionumber.aspx?id=100750 (\"2.5 mm\", citing Matheson 2008, Curr Biol). Primary source still to find: Chyb & Gompel 2013 or DGRP body-size data (Lafuente 2018, https://dgrpool.epfl.ch/phenotypes/2298)",
     "checked_at": "2026-11-22",
     "simplification": "Antennae are drawn 3 times further apart than real (0.3 mm) so the left-right smell gradient works (world.ts). Secondary source only: search 2026-11-22 found BioNumbers ID 100750 (2.5 mm, citing a 2008 Current Biology commentary by Matheson, not a measurement study) and textbook / encyclopedia pages (females about 2.5 mm, males smaller), but no primary measurement paper. A human must supply a primary source for adult body length (review §5.9). Science-gate 22.11 (style lock): one rounded value; real size varies with food, temperature and sex (about 2-3 mm); PMC10726225 shows males smaller than females; candidate primaries: Patterson et al. 1943 or Chyb & Gompel 2013 Atlas of Drosophila Morphology. The \"3 mm\" on the exhibit reference sheet is not used.",
     "fiction_justification": null,
@@ -1053,7 +1063,7 @@
     "source_url": "https://journals.biologists.com/dev/article/127/1/97/40733/",
     "source_title": "Roch F. & Akam M. (2000) Ultrabithorax and the control of cell morphology in Drosophila halteres. Development 127:97; Crickmore M.A. & Mann R.S. (2006) Development 133:4495; Kopp et al. / Wittkopp et al. on abdominal pigmentation; Chyb S. & Gompel N. (2013) Atlas of Drosophila Morphology (to be checked by a human)",
     "checked_at": "2026-11-22",
-    "simplification": "Shown giant; bristle count reduced; haltere proportion is estimated (length about 1/5 of the wing, knob <= 1/4 of eye height), not measured. Arena fly today: legs dark (wrong, must be tan), bands 7 % (too thick), no halteres or claws, plain arista: fix in VS-14 (after 2026-11-30). Source: science/reviews/2026-11-22-science-gate-style-lock.md.",
+    "simplification": "Shown giant; bristle count reduced; haltere proportion is estimated (length about 1/5 of the wing, knob <= 1/4 of eye height), not measured. Arena fly (VS-14, 2026-12-13): halteres, feathery arista (8 dorsal + 2 ventral branches, drawn schematically), tan legs, 5 tarsal segments + 2 claws, 6 thin rear-edge tergite bands (3.5 %); body scaled to about 2.5 mm. Source: science/reviews/2026-11-22-science-gate-style-lock.md.",
     "fiction_justification": null,
     "where": [
       "docs/art/STYLE_LOCK.md#Molly Lab exhibit",

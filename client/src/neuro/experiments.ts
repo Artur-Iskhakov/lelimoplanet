@@ -32,6 +32,8 @@ export interface GoalParams {
   seed?: number;
   /** auto-coach on/off for this run (default: defaultCoach(goal)) */
   coach?: boolean;
+  /** conditioning, coach off: length of the child's dopamine window in ms (default 2500). The little path uses 8000 (U11). */
+  windowMs?: number;
 }
 
 /**
@@ -184,6 +186,8 @@ export class ExperimentRunner {
   private missedRow = 0; private missedTotal = 0; private hits = 0;
   private windowHit = false; private windowJudged = false; private helping = false; private pressMs = 0;
   private win: DopamineWindow | null = null;
+  /** end of the child's dopamine window (ms into the CS) and the 1 s of Molly's help right after it */
+  private mTo() { return P.manualFrom + (this.params.windowMs ?? P.manualTo - P.manualFrom); }
 
   /** Auto-coach on/off ("Molly trains the fly"). */
   setCoach(on: boolean) { this.coachOn = on; }
@@ -404,7 +408,6 @@ export class ExperimentRunner {
     if (s.k === 'round') {
       const el = this.t - s.t0;
       // the CS is held until Molly's help is over (helpTo > csOn); the clean-air gap after it stays 6 s
-      const dur = s.step % 2 === 1 ? (this.helping ? Math.max(P.csOn, P.helpTo) : P.csOn) : P.gap;
       // coach: reinforcement by the protocol, only while the CS odour is on
       if (s.step === 1 && el >= P.reinforceFrom && el < P.reinforceTo) {
         if (this.coachOn) {
@@ -413,6 +416,8 @@ export class ExperimentRunner {
         }
       }
       if (s.step === 1 && !this.coachOn) this.manualWindow(el, dtMs, out);
+      // (after manualWindow: it may start Molly's help on this very tick, and the CS must stay on for it)
+      const dur = s.step % 2 === 1 ? Math.max(P.csOn, this.helping ? this.mTo() + (P.helpTo - P.helpFrom) : this.mTo()) : P.gap;
       if (el >= dur) {
         const next = s.step + 1;
         if (next >= 4) {
@@ -464,17 +469,17 @@ export class ExperimentRunner {
   private manualWindow(el: number, dtMs: number, out: Reinforce) {
     const w = this.win;
     if (!w) return;
-    const inWin = el >= P.manualFrom && el < P.manualTo;
+    const mTo = this.mTo(), inWin = el >= P.manualFrom && el < mTo;
     const pressed = this.punish ? this.manual.ppl1 > 0 : this.manual.pam > 0;
     if (inWin) {
       if (!w.active) this.say(this.punish ? 'train.now.punish' : 'train.now.reward', this.ov());
-      w.active = true; w.msLeft = P.manualTo - el;
+      w.active = true; w.msLeft = mTo - el;
       if (pressed) this.pressMs += dtMs;
       if (this.pressMs >= P.manualHitMs && !this.windowHit) { this.windowHit = true; this.hits++; this.missedRow = 0; this.say('train.hit', this.ov()); }
       return;
     }
     w.active = false; w.msLeft = 0;
-    if (el >= P.manualTo && !this.windowJudged) {
+    if (el >= mTo && !this.windowJudged) {
       this.windowJudged = true;
       if (!this.windowHit) {
         this.missedRow++; this.missedTotal++;
@@ -482,7 +487,7 @@ export class ExperimentRunner {
         else this.say('train.missed', this.ov());
       }
     }
-    if (this.helping && el >= P.helpFrom && el < P.helpTo) {
+    if (this.helping && el >= mTo && el < mTo + (P.helpTo - P.helpFrom)) {
       if (this.punish) out.ppl1 = 1; else out.pam = 1;
       w.coachHelping = true;
     } else w.coachHelping = false;

@@ -18,6 +18,8 @@ import { MockBrain, type BrainPort } from './mock';
 import { optoPolicy as simOptoPolicy, optoPolicyReason } from './sim';
 import { speak, stopSpeaking } from '../ui/speak';
 import { isCalm, isMuted, onCalmChange, setCalm, setMuted } from '../calm';
+import { LINES, LITTLE_CARDS, LITTLE_PONG_MS, LITTLE_WINDOW_MS, STILL_LOADING_MS, choiceOf, filledCount, isLittlePath, lineForNarration, nudgeFor, resultLine, smellName, type LineId } from './little';
+import { NEURO_CHANNEL, parseNeuroBus } from '../../../shared/neuro';
 import { AchievementDetector, NeuroLink, achText, starsText } from './achievements';
 import type { NeuroKind } from '../../../shared/neuro';
 import { goalTm } from '../../../shared/telemetry';
@@ -38,9 +40,34 @@ $('load-title').textContent = tr(lang, 'loadTitle');
 $('fact-k').textContent = tr(lang, 'didYouKnow');
 showFact();
 const factTimer = window.setInterval(showFact, 5200);
-const setLoad = (p: number, msg: string) => { ($('load-bar') as HTMLElement).style.width = `${Math.round(p * 100)}%`; $('load-msg').textContent = msg; };
+// U20: the fly outline fills up (no percent); after 10 s without progress "Still loading…" is captioned and spoken once
+const PATH_LITTLE = qs.get('path') === 'little';
+let earlyLittle = false; // a little profile in the game tab answers the ping while the 33 MB download runs (U9)
+/** Read-aloud gate for everything the little path says, also before the lab has started: the stored mute (VS-00c). */
+const readAloudAllowed = (): boolean => !isMuted();
+let loadP = 0, loadAt = performance.now(), stillSaid = false;
+const setLoad = (p: number, msg: string) => {
+  if (p > loadP) { loadP = p; loadAt = performance.now(); }
+  $('load-fill').setAttribute('y', String(Math.round(80 * (1 - Math.min(1, p)))));
+  $('load-msg').textContent = msg;
+};
+const stillTimer = window.setInterval(() => {
+  if (stillSaid || performance.now() - loadAt < STILL_LOADING_MS) return;
+  stillSaid = true;
+  $('load-still').textContent = LINES.still[lang];
+  if ((PATH_LITTLE || earlyLittle) && readAloudAllowed()) speak(LINES.still.en);
+}, 1000);
+try {
+  if (typeof BroadcastChannel !== 'undefined' && !PATH_LITTLE) {
+    const bc = new BroadcastChannel(NEURO_CHANNEL);
+    bc.onmessage = e => { const m = parseNeuroBus(e.data); if (m?.t === 'neuroPong' && m.little) earlyLittle = true; };
+    bc.postMessage({ t: 'neuroPing' });
+    setTimeout(() => bc.close(), LITTLE_PONG_MS);
+  }
+} catch { /* no BroadcastChannel: the query or the grown-up decides */ }
 
 boot().catch(err => {
+  window.clearInterval(factTimer); window.clearInterval(stillTimer);
   console.error(err);
   setLoad(1, tr(lang, 'loadError', { msg: String((err as Error)?.message ?? err) }));
   $('loading').classList.add('error');
@@ -169,6 +196,7 @@ function start(port: BrainPort, neurons: NeuronTable, mb: MBData, hook: (h: Hook
     apl: true, learnRate: 1, forget: 0.02, opto: [], saves: [], tool: 'look', cam: 'chase', drawer: false, credits: false,
     goalMenu: false, tellMsg: '', tellBusy: false, aiHelper: false, hl: null, kcActive: 0, sparseness: 0, valence: 0, smell: null, flyState: 'resting', now: null,
     starLink: null, starToasts: [],
+    little: false, grown: false, scene: 'pick', choices: [], littleOdor: 'blue', littleResult: '', nudge: false, blocked: false,
   };
   // U18: show the AI line only when the optional helper is on (the route is 404 without ANTHROPIC_API_KEY, 405 for GET when on)
   fetch('/api/fly-goal', { method: 'GET', cache: 'no-store' }).then(r => r.json()).then((j: { on?: unknown }) => { S.aiHelper = j?.on === true; notify(); }, () => { /* offline / mock: no helper */ });
@@ -176,7 +204,9 @@ function start(port: BrainPort, neurons: NeuronTable, mb: MBData, hook: (h: Hook
   cleanOrphanSaves(S.saves);
   let capId = 0;
   const lastSaid = new Map<string, number>();
+  let littleOnly = false; // the little path shows only its own lines (littleSay), never the lab's narration
   const caption = (text: string, kind: Caption['kind'] = 'info', key = text, minGapMs = 0) => {
+    if (S.little && !littleOnly) return;
     const now = performance.now();
     if (minGapMs && now - (lastSaid.get(key) ?? -1e9) < minGapMs) return;
     lastSaid.set(key, now);
@@ -218,9 +248,70 @@ function start(port: BrainPort, neurons: NeuronTable, mb: MBData, hook: (h: Hook
     setTimeout(() => { S.starToasts = S.starToasts.filter(t => t.id !== id); notify(); }, 7000);
   };
   let openSent = false; // 📊 neuro_open: once per tab, when a game tab is first linked (0 = little path via ?little=1, 1 = full)
-  const link = new NeuroLink({ onLinked: () => { if (!openSent) { openSent = true; link.tm('neuro_open', qs.get('little') === '1' ? 0 : 1); } }, onChange: () => { S.starLink = link.linked; notify(); }, onStars: m => starToast(starsText(m, lang), m.stars > 0 ? 'stars' : 'none') });
+  const link = new NeuroLink({ onLinked: () => { if (!openSent) { openSent = true; link.tm('neuro_open', S.little || qs.get('little') === '1' ? 0 : 1); } }, onChange: () => { S.starLink = link.linked; syncLittle(); notify(); }, onStars: m => starToast(starsText(m, lang), m.stars > 0 ? 'stars' : 'none') });
   const achieved = (kinds: NeuroKind[]) => { for (const k of kinds) { starToast(achText(k, lang, link.linked), link.linked ? 'sent' : 'wait'); link.achieve(k); } };
-  link.start();
+
+  // ---- VS-13 little path (U9–U15): pictures first, voice + captions, untimed NOW!, a 6-picture result
+  const littleCs: OdorId = 'blue';
+  /** a caption in the little path; it is spoken too while read-aloud is on, so every spoken line is also written (U1) */
+  function littleText(text: string, kind: Caption['kind'] = 'info') {
+    littleOnly = true;
+    try { caption(text, kind, text, 0); } finally { littleOnly = false; }
+  }
+  const littleSay = (id: LineId) => littleText(LINES[id][lang], id === 'hit' || id === 'help' ? 'reward' : id === 'jump' ? 'reflex' : 'info');
+  const showScene = (scene: LabState['scene']) => { S.scene = scene; if (scene !== 'play') S.nudge = false; notify(); };
+  function syncLittle() {
+    const want = isLittlePath({ query: PATH_LITTLE ? 'little' : null, linkLittle: link.little || earlyLittle, grown: S.grown });
+    if (want === S.little) return;
+    S.little = want;
+    document.body.classList.toggle('little', want);
+    if (want) {
+      S.autoSpeak = readAloudAllowed(); // U1: read-aloud is on by default in the little path, unless a mute is stored (the 🔊 turns it off)
+      // U17: Calm lights is on by default in the little path unless the player stored a choice (calm.ts covers `?path=little`; a little profile arrives here)
+      let storedCalm: string | null = null;
+      try { storedCalm = localStorage.getItem('leo.calm'); } catch { /* private mode */ }
+      if (storedCalm === null && !S.calm) { S.calm = true; brain.setCalm(true); }
+      brain.setQuality('low'); // no bloom, and the brain panel is not shown: nothing flashes (U17)
+      api.setGoal('free'); // nothing starts by itself: the child picks a picture
+      S.captions = []; S.choices = [];
+      showScene('pick'); littleSay('pick');
+    } else stopSpeaking();
+    notify();
+  }
+  function littleStart(id: 'jump' | 'eat' | 'teach') {
+    const card = LITTLE_CARDS.find(c => c.id === id)!;
+    S.choices = []; S.littleResult = ''; S.nudge = false; S.blocked = false; S.littleOdor = card.odor ?? littleCs; S.captions = [];
+    // U11: an 8 s window; the naive T-maze test is skipped for a 5-year-old; trials come from the card (jump and eat: one)
+    runner.start(card.goal, { odor: card.odor, control: card.control, trials: card.trials, baseline: false, windowMs: LITTLE_WINDOW_MS });
+    api.setCoach(defaultCoach(card.goal));
+    S.exp = runner.state();
+    for (const k of ['pam', 'ppl1'] as const) { btn[k].held = false; btn[k].until = 0; }
+    showScene('play');
+    if (id === 'teach') littleSay('teach'); // "show, then name": jump and eat are named AFTER they happen (U12)
+  }
+  function littleNarration(key: string, vars: Record<string, string | number>) {
+    if (key === 'test.choice' || key === 'test.nochoice') {
+      if (runner.state().phase !== 'test') return;
+      S.choices = [...S.choices, key === 'test.nochoice' ? 'none' : choiceOf(vars.chosen, littleCs)];
+      notify(); return;
+    }
+    const id = lineForNarration(key);
+    if (!id) return;
+    if (id === 'nudge') S.nudge = true;
+    if (id === 'hit') S.nudge = false;
+    littleSay(id);
+  }
+  /** a goal finished: the cards come back; the T-maze result is six pictures and one spoken count that matches them */
+  function littleDone() {
+    if (S.exp?.goal === 'conditionOdor') {
+      S.littleResult = resultLine(lang, smellName(littleCs, lang), filledCount(S.choices));
+      showScene('result'); littleText(S.littleResult, 'memory');
+    } else { showScene('again'); littleSay('more'); }
+  }
+  function littleReset() {
+    runner.start('free'); S.exp = runner.state(); S.captions = []; S.choices = []; S.littleResult = ''; S.blocked = false;
+    showScene('pick'); littleSay('pick');
+  }
 
   // ---- dopamine buttons: hold = continuous, tap = 1 s pulse
   const btn = { pam: { down: 0, held: false, until: 0 }, ppl1: { down: 0, held: false, until: 0 } };
@@ -304,7 +395,10 @@ function start(port: BrainPort, neurons: NeuronTable, mb: MBData, hook: (h: Hook
       S.reinforce = rf;
       if (S.manual.pam !== manual.pam || S.manual.ppl1 !== manual.ppl1) S.manual = { ...manual };
       // narration: experiment + world events
-      for (const n of runner.drainNarration()) caption(narr(n.key, n.vars), kindOf(n.key), n.key, n.key.startsWith('coach') ? 6000 : 0);
+      for (const n of runner.drainNarration()) {
+        if (S.little) littleNarration(n.key, n.vars);
+        else caption(narr(n.key, n.vars), kindOf(n.key), n.key, n.key.startsWith('coach') ? 6000 : 0);
+      }
       const ev = world.eventsSince(worldCursor); worldCursor = ev.last;
       const goal = S.exp?.goal;
       for (const e of ev.events) {
@@ -444,7 +538,13 @@ function start(port: BrainPort, neurons: NeuronTable, mb: MBData, hook: (h: Hook
     },
     say(text) { say(text); },
     setAutoSpeak(on) { S.autoSpeak = on; if (!on) stopSpeaking(); notify(); },
-    set(p) { Object.assign(S, p); notify(); },
+    set(p) {
+      Object.assign(S, p);
+      // a grown-up chose the full lab from the fold (U9): bring the panels back
+      if (p.grown && !S.little) { document.body.classList.remove('little'); brain.setQuality(quality); stopSpeaking(); }
+      notify();
+    },
+    littleStart, littleReset,
   };
   fly.onPlace = (tool) => {
     const od = odorById(tool);
@@ -452,8 +552,10 @@ function start(port: BrainPort, neurons: NeuronTable, mb: MBData, hook: (h: Hook
     else if (['sugar', 'bitter', 'water', 'threat', 'puff'].includes(tool)) caption(narr(`viz.place.${tool}`), tool === 'threat' ? 'reflex' : 'info', `viz.place.${tool}`, 12000);
   };
   brain.onPick = i => api.select(i);
-  onCalmChange(() => { S.calm = isCalm(); S.muted = isMuted(); brain.setCalm(S.calm); notify(); });
+  onCalmChange(() => { S.calm = isCalm(); S.muted = isMuted(); if (S.muted) S.autoSpeak = false; brain.setCalm(S.calm); notify(); });
   mountUI(S, api, statusFmt);
+  link.start();
+  syncLittle(); // `?path=little`, or the game tab's profile (U9)
   const legendInset = () => { const el = document.querySelector('.legend') as HTMLElement | null; brain.setInset(el ? el.offsetWidth + 10 : 0); };
   legendInset(); addEventListener('resize', legendInset);
   const legendEl = document.querySelector('.legend');
@@ -462,7 +564,7 @@ function start(port: BrainPort, neurons: NeuronTable, mb: MBData, hook: (h: Hook
   // first goal: find the sugar, with Molly coaching. Things happen at once: smell → KCs light up → sugar → dopamine.
   caption(narr('viz.welcome'), 'info');
   const g0 = qs.get('goal');
-  api.setGoal((['findFood', 'conditionOdor', 'avoidOdor', 'escape', 'groom', 'free'] as GoalKind[]).includes(g0 as GoalKind) ? (g0 as GoalKind) : 'findFood');
+  if (!S.little) api.setGoal((['findFood', 'conditionOdor', 'avoidOdor', 'escape', 'groom', 'free'] as GoalKind[]).includes(g0 as GoalKind) ? (g0 as GoalKind) : 'findFood');
   started = true;
   port.postMessage({ t: 'control', running: true, speed: 1 });
 
@@ -484,19 +586,20 @@ function start(port: BrainPort, neurons: NeuronTable, mb: MBData, hook: (h: Hook
     perfHud?.begin();
     fly.render(t);
     const t1 = performance.now();
-    brain.render(dt);
+    if (!S.little) brain.render(dt);
     const t2 = performance.now();
-    mbView.draw({ frame: lastMb, odor: odorBuf, smell: S.smell, reinforce: rf }, rawDt);
+    if (!S.little) mbView.draw({ frame: lastMb, odor: odorBuf, smell: S.smell, reinforce: rf }, rawDt);
     const t3 = performance.now();
     if (rowsLang !== lang) { rows.splice(0, rows.length, ...MOTOR_ROWS(k => tr(lang, k))); rowsLang = lang; }
-    motorBars.draw(rows, motorHz, dt);
-    raster.draw(dt);
+    if (!S.little) { motorBars.draw(rows, motorHz, dt); raster.draw(dt); }
     // experiment state: refreshed ~7×/s (it allocates), not every frame
     if (t - uiT > 150 || !S.exp) {
       uiT = t; S.exp = runner.state();
       achieved(ach.experiment(S.exp, S.apl, t));
       const win = S.exp.dopamineWindow;
       S.now = win?.active && !win.coachHelping ? (win.kind === 'punish' ? 'ppl1' : 'pam') : null;
+      // U11: after 1 missed window NOW! pulses harder; after 2 the runner gives the dopamine itself (coachHelping)
+      if (S.little) { S.nudge = nudgeFor(S.exp.missed) === 'pulse'; if (S.exp.done && S.scene === 'play') littleDone(); }
       notify();
     }
     const e = S.exp;
@@ -528,7 +631,7 @@ function start(port: BrainPort, neurons: NeuronTable, mb: MBData, hook: (h: Hook
   raf = requestAnimationFrame(loop);
 
   // ---- done loading
-  window.clearInterval(factTimer);
+  window.clearInterval(factTimer); window.clearInterval(stillTimer);
   $('loading').classList.add('done');
   setTimeout(() => $('loading').remove(), 700);
   document.body.dataset.ready = '1';
