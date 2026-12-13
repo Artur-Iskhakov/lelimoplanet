@@ -163,6 +163,10 @@ export class Database {
     try { this.db.prepare('INSERT INTO metrics (ts, player, kind, value, info) VALUES (?, ?, ?, ?, ?)').run(new Date().toISOString(), player.toLowerCase(), kind, value, info ?? null); }
     catch (e) { log.error('[db] metric not saved', e); }
   }
+  /** 📊 Has this player any row of this kind? (inst_open is written once per player) */
+  hasMetric(player: string, kind: string) {
+    try { return !!this.db.prepare('SELECT 1 AS x FROM metrics WHERE player = ? AND kind = ? LIMIT 1').get(player.toLowerCase(), kind); } catch { return true; }
+  }
   /** 📊 Sums per player and kind since a time (ISO). */
   metricSums(since: string) {
     return this.db.prepare('SELECT player, kind, SUM(value) AS total, COUNT(*) AS n FROM metrics WHERE ts >= ? GROUP BY player, kind')

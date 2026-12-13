@@ -6,6 +6,7 @@
 //  - Fly.io (LEO_PROXY=fly, set in fly.toml): Fly's edge proxy sets Fly-Client-IP itself; a CF-Connecting-IP
 //    sent by a visitor is ignored (the domain is DNS-only, Cloudflare does not proxy it).
 import type { IncomingMessage } from 'node:http';
+import { TM_MAX_PER_SESSION, TM_MIN_GAP_MS } from '../shared/telemetry';
 
 const one = (h: string | string[] | undefined) => (Array.isArray(h) ? h[h.length - 1] : h);
 
@@ -74,4 +75,12 @@ export class Guard {
     return null;
   }
   registered(ip: string) { this.regIp.hit(ip); this.regAll.hit('all'); }
+}
+
+/** 📊 `tm` telemetry limit per session: at most 1 per second for each kind and 100 in all; extra messages are dropped without an answer. */
+export interface TmState { last: Record<string, number>; n: number }
+export function tmAllowed(st: TmState, kind: string, now = Date.now()): boolean {
+  if (st.n >= TM_MAX_PER_SESSION || now - (st.last[kind] ?? -Infinity) < TM_MIN_GAP_MS) return false;
+  st.last[kind] = now; st.n++;
+  return true;
 }
