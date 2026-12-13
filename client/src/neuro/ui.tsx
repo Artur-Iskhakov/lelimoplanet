@@ -10,6 +10,8 @@ import { tr, type Key, type Lang } from './i18n';
 import { linkHint } from './achievements';
 import { WhyChip, WorldWhyChip } from '../whySo';
 import { KEY_CLAIMS } from './claims';
+import { LittlePath } from './littleView';
+import type { Choice } from './little';
 
 // ------------------------------------------------------------------ state + api
 export interface Group { id: string; key: Key; color: string; idx: number[] }
@@ -63,6 +65,20 @@ export interface LabState {
   /** ⭐ Molly Stars link to the game tab (null = not known yet) and the small toasts about it (achievements.ts) */
   starLink: boolean | null;
   starToasts: StarToast[];
+  /** VS-13 little path (U9): true = pictures only, no text box, full-lab panels not rendered */
+  little: boolean;
+  /** a grown-up opened the "for grown-ups" fold and chose the full lab: the little path stays off */
+  grown: boolean;
+  scene: 'pick' | 'play' | 'result' | 'again';
+  /** T-maze test choices so far (U13) and the trained smell they are drawn with */
+  choices: Choice[];
+  littleOdor: OdorId;
+  /** Molly's spoken count, also the accessible name of the 6 pictures */
+  littleResult: string;
+  /** NOW! pulses harder after 1 missed window (U11) */
+  nudge: boolean;
+  /** window.close() was blocked: show the game tab as a picture (U15) */
+  blocked: boolean;
 }
 export interface StarToast { id: number; text: string; kind: 'sent' | 'wait' | 'stars' | 'none' }
 
@@ -96,6 +112,9 @@ export interface LabApi {
   say(text: string): void;
   setAutoSpeak(on: boolean): void;
   set(p: Partial<LabState>): void;
+  /** little path: start one of the three picture cards / go back to the cards */
+  littleStart(id: 'jump' | 'eat' | 'teach'): void;
+  littleReset(): void;
 }
 
 let S: LabState;
@@ -137,6 +156,7 @@ function TopBar() {
     onKeyUp: (e: KeyboardEvent) => { if (e.key === ' ' || e.key === 'Enter') A.dopamine(kind, false); },
   });
   const lvl = (k: 'pam' | 'ppl1') => Math.max(s.manual[k], s.reinforce[k]);
+  if (s.little) return null; // U10: the text box (and every full-lab control) is not rendered in the little path
   return (
     <>
       <div class="brand">
@@ -221,6 +241,7 @@ const SHORT: Record<Lang, Partial<Record<OdorId, string>>> = {
 
 function ArenaUI() {
   const s = useLab();
+  if (s.little) return null;
   const e = s.exp, g = goalCard(e?.goal);
   const status = e ? statusText(e) : '';
   return (
@@ -312,6 +333,7 @@ function Captions() {
 /** ⭐ experiments that succeed pay Molly Stars in the game (another tab): the link state and the toasts */
 function StarsUI() {
   const s = useLab();
+  if (s.little) return null; // the game tab shows the stars; the little path has no toasts and no link
   return (
     <div class="stars-ui" aria-live="polite">
       {s.starLink === false && <a class="starlink" href="/" target="_blank" rel="noopener">{linkHint(s.lang)}</a>}
@@ -324,6 +346,7 @@ function StarsUI() {
 function BrainUI() {
   const s = useLab();
   const [more, setMore] = useState(() => window.innerHeight >= 980);
+  if (s.little) return null;
   return (
     <>
       <div class="ov-tl">
@@ -391,11 +414,12 @@ function Inspector() {
 
 // ------------------------------------------------------------------ bottom heads
 function MBHead() {
-  useLab();
+  if (useLab().little) return null;
   return <Head title={T('mbTitle')} sub={T('mbSub')} tip={T('mbLines')}><span class="headhint" title={T('mbLines')}>{T('mbLinesShort')}</span><Why k="mbTitle" /><Chip kind="real" /><Chip kind="model" /></Head>;
 }
 function CurveHead() {
   const s = useLab();
+  if (s.little) return null;
   const e = s.exp;
   const pi = e?.pi;
   return (
@@ -406,7 +430,7 @@ function CurveHead() {
   );
 }
 function MotorHead() {
-  useLab();
+  if (useLab().little) return null;
   return <Head title={T('motorTitle')}><Chip kind="real" /><Chip kind="model" /><Why k="motorModelTip" /></Head>;
 }
 
@@ -529,13 +553,18 @@ function Credits() {
 }
 
 // ------------------------------------------------------------------ keyboard + layer
+function Little() {
+  const s = useLab();
+  return s.little ? <LittlePath s={s} a={A} /> : null;
+}
+
 function Layer() {
   const s = useLab();
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const isTyping = (e: KeyboardEvent) => { const t = e.target as HTMLElement; return t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA'); };
     const down = (e: KeyboardEvent) => {
-      if (isTyping(e) || e.repeat || e.metaKey || e.ctrlKey) return;
+      if (S.little || isTyping(e) || e.repeat || e.metaKey || e.ctrlKey) return;
       if (e.code === 'KeyR') A.dopamine('pam', true);
       else if (e.code === 'KeyP') A.dopamine('ppl1', true);
       else if (e.code === 'Space' && (e.target as HTMLElement).tagName !== 'BUTTON') { e.preventDefault(); A.setRunning(!S.running); }
@@ -551,6 +580,7 @@ function Layer() {
     addEventListener('keydown', down); addEventListener('keyup', up); addEventListener('blur', release); document.addEventListener('visibilitychange', vis);
     return () => { removeEventListener('keydown', down); removeEventListener('keyup', up); removeEventListener('blur', release); document.removeEventListener('visibilitychange', vis); };
   }, []);
+  if (s.little) return <div ref={ref} />;
   return <div ref={ref}>{s.goalMenu && <button class="scrim" aria-label={T('close')} onClick={() => A.set({ goalMenu: false })} />}<GoalMenu /><Drawer /><Credits /></div>;
 }
 
@@ -566,10 +596,11 @@ export function mountUI(state: LabState, api: LabApi, fmtStatus: (key: string, v
   mount('curve-head', <CurveHead />);
   mount('motor-head', <MotorHead />);
   mount('layer', <Layer />);
+  mount('little', <Little />);
   let stars = document.getElementById('stars-ui');
   if (!stars) { stars = document.createElement('div'); stars.id = 'stars-ui'; document.getElementById('app')?.appendChild(stars); }
   render(<StarsUI />, stars);
 }
 export function unmountUI() {
-  for (const id of ['top', 'arena-ui', 'brain-ui', 'mb-head', 'curve-head', 'motor-head', 'layer', 'stars-ui']) { const el = document.getElementById(id); if (el) render(null, el); }
+  for (const id of ['top', 'arena-ui', 'brain-ui', 'mb-head', 'curve-head', 'motor-head', 'layer', 'little', 'stars-ui']) { const el = document.getElementById(id); if (el) render(null, el); }
 }
