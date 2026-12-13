@@ -13,6 +13,7 @@ export function startNeuroBridge(send: (m: ClientMsg) => void, ready: () => bool
   bc.onmessage = e => {
     const m = parseNeuroBus(e.data);
     if (m?.t === 'neuroPing') post({ t: 'neuroPong', ready: ready() });
+    else if (m?.t === 'neuroTm' && ready()) send({ t: 'tm', k: m.k, v: m.v }); // 📊 numbers only
     else if (m?.t === 'neuroAch' && ready()) send({ t: 'neuro', kind: m.kind, ts: m.ts });
   };
   return { reply: m => post({ t: 'neuroStars', kind: m.kind, stars: m.stars, first: m.first, text: m.text }) };

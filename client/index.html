@@ -21,10 +21,11 @@
       <label>Callsign<input id="f-name" maxlength="16" autocomplete="nickname" placeholder="e.g. Levi" /></label>
       <label>PIN <small>(4–6 digits — protects your coins)</small><input id="f-pin" type="password" inputmode="numeric" maxlength="6" placeholder="••••" /></label>
       <label>Room password<input id="f-pass" autocomplete="off" placeholder="from the host" /></label>
-      <div class="look"><span>Suit</span><div id="f-suit" class="swatches"></div></div>
+      <div class="look"><span>Suit <span id="why-suit"></span></span><div id="f-suit" class="swatches"></div></div>
       <div class="look"><span>Visor</span><div id="f-visor" class="swatches"></div></div>
       <div class="look"><span>Hero</span><div id="f-species" class="species"></div></div>
       <div id="f-species-name" class="species-name"></div>
+      <div id="why-barbara"></div>
       <label class="little"><input type="checkbox" id="f-little" /> 🧸 Little astronaut (5–7 years): play picture games on Toy Moon — just tap, no keyboard</label>
       <label>Graphics
         <select id="f-preset">
@@ -41,6 +42,7 @@
 
   <!-- HUD -->
   <div id="hud" class="hidden">
+    <div id="why-plaza" class="why-plaza"></div>
     <div class="tl">
       <div class="wallet glass">
         <img src="/assets/levi-coin-icon.png" alt="" />

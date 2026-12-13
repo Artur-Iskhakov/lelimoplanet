@@ -10,6 +10,7 @@ import { isBroken, maxHpOf, MODULE_BY_ID } from '../../shared/buildings';
 import { MK_BY_TOPIC, mkBlocker } from '../../shared/upgrades';
 import { GEAR_TUNABLE, gearTuneTask, isTunable, isTuned, TUNABLE, TUNE_MINUTES, tuneTask, type GearTunable } from '../../shared/learning/tune';
 import { DEPOSITS, MINE_REACH } from '../../shared/resources';
+import { instBucket } from '../../shared/telemetry';
 import { log, tag as ltag } from '../log';
 import type { World } from '../room';
 import type { Player } from './common';
@@ -49,6 +50,11 @@ function onStudy(this: World, p: Player, open: boolean) {
     if (p.life !== LifeState.Alive) return;
     if (!this.atLab(p)) return this.err(p, 'Study at the Molly Institute on the plaza, or inside your own Habitat Dome.');
     p.studying = true; p.rover = false; p.hover = false;
+    // 📊 inst_open (spec §8): first time the Institute opens for this player: seconds since login as a bucket, once, no info
+    if (Math.hypot(p.x - LAB_POS.x, p.z - LAB_POS.z) < RANGE.lab + 1 && !p.instChecked) {
+      p.instChecked = true; // one database look per session, never again
+      if (!this.database?.hasMetric(p.profile.name, 'inst_open')) this.metric(p, 'inst_open', instBucket((Date.now() - (p.loginAt ?? Date.now())) / 1000));
+    }
   } else { p.studying = false; p.task = null; p.arcade = undefined; }
   this.sendYou(p);
 }

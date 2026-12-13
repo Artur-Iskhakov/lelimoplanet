@@ -20,6 +20,7 @@ import { speak, stopSpeaking } from '../ui/speak';
 import { isCalm, isMuted, onCalmChange, setCalm, setMuted } from '../calm';
 import { AchievementDetector, NeuroLink, achText, starsText } from './achievements';
 import type { NeuroKind } from '../../../shared/neuro';
+import { goalTm } from '../../../shared/telemetry';
 import type { FromWorker, MBData, MBFrame, MotorKey, OptoRule, Reinforce } from './types';
 
 const qs = new URLSearchParams(location.search);
@@ -216,7 +217,8 @@ function start(port: BrainPort, neurons: NeuronTable, mb: MBData, hook: (h: Hook
     S.starToasts = [...S.starToasts, { id, text, kind }].slice(-3); notify();
     setTimeout(() => { S.starToasts = S.starToasts.filter(t => t.id !== id); notify(); }, 7000);
   };
-  const link = new NeuroLink({ onChange: () => { S.starLink = link.linked; notify(); }, onStars: m => starToast(starsText(m, lang), m.stars > 0 ? 'stars' : 'none') });
+  let openSent = false; // 📊 neuro_open: once per tab, when a game tab is first linked (0 = little path via ?little=1, 1 = full)
+  const link = new NeuroLink({ onLinked: () => { if (!openSent) { openSent = true; link.tm('neuro_open', qs.get('little') === '1' ? 0 : 1); } }, onChange: () => { S.starLink = link.linked; notify(); }, onStars: m => starToast(starsText(m, lang), m.stars > 0 ? 'stars' : 'none') });
   const achieved = (kinds: NeuroKind[]) => { for (const k of kinds) { starToast(achText(k, lang, link.linked), link.linked ? 'sent' : 'wait'); link.achieve(k); } };
   link.start();
 
@@ -327,10 +329,13 @@ function start(port: BrainPort, neurons: NeuronTable, mb: MBData, hook: (h: Hook
     brain.setOpto(on, off);
   };
   let optoId = 0;
+  let started = false; // false while the first goal is set at load (not a pick by the player)
   const api: LabApi = {
     neurons, groups, regions, hasTeal: !!odorById('teal'),
     optoPolicy: (type, n) => optoPolicy(type, n, lang),
-    setGoal(kind: GoalKind, odor?: OdorId, control?: OdorId) {
+    setGoal(kind: GoalKind, odor?: OdorId, control?: OdorId, src: 'card' | 'parser' | 'helper' = 'card') {
+      const tmv = goalTm(kind, src);
+      if (started && tmv >= 0) link.tm('neuro_goal', tmv); // 📊 which goal and how it was chosen, never the text
       const params: { odor?: OdorId; control?: OdorId } = {};
       if (odor) params.odor = odor;
       if (control && odorById(control)) params.control = control;
@@ -343,7 +348,7 @@ function start(port: BrainPort, neurons: NeuronTable, mb: MBData, hook: (h: Hook
     },
     async tell(text: string) {
       const p = parseGoal(text);
-      if (p) { S.tellMsg = ''; api.setGoal(p.kind, p.odor); return; }
+      if (p) { S.tellMsg = ''; api.setGoal(p.kind, p.odor, undefined, 'parser'); return; }
       S.tellBusy = true; S.tellMsg = ''; notify();
       try {
         const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 10_000);
@@ -352,7 +357,7 @@ function start(port: BrainPort, neurons: NeuronTable, mb: MBData, hook: (h: Hook
         const used = r.ok; // the helper answered: it picked (or tried to pick) the card, so say so aloud (U18)
         const j = r.ok ? ((await r.json()) as { kind: GoalKind | null; odor?: string}) : null;
         // model-written text is never shown to the child: we show our own card text for the goal it picked
-        if (j?.kind && GOALS.some(g => g.kind === j.kind)) { api.setGoal(j.kind, isOdorId(j.odor) ? j.odor : undefined); const g = GOALS.find(x => x.kind === j.kind)!; S.tellMsg = `${g.emoji} ${g.name[lang]}: ${g.blurb[lang]}`; if (used) say(tr(lang, 'aiLine')); }
+        if (j?.kind && GOALS.some(g => g.kind === j.kind)) { api.setGoal(j.kind, isOdorId(j.odor) ? j.odor : undefined, undefined, 'helper'); const g = GOALS.find(x => x.kind === j.kind)!; S.tellMsg = `${g.emoji} ${g.name[lang]}: ${g.blurb[lang]}`; if (used) say(tr(lang, 'aiLine')); }
         else S.tellMsg = goalHint(lang);
       } catch { S.tellMsg = goalHint(lang); }
       S.tellBusy = false; notify();
@@ -458,6 +463,7 @@ function start(port: BrainPort, neurons: NeuronTable, mb: MBData, hook: (h: Hook
   caption(narr('viz.welcome'), 'info');
   const g0 = qs.get('goal');
   api.setGoal((['findFood', 'conditionOdor', 'avoidOdor', 'escape', 'groom', 'free'] as GoalKind[]).includes(g0 as GoalKind) ? (g0 as GoalKind) : 'findFood');
+  started = true;
   port.postMessage({ t: 'control', running: true, speed: 1 });
 
   // ---- render loop
