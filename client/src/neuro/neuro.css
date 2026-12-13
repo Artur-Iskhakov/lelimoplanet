@@ -349,3 +349,17 @@ body.little .nl-main { grid-template-columns: minmax(0, 1fr); }
 .lt-full { margin-top: 8px; min-height: 48px; padding: 0 16px; border-radius: 12px; border: 2px solid #fff; background: #12304f; color: #fff; font: 700 18px var(--sans); cursor: pointer; }
 .lt-tabpic.tapped { animation: ltnudge2 0.45s ease-in-out 2; }
 @keyframes ltnudge2 { 50% { transform: translateX(-50%) scale(1.06); background: #16294a; } }
+
+/* U8 target sizes: compact 44 px hit areas, no overlap (VS-18) */
+.goalbtn, .da, .icon, .plain, .seg button, .speak, .lg, .lg-more, .preset { min-height: 44px; }
+.goalbtn, .da { height: 44px; }
+.icon, .plain, .speak { height: 44px; min-width: 44px; }
+.speak { width: 44px; }
+.seg button { height: 44px; min-width: 44px; padding: 0 6px; }
+.seg.lang button { padding: 0 6px; }
+.tell input, .tell button { height: 44px; }
+.tell button { min-width: 44px; }
+.tool { min-width: 44px; min-height: 44px; }
+.lg { padding-top: 0; padding-bottom: 0; align-items: center; }
+.lg-more { min-width: 44px; }
+@media (max-width: 1320px) { .tool { min-width: 44px; } }
