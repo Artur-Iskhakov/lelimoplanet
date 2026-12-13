@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased: Neuro Lab fits small screens
+- **Neuro Lab no longer gets cut off on small screens.** At 1024×768, 1280×720, 1366×768 and about 800 px wide the top bar wraps onto a second row and the "Brain → body" panel stays fully in view. Every button keeps its 44 px size.
+
 ## Unreleased: Neuro Lab fly anatomy (VS-14)
 - **The arena fly looks more like a real fruit fly:** two small halteres (balance knobs) behind the wings, a feathery branched arista on each antenna, tan legs (not dark) with 5 foot segments and 2 claws, and thin dark bands at the back edge of each abdomen segment. The fly is now drawn at real size (about 2.5 mm), next to the 5 mm scale bar. Costs about 1,000 triangles and 1-2 draw calls. No protocol change.
 ## Unreleased: bigger buttons for small hands
