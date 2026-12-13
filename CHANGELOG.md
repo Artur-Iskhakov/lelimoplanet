@@ -5,6 +5,8 @@
 - **Walls are solid:** you walk round the building, up the steps to the door, and press E there to open the Institute. The 📍 marker now points at the door. Study range is measured from the door.
 - Sealed back wall with a service door. Deferred (art-director, later): pink neuro dome + glass corridor, sealed planter, wing framing.
 - Procedural (no new files): about 4,200 triangles, about 5 draw calls after merging. No protocol change.
+## Unreleased: Neuro Lab fits small screens
+- **Neuro Lab no longer gets cut off on small screens.** At 1024×768, 1280×720, 1366×768 and about 800 px wide the top bar wraps onto a second row and the "Brain → body" panel stays fully in view. Every button keeps its 44 px size.
 
 ## Unreleased: Neuro Lab fly anatomy (VS-14)
 - **The arena fly looks more like a real fruit fly:** two small halteres (balance knobs) behind the wings, a feathery branched arista on each antenna, tan legs (not dark) with 5 foot segments and 2 claws, and thin dark bands at the back edge of each abdomen segment. The fly is now drawn at real size (about 2.5 mm), next to the 5 mm scale bar. Costs about 1,000 triangles and 1-2 draw calls. No protocol change.
