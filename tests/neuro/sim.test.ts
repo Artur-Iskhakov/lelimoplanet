@@ -264,17 +264,22 @@ describe('NeuroSim (the worker core: L1 + L2 + sense mapping)', () => {
     expect(s.probe(blue).kcActive).toBeGreaterThan(600); // APL off: ~16% of 5,177 KCs (APL_OFF_SPARSITY) instead of 258
   });
 
-  it('speed: brain-ms per wall-ms at idle, with sugar, and with reinforcement + smell', () => {
+  it('speed: brain-ms per CPU-ms at idle, with sugar, and with reinforcement + smell', () => {
+    // Speed = brain time per CPU time of this process, not per wall time: a loaded CI machine (or the full suite
+    // running in parallel) steals wall time but not the CPU time the simulation itself used. Best of 3 runs.
+    const cpuMs = () => { const u = process.cpuUsage(); return (u.user + u.system) / 1000; };
     const bench = (label: string, setup: (s: NeuroSim) => void): number => {
-      const s = fresh();
-      setup(s);
-      s.advance(100); // warm-up
-      const t0 = performance.now();
-      s.advance(2000);
-      const wall = performance.now() - t0;
-      const x = 2000 / wall;
-      console.log(`speed ${label}: ${x.toFixed(1)} brain-ms per wall-ms`);
-      return x;
+      let best = 0;
+      for (let run = 0; run < 3; run++) {
+        const s = fresh();
+        setup(s);
+        s.advance(100); // warm-up
+        const t0 = cpuMs();
+        s.advance(2000);
+        best = Math.max(best, 2000 / Math.max(1, cpuMs() - t0));
+      }
+      console.log(`speed ${label}: ${best.toFixed(1)} brain-ms per cpu-ms`);
+      return best;
     };
     const idle = bench('idle', (s) => s.setSense(ZERO_SENSE, new Float32Array(G), NO_R));
     const sugar = bench('sugar 100 Hz', (s) => s.setSense(sense({ sugar: 100, walkL: 80, walkR: 80 }), new Float32Array(G), NO_R));
