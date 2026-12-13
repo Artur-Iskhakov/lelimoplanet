@@ -5,6 +5,7 @@ import type { World, Player } from './room';
 import type { Database, Store } from './store';
 import type { Guard } from './guard';
 import { log } from './log';
+import { addTombstone, emptyForget, forgetInDb, scrubWorld } from './retention';
 import { heightAt } from '../shared/terrain';
 import { NOVA } from '../shared/planets';
 import { TECH, TECH_BY_ID } from '../shared/learning/tech';
@@ -45,6 +46,7 @@ const HELP = `Commands:
   buildings <name>        list a player's buildings
   removebuilding <id>     remove a building
   tp <name> <x> <z>       move a player (tp Molly 0 0 = the plaza, tp Lev nova (or libi) = Libi Planet)
+  forget <name>           delete a player and all their data now (profile, buildings, clan seat, metrics, answers); copies in backups go within 30 days
   backup                  save a backup copy now (data/backups)
   help                    this list`;
 
@@ -52,7 +54,7 @@ export function runAdmin(c: AdminCtx, line: string): string {
   const [cmd, ...rest] = line.split(/\s+/);
   const arg = rest.join(' ');
   const find = (n: string) => c.store.get(n.trim());
-  log.event(`[admin] ${line}`);
+  log.event(`[admin] ${(cmd || '').toLowerCase() === 'forget' ? 'forget' : line}`); // R5: forget never logs the callsign
   switch ((cmd || '').toLowerCase()) {
     case '': case 'help': return HELP;
     case 'players': {
@@ -221,6 +223,30 @@ export function runAdmin(c: AdminCtx, line: string): string {
       const x = Math.max(-290, Math.min(290, parseFloat(m[2]))), z = Math.max(-290, Math.min(290, parseFloat(m[3])));
       c.world.teleport(pl, { x, y: Math.max(heightAt(x, z), 0) + 0.5, z });
       return `${pl.profile.name} moved to (${x}, ${z}).`;
+    }
+    case 'forget': {
+      const key = arg.trim().toLowerCase();
+      if (!key) return 'Usage: forget <name>';
+      const n = emptyForget();
+      // 1. off the server first (not through the normal leave path, so nothing is logged with the name)
+      const pl = c.online.get(key);
+      if (pl) { c.online.delete(key); c.world.remove(pl); c.kick(pl, 'This player was removed at the request of a parent.'); }
+      for (const [t, s] of c.sessions) if (s.name === key) c.sessions.delete(t);
+      // 2. live memory: profile, links, buildings, clan seat
+      c.store.flush(); c.world.save.flush();
+      n.parentLinks += c.store.forget(key);
+      const sc = scrubWorld(c.world.save.data, key, n);
+      if (sc.changed) {
+        c.world.save.markDirty();
+        if (sc.removedModules.length) c.world.broadcast({ t: 'mods', rem: sc.removedModules });
+        c.world.recompute(); c.world.sendClans(); c.world.teamsChanged();
+      }
+      c.store.flush(); c.world.save.flush();
+      // 3. saved rows (metrics, attempts, whatever is left), then the tombstone for restores
+      forgetInDb(c.database.db, key, n);
+      addTombstone(c.database.dir, key);
+      log.info(`[forget] done: profiles ${n.profiles}, metrics ${n.metrics}, attempts ${n.attempts}, buildings ${n.buildings}, clan seats ${n.clans}, parent links ${n.parentLinks}`);
+      return `Forgotten. Rows removed: ${n.profiles} profile, ${n.metrics} metrics, ${n.attempts} answers, ${n.buildings} buildings, ${n.clans} clan seats, ${n.parentLinks} parent links. Old backups lose them within 30 days.`;
     }
     case 'backup': { const f = c.database.backup('manual'); return f ? `Backup saved: ${f}` : 'Backup failed — see the log.'; }
     default: return `Unknown command "${cmd}". Type help.`;

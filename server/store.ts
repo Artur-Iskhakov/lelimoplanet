@@ -7,6 +7,7 @@ import { isModuleId, type Placed } from '../shared/buildings';
 import { CREWS } from '../shared/crews';
 import { openDb, type Db } from './db';
 import { log } from './log';
+import { applyTombstones, startRetention } from './retention';
 
 const scrypt = promisify(crypto.scrypt) as (pw: string, salt: string, len: number) => Promise<Buffer>;
 
@@ -96,6 +97,8 @@ export class Database {
     const d = new Database(db, dir);
     d.migrate();
     if (!existed) d.importJson();
+    applyTombstones(db, dir); // R4: a restored save must not bring a forgotten player back
+    startRetention(db, dir);  // R2: prune at start and daily (never throws)
     d.backup('start');
     setInterval(() => d.backup('hourly'), 3600_000).unref();
     return d;
@@ -225,6 +228,15 @@ export class Store {
   count() { return Object.keys(this.profiles).length; }
   all() { return Object.values(this.profiles); }
   get(key: string): Profile | undefined { return this.profiles[key.toLowerCase()]; }
+
+  /** `forget`: drop a player from memory (the saved rows are removed by the caller). Links that point to them are cleared. */
+  forget(key: string): number {
+    key = key.toLowerCase();
+    delete this.profiles[key]; this.dirtyKeys.delete(key);
+    let links = 0;
+    for (const [k, p] of Object.entries(this.profiles)) if (p.parent?.toLowerCase() === key) { p.parent = undefined; this.dirtyKeys.add(k); links++; }
+    return links;
+  }
 
   /** Log in or register. Returns the profile, or an error text. `created` tells if this is a new player. */
   async login(name: string, pin: string, canCreate: () => string | null): Promise<{ p: Profile; created: boolean } | string> {
