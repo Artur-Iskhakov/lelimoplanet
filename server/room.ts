@@ -119,6 +119,7 @@ export class World {
       while (acc >= STEP && n < 10) { acc -= STEP; n++; this.skipSnap = acc >= STEP && n < 10; this.tick(); } // a catch-up batch sends one snapshot (the last)
       this.skipSnap = false;
       if (acc >= STEP) acc = 0; // too far behind (the Mac slept): skip ahead
+      this.onTick?.(); // heartbeat for the stall watchdog (not reached when tick() throws)
       ticks += n; if (n > 1) behind += n - 1; busy += performance.now() - now;
       if (Date.now() - lastReport > LAG_WINDOW_MS) {
         // 📈 last minute's numbers for /health: share of late ticks and the average time one tick takes
@@ -144,6 +145,8 @@ export class World {
   lag = { latePct: 0, tickMs: 0 };
   /** called with every lag report (once per LAG_WINDOW_MS) */
   onLag?: (lag: { latePct: number; tickMs: number }) => void;
+  /** called after every batch of ticks (the watchdog's heartbeat) */
+  onTick?: () => void;
   /** 📈 sizes of the collections that live in memory (shown on /health; a number that only grows is a leak) */
   counts() {
     let loot = 0, lootCapped = 0; // all dropped items / the dropped coins + crystals the cap (LOOT_MAX) applies to
