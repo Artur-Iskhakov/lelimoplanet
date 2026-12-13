@@ -11,6 +11,8 @@
 - No protocol change (the hero choice was already sent), so no GAME_VERSION bump.
 
 ## Unreleased: dev tooling only, no player-visible change
+- Perf HUD (VS-01): open the game or Neuro Lab with `?perf=1` to see p50/p95 frame ms, draw calls, triangles and texture MB. Off (and not even downloaded) without the flag. New e2e `perf-slice.spec.ts` (stress run needs `LEO_PERF=1`).
+- Accessibility harness (VS-18): `@axe-core/playwright` (dev only, MPL-2.0), shared target-size helper, silent `speechSynthesis` stub with a `speak()` counter, `tests/e2e/a11y.spec.ts`.
 - Golden screenshot harness (VS-02): `npm run test:golden` compares plaza (noon / sunset / night), Molly Institute, today's avatar turntable and Neuro Lab (`?mock=1`) with `tests/golden/*.png` (1280×720, SwiftShader). Not part of `npm run check`.
 - Asset pipeline: `tools/assets/` (budget check for every model, offline meshopt/resize/KTX2 script, `budgets.json`), run inside `npm run check`. No change to the game.
 
