@@ -1,17 +1,22 @@
-// VS-18: axe on login, hub, a lab page and Neuro Lab (?mock=1). Violations are RECORDED (printed as A11Y lines + attached),
-// not failed: today's list is the baseline that VS-12 / VS-13 fix. Fails only when a page cannot be reached or the harness itself breaks.
+// VS-18: axe on login, hub, a lab page and Neuro Lab (?mock=1). Fails on any axe A/AA violation (0 today) and when a page has more
+// controls under 44 px than the baseline (it can only go down).
 import { expect, test } from '@playwright/test';
 import { startServer, type TestServer } from '../helpers';
-import { runAxe, smallTargets, speakCount, stubSpeech, type AxeFinding } from './a11y-helpers';
+import { runAxe, smallTargets, stubSpeech, type AxeFinding } from './a11y-helpers';
 
 let srv: TestServer;
 test.beforeAll(async () => { srv = await startServer({ LEO_NO_BOTS: '1' }); });
 test.afterAll(async () => { await srv?.stop(); });
 
+// Baseline of visible controls under 44 px (2026-12-13). The gate fails if a page gets MORE; lower it as VS-12 / VS-13 fix them.
+const SMALL_BASELINE: Record<string, number> = { login: 19, hub: 6, lab: 7, neurolab: 40 };
+
 async function report(name: string, page: import('@playwright/test').Page, findings: AxeFinding[]) {
   const small = await smallTargets(page, 44);
   console.log(`A11Y ${name} ${JSON.stringify({ axe: findings, smallTargets44: small.length, smallSample: small.slice(0, 8) })}`);
   await test.info().attach(`a11y-${name}.json`, { body: JSON.stringify({ axe: findings, small }, null, 1), contentType: 'application/json' });
+  expect(findings, `axe A/AA violations on ${name}`).toEqual([]);
+  expect(small.length, `controls under 44 px on ${name} (baseline ${SMALL_BASELINE[name]})`).toBeLessThanOrEqual(SMALL_BASELINE[name]);
 }
 
 test('axe baseline: login, hub, lab page, Neuro Lab', async ({ page }) => {
@@ -36,7 +41,6 @@ test('axe baseline: login, hub, lab page, Neuro Lab', async ({ page }) => {
   await page.locator('.labcard', { hasText: 'Chemistry Lab' }).click();
   await expect(page.locator('.labhero h3')).toHaveText('Chemistry Lab');
   await report('lab', page, await runAxe(page));
-  expect(await speakCount(page)).toBeGreaterThanOrEqual(0); // counter works (no audio was played)
 
   const nl = await page.context().newPage();
   await stubSpeech(nl);

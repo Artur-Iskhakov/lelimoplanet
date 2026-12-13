@@ -13,7 +13,7 @@ test('perf HUD is visible only with ?perf=1', async ({ page }) => {
     await page.addInitScript(() => { try { localStorage.setItem('leo.preset', 'low'); } catch { /* */ } (window as any).__pause = true; (window as any).__steps = 3; });
     await page.goto(`http://127.0.0.1:${srv.port}/?test=1#pass=test`);
     await page.waitForFunction(() => (window as any).__leo);
-    await page.waitForTimeout(1500);
+    await page.waitForFunction(() => document.readyState === 'complete' && !!(window as any).__leo.engine);
     expect(await page.locator('#perf-hud').count()).toBe(0);
     expect(await page.evaluate(() => (window as any).__perf)).toBeUndefined();
     await page.goto(`http://127.0.0.1:${srv.port}/?test=1&perf=1#pass=test`);
@@ -44,15 +44,17 @@ test('slice stress: plaza, 6 avatars, bots on, Medium stays within count budgets
     await page.waitForFunction(() => (window as any).__leo.remotes.size >= 5, null, { polling: 500, timeout: 30_000 });
     // let frames run (software GL is slow), then read the HUD numbers
     await page.waitForFunction(() => ((window as any).__perf?.stats().frames ?? 0) > 20, null, { polling: 500, timeout: 120_000 });
-    await page.waitForTimeout(3000);
+    const f0 = await page.evaluate(() => (window as any).__perf.stats().frames);
+    await page.waitForFunction(n => (window as any).__perf.stats().frames >= n + 10, f0, { polling: 500, timeout: 120_000 });
     const s = await page.evaluate(() => {
       const p = (window as any).__perf.stats(), l = (window as any).__leo;
-      return { ...p, preset: l.engine.preset, avatars: l.remotes.size + 1, bots: l.bots.size ?? l.bots.length ?? 0 };
+      return { ...p, preset: l.engine.preset, avatars: l.remotes.size + 1, bots: l.bots instanceof Map ? l.bots.size : 0 };
     });
     console.log('PERF-SLICE', JSON.stringify(s));
     await test.info().attach('perf-slice.json', { body: JSON.stringify({ budget: BUDGET, ...s }, null, 1), contentType: 'application/json' });
     expect(s.preset).toBe('medium');
     expect(s.avatars).toBeGreaterThanOrEqual(6);
+    expect(s.bots).toBeGreaterThan(0);
     expect(s.calls).toBeGreaterThan(0);
     expect.soft(s.calls).toBeLessThanOrEqual(BUDGET.calls);
     expect.soft(s.tris).toBeLessThanOrEqual(BUDGET.tris);
