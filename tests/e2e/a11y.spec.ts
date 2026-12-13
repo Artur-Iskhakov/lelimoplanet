@@ -9,7 +9,7 @@ test.beforeAll(async () => { srv = await startServer({ LEO_NO_BOTS: '1' }); });
 test.afterAll(async () => { await srv?.stop(); });
 
 // Baseline of visible controls under 44 px (2026-12-13). The gate fails if a page gets MORE; lower it as VS-12 / VS-13 fix them.
-const SMALL_BASELINE: Record<string, number> = { login: 19, hub: 6, lab: 7, neurolab: 40 };
+const SMALL_BASELINE: Record<string, number> = { login: 19, hub: 0, lab: 0, neurolab: 0 };
 
 async function report(name: string, page: import('@playwright/test').Page, findings: AxeFinding[]) {
   const small = await smallTargets(page, 44);

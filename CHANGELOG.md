@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased: bigger buttons for small hands
+- **Bigger buttons for small hands.** Buttons in the Molly Institute and the Neuro Lab now have at least 44 px to tap, so little fingers hit them more easily. Same look, a little more room.
+
 ## Unreleased: Neuro Lab little path (VS-13)
 - **A picture-only Neuro Lab for the youngest players.** It opens with `?path=little`, and always for a little-astronaut profile (the game tab tells the Neuro Lab). Three big picture cards show the result: the fly jumps, the fly eats sugar, teach the fly Blue. No text box, no numbers, no timer. Molly reads every line aloud and shows it as a caption (🔊 turns it off). Smells are shapes (Blue circle, Orange triangle, Teal square).
 - **Untimed NOW!:** the 🍬 NOW! button waits 8 seconds, with no countdown and no "missed" or red. After one miss it pulses harder; after two Molly gives the dopamine and says so.
