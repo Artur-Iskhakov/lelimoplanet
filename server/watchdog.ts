@@ -57,6 +57,12 @@ export function claimTrip(budget: Budget, now: number): { ok: boolean; why: stri
   return a;
 }
 
+/** claimTrip that never throws: a budget file that cannot be read or written (read-only /data) = do NOT restart */
+export function safeClaim(budget: Budget, now: number): { ok: boolean; why: string } {
+  try { return claimTrip(budget, now); }
+  catch (e) { return { ok: false, why: `the restart budget file cannot be written (${(e as Error).message})` }; }
+}
+
 // ---------- lag rule (main thread) ----------
 export interface WatchdogOpts {
   /** a report counts as bad when latePct >= this (default 80) */
@@ -104,9 +110,7 @@ export class Watchdog {
   trip(why: string): boolean {
     if (this.tripped) return false;
     this.bad = 0;
-    let claim: { ok: boolean; why: string };
-    try { claim = claimTrip(this.o.budget, Date.now()); }
-    catch (e) { this.o.log.error(`[watchdog] the game loop is stuck (${why}) but the restart budget file cannot be written, NOT restarting`, e); return false; }
+    const claim = safeClaim(this.o.budget, Date.now());
     if (!claim.ok) {
       this.o.log.error(`[watchdog] !!! THE GAME LOOP IS STUCK (${why}) but NOT restarting: ${claim.why}. The GitHub Watchdog or a human must restart it (Actions → Fly ops → restart).`);
       return false;
@@ -125,7 +129,11 @@ export class Watchdog {
 }
 
 // ---------- stall rule (runs inside the worker; pure, so tests can drive it with fake timers) ----------
-export interface StallCfg { stallMs: number; hardMs: number; graceMs: number; bootAt: number }
+export interface StallCfg {
+  stallMs: number; hardMs: number; graceMs: number; bootAt: number;
+  /** false when node runs as PID 1: the kernel ignores SIGKILL sent to PID 1 by itself, so the kill is never armed */
+  canKill?: boolean;
+}
 export interface StallDeps {
   /** time (ms) of the tick loop's last beat */
   lastBeat(): number;
@@ -157,6 +165,11 @@ export class StallWatch {
     if (now - this.askedAt < this.c.hardMs) return;
     // the main thread did not answer: it is hung, nothing can save any more
     this.askedAt = 0;
+    if (this.c.canKill === false) {
+      this.d.say(`[watchdog] !!! THE SERVER IS HUNG (no tick for ${Math.round(quiet / 1000)} s) and cannot kill itself (PID 1). The GitHub Watchdog or a human must restart it.`);
+      this.quietUntil = now + this.c.stallMs;
+      return;
+    }
     const claim = this.d.claim(now);
     if (!claim.ok) {
       this.d.say(`[watchdog] !!! THE SERVER IS HUNG (no tick for ${Math.round(quiet / 1000)} s) but NOT restarting: ${claim.why}. The GitHub Watchdog or a human must restart it.`);
@@ -171,14 +184,17 @@ export class StallWatch {
   declined(now = Date.now()) { this.askedAt = 0; this.quietUntil = now + this.c.stallMs; }
 }
 
-export interface WorkerData { sab: SharedArrayBuffer; baseSec: number; stallMs: number; hardMs: number; graceMs: number; bootAt: number; dataDir: string }
+export interface WorkerData { sab: SharedArrayBuffer; baseSec: number; stallMs: number; hardMs: number; graceMs: number; bootAt: number; dataDir: string; canKill: boolean }
 
 /** main thread: start the stall worker. `beat()` goes into the tick loop (one Atomics.store, no message). */
-export function startStallWorker(url: URL, cfg: Omit<WorkerData, 'sab' | 'baseSec'>, onStall: (quietMs: number) => boolean, log: WatchdogOpts['log']) {
+export function startStallWorker(url: URL, cfg: Omit<WorkerData, 'sab' | 'baseSec' | 'canKill'>, onStall: (quietMs: number) => boolean, log: WatchdogOpts['log']) {
   const sab = new SharedArrayBuffer(4), hb = new Int32Array(sab), baseSec = Math.floor(Date.now() / 1000);
   const beat = () => { Atomics.store(hb, 0, Math.floor(Date.now() / 1000) - baseSec); };
   beat();
-  const data: WorkerData = { sab, baseSec, ...cfg };
+  // node as PID 1 ignores SIGKILL from itself: then the hung-main-thread path cannot work, say so loudly and never arm it
+  const canKill = process.pid !== 1;
+  if (!canKill) log.error('[watchdog] !!! node runs as PID 1: the stall kill (SIGKILL) cannot work. A blocked main thread is NOT caught in-process; lag rule (and asking a live main thread) only. Run node under an init (Fly does, see Dockerfile).');
+  const data: WorkerData = { sab, baseSec, ...cfg, canKill };
   const w = new Worker(url, { workerData: data });
   w.unref();
   w.on('message', (m: { t: string; quietMs: number }) => { if (m?.t === 'stall' && !onStall(m.quietMs)) w.postMessage({ t: 'declined' }); });

@@ -30,6 +30,10 @@
      kills the process with `SIGKILL` (`process.exit()` in a worker ends only the worker). That kill skips the save (the main
      thread cannot run code); at most the last 2 s of progress since the periodic flush are lost.
      A timer on the main thread cannot detect this: a blocked loop blocks that timer too (review of PR #51).
+     Node as PID 1 ignores a SIGKILL sent to itself: then the server logs this loudly at start and the worker never arms the
+     kill (asking a live main thread still works). On Fly node is a child of Fly's init (`exec setpriv … node`). The SIGKILL
+     path has not been exercised on Fly (no staging app); the GitHub Watchdog is the backstop.
+   - A budget file that cannot be written (read-only `/data`) means no restart, only a loud log (`safeClaim`).
    - **Grace:** nothing in the first 10 min after boot (stall counted from the end of the grace).
    - **Restart budget** in `LEO_DATA/watchdog.json` (`{"trips":[ms…]}`, times only): no restart within 30 min of the last one,
      at most 3 in 6 h. The restart is written into the budget before saving. Over budget: no exit, a loud

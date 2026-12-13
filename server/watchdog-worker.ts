@@ -3,7 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { parentPort, workerData } from 'node:worker_threads';
-import { StallWatch, claimTrip, fileBudget, logFile, type WorkerData } from './watchdog';
+import { StallWatch, fileBudget, logFile, safeClaim, type WorkerData } from './watchdog';
 
 const d = workerData as WorkerData;
 const hb = new Int32Array(d.sab);
@@ -17,7 +17,7 @@ const say = (msg: string) => {
 const watch = new StallWatch(d, {
   lastBeat: () => (d.baseSec + Atomics.load(hb, 0)) * 1000,
   ask: quietMs => parentPort?.postMessage({ t: 'stall', quietMs }),
-  claim: now => { try { return claimTrip(budget, now); } catch (e) { return { ok: false, why: `cannot write the budget file (${(e as Error).message})` }; } },
+  claim: now => safeClaim(budget, now),
   kill: () => process.kill(process.pid, 'SIGKILL'), // process.exit() in a worker only ends the worker
   say,
 });

@@ -352,9 +352,13 @@ if (wd) {
     quietMs => watchdog.trip(`no game tick for ${Math.round(quietMs / 1000)} s`), log);
   world.onTick = stall.beat;
   log.info(`[watchdog] on: restart after ${watchdog.windows} lag reports in a row with ${watchdog.pct}%+ late ticks or ${wd.stallMs / 1000} s without a tick (not in the first ${wd.graceMs / 1000} s; budget: 30 min apart, 3 per 6 h)`);
-  // automated tests only: pretend to hang (busy = the main thread blocks for good; ticks = the tick loop stops beating)
+  // automated tests only: pretend to hang (busy = the main thread never returns to the event loop: an endless synchronous
+  // loop that sleeps inside, so it does not eat a CPU other tests need; ticks = the tick loop stops beating)
   const hang = process.env.LEO_TEST_HANG;
-  if (hang) setTimeout(() => { if (hang === 'busy') for (;;) { /* hung */ } else world.onTick = undefined; }, Number(process.env.LEO_TEST_HANG_AFTER ?? 1) * 1000).unref();
+  if (hang) setTimeout(() => {
+    if (hang === 'busy') { const z = new Int32Array(new SharedArrayBuffer(4)); for (;;) Atomics.wait(z, 0, 0, 100); }
+    world.onTick = undefined;
+  }, Number(process.env.LEO_TEST_HANG_AFTER ?? 1) * 1000).unref();
 }
 // one bug must not end everyone's game: log it, save, keep running
 process.on('uncaughtException', e => { log.error('[error] uncaught', e); if (!closed) { store.flush(); worldSave.flush(); } });

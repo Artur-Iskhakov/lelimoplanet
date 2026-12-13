@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { type Budget, COOLDOWN_MS, GRACE_MS, StallWatch, WATCHDOG_EXIT, Watchdog, allowTrip, claimTrip, fileBudget, watchdogEnv } from '../../server/watchdog';
+import { type Budget, COOLDOWN_MS, GRACE_MS, StallWatch, WATCHDOG_EXIT, Watchdog, allowTrip, claimTrip, fileBudget, safeClaim, watchdogEnv } from '../../server/watchdog';
 import { Client, startServer, type TestServer } from '../helpers';
 
 const MIN = 60_000, HOUR = 60 * MIN;
@@ -109,6 +109,14 @@ describe('watchdog lag rule (fake timers)', () => {
     expect(budget.trips).toHaveLength(3); // old entries are dropped
   });
 
+  it('budget file cannot be written (read-only /data): no save, no exit, a loud line', () => {
+    const { w, calls, errors } = make({ budget: { load: () => [], save: () => { throw new Error('EROFS: read-only file system'); } } });
+    bad(w, 3);
+    expect(calls).toEqual([]);
+    expect(w.tripped).toBe(false);
+    expect(errors.at(-1)).toMatch(/!!! THE GAME LOOP IS STUCK .*NOT restarting: the restart budget file cannot be written \(EROFS/);
+  });
+
   it('allowTrip / claimTrip / fileBudget', () => {
     const now = T0;
     expect(allowTrip([], now).ok).toBe(true);
@@ -156,10 +164,10 @@ describe('watchdog stall rule (worker logic, fake timers)', () => {
   beforeEach(() => { vi.useFakeTimers({ now: T0 }); });
   afterEach(() => { vi.useRealTimers(); });
 
-  function stall(trips: number[] = []) {
+  function stall(trips: number[] = [], canKill = true) {
     const ev: string[] = [], budget = memBudget(trips);
     let beat = Date.now();
-    const s = new StallWatch({ stallMs: 4 * MIN, hardMs: MIN, graceMs: GRACE_MS, bootAt: Date.now() }, {
+    const s = new StallWatch({ stallMs: 4 * MIN, hardMs: MIN, graceMs: GRACE_MS, bootAt: Date.now(), canKill }, {
       lastBeat: () => beat, ask: () => ev.push('ask'), claim: now => claimTrip(budget, now), kill: () => ev.push('kill'), say: m => ev.push(m),
     });
     const tick = () => { beat = Date.now(); };
@@ -211,6 +219,28 @@ describe('watchdog stall rule (worker logic, fake timers)', () => {
     run(5 * MIN + 10_000);
     expect(ev).not.toContain('kill');
     expect(ev.some(e => /HUNG .* NOT restarting: the last watchdog restart/.test(e))).toBe(true);
+  });
+
+  it('node as PID 1 (SIGKILL ignored): the kill is never armed, a loud line instead, the budget is untouched', () => {
+    const { ev, run, tick, budget } = stall([], false);
+    run(GRACE_MS); tick();
+    run(4 * MIN + 10_000 + MIN);
+    expect(ev).toContain('ask'); // a live main thread can still save and exit
+    expect(ev).not.toContain('kill');
+    expect(ev.some(e => /cannot kill itself \(PID 1\)/.test(e))).toBe(true);
+    expect(budget.trips).toEqual([]);
+  });
+
+  it('budget file cannot be written (read-only /data): no kill, a loud line', () => {
+    const ev: string[] = [];
+    const ro: Budget = { load: () => [], save: () => { throw new Error('EROFS: read-only file system'); } };
+    const s = new StallWatch({ stallMs: 4 * MIN, hardMs: MIN, graceMs: 0, bootAt: Date.now() }, {
+      lastBeat: () => T0, ask: () => ev.push('ask'), claim: now => safeClaim(ro, now), kill: () => ev.push('kill'), say: m => ev.push(m),
+    });
+    for (let t = 0; t < 6 * MIN; t += 10_000) { vi.advanceTimersByTime(10_000); s.check(); }
+    expect(ev).toContain('ask');
+    expect(ev).not.toContain('kill');
+    expect(ev.some(e => /NOT restarting: the restart budget file cannot be written \(EROFS/.test(e))).toBe(true);
   });
 
   it('ticks coming back before the hard limit cancel the question', () => {
@@ -265,7 +295,7 @@ describe('watchdog in the real server', () => {
     expect(out.indexOf('Saved.')).toBeGreaterThan(out.indexOf('[watchdog] the game loop is stuck: no game tick'));
   }, 30_000);
 
-  it('stall rule, main thread blocked by a busy loop: no answer → the worker kills the process', async () => {
+  it('stall rule, main thread blocked by an endless synchronous loop: no answer → the worker kills the process', async () => {
     const srv = await startServer({ LEO_WATCHDOG: '1', LEO_WATCHDOG_GRACE: '0', LEO_WATCHDOG_STALL: '2', LEO_WATCHDOG_HARD: '1', LEO_TEST_HANG: 'busy', LEO_TEST_HANG_AFTER: '1', LEO_NO_BOTS: '1' });
     servers.push(srv);
     const e = await exitOf(srv);
