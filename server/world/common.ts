@@ -24,6 +24,8 @@ export interface Player {
   /** 📻 Molly's call waiting for Y/N, and when the last one came (ms) */
   call?: import('./calls').Call | null; lastCallAt?: number;
   lastFeedbackAt?: number;
+  /** 📊 `tm` telemetry limiter state (this session) and the login time (inst_open bucket) */
+  tm?: { last: Record<string, number>; n: number }; loginAt?: number; instChecked?: boolean;
   /** 🪰 Neuro Lab spam guard: last message (ms), last time per kind (ms), recent page timestamps (dedupe) */
   neuroGuard?: { at: number; kind: Record<string, number>; ts: number[] };
   /** 📍 last team ping (game time) */
@@ -65,7 +67,7 @@ export function newPlayer(id: number, ws: WebSocket, profile: Profile, ip: strin
     hearts: 5, life: LifeState.Alive, lifeUntil: 0, invulnUntil: 0, lastZap: 0, kbBudget: 0, chatTimes: [],
     battle: false, lastHitAt: -99, lastHitBy: 0, cloakUntil: 0, frozenUntil: 0, hover: false, emoteUntil: 0,
     cdFreeze: 0, cdCloak: 0, cdTeleport: 0, petNext: 0, petZapNext: 0, nightWatch: false, coinFrac: 0, lastFive: new Map(), biomeCheck: 0, offer: null,
-    rover: false, ride: 0, prevX: 0, prevZ: 0, moveAllowance: 0, riseLeft: 0, tpPending: null, battleToggleAt: -99, offerSentAt: -99, studying: false, task: null, recentGens: [] };
+    rover: false, ride: 0, prevX: 0, prevZ: 0, moveAllowance: 0, riseLeft: 0, tpPending: null, battleToggleAt: -99, offerSentAt: -99, studying: false, task: null, recentGens: [], loginAt: Date.now() };
 }
 
 export interface Bot {

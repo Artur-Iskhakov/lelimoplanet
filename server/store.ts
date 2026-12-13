@@ -163,6 +163,10 @@ export class Database {
     try { this.db.prepare('INSERT INTO metrics (ts, player, kind, value, info) VALUES (?, ?, ?, ?, ?)').run(new Date().toISOString(), player.toLowerCase(), kind, value, info ?? null); }
     catch (e) { log.error('[db] metric not saved', e); }
   }
+  /** 📊 Has this player any row of this kind? (inst_open is written once per player) */
+  hasMetric(player: string, kind: string) {
+    try { return !!this.db.prepare('SELECT 1 AS x FROM metrics WHERE player = ? AND kind = ? LIMIT 1').get(player.toLowerCase(), kind); } catch { return true; }
+  }
   /** 📊 Sums per player and kind since a time (ISO). */
   metricSums(since: string) {
     return this.db.prepare('SELECT player, kind, SUM(value) AS total, COUNT(*) AS n FROM metrics WHERE ts >= ? GROUP BY player, kind')
@@ -274,9 +278,10 @@ export class Store {
   /** Profiles of players online right now — always saved on flush. */
   online: () => Profile[] = () => [];
 
-  flush() {
+  /** write changed profiles; false = something could not be written (database locked or closed), kept dirty for the next try */
+  flush(): boolean {
     if (this.allDirty) { for (const p of this.online()) this.dirtyKeys.add(p.name.toLowerCase()); this.allDirty = false; }
-    if (!this.dirtyKeys.size) return;
+    if (!this.dirtyKeys.size) return true;
     const keys = [...this.dirtyKeys];
     try {
       const now = new Date().toISOString();
@@ -289,7 +294,8 @@ export class Store {
         }
       });
       for (const k of keys) this.dirtyKeys.delete(k);
-    } catch (e) { log.error('[db] saving players failed (will retry)', e); }
+      return true;
+    } catch (e) { log.error('[db] saving players failed (will retry)', e); return false; }
   }
 }
 
@@ -324,12 +330,14 @@ export class WorldSave {
     setInterval(() => this.flush(), 2000).unref();
   }
   markDirty() { this.dirty = true; }
-  flush() {
-    if (!this.dirty) return;
+  /** false = could not be written (database locked or closed), stays dirty for the next try */
+  flush(): boolean {
+    if (!this.dirty) return true;
     try {
       this.d.db.prepare('INSERT INTO kv (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').run('world', JSON.stringify(this.data));
       this.dirty = false;
-    } catch (e) { log.error('[db] saving world failed (will retry)', e); }
+      return true;
+    } catch (e) { log.error('[db] saving world failed (will retry)', e); return false; }
   }
 }
 

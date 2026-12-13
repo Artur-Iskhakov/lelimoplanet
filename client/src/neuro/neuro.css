@@ -110,6 +110,7 @@ a { color: var(--cyan); }
 .toggle input:focus-visible + i { outline: 2px solid var(--cyan); outline-offset: 2px; }
 .ctl { display: flex; align-items: center; gap: 6px; margin-left: auto; }
 .icon, .plain { height: 34px; min-width: 34px; padding: 0 9px; border-radius: 9px; border: 1px solid var(--line); background: rgba(255, 255, 255, 0.04); white-space: nowrap; font-size: 14px; }
+.icon.tap { min-height: 44px; min-width: 44px; }
 .icon:hover, .plain:hover, .plain.on { border-color: var(--line-hi); background: rgba(255, 255, 255, 0.08); }
 .seg { margin: 0; padding: 0; min-width: 0; display: inline-flex; border: 1px solid var(--line); border-radius: 9px; overflow: hidden; background: rgba(255, 255, 255, 0.03); }
 .seg button { height: 32px; padding: 0 8px; border: 0; background: none; color: var(--dim); font-size: 14px; }

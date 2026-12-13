@@ -1,6 +1,7 @@
 // 🪰 Neuro Lab → ⭐ Molly Stars. This page has no server connection: it notices when an experiment succeeds
 // (AchievementDetector, pure logic, unit-tested) and posts it on a BroadcastChannel (NeuroLink). The game tab
 // (client/src/neuroBridge.ts) forwards it to the server and sends the answer back the same way.
+import type { TmKind } from '../../../shared/telemetry';
 import { NEURO_CHANNEL, NEURO_LABEL, parseNeuroBus, type NeuroBus, type NeuroKind } from '../../../shared/neuro';
 import type { MotorKey, Reinforce } from './types';
 
@@ -141,6 +142,8 @@ export interface LinkOptions {
   /** make the channel (tests pass a fake); null = BroadcastChannel is missing */
   channel?: () => Bus | null;
   onChange(): void;
+  /** called each time a game tab becomes linked */
+  onLinked?(): void;
   onStars(m: Extract<NeuroBus, { t: 'neuroStars' }>): void;
   pingMs?: number;
   /** no answer for this long → "open Leo Planet" */
@@ -180,6 +183,10 @@ export class NeuroLink {
     this.queue = [...this.queue.filter(q => q.kind !== kind), { kind, ts }].slice(-5);
     this.flush();
   }
+  /** 📊 telemetry number for the game tab (dropped when no game tab is linked; never queued) */
+  tm(k: Extract<TmKind, 'neuro_open' | 'neuro_goal'>, v: number) {
+    if (this.linked && this.bus) this.bus.postMessage({ t: 'neuroTm', k, v } satisfies NeuroBus);
+  }
   get pending() { return this.queue.length; }
   private flush() {
     if (!this.linked || !this.bus) return;
@@ -189,6 +196,7 @@ export class NeuroLink {
   private setLinked(v: boolean | null) {
     if (v === this.linked) return;
     this.linked = v; this.o.onChange();
+    if (v) this.o.onLinked?.();
     this.flush();
   }
   private onMessage(d: unknown) {

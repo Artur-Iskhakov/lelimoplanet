@@ -188,24 +188,33 @@ describe('raid rules without test shortcuts', () => {
   let s2: TestServer;
   beforeAll(async () => { s2 = await startServer({ LEO_FREEZE_PHASE: '0.75', LEO_NO_BOTS: '1', LEO_NPC_RAID_CHANCE: '0', LEO_REL_COOLDOWN: '1' }); });
   afterAll(async () => { await s2.stop(); });
+  let round = 0;
   it('a war declared tonight allows raids only from the next night; new players are shielded; nobody leaves a clan at war at night', async () => {
-    const d = await Client.open(s2.port, { 'cf-connecting-ip': '10.5.0.1' }); await d.join('Newbie');
-    const a = await Client.open(s2.port, { 'cf-connecting-ip': '10.5.0.2' }); await a.join('Hasty');
-    await d.act(() => d.send({ t: 'clan', act: 'create', name: 'Fresh Ones', tag: 'NEW' }), m => m.t === 'clans' && m.clans.some((c: any) => c.tag === 'NEW'));
-    await a.act(() => a.send({ t: 'clan', act: 'create', name: 'Hasty Ones', tag: 'FAST' }), m => m.t === 'clans' && m.clans.some((c: any) => c.tag === 'FAST'));
-    const fresh = [...a.msgs].reverse().find(m => m.t === 'clans').clans.find((c: any) => c.tag === 'NEW');
-    await d.act(() => s2.admin('give Newbie 100'), m => m.t === 'you' && m.you.vault >= 100);
-    const s = quietSpot();
-    await moveTo(s2, d, 'Newbie', s.x - 4, s.z);
-    const built = await d.act(() => d.send({ t: 'build', m: 'wall', x: s.x, z: s.z, rot: 0 }), m => m.t === 'mods' || m.t === 'err');
-    if (built.t === 'err') throw new Error(built.msg);
-    await a.act(() => a.send({ t: 'clan', act: 'rel', clan: fresh.id, rel: 'war' }), m => m.t === 'clans' && m.rels.some((r: any[]) => r[2] === 'war'));
-    await moveTo(s2, a, 'Hasty', s.x - 6, s.z + 0.5);
-    await a.act(() => a.send({ t: 'battle', on: true }), m => m.t === 'you' && m.you.battle);
-    const why = await zapUntil(a, s.x, s.z, a, m => m.t === 'err');
-    expect(why.msg).toMatch(/started tonight/);
-    const stay = await d.act(() => d.send({ t: 'clan', act: 'leave' }), m => m.t === 'err');
-    expect(stay.msg).toMatch(/at war/);
-    a.close(); d.close();
+    // CI retries a failed test once on the same server: a retry needs its own players, clans and spot
+    const n = ++round > 1 ? String(round) : '', dn = `Newbie${n}`, an = `Hasty${n}`, freshTag = n ? `NW${n}` : 'NEW', fastTag = n ? `FS${n}` : 'FAST';
+    const d = await Client.open(s2.port, { 'cf-connecting-ip': `10.5.${round}.1` }); await d.join(dn);
+    const a = await Client.open(s2.port, { 'cf-connecting-ip': `10.5.${round}.2` }); await a.join(an);
+    try {
+      await d.act(() => d.send({ t: 'clan', act: 'create', name: `Fresh Ones${n}`, tag: freshTag }), m => m.t === 'clans' && m.clans.some((c: any) => c.tag === freshTag));
+      await a.act(() => a.send({ t: 'clan', act: 'create', name: `Hasty Ones${n}`, tag: fastTag }), m => m.t === 'clans' && m.clans.some((c: any) => c.tag === fastTag));
+      const fresh = [...a.msgs].reverse().find(m => m.t === 'clans').clans.find((c: any) => c.tag === freshTag);
+      await d.act(() => s2.admin(`give ${dn} 100`), m => m.t === 'you' && m.you.vault >= 100);
+      const s = quietSpot();
+      await moveTo(s2, d, dn, s.x - 4, s.z);
+      const built = await d.act(() => d.send({ t: 'build', m: 'wall', x: s.x, z: s.z, rot: 0 }), m => m.t === 'mods' || m.t === 'err');
+      if (built.t === 'err') throw new Error(built.msg);
+      await moveTo(s2, a, an, s.x - 6, s.z + 0.5);
+      await a.act(() => a.send({ t: 'battle', on: true }), m => m.t === 'you' && m.you.battle);
+      // The server decides "night" on its first tick and stamps the night's start then; a war declared before
+      // that stamp counts as older than tonight (and the shield message wins). The night rule is checked before
+      // the war rule, so "not at war" can only come once the night has started: wait for it, then declare.
+      await zapUntil(a, s.x, s.z, a, m => m.t === 'err' && /not at war/.test(m.msg));
+      await a.act(() => a.send({ t: 'clan', act: 'rel', clan: fresh.id, rel: 'war' }), m => m.t === 'clans' && m.rels.some((r: any[]) => r[2] === 'war'));
+      // the war rule is checked before the shield rule: this message proves the war is tonight's
+      const why = await zapUntil(a, s.x, s.z, a, m => m.t === 'err' && !/not at war/.test(m.msg));
+      expect(why.msg).toMatch(/started tonight/);
+      const stay = await d.act(() => d.send({ t: 'clan', act: 'leave' }), m => m.t === 'err');
+      expect(stay.msg).toMatch(/at war/);
+    } finally { a.close(); d.close(); }
   }, 60_000);
 });

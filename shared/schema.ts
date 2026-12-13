@@ -7,6 +7,7 @@ import { NEURO_KINDS } from './neuro';
 import { NOVA } from './planets';
 import { TECH } from './learning/tech';
 import { TOPICS } from './learning/topics';
+import { TM_COUNT, TM_KINDS, tmValid } from './telemetry';
 
 const num = (min: number, max: number) => z.number().finite().min(min).max(max);
 const int = (min: number, max: number) => z.number().int().min(min).max(max);
@@ -64,6 +65,8 @@ export const ClientMsgSchema = z.discriminatedUnion('t', [
   z.object({ t: z.literal('siegeEarly') }),
   z.object({ t: z.literal('ping'), x: coord, z: coord }),
   z.object({ t: z.literal('arcade'), act: z.enum(['start', 'answer', 'end', 'quit']), a: num(-1e7, 1e7).optional() }),
+  // 📊 slice telemetry: k from a fixed list, v a small integer index checked per k; strict = unknown keys are refused
+  z.object({ t: z.literal('tm'), k: z.enum(TM_KINDS), v: z.number().int().min(0).max(Math.max(...Object.values(TM_COUNT)) - 1) }).strict().refine(m => tmValid(m.k, m.v)),
   z.object({ t: z.literal('neuro'), kind: z.enum(NEURO_KINDS), ts: num(0, 1e15).optional() }),
   z.object({
     t: z.literal('clan'), act: z.enum(['create', 'invite', 'join', 'decline', 'leave', 'kick', 'lead', 'rel', 'answer', 'merge', 'role']),

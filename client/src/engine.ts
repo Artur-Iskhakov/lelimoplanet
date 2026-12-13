@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { redFlashLimiter } from '../../shared/calm';
+import { isCalm } from './calm';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
@@ -28,7 +30,7 @@ const GradeShader = {
       c.rgb += vec3(-0.012, 0.0, 0.018) * (1.0 - l) + vec3(0.015, 0.006, -0.01) * l;
       c.rgb *= tint;
       vec2 d = vUv - 0.5; c.rgb *= 1.0 - dot(d, d) * vignette * 2.2;
-      c.rgb = mix(c.rgb, vec3(1.0, 0.25, 0.3), flash * 0.35);
+      c.rgb = mix(c.rgb, vec3(1.0, 0.55, 0.57), flash * 0.3);
       gl_FragColor = c;
     }`,
 };
@@ -48,6 +50,9 @@ export class Engine {
   preRender: (() => void)[] = [];
   shakeAmt = 0;
   baseFov = 62;
+  private readonly redFlash = redFlashLimiter();
+  /** U17: the red hit flash, at most once per 500 ms, softer red, never in Calm lights. */
+  hitFlash(nowMs: number) { if (!isCalm() && this.redFlash.try(nowMs)) this.grade.uniforms.flash.value = 0.8; }
 
   constructor(container: HTMLElement) {
     this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
@@ -118,7 +123,8 @@ export class Engine {
     this.sun.target.position.set(x, y, z);
   }
 
-  shake(amount: number) { this.shakeAmt = Math.min(1.2, this.shakeAmt + amount); }
+  /** U17: no camera shake in Calm lights. */
+  shake(amount: number) { if (isCalm()) return; this.shakeAmt = Math.min(1.2, this.shakeAmt + amount); }
 
   render(dt: number) {
     if (this.shakeAmt > 0.001) {
@@ -131,7 +137,7 @@ export class Engine {
     for (const f of this.preRender) f();
     const g = this.grade.uniforms;
     g.flash.value = Math.max(0, g.flash.value - dt * 4);
-    if (PRESETS[this.preset].bloom) this.composer.render(dt);
+    if (PRESETS[this.preset].bloom && !isCalm()) this.composer.render(dt);
     else this.renderer.render(this.scene, this.camera);
   }
 }
