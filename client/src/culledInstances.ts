@@ -9,6 +9,7 @@
 import * as THREE from 'three';
 import { SimplifyModifier } from 'three/addons/modifiers/SimplifyModifier.js';
 import { fitModel } from './modelLib';
+import { quietRandom } from './quietRandom';
 
 /** Share of triangles the far copy aims to keep (leaf cards cannot get that low and keep their original). */
 const LOD1_KEEP = 0.5;
@@ -40,7 +41,7 @@ export class CulledInstances {
   addMesh(geo: THREE.BufferGeometry, mat: THREE.Material, mats: THREE.Matrix4[], colors: Float32Array | null, cast: boolean, receive: boolean) {
     if (!mats.length) return;
     if (!geo.boundingSphere) geo.computeBoundingSphere();
-    const k = this.addKind([{ geo, mat, local: new THREE.Matrix4(), cast }], mats, geo.boundingSphere!, colors, false);
+    const k = quietRandom(() => this.addKind([{ geo, mat, local: new THREE.Matrix4(), cast }], mats, geo.boundingSphere!, colors, false));
     for (const im of k.parts[0].meshes) im.receiveShadow = receive;
   }
 

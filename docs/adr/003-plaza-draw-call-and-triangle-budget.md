@@ -23,6 +23,10 @@ The first stress run reported 1314 calls / 3.22 M triangles. Two causes:
 - **Grass**: blade cones are open-ended (the base caps faced the ground); tufts beyond the preset's `grassR` are not drawn and shrink
   to nothing over the last quarter (no pop). **Terrain**: 6 × 6 tiles sharing one vertex buffer, culled per tile.
 - The spec skips the intro (as the other specs do); the overview is reported in the PR, not asserted.
+- **Random stream unchanged.** three.js draws a random UUID per new object; the extra objects (tiles, merged meshes,
+  per-copy instances) are created inside `quietRandom()` (private generator), and the props keep their per-piece materials
+  (`mergeStatic` groups by material settings), so the seeded golden runs roll the same new-player suit colour as before.
+- Hero GLB models (Finn, Barbara) are skinned and never merged: `rigidMerge` only folds the hand-made astronaut and monsters.
 
 ## Consequences
 - Plaza at play height (Medium): ~300 calls, 0.66–0.93 M triangles depending on the camera direction (was 772 / 2.36 M).

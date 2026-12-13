@@ -2,6 +2,7 @@
 // draw calls changes. Used for the hand-made avatars and the static plaza / camp props.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { quietRandom } from './quietRandom';
 
 const KEEP = ['position', 'normal', 'uv'];
 
@@ -24,7 +25,7 @@ function harmonise(geos: THREE.BufferGeometry[]) {
  * `skip`: subtrees left as they are (pieces that spin, hide or change on their own).
  * `bounds`: a sphere in `root` space that holds every pose; without it, the rest pose's sphere grown by `pad` metres.
  */
-export function rigidMerge(root: THREE.Object3D, opts: { bounds?: THREE.Sphere; pad?: number; noShadow?: Set<THREE.Material>; skip?: Set<THREE.Object3D> } = {}) {
+function rigidMergeImpl(root: THREE.Object3D, opts: { bounds?: THREE.Sphere; pad?: number; noShadow?: Set<THREE.Material>; skip?: Set<THREE.Object3D> } = {}) {
   const noShadow = opts.noShadow ?? new Set<THREE.Material>(), skip = opts.skip ?? new Set<THREE.Object3D>();
   root.updateMatrixWorld(true);
   const meshes: THREE.Mesh[] = [];
@@ -85,7 +86,7 @@ export function rigidMerge(root: THREE.Object3D, opts: { bounds?: THREE.Sphere; 
  * Static props: meshes under `root` that share a material (and shadow flags) become one mesh, in `root` space.
  * `skip`: objects that move or are changed later (their whole subtree stays as it is).
  */
-export function mergeStatic(root: THREE.Object3D, skip: Set<THREE.Object3D> = new Set()) {
+function mergeStaticImpl(root: THREE.Object3D, skip: Set<THREE.Object3D> = new Set()) {
   root.updateMatrixWorld(true);
   const rootInv = root.matrixWorld.clone().invert();
   const groups = new Map<string, { mat: THREE.Material; cast: boolean; recv: boolean; order: number; list: THREE.Mesh[] }>();
@@ -94,7 +95,7 @@ export function mergeStatic(root: THREE.Object3D, skip: Set<THREE.Object3D> = ne
     const m = o as THREE.Mesh;
     if (m.isMesh && !(m as THREE.InstancedMesh).isInstancedMesh && !(m as THREE.SkinnedMesh).isSkinnedMesh && !Array.isArray(m.material) && m.visible && !m.geometry.morphAttributes.position) {
       const mat = m.material as THREE.Material;
-      const key = `${mat.uuid}|${m.castShadow}|${m.receiveShadow}|${m.renderOrder}`;
+      const key = `${matKey(mat)}|${m.castShadow}|${m.receiveShadow}|${m.renderOrder}`;
       const e = groups.get(key) ?? { mat, cast: m.castShadow, recv: m.receiveShadow, order: m.renderOrder, list: [] };
       e.list.push(m); groups.set(key, e);
     }
@@ -121,7 +122,7 @@ export function mergeStatic(root: THREE.Object3D, skip: Set<THREE.Object3D> = ne
  * Static meshes with material arrays (coins: side + two faces) as ONE mesh whose groups are sorted by material,
  * so it costs one draw call per distinct material instead of one per group per mesh. Positions in `root` space.
  */
-export function mergeGrouped(root: THREE.Object3D, meshes: THREE.Mesh[]) {
+function mergeGroupedImpl(root: THREE.Object3D, meshes: THREE.Mesh[]) {
   root.updateMatrixWorld(true);
   const rootInv = root.matrixWorld.clone().invert(), t = new THREE.Matrix4();
   const byMat = new Map<THREE.Material, Record<string, number[]>>();
@@ -155,3 +156,16 @@ export function mergeGrouped(root: THREE.Object3D, meshes: THREE.Mesh[]) {
   root.add(mesh);
   return mesh;
 }
+
+/** Materials made piece by piece with the same settings count as one (the first is kept, e.g. a registered lamp). */
+function matKey(m: THREE.Material) {
+  const a = m as THREE.MeshStandardMaterial & { clearcoat?: number };
+  return [m.type, a.color?.getHex(), a.emissive?.getHex(), a.emissiveIntensity, a.roughness, a.metalness, a.clearcoat, a.flatShading, a.wireframe,
+    m.transparent, m.opacity, m.side, m.blending, m.depthWrite, m.depthTest, a.map?.uuid, a.emissiveMap?.uuid, a.envMapIntensity, a.vertexColors,
+    m.onBeforeCompile.toString() === THREE.Material.prototype.onBeforeCompile.toString() ? '' : m.uuid].join(',');
+}
+
+// every merge runs with quietRandom: the new geometries and meshes must not shift the page's random stream
+export const rigidMerge = (...a: Parameters<typeof rigidMergeImpl>) => quietRandom(() => rigidMergeImpl(...a));
+export const mergeStatic = (...a: Parameters<typeof mergeStaticImpl>) => quietRandom(() => mergeStaticImpl(...a));
+export const mergeGrouped = (...a: Parameters<typeof mergeGroupedImpl>) => quietRandom(() => mergeGroupedImpl(...a));

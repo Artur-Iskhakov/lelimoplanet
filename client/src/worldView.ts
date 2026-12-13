@@ -9,6 +9,7 @@ import { makeColonyShip } from './models';
 import { models, type ModelName } from './modelLib';
 import { CulledInstances } from './culledInstances';
 import { mergeStatic } from './merge';
+import { quietRandom } from './quietRandom';
 import { VOLCANO, LAVA_Y, LAB_POS } from '../../shared/config';
 import { decorations, camps } from '../../shared/world';
 import { CREWS } from '../../shared/crews';
@@ -160,31 +161,34 @@ export class WorldView {
     };
     // perf (VS-01): 6 x 6 tiles that share the vertex buffers (same triangles, same normals at the seams);
     // each tile has its own index and bounding sphere, so the tiles outside the view are skipped
-    const T = 6, cells = N - 1, g = new THREE.Group(), box = new THREE.Box3(), v = new THREE.Vector3();
-    for (let tj = 0; tj < T; tj++) for (let ti = 0; ti < T; ti++) {
-      const j0 = Math.floor(cells * tj / T), j1 = Math.floor(cells * (tj + 1) / T), i0 = Math.floor(cells * ti / T), i1 = Math.floor(cells * (ti + 1) / T);
-      const sub: number[] = [];
-      box.makeEmpty();
-      for (let j = j0; j < j1; j++) for (let i = i0; i < i1; i++) {
-        const k = (j * cells + i) * 6;
-        for (let q = 0; q < 6; q++) sub.push(idx[k + q]);
+    THREE.MathUtils.generateUUID(); // the single terrain mesh these tiles replace drew one UUID: keep the page's random stream in step
+    return quietRandom(() => {
+      const T = 6, cells = N - 1, g = new THREE.Group(), box = new THREE.Box3(), v = new THREE.Vector3();
+      for (let tj = 0; tj < T; tj++) for (let ti = 0; ti < T; ti++) {
+        const j0 = Math.floor(cells * tj / T), j1 = Math.floor(cells * (tj + 1) / T), i0 = Math.floor(cells * ti / T), i1 = Math.floor(cells * (ti + 1) / T);
+        const sub: number[] = [];
+        box.makeEmpty();
+        for (let j = j0; j < j1; j++) for (let i = i0; i < i1; i++) {
+          const k = (j * cells + i) * 6;
+          for (let q = 0; q < 6; q++) sub.push(idx[k + q]);
+        }
+        for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) box.expandByPoint(v.fromArray(pos, (j * N + i) * 3));
+        const tile = new THREE.BufferGeometry();
+        for (const [name, a] of Object.entries(geo.attributes)) tile.setAttribute(name, a);
+        tile.setIndex(sub);
+        tile.boundingBox = box.clone(); tile.boundingSphere = box.getBoundingSphere(new THREE.Sphere());
+        const mesh = new THREE.Mesh(tile, mat);
+        mesh.receiveShadow = true;
+        g.add(mesh);
       }
-      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) box.expandByPoint(v.fromArray(pos, (j * N + i) * 3));
-      const tile = new THREE.BufferGeometry();
-      for (const [name, a] of Object.entries(geo.attributes)) tile.setAttribute(name, a);
-      tile.setIndex(sub);
-      tile.boundingBox = box.clone(); tile.boundingSphere = box.getBoundingSphere(new THREE.Sphere());
-      const mesh = new THREE.Mesh(tile, mat);
-      mesh.receiveShadow = true;
-      g.add(mesh);
-    }
-    return g;
+      return g;
+    });
   }
   lavaTime = { value: 0 };
   /** the hand-made trees (hidden when the professional models arrive) */
   private procTrees: THREE.Object3D[] = [];
   /** model trees and rocks: culled (and trees LOD-switched) one by one every frame (culledInstances.ts) */
-  private culled = new CulledInstances();
+  private culled = quietRandom(() => new CulledInstances());
 
   /** 🎨 Medium/High graphics: stylized model trees instead of the hand-made ones (alien trees in the Violet Woods). */
   useModels() {
@@ -317,22 +321,15 @@ export class WorldView {
   private portal(x: number, z: number, label: string, rot = 0) {
     const g = new THREE.Group(), y = heightAt(x, z);
     const cols = [0xff5f7a, 0xffb84a, 0xffe14f, 0x5cff9d, 0x4fb8ff, 0xb48cff];
-    cols.forEach((c, i) => { const r = new THREE.Mesh(new THREE.TorusGeometry(1.9 - i * 0.12, 0.07, 8, 40), this.portalMat(c)); g.add(r); });
+    cols.forEach((c, i) => { const r = new THREE.Mesh(new THREE.TorusGeometry(1.9 - i * 0.12, 0.07, 8, 40), new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.9 })); g.add(r); });
     const disc = new THREE.Mesh(new THREE.CircleGeometry(1.25, 32), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55, side: THREE.DoubleSide }));
     g.add(disc); this.toySpin.push(disc);
     g.position.set(x, y + 2.1, z); g.rotation.y = rot;
     const s = this.sign(label, '#7a3cff', 6); s.position.set(x, y + 4.6, z);
     const out = new THREE.Group(); out.add(g, s);
-    const base = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.6, 0.25, 24), this.portalMat(-1));
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.6, 0.25, 24), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4 }));
     base.position.set(x, y + 0.12, z); out.add(base);
     return out;
-  }
-  private portalMats = new Map<number, THREE.MeshStandardMaterial>();
-  /** Ring colour (or -1 for the white base): the same material for both portals. */
-  private portalMat(c: number) {
-    let m = this.portalMats.get(c);
-    if (!m) { m = c < 0 ? new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4 }) : new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.9 }); this.portalMats.set(c, m); }
-    return m;
   }
   private toySpin: THREE.Object3D[] = [];
   private toyBob: THREE.Object3D[] = [];
@@ -341,9 +338,7 @@ export class WorldView {
     const g = new THREE.Group();
     const at = (o: THREE.Object3D, x: number, z: number, dy = 0) => { o.position.set(x, heightAt(x, z) + dy, z); g.add(o); return o; };
     const pastel = [0xff8fab, 0xffc36b, 0xfff07a, 0x8af5b8, 0x8fd3ff, 0xc8a8ff];
-    const mats = new Map<number, THREE.MeshStandardMaterial>(); // one material per colour, so equal pieces merge
-    const mat = (c: number) => { let m = mats.get(c); if (!m) { m = new THREE.MeshStandardMaterial({ color: c, roughness: 0.45 }); mats.set(c, m); } return m; };
-    const ballMat = new THREE.MeshStandardMaterial({ color: 0xffe14f, emissive: 0xffc800, emissiveIntensity: 0.8 });
+    const mat = (c: number) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.45 });
     // play stations: a little round house in a bright colour with a big sign
     TOY_STATIONS.forEach((s, i) => {
       const game = TOY_GAMES.find(x => x.id === s.game)!, c = pastel[i % pastel.length];
@@ -351,7 +346,7 @@ export class WorldView {
       const wall = new THREE.Mesh(new THREE.CylinderGeometry(1.8, 1.9, 1.8, 24), mat(0xffffff)); wall.position.y = 0.9;
       const roof = new THREE.Mesh(new THREE.ConeGeometry(2.4, 1.8, 24), mat(c)); roof.position.y = 2.7;
       const door = new THREE.Mesh(new THREE.BoxGeometry(1.0, 1.3, 0.2), mat(c)); door.position.set(0, 0.65, 1.85);
-      const ball = new THREE.Mesh(new THREE.SphereGeometry(0.3, 16, 12), ballMat); ball.position.y = 3.75;
+      const ball = new THREE.Mesh(new THREE.SphereGeometry(0.3, 16, 12), new THREE.MeshStandardMaterial({ color: 0xffe14f, emissive: 0xffc800, emissiveIntensity: 0.8 })); ball.position.y = 3.75;
       h.add(wall, roof, door, ball);
       h.traverse(o => { if ((o as THREE.Mesh).isMesh) o.castShadow = true; });
       at(h, s.x, s.z); h.rotation.y = Math.atan2(TOY.x - s.x, TOY.z - s.z);
@@ -649,22 +644,21 @@ export class WorldView {
     const podWin = new THREE.Mesh(new THREE.CircleGeometry(0.45, 16), new THREE.MeshStandardMaterial({ color: 0x0a1a2a, emissive: 0xffa040, emissiveIntensity: 1.4 }));
     podWin.position.set(11.1, top + 1.7, 10.2);
     g.add(pod, podTop, podWin);
-    // light pylons (one post and one lamp material for all, so the pylons merge into 2 draw calls)
-    const postMat = new THREE.MeshStandardMaterial({ color: 0x2b2e38, metalness: 0.7, roughness: 0.35 });
-    const lm = new THREE.MeshStandardMaterial({ color: 0xbff4ff, emissive: 0x7fe6ff, emissiveIntensity: 1.5 });
-    this.env.registerLamp(lm);
+    // light pylons
     for (let k = 0; k < 8; k++) {
       const a = (k / 8) * Math.PI * 2 + 0.2;
       const lx = Math.cos(a) * (PLAZA_RADIUS - 1.6), lz = Math.sin(a) * (PLAZA_RADIUS - 1.6);
       if (Math.hypot(lx - SHOP_POS.x, lz - SHOP_POS.z) < 6 || Math.hypot(lx - 11, lz - 9) < 3 || Math.hypot(lx - TOY_PORTAL.x, lz - TOY_PORTAL.z) < 3) continue;
-      const post = new THREE.Mesh(new THREE.BoxGeometry(0.22, 3.2, 0.22), postMat);
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.22, 3.2, 0.22), new THREE.MeshStandardMaterial({ color: 0x2b2e38, metalness: 0.7, roughness: 0.35 }));
       post.position.set(lx, top + 1.6, lz); post.castShadow = true;
+      const lm = new THREE.MeshStandardMaterial({ color: 0xbff4ff, emissive: 0x7fe6ff, emissiveIntensity: 1.5 });
+      this.env.registerLamp(lm);
       const bar = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.2, 0.12), lm); bar.position.set(lx, top + 2.6, lz);
       g.add(post, bar);
     }
     g.add(this.buildShop(top));
     g.add(this.buildLab(top));
-    // perf (VS-01): static pieces that share a material become one mesh (moving ones stay as they are)
+    // perf (VS-01): static pieces with the same material settings become one mesh (moving ones stay as they are)
     mergeStatic(g, new Set<THREE.Object3D>([this.shopCoin, this.labStar, this.labHolo]));
     return g;
   }
@@ -755,12 +749,11 @@ export class WorldView {
 
   private buildCamps() {
     const g = new THREE.Group();
-    const shell = new THREE.MeshStandardMaterial({ color: 0xd9dde6, metalness: 0.5, roughness: 0.4 });
-    const crateMat = new THREE.MeshStandardMaterial({ color: 0x3a3f4a, roughness: 0.6, metalness: 0.4 });
     const flags = new Set<THREE.Object3D>();
     camps.forEach((c, i) => {
       const crew = CREWS[i];
       const y = heightAt(c.x, c.z);
+      const shell = new THREE.MeshStandardMaterial({ color: 0xd9dde6, metalness: 0.5, roughness: 0.4 });
       const accent = new THREE.MeshStandardMaterial({ color: crew.color, roughness: 0.5 });
       const glow = new THREE.MeshStandardMaterial({ color: 0x111111, emissive: crew.color, emissiveIntensity: 2 });
       this.env.registerLamp(glow);
@@ -773,12 +766,12 @@ export class WorldView {
       const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.15, 10, 8), glow); beacon.position.set(c.x + 3, y + 5.05, c.z);
       g.add(dome, band, door, pole, flag, beacon);
       for (let k = 0; k < 4; k++) {
-        const crate = new THREE.Mesh(new RoundedBoxGeometry(0.8, 0.8, 0.8, 2, 0.06), crateMat);
+        const crate = new THREE.Mesh(new RoundedBoxGeometry(0.8, 0.8, 0.8, 2, 0.06), new THREE.MeshStandardMaterial({ color: 0x3a3f4a, roughness: 0.6, metalness: 0.4 }));
         crate.position.set(c.x - 3 + (k % 2) * 0.85, y + 0.4 + Math.floor(k / 2) * 0.8, c.z + 1 - (k % 2) * 0.3); crate.rotation.y = k * 0.3; crate.castShadow = true;
         g.add(crate);
       }
     });
-    mergeStatic(g, flags); // perf (VS-01): flags wave, the rest is merged per material
+    mergeStatic(g, flags); // perf (VS-01): flags wave, the rest is merged by material settings
     this.campGroup = g;
     return g;
   }
