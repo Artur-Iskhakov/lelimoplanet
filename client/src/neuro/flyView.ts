@@ -5,6 +5,7 @@
 //
 // World mapping: world (x, y) in mm → three (x, 0, y), Y is up. Fly local frame: +X forward, +Y up, +Z right.
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { odorById } from './odors';
 import type { Drop, FlyBody, World } from './world';
@@ -45,10 +46,12 @@ const floorTex = (R: number) => canvasTex(2048, 2048, (x, w, h) => {
   x.strokeStyle = 'rgba(150,190,255,0.06)'; x.lineWidth = 2;
   for (let r = 10; r < R; r += 10) { x.beginPath(); x.arc(w / 2, h / 2, r * px, 0, TAU); x.stroke(); }
 });
-const stripeTex = () => canvasTex(256, 64, (x, w, h) => {
+/** abdomen: 6 tergites along the body axis (u grows towards the head); a thin dark band (3.5 % of the length) on the REAR edge of each (S8). */
+const BAND = 0.035;
+const stripeTex = () => canvasTex(512, 64, (x, w, h) => {
   x.fillStyle = '#b8874f'; x.fillRect(0, 0, w, h);
-  for (let i = 0; i < 5; i++) { const p = w * (0.08 + i * 0.16); x.fillStyle = 'rgba(52,32,18,0.9)'; x.fillRect(p, 0, w * 0.07, h); }
-  x.fillStyle = 'rgba(40,24,12,0.85)'; x.fillRect(0, 0, w * 0.06, h);
+  x.fillStyle = 'rgba(46,28,16,0.92)';
+  for (let i = 0; i < 6; i++) x.fillRect(w * (0.06 + i * 0.15), 0, w * BAND, h);
 });
 const eyeTex = () => canvasTex(256, 256, (x, w, h) => {
   x.fillStyle = '#a3171b'; x.fillRect(0, 0, w, h);
@@ -104,6 +107,34 @@ function limb(len: number, radius: number, mat: THREE.Material) {
 }
 interface Leg { j: number; s: number; yaw: THREE.Group; femur: THREE.Group; tibia: THREE.Group; tarsus: THREE.Group }
 
+// shared fly geometries (built once, shared by all instances: no extra draw calls per part)
+const unitCyl = (r0: number, r1: number, len: number, seg: number, x0 = 0) => {
+  const g = new THREE.CylinderGeometry(r1, r0, len, seg, 1); g.rotateZ(-Math.PI / 2); g.translate(x0 + len / 2, 0, 0); return g;
+};
+/** arista: a feathery shaft, ~8 dorsal + 2 ventral side branches and a forked tip (REAL: Drosophila arista), along +X, length ~0.5 */
+function aristaGeo() {
+  const parts: THREE.BufferGeometry[] = [unitCyl(0.013, 0.004, 0.5, 4)];
+  const br = (x: number, ang: number, len: number) => {
+    const g = unitCyl(0.006, 0.002, len, 3); g.rotateZ(ang); g.translate(x, 0, 0); parts.push(g);
+  };
+  for (let i = 0; i < 8; i++) br(0.04 + i * 0.05, 0.9 - i * 0.05, 0.17 - i * 0.008);
+  br(0.1, -0.9, 0.12); br(0.2, -0.9, 0.1);
+  br(0.5, 0.45, 0.1); br(0.5, -0.45, 0.1); // terminal fork
+  return mergeGeometries(parts)!;
+}
+/** tarsus: 5 segments (long first one) + 2 curved claws at the tip, along +X, length 0.6 (REAL: 5 tarsomeres, 2 claws) */
+function tarsusGeo() {
+  const parts: THREE.BufferGeometry[] = [];
+  const segs = [0.24, 0.1, 0.08, 0.07, 0.09]; let x = 0;
+  segs.forEach((l, i) => { parts.push(unitCyl(0.036 - i * 0.003, 0.033 - i * 0.003, l * 0.94, 6, x)); x += l; });
+  for (const s of [-1, 1]) {
+    const c = new THREE.ConeGeometry(0.02, 0.1, 5, 1); c.rotateZ(-Math.PI / 2 - 0.5); c.translate(0.05, -0.02, 0); c.rotateY(s * 0.45); c.translate(x - 0.02, 0, 0); parts.push(c);
+  }
+  return mergeGeometries(parts)!;
+}
+const ARISTA_GEO = aristaGeo(), TARSUS_GEO = tarsusGeo();
+const HALT_GEO = (() => { const k = new THREE.SphereGeometry(0.075, 10, 8); k.scale(1, 0.9, 0.9); k.translate(0.38, 0, 0); return mergeGeometries([unitCyl(0.022, 0.016, 0.36, 5), k])!; })();
+
 class FlyModel {
   root = new THREE.Group();
   body = new THREE.Group();
@@ -113,9 +144,9 @@ class FlyModel {
   probTip: THREE.Mesh;
   wings: { base: THREE.Group; flap: THREE.Group; s: number }[] = [];
   legs: Leg[] = [];
+  halteres: THREE.Group[] = [];
   constructor() {
     const chitin = new THREE.MeshStandardMaterial({ color: 0x9a7646, roughness: 0.5, metalness: 0.05 });
-    const dark = new THREE.MeshStandardMaterial({ color: 0x2c2724, roughness: 0.6 });
     const abdomenMat = new THREE.MeshStandardMaterial({ map: stripeTex(), roughness: 0.45 });
     const eyeMat = new THREE.MeshStandardMaterial({ map: eyeTex(), roughness: 0.25, metalness: 0.05, emissive: 0x2a0303 });
     const wingMat = new THREE.MeshPhysicalMaterial({
@@ -129,13 +160,17 @@ class FlyModel {
     this.root.add(this.body);
     this.body.add(sphere(0.55, chitin, [1.12, 0.92, 0.9], [0.3, 0.98, 0]));
     const abd = sphere(0.62, abdomenMat, [1.45, 0.82, 0.95], [-0.88, 0.92, 0]); abd.rotation.z = 0.08;
+    { // bands run across the body axis: u = position along x (the sphere's own u wraps around Y)
+      const g = abd.geometry, p = g.attributes.position, uv = g.attributes.uv;
+      for (let i = 0; i < p.count; i++) uv.setX(i, p.getX(i) / 0.62 * 0.5 + 0.5);
+    }
     this.body.add(abd);
     this.head.position.set(0.98, 1.08, 0); this.body.add(this.head);
     this.head.add(sphere(0.4, chitin, [0.75, 0.95, 1.1], [0.05, 0, 0]));
     for (const s of [-1, 1]) {
       const e = sphere(0.3, eyeMat, [0.85, 1.15, 0.78], [0.1, 0.02, s * 0.3]); e.rotation.y = s * 0.3; this.head.add(e);
       const ant = limb(0.22, 0.045, chitin); ant.position.set(0.28, 0.18, s * 0.09); ant.rotation.set(0, s * -0.45, 0.25); this.head.add(ant);
-      const ar = limb(0.26, 0.01, dark); ar.position.set(0.22, 0, 0); ar.rotation.set(0, s * -0.3, 0.55); ant.add(ar);
+      const ar = new THREE.Mesh(ARISTA_GEO, chitin); ar.position.set(0.22, 0, 0); ar.rotation.set(0, s * -0.3, 0.55); ant.add(ar);
     }
     this.prob.position.set(0.2, -0.28, 0); this.head.add(this.prob);
     const pm = new THREE.MeshStandardMaterial({ color: 0x8a6a48, roughness: 0.6 });
@@ -154,15 +189,21 @@ class FlyModel {
       const m = new THREE.Mesh(wg, wingMat); m.scale.z = s; m.renderOrder = 2; flap.add(m);
       this.body.add(base); this.wings.push({ base, flap, s });
     }
+    // halteres: one pair behind the wings on the metathorax, thin stalk + small knob (knob dia. <= 1/4 eye height)
+    for (const s of [-1, 1]) {
+      const h = new THREE.Group(); h.position.set(-0.1, 1.15, s * 0.3); h.rotation.set(0, -s * 1.9, -0.15);
+      h.add(new THREE.Mesh(HALT_GEO, chitin)); this.body.add(h); this.halteres.push(h);
+    }
     for (let j = 0; j < 3; j++) for (const s of [-1, 1]) {
       const [ax, ay, az] = LEG_ATTACH[j];
       const yaw = new THREE.Group(); yaw.position.set(ax, ay, s * az); this.body.add(yaw);
-      const femur = new THREE.Group(); yaw.add(femur); femur.add(limb(LEN.femur, 0.075, dark));
-      const tibia = new THREE.Group(); tibia.position.x = LEN.femur; femur.add(tibia); tibia.add(limb(LEN.tibia, 0.055, dark));
-      const tarsus = new THREE.Group(); tarsus.position.x = LEN.tibia; tibia.add(tarsus); tarsus.add(limb(LEN.tarsus, 0.035, dark));
+      const femur = new THREE.Group(); yaw.add(femur); femur.add(limb(LEN.femur, 0.075, chitin));
+      const tibia = new THREE.Group(); tibia.position.x = LEN.femur; femur.add(tibia); tibia.add(limb(LEN.tibia, 0.055, chitin));
+      const tarsus = new THREE.Group(); tarsus.position.x = LEN.tibia; tibia.add(tarsus); { const tm = new THREE.Mesh(TARSUS_GEO, chitin); tm.castShadow = true; tarsus.add(tm); };
       this.legs.push({ j, s, yaw, femur, tibia, tarsus });
     }
-    // the model is ~2.5 units long; a real fly is ~2.5 mm: scale 1 unit = 1 mm
+    // the modelled body is ~3.2 units long; scaled to ~2.5 so 1 unit = 1 mm (neuro-arena-scale)
+    this.body.scale.setScalar(0.8);
   }
 
   pose(f: FlyBody, t: number) {
@@ -183,6 +224,7 @@ class FlyModel {
       w.base.rotation.x = w.s * 0.12;
       w.flap.rotation.z = f.fly > 0 ? Math.sin(t * 0.45) * 0.9 : 0.06 + f.wings * 0.2;
     }
+    for (const h of this.halteres) h.rotation.z = -0.15 + (f.fly > 0 ? Math.sin(t * 0.45 + 1.6) * 0.5 : 0);
     for (const L of this.legs) {
       const { j, s } = L;
       let yaw = LEG_YAW[j], fem = 0.6, knee = 1.65, ank = 0.62;

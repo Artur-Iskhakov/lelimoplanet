@@ -1063,7 +1063,7 @@
     "source_url": "https://journals.biologists.com/dev/article/127/1/97/40733/",
     "source_title": "Roch F. & Akam M. (2000) Ultrabithorax and the control of cell morphology in Drosophila halteres. Development 127:97; Crickmore M.A. & Mann R.S. (2006) Development 133:4495; Kopp et al. / Wittkopp et al. on abdominal pigmentation; Chyb S. & Gompel N. (2013) Atlas of Drosophila Morphology (to be checked by a human)",
     "checked_at": "2026-11-22",
-    "simplification": "Shown giant; bristle count reduced; haltere proportion is estimated (length about 1/5 of the wing, knob <= 1/4 of eye height), not measured. Arena fly today: legs dark (wrong, must be tan), bands 7 % (too thick), no halteres or claws, plain arista: fix in VS-14 (after 2026-11-30). Source: science/reviews/2026-11-22-science-gate-style-lock.md.",
+    "simplification": "Shown giant; bristle count reduced; haltere proportion is estimated (length about 1/5 of the wing, knob <= 1/4 of eye height), not measured. Arena fly (VS-14, 2026-12-13): halteres, feathery arista (8 dorsal + 2 ventral branches, drawn schematically), tan legs, 5 tarsal segments + 2 claws, 6 thin rear-edge tergite bands (3.5 %); body scaled to about 2.5 mm. Source: science/reviews/2026-11-22-science-gate-style-lock.md.",
     "fiction_justification": null,
     "where": [
       "docs/art/STYLE_LOCK.md#Molly Lab exhibit",
