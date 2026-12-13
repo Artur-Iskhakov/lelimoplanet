@@ -155,6 +155,8 @@ export interface LinkOptions {
 export class NeuroLink {
   /** null = not known yet; true = a logged-in game tab answers; false = no game tab (or not logged in) */
   linked: boolean | null = null;
+  /** the game tab says the profile is a little astronaut (U9): the Neuro Lab opens the little path */
+  little = false;
   private bus: Bus | null;
   private queue: { kind: NeuroKind; ts: number }[] = [];
   private lastPong = -Infinity;
@@ -201,7 +203,10 @@ export class NeuroLink {
   }
   private onMessage(d: unknown) {
     const m = parseNeuroBus(d);
-    if (m?.t === 'neuroPong') { if (m.ready) { this.lastPong = this.clock(); this.setLinked(true); } }
+    if (m?.t === 'neuroPong') {
+      if (m.little !== this.little) { this.little = m.little; this.o.onChange(); }
+      if (m.ready) { this.lastPong = this.clock(); this.setLinked(true); }
+    }
     else if (m?.t === 'neuroStars') this.o.onStars(m);
   }
 }
