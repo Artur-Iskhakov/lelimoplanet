@@ -3,7 +3,7 @@ import { MODULE_BY_ID, REINFORCE_ORE, SHIELD_FACTOR, SHIELD_RADIUS, hpOf, isBrok
 import { heightAt } from '../../shared/terrain';
 import { setDynamicSolids } from '../../shared/world';
 import { BEACON_BONUS, BEACON_CAP, BUILDING_ZAP_DMG, CAPTURE_SHARE, NEWBIE_SHIELD_DAYS, OCCUPY_SECONDS, OCCUPY_SHARE, RAID_RADIUS } from '../../shared/raids';
-import { log } from '../log';
+import { log, tag as ltag } from '../log';
 import type { World } from '../room';
 import { r2, type Npc, type Player } from './common';
 
@@ -104,7 +104,7 @@ function damageModule(this: World, m: Placed, dmg: number, by: string, attacker?
     this.recompute();
     const now = this.readyByTeam.get(team)?.total ?? 0;
     if (now < was) lost = ` 🚀 Rocket readiness ${was}% → ${now}%.`;
-    log.event(`[raid] ${by} broke ${m.owner}'s ${m.type} #${m.id}`);
+    log.event(`[raid] ${ltag(by)} broke ${ltag(m.owner)}'s ${m.type} #${m.id}`);
     if (m.type === 'beacon' && (attacker || npc)) this.capture(m, by, attacker, npc); // a meteor breaks it but steals nothing
   }
   this.alarm(m, by, m.hp <= 0 ? `💥 ${by} broke your ${def.name}! Repair it with E.${lost}` : `🚨 ${by} is attacking your ${def.name}!`);
@@ -187,7 +187,7 @@ function startNpcRaids(this: World, only?: string) {
     for (const n of party) n.raid = { owner: k, until: this.time + 150, nextHit: 0 };
     const m = this.save.data.modules.find(x => x.owner === k);
     if (m) this.alarm(m, 'Void Raiders', '🏴‍☠️ Void Raiders are coming to raid your base! Turrets, walls and friends can stop them — or befriend them.');
-    log.event(`[raid] Void Raiders raid ${k}`);
+    log.event(`[raid] Void Raiders raid ${ltag(k)}`);
   }
 }
 

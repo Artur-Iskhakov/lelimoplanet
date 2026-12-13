@@ -102,7 +102,7 @@ const adminCtx: AdminCtx = {
   world, store, guard, online, database, sessions,
   password: () => cfg.password,
   rotatePassword: () => { cfg.password = newPassword(); saveCfg(); for (const s of sessions.keys()) sessions.delete(s); return cfg.password; },
-  kick: (p, why) => { send(p.ws, { t: 'kicked', msg: why }); p.ws.close(); },
+  kick: (p, why, detach) => { if (detach) for (const x of conns) if (x.player === p) x.player = null; /* forget: in-flight messages must not write under that name */ send(p.ws, { t: 'kicked', msg: why }); p.ws.close(); },
 };
 
 const server = http.createServer((req, res) => {
@@ -193,7 +193,7 @@ wss.on('connection', (ws: WebSocket, req) => {
       return;
     }
     try { route(c.player, m); }
-    catch (e) { log.error('[error] message', m.t, 'from', c.player.profile.name, e); }
+    catch (e) { log.error('[error] message', m.t, e); }
   });
 
   ws.on('close', () => {
@@ -204,7 +204,7 @@ wss.on('connection', (ws: WebSocket, req) => {
     if (p && online.get(p.profile.name.toLowerCase()) === p) {
       online.delete(p.profile.name.toLowerCase());
       world.remove(p);
-      log.info(`[leave] ${p.profile.name}`);
+      log.info(`[leave] (${world.players.size} online)`);
     }
   });
   ws.on('error', () => {});
@@ -214,7 +214,7 @@ wss.on('connection', (ws: WebSocket, req) => {
     if (!OPEN) {
       const pb = guard.passwordBlocked(ip); if (pb) return fail(pb);
       const a = crypto.createHash('sha256').update(m.pass).digest(), b = crypto.createHash('sha256').update(cfg.password).digest();
-      if (!crypto.timingSafeEqual(a, b)) { guard.passwordWrong(ip); log.event(`[auth] wrong password from ${ip}`); return fail('Wrong room password.'); }
+      if (!crypto.timingSafeEqual(a, b)) { guard.passwordWrong(ip); log.event('[auth] wrong password'); return fail('Wrong room password.'); }
     }
     const name = m.name.trim();
     if (!NAME_RE.test(name)) return fail('Name: 2–16 letters, numbers, spaces, - or _.');
@@ -230,11 +230,11 @@ wss.on('connection', (ws: WebSocket, req) => {
       if (!online.has(key) && world.players.size >= MAX_PLAYERS_PER_ROOM) return fail(`The planet is full (${MAX_PLAYERS_PER_ROOM} players).`);
       const r = await store.login(name, m.pin!, () => guard.canRegister(ip));
       if (typeof r === 'string') {
-        if (r.startsWith('Wrong PIN')) { guard.pinWrong(ip, key); log.event(`[auth] wrong PIN for ${key} from ${ip}`); }
+        if (r.startsWith('Wrong PIN')) { guard.pinWrong(ip, key); log.event('[auth] wrong PIN'); }
         return fail(r);
       }
       guard.pinOk(ip, key);
-      if (r.created) { guard.registered(ip); log.info(`[new] ${name} (from ${ip})`); }
+      if (r.created) { guard.registered(ip); log.info(`[new] player created (${store.count()} saved)`); }
       prof = r.p;
     }
     if (ws.readyState !== 1) return; // left while we were checking the PIN
@@ -254,7 +254,7 @@ wss.on('connection', (ws: WebSocket, req) => {
     online.set(key, player);
     world.add(player, token);
     if (m.little) world.littleStart(player); // 🧸 little astronaut: straight to Toy Moon, games from a tap menu
-    log.info(`[join] ${name} (${world.players.size} online)`);
+    log.info(`[join] (${world.players.size} online)`);
   }
 });
 
@@ -295,7 +295,7 @@ function route(p: Player, m: ValidClientMsg) {
     case 'callReply': w.onCall(p, m.id, m.accept); break;
     case 'gearTune': w.onGearTune(p, m.id as any); break;
     case 'progress': w.onProgress(p, m); break;
-    case 'feedback': if (Date.now() - (p.lastFeedbackAt ?? 0) > 5000) { p.lastFeedbackAt = Date.now(); w.metric(p, 'feedback', m.face, m.text.replace(/[\x00-\x1f\x7f]+/g, ' ').slice(0, 300)); } break;
+    case 'feedback': if (Date.now() - (p.lastFeedbackAt ?? 0) > 5000) { p.lastFeedbackAt = Date.now(); w.metric(p, 'feedback', m.face, p.little ? undefined : m.text.replace(/[\x00-\x1f\x7f]+/g, ' ').slice(0, 300)); } break;
     case 'toy': w.onToyMoon(p, m); break;
     case 'fly': w.onFly(p); break;
     case 'reinforce': w.onReinforce(p, m.id); break;

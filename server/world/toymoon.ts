@@ -2,7 +2,7 @@
 import { HATS, TOY, TOY_HOME_PORTAL, TOY_PORTAL, TOY_STATIONS, TOY_TURBO_EVERY, TOY_TURBO_MS, isToyGame, makeToyRound, onToy, stickersOf, STICKERS, type ToyGame } from '../../shared/toymoon';
 import { heightAt } from '../../shared/terrain';
 import { LifeState } from '../../shared/protocol';
-import { log } from '../log';
+import { log, tag as ltag } from '../log';
 import type { World } from '../room';
 import type { Player } from './common';
 
@@ -59,7 +59,7 @@ function onToyMoon(this: World, p: Player, m: ToyMsg) {
           this.recompute(); turbo = true;
         }
         this.store.markDirty(p.profile.name);
-        log.event(`[toy] ${p.profile.name} ${cur.game} ok (${J.right})`);
+        log.event(`[toy] ${ltag(p.profile.name)} ${cur.game} ok (${J.right})`);
         // 🧑‍🏫 Cadet Coach: a big player standing next to a LITTLE astronaut shares the success (+1 Molly Star, at most 10 a day)
         const today = new Date().toISOString().slice(0, 10);
         if (p.little) for (const o of this.players.values()) {
@@ -89,7 +89,7 @@ function littleStart(this: World, p: Player) {
   p.little = true;
   const x = TOY.x, z = TOY.z - 8;
   this.teleport(p, { x, y: heightAt(x, z) + 0.5, z });
-  log.event(`[toy] ${p.profile.name} started as a little astronaut`);
+  log.event(`[toy] ${ltag(p.profile.name)} started as a little astronaut`);
 }
 
 declare module '../room' {

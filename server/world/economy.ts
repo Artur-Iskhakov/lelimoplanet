@@ -4,7 +4,7 @@ import { isArtifactId, ARTIFACT_BY_ID, MAX_LEVEL, TRADE_TAX, levelCost, sellBack
 import { gearBlocker } from '../../shared/upgrades';
 import { TOPIC_BY_ID } from '../../shared/learning/topics';
 import { mastery } from './learning';
-import { log } from '../log';
+import { log, tag as ltag } from '../log';
 import type { World } from '../room';
 import type { Player, } from './common';
 
@@ -29,7 +29,7 @@ function onBuy(this: World, p: Player, id: ArtifactId) {
   this.event(p, 'buy');
   this.dirty(p);
   this.sys(`${p.profile.name} bought ${a.icon} ${a.name}!`);
-  log.event(`[buy] ${p.profile.name} ${id} for ${a.price}`);
+  log.event(`[buy] ${ltag(p.profile.name)} ${id} for ${a.price}`);
 }
 
 function onUpgrade(this: World, p: Player, id: ArtifactId) {
@@ -50,7 +50,7 @@ function onUpgrade(this: World, p: Player, id: ArtifactId) {
   this.event(p, 'upgrade');
   this.dirty(p);
   this.sys(`${p.profile.name} upgraded ${a.icon} ${a.name} to level ${lv + 1}!`);
-  log.event(`[upgrade] ${p.profile.name} ${id} -> ${lv + 1} for ${cost}`);
+  log.event(`[upgrade] ${ltag(p.profile.name)} ${id} -> ${lv + 1} for ${cost}`);
 }
 
 function onSellBack(this: World, p: Player, id: ArtifactId) {
@@ -65,7 +65,7 @@ function onSellBack(this: World, p: Player, id: ArtifactId) {
   this.refreshStats(p); p.hearts = Math.min(p.hearts, this.maxHearts(p));
   this.dirty(p);
   this.send(p, { t: 'sys', text: `Sold ${a.name} to the shop for ${v} Levi Coins.` });
-  log.event(`[sellback] ${p.profile.name} ${id} lvl ${lv} for ${v}`);
+  log.event(`[sellback] ${ltag(p.profile.name)} ${id} lvl ${lv} for ${v}`);
 }
 
 function onVault(this: World, p: Player, op: string, amount: number) {
@@ -122,7 +122,7 @@ function onOfferReply(this: World, p: Player, accept: boolean, oid?: number, pri
   this.event(p, 'trade'); this.event(s, 'trade');
   this.dirty(p); this.dirty(s);
   this.sys(`🤝 ${s.profile.name} sold ${a.icon} ${a.name} (lvl ${off.level}) to ${p.profile.name} for ${off.price}.`);
-  log.event(`[trade] ${s.profile.name} -> ${p.profile.name} ${off.id} lvl ${off.level} for ${off.price}`);
+  log.event(`[trade] ${ltag(s.profile.name)} -> ${ltag(p.profile.name)} ${off.id} lvl ${off.level} for ${off.price}`);
 }
 
 function onChat(this: World, p: Player, raw: string) {
@@ -148,7 +148,7 @@ function give(this: World, p: Player, text: string) {
   this.dirty(p); this.dirty(target);
   this.send(target, { t: 'sys', text: `🎁 ${p.profile.name} gave you ${amount} Levi Coins!` });
   this.send(p, { t: 'sys', text: `You gave ${amount} Levi Coins to ${target.profile.name}.` });
-  log.event(`[give] ${p.profile.name} -> ${target.profile.name} ${amount}`);
+  log.event(`[give] ${ltag(p.profile.name)} -> ${ltag(target.profile.name)} ${amount}`);
 }
 
 declare module '../room' {

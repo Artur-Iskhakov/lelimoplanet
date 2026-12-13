@@ -11,7 +11,7 @@ import type { RaceRow, ReadyView } from '../../shared/protocol';
 import { CARGO_LOAD, libiStage, onNova } from '../../shared/planets';
 import { TOY_TURBO_MUL } from '../../shared/toymoon';
 import { isTuned } from '../../shared/learning/tune';
-import { log } from '../log';
+import { log, tag as ltag } from '../log';
 import type { World } from '../room';
 import type { Player } from './common';
 
@@ -137,7 +137,7 @@ function landShip(this: World, k: string) {
   }
   this.store.markDirty();
   this.tellTeam(k, `${next.icon} NEW ORDER from HQ — Level ${next.n}: build the base for the ${next.name}. ${next.story} ${levelRules(next).join(' ')}`);
-  log.info(`[level] [${l.tag}] ${lv.name} landed; now level ${next.n}`);
+  log.info(`[level] [${ltag(l.tag)}] landed; now level ${next.n}`);
   this.recompute(); // readiness is counted again for the new level (the bar drops, so it can't land twice)
 }
 
@@ -149,7 +149,7 @@ function logLevelTime(this: World, k: string, level: number, how: 'landed' | 'ou
   const list = (this.save.data.levelTimes ??= []);
   list.push({ team: l.tag, level, how, playMin: play, realMin: real, at: new Date().toISOString() });
   if (list.length > 200) list.splice(0, list.length - 200);
-  log.info(`[level-time] [${l.tag}] level ${level} ${how}: ${play} min of play${real !== undefined ? `, ${real} min real time` : ''}`);
+  log.info(`[level-time] [${ltag(l.tag)}] level ${level} ${how}: ${play} min of play${real !== undefined ? `, ${real} min real time` : ''}`);
   st.playSecs = 0; st.levelSince = Date.now(); this.save.markDirty();
 }
 

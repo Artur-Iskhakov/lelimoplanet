@@ -3,7 +3,7 @@ import { isBroken } from '../../shared/buildings';
 import { FLY_FUEL, LIBI_STAGES, NOVA, onNova } from '../../shared/planets';
 import { heightAt } from '../../shared/terrain';
 import { LifeState } from '../../shared/protocol';
-import { log } from '../log';
+import { log, tag as ltag } from '../log';
 import type { World } from '../room';
 import { rand, type Player } from './common';
 
@@ -38,7 +38,7 @@ function flyTo(this: World, p: Player, x: number, z: number, planet: 0 | 1) {
   this.send(p, { t: 'travel', planet });
   this.teleport(p, { x, y, z });
   this.sys(planet ? `🚀 ${p.profile.name} flew to LIBI PLANET!` : `🚀 ${p.profile.name} flew home to Leo Planet.`);
-  log.event(`[fly] ${p.profile.name} → ${planet ? 'Libi' : 'Leo'}`);
+  log.event(`[fly] ${ltag(p.profile.name)} → ${planet ? 'Libi' : 'Leo'}`);
   if (planet) this.event(p, 'biome_new');
 }
 

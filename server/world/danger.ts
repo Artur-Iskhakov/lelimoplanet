@@ -1,7 +1,7 @@
 // World system: 🌋❄️ danger-zone monster packs — they hunt together, pay ×3, and a wiped pack drops a bag of coins.
 import { DANGER, PACK_ALERT, PACK_RESPAWN, ZONE_HP_MUL, type DangerZone } from '../../shared/danger';
 import { ItemKind, LifeState } from '../../shared/protocol';
-import { log } from '../log';
+import { log, tag as ltag } from '../log';
 import type { World } from '../room';
 import { BOT_DEF, rand, type Bot, type Player } from './common';
 
@@ -96,7 +96,7 @@ function packMemberDied(this: World, b: Bot, by?: Player) {
     this.send(by, { t: 'sys', text: `${P.zone === 'ice' ? '❄️' : '🌋'} You wiped out a whole ${D.name} pack! A bag of ${D.bag} coins dropped. It comes back in about a minute.` });
     this.metric(by, 'pack_clear', 1, P.zone);
   }
-  log.event(`[pack] ${P.zone} pack ${P.id} wiped${by ? ` by ${by.profile.name}` : ''}`);
+  log.event(`[pack] ${P.zone} pack ${P.id} wiped${by ? ` by ${ltag(by.profile.name)}` : ''}`);
 }
 
 /** Host: where the packs are and how many are alive. */
