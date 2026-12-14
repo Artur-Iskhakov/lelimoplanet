@@ -4,10 +4,11 @@ import fs from 'node:fs';
 import { spawn, type ChildProcess } from 'node:child_process';
 import { expect, test, type Page } from '@playwright/test';
 
-const dir = 'docs/institute-shots';
+// Shots go to the test's output folder; set LEO_SHOTS=1 to refresh the tracked docs/institute-shots/ pictures on purpose.
+const docsDir = 'docs/institute-shots';
 // the GPU flags from playwright.config (software WebGL) can make screenshots hang — the harness has no 3D, use plain Chromium
 test.use({ launchOptions: { args: [] } });
-const shot = (page: Page, name: string) => page.screenshot({ path: `${dir}/${name}.png`, timeout: 15_000 });
+const shot = (page: Page, name: string) => page.screenshot({ path: process.env.LEO_SHOTS ? `${docsDir}/${name}.png` : test.info().outputPath(`${name}.png`), timeout: 15_000 });
 
 /** No horizontal overflow and every lab card fully inside the panel. */
 async function fits(page: Page) {
@@ -22,7 +23,7 @@ async function fits(page: Page) {
 
 test('Molly Institute hub and Neuroscience Lab', async ({ page }) => {
   test.setTimeout(120_000);
-  fs.mkdirSync(dir, { recursive: true });
+  if (process.env.LEO_SHOTS) fs.mkdirSync(docsDir, { recursive: true });
   const errors: string[] = [];
   page.on('pageerror', e => errors.push(e.message));
   const port = 5300 + Math.floor(Math.random() * 50);
