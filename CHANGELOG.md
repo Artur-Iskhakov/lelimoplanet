@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased: plaza rebuild (VS-05)
+- **The plaza looks finished now.** Warm cream paving tiles with a star in the middle and a clean edge, tall light pylons with a cap on top, a rocket on a round landing pad with little lights, and the Levi Shop with a striped awning and a gold coin picture (no words on signs any more). A crate stack, a charger with its cable and two solar panels stand at the rim. The spinning Molly Star floats 2 m higher so you can see it from where you start.
+- **A ring of small green lights marks the edge of the safe zone** (the place where nobody can hurt you).
+- **Walls you can bump into:** the pylons, bollards, crates, charger and solar posts are solid; every path between the Institute door, the shop, the portal and the landing pad stays open.
+- Procedural (no new files). Fewer draw calls (about 20 to 30 fewer), triangles about the same. No protocol change.
+
 ## Unreleased: Molly Institute building (VS-06)
 - **The Molly Institute is a real building now.** A glass arch in a white frame with two swept glass wings, a gold-framed airlock door with steps and rails, a gold star above the door and a picture sign (star and microscope, no words). The spinning Molly Star stays on top. It stands on the plaza facing the middle, and at night its windows and star glow. The old holo-desk is gone.
 - **Walls are solid:** you walk round the building, up the steps to the door, and press E there to open the Institute. The 📍 marker now points at the door. Study range is measured from the door.

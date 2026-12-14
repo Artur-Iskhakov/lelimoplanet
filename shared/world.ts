@@ -2,6 +2,7 @@ import { WORLD_SEED, ISLAND_RADIUS, PLAZA_RADIUS, SHOP_POS, LAB_SCALE, labWorld,
 import { mulberry32 } from './rng';
 import { NOVA, inBounds } from './planets';
 import { onToy } from './toymoon';
+import { PLAZA_SOLIDS, POD_POS } from './plaza';
 import { heightAt, slopeAt, biomeAt } from './terrain';
 
 export type DecoKind = 'tree' | 'pine' | 'rock' | 'crystal' | 'obsidian' | 'icespike' | 'arch';
@@ -106,7 +107,8 @@ for (let k = 0; k < 6; k++) {
   solids.push({ x: SHOP_POS.x + Math.cos(a) * 3.6, z: SHOP_POS.z + Math.sin(a) * 3.6, r: 0.35 });
 }
 solids.push({ x: SHOP_POS.x, z: SHOP_POS.z, r: 1.3 }); // counter in the middle
-solids.push({ x: 11, z: 9, r: 1.6 });                  // landing pod
+solids.push({ x: POD_POS.x, z: POD_POS.z, r: 1.6 });  // landing pod
+solids.push(...PLAZA_SOLIDS);                          // VS-05: pylons, safe-zone bollards, crates, charger, solar posts
 // Molly Institute (VS-06): body, two glass wings and the airlock chamber; the steps in front stay walkable
 export const INSTITUTE_SOLIDS: { lx: number; lz: number; r: number }[] = [
   { lx: -3.2, lz: 0.8, r: 3.4 }, { lx: 0, lz: 0.8, r: 3.4 }, { lx: 3.2, lz: 0.8, r: 3.4 },
