@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased: Neuro Lab legend fix
+- **Fixed: the Neuro Lab brain legend names were drawn on top of each other** (a style name clash with the Little Path). The names are readable again, the legend scrolls and keeps its "Cell groups" link. The Calm lights and Sound buttons show only their icon on narrower windows so the top bar stays on one row and the arena stays tall enough for the fly. The two "?" buttons in the Brain header are no longer side by side. The "Open Leo Planet in another tab" link is now a strip at the bottom of the Brain panel instead of floating over it, and the fly is framed to the right of the goal card. The Calm lights button keeps its full explanation for screen readers when it is locked.
+
 ## Unreleased: Molly Institute interior (VS-07)
 - **Opening the Institute now shows the inside.** Behind the lab hub you see a bright glass-dome atrium with sealed planters and a hanging model of the planets, and the Neuroscience wing: lab benches, a microscope, a fly-brain screen, a whiteboard with pictures, an incubator, fly vials, and a giant fruit fly in a glass case. The card next to the case says "Real fruit fly: about 2.5 mm long", with a ruler. The camera drifts a little; with Calm lights it stands still. Closing the hub brings the plaza back.
 - The hub sits on the right of the screen so the giant fly stays visible on the left. The card now says "Real fruit fly: about 2 to 3 mm long." (real flies vary with sex, food and warmth). The planet model shows the right order from the Sun (Mercury, Venus, Earth, Mars, Jupiter), not to scale; the brain-scan screen carries a drawing-pencil tag because it is a model, not a real scan.
