@@ -24,7 +24,7 @@ Art reference for every visual item below: **`docs/art/STYLE_LOCK.md`** (draft v
 
 **Player fantasy.** "I am Finn the Frog (or Barbara the Bee), a space scout. I land on a bright, clean colony plaza, I see a golden star over a real science institute, I walk in, and Professor Dr. Molly lets me teach a fly brain built from a **real brain map** something new. I watch the brain light up and the fly learn because of me." (Science wording: the wiring is real, the activity is a model; registry `neuro-flywire-real-brain`. The on-screen subtitle "a model of a real fruit-fly brain" waits for Artur, review R3.)
 
-**Who.** A 5-year-old with no reading (pictures, voice with captions, one click or one key at a time), Lev (about 9), and an adult. All three can do the whole path **alone**; nothing needs a second player.
+**Who.** A 5-year-old with no reading (pictures, voice with captions, one click or one key at a time), an older child who reads fluently, and an adult. All three can do the whole path **alone**; nothing needs a second player.
 
 ## 2. Loop (minutes)
 One Saturday session through the slice, about 10–15 minutes, repeatable:
@@ -139,7 +139,7 @@ Definitions used below: **text-only screen** = a screen with no picture target �
 - [ ] Safe-zone edge readable without text (existing glow ring kept or replaced per STYLE_LOCK). [GS].
 - [ ] Every new or changed asset: glTF through the pipeline (meshopt + KTX2), CC0 or own, row in `docs/art/concepts/PROVENANCE.md`. [VT] asset budget check.
 - [ ] Plaza stress scene (6 players incl. Finn and Barbara, bots on, Medium): draw calls ≤ 400, triangles ≤ 1M, textures ≤ 384 MB. [PW]+[PB]. Low preset loads with no errors. [PW].
-- [ ] p95 frame on the family MacBook recorded from the HUD (target ≤ 20 ms). [SAT] VS-PERF-PLAZA.
+- [ ] p95 frame on the test MacBook recorded from the HUD (target ≤ 20 ms). [SAT] VS-PERF-PLAZA.
 
 ### 5.2 Molly Institute (scope: Q1 = b — 3D interior view on entry, no player avatar inside, 8-lab hub on top)
 - [ ] Exterior per STYLE_LOCK §Institute: the most distinctive building on the plaza, unique wing silhouettes (`ART_DIRECTION.md` §1), golden Molly Star kept as the beacon; the sign works as an icon, not only text; the entrance is a visible airlock (double door), the reason suits come off inside (S12). [GS].
@@ -169,7 +169,7 @@ Definitions used below: **text-only screen** = a screen with no picture target �
 - [ ] Calm lights (U17): toggle ≥ 44 px, on by default in the little path; `prefers-reduced-motion` emulated → bloom off, no camera drift. [PW].
 - [ ] "Why so?" (U14): keyboard open/close, focus return, next-step button clickable while open, never opens without a click. [PW].
 - [ ] Loading (U20): filling fly outline, no `%`; on a throttled network "Still loading…" is spoken + captioned after 10 s without progress. [PW].
-- [ ] p95 at 1440×900 on the family MacBook with the real brain recorded from the HUD (target ≤ 20 ms; the adaptive drop in `client/src/neuro/main.ts`, > 20 ms for 2 s, should not trigger in 2 minutes). [SAT] VS-PERF-NEURO.
+- [ ] p95 at 1440×900 on the test MacBook with the real brain recorded from the HUD (target ≤ 20 ms; the adaptive drop in `client/src/neuro/main.ts`, > 20 ms for 2 s, should not trigger in 2 minutes). [SAT] VS-PERF-NEURO.
 - [ ] P1 runs one experiment to a T-maze result alone; what P1 says the fly learned is recorded (`docs/PLAYTEST_SATURDAY.md` success line). [SAT] VS-P1-TMAZE.
 - [ ] Whether the little one makes the fly jump with the shadow and what they say or show is recorded. [SAT] VS-SPARK, VS-NOW-WINDOW, VS-RESULT-COUNT.
 
@@ -216,7 +216,7 @@ Protocol goes into `docs/PLAYTEST_SATURDAY.md` (producer; not this spec): clock 
 | VS-READABILITY-720 | Adult/Lev can read all text at 1280×720 |
 | VS-LOADING | Waits through the Neuro Lab load? |
 | VS-P1-TMAZE | P1 reaches a T-maze result alone; what P1 says the fly learned |
-| VS-PERF-PLAZA / VS-PERF-NEURO | HUD p95 on the family MacBook |
+| VS-PERF-PLAZA / VS-PERF-NEURO | HUD p95 on the test MacBook |
 
 ## 6. What exists vs what is missing (verified in the repo, 2026-11-22, main = 9b45b3e; safety rows from the 2026-11-23 review)
 

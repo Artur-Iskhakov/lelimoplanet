@@ -1,5 +1,5 @@
 # Deploy main to Fly.io after CI is green. Runbook: docs/DEPLOY.md
-# - waits for a quiet moment: never Saturday 09:00–20:00 Warsaw time (family playtest), and only when 0 players are online
+# - waits for a quiet moment: never Saturday 09:00–20:00 Warsaw time (playtest), and only when 0 players are online
 #   (a deploy restarts the server; rooms live in memory, so players would be kicked)
 # - checks the live game after the deploy and rolls back to the previous image if it does not come up
 #   (a hung `flyctl deploy` is killed after 15 minutes, so the check and the rollback still run: incident 2026-11-27)
