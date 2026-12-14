@@ -640,6 +640,7 @@ export class WorldView {
     g.add(floor, ring1, ring2);
     // landing pod (where scouts arrive)
     const podMat = new THREE.MeshStandardMaterial({ color: 0xd9dde6, metalness: 0.6, roughness: 0.35 });
+    this.env.registerNightFill(podMat);
     const pod = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.6, 2.6, 16), podMat); pod.position.set(11, top + 1.3, 9); pod.rotation.z = 0.12; pod.castShadow = true;
     const podTop = new THREE.Mesh(new THREE.ConeGeometry(1.1, 1.4, 16), podMat); podTop.position.set(11.16, top + 3.3, 9); podTop.rotation.z = 0.12;
     const podWin = new THREE.Mesh(new THREE.CircleGeometry(0.45, 16), new THREE.MeshStandardMaterial({ color: 0x0a1a2a, emissive: 0xffa040, emissiveIntensity: 1.4 }));
