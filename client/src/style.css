@@ -716,3 +716,13 @@ body:has(#lab) #tutorial { display: none; }
 #f-grownups { margin-top: 8px; }
 /* 5A: while the first camera view is on (until the first step, or 6 s) the tutorial card waits, so the Institute, its star and the hero stay in the picture */
 body.intro-cam #tutorial { display: none; }
+
+/* VS-19: Delete my player */
+.delme { max-width: 460px; }
+.delme .row2 { display: flex; gap: 10px; }
+.delme .row2 button { flex: 1; min-height: 44px; margin-top: 10px; }
+.delme input { min-height: 44px; font-size: 20px; letter-spacing: 4px; }
+.dm-warn { color: #ff7b7b; font-size: 18px; font-weight: 700; border: 2px solid #ff5a5a; border-radius: 4px; padding: 10px; }
+.dm-err { color: #ff7b7b; font-weight: 600; }
+.dm-del { border-color: #ff5a5a; color: #ff9a9a; }
+.gu-del { margin-top: 10px; max-width: 280px; }

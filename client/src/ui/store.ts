@@ -58,6 +58,8 @@ export interface UIState {
   newsOpen: boolean;
   /** VS-19: the "For grown-ups" page (login screen and Esc menu) */
   grownupsOpen: boolean;
+  /** VS-19: "Delete my player" dialog; `deleteMsg` = the server's answer when the PIN was wrong; `deleteBusy` = waiting for the server */
+  deleteOpen: boolean; deleteMsg: string; deleteBusy: boolean;
   /** ⚡ Molly Arcade: the race on screen (arcadeOn = the arcade view is open) */
   arcade: import('./arcade').ArcadeMsg | null;
   arcadeOn: boolean;
@@ -66,7 +68,7 @@ export interface UIState {
 
 const listeners = new Set<() => void>();
 export const ui = {
-  state: { you: null, labOpen: false, libraryOpen: false, task: null, taskOffer: null, result: null, library: null, lab: null, node: null, rulesOpen: false, journalOpen: false, clans: [], rels: [], offers: [], race: [], clanOpen: false, board: [], myName: '', stepHint: null, hint: null, tutorial: -1, intro: -1, introSound: true, toyGame: null, toyRound: null, toyResult: null, toyAlbum: false, toyMenu: false, call: null, progressOpen: false, newsOpen: false, grownupsOpen: false, arcade: null, arcadeOn: false, progress: null } as UIState,
+  state: { you: null, labOpen: false, libraryOpen: false, task: null, taskOffer: null, result: null, library: null, lab: null, node: null, rulesOpen: false, journalOpen: false, clans: [], rels: [], offers: [], race: [], clanOpen: false, board: [], myName: '', stepHint: null, hint: null, tutorial: -1, intro: -1, introSound: true, toyGame: null, toyRound: null, toyResult: null, toyAlbum: false, toyMenu: false, call: null, progressOpen: false, newsOpen: false, grownupsOpen: false, deleteOpen: false, deleteMsg: '', deleteBusy: false, arcade: null, arcadeOn: false, progress: null } as UIState,
   send: (_m: ClientMsg) => {},
   /** Called when a panel closes (to lock the mouse again etc.). */
   onClose: () => {},

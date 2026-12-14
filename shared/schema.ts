@@ -23,6 +23,7 @@ export const ClientMsgSchema = z.discriminatedUnion('t', [
     t: z.literal('join'), name: z.string().max(32), pin: z.string().max(12).optional(), token: z.string().max(80).optional(),
     pass: z.string().max(80), ver: z.number(), suit: int(0, 64).optional(), visor: int(0, 64).optional(), species: int(0, 16).optional(), little: z.boolean().optional(),
   }),
+  z.object({ t: z.literal('deleteMe'), pin: z.string().regex(/^\d{4,6}$/) }).strict(), // VS-19: "Delete my player" (needs the PIN again)
   z.object({ t: z.literal('in'), x: coord, y: num(-50, 300), z: coord, yaw, anim: int(0, 32) }),
   z.object({ t: z.literal('zap'), yaw }),
   z.object({ t: z.literal('buy'), id: artifactId }),

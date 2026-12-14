@@ -11,8 +11,9 @@ async function checkPage(page: Page) {
   const dlg = page.getByRole('dialog', { name: 'For grown-ups' });
   await expect(dlg).toBeVisible();
   await expect(dlg.getByRole('heading', { name: 'Delete your child’s data' })).toBeVisible();
-  await expect(dlg.getByRole('link', { name: 'privacy@thetimeofheroes.com' })).toHaveAttribute('href', 'mailto:privacy@thetimeofheroes.com');
-  await expect(dlg).toContainText('within 7 days');
+  await expect(dlg).toContainText('press Esc, choose Delete my player and type the PIN');
+  await expect(dlg).toContainText('Without the PIN we cannot tell who the player belongs to');
+  await expect(dlg).not.toContainText('@'); // no e-mail address anywhere on the page
   await expect(dlg).toContainText('Cloudflare');
   await expect(dlg).not.toContainText('EU');
   const small = await dlg.locator('button, a').evaluateAll(els => els.filter(e => { const r = e.getBoundingClientRect(); return r.width > 0 && (r.height < 44 || r.width < 44); }).length);
@@ -53,4 +54,43 @@ test('For grown-ups: login link, contact, deletion section, Esc menu link', asyn
   await expect(page.getByRole('dialog', { name: 'For grown-ups' })).toBeVisible();
   await page.keyboard.press('Escape'); // in game, Esc closes the page too
   await expect(page.getByRole('dialog', { name: 'For grown-ups' })).toBeHidden();
+});
+
+test('Delete my player: wrong PIN, Cancel, then the full flow removes the player and clears the saved nickname', async ({ page }) => {
+  test.setTimeout(150_000);
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.addInitScript(() => { try { localStorage.setItem('leo.preset', 'low'); localStorage.setItem('leo.news', '9999'); localStorage.setItem('leo.seen.labkid', '1'); } catch { /* */ } (window as any).__pause = true; (window as any).__steps = 3; });
+  await page.goto(`http://127.0.0.1:${srv.port}/?test=1#pass=test`);
+  await page.waitForSelector('#f-name');
+  await page.fill('#f-name', 'Byebye'); await page.fill('#f-pin', '2468'); await page.click('#f-join');
+  await page.waitForFunction(() => !document.getElementById('hud')!.classList.contains('hidden'), null, { polling: 300, timeout: 60_000 });
+  await page.evaluate(() => { document.getElementById('game')!.style.display = 'none'; });
+  await page.waitForFunction(() => { const u = (window as any).__ui; if (u.state.intro >= 0 || u.state.tutorial >= 0) { u.set({ intro: -1, tutorial: -1 }); return true; } return false; }, null, { timeout: 20_000, polling: 200 }).catch(() => {});
+  const openMenuAndDelete = async () => {
+    await page.evaluate(() => { document.exitPointerLock(); document.getElementById('menu')!.classList.remove('hidden'); });
+    await page.locator('#m-delete').click();
+    return page.getByRole('dialog', { name: 'Delete my player' });
+  };
+  const small = (d: import('@playwright/test').Locator) => d.locator('button').evaluateAll(els => els.filter(e => { const r = e.getBoundingClientRect(); return r.height < 44 || r.width < 44; }).length);
+  let dlg = await openMenuAndDelete();
+  expect(await small(dlg)).toBe(0);
+  // wrong PIN: the server refuses, we are back on step 1 with a message
+  await dlg.getByLabel('PIN').fill('1111');
+  await dlg.getByRole('button', { name: 'Next' }).click();
+  await expect(dlg.getByText('This deletes your player, coins, buildings and answers forever.')).toBeVisible();
+  expect(await small(dlg)).toBe(0);
+  await dlg.getByRole('button', { name: 'Delete', exact: true }).click();
+  await expect(dlg.getByText('Wrong PIN. Nothing was deleted.')).toBeVisible();
+  // Cancel is as easy as Delete
+  await dlg.getByRole('button', { name: 'Cancel' }).click();
+  await expect(dlg).toBeHidden();
+  // the whole flow with the right PIN
+  dlg = await openMenuAndDelete();
+  await dlg.getByLabel('PIN').fill('2468');
+  await dlg.getByRole('button', { name: 'Next' }).click();
+  await dlg.getByRole('button', { name: 'Delete', exact: true }).click();
+  await page.waitForSelector('#f-name', { state: 'visible', timeout: 30_000 });
+  await expect(page.locator('#f-name')).toHaveValue('');
+  expect(await page.evaluate(() => localStorage.getItem('leo.name') ?? '')).toBe('');
+  expect(srv.out.join('')).not.toMatch(/byebye/i);
 });

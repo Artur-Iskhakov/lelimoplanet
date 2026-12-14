@@ -33,7 +33,7 @@ import { gearBlocker, MK, TOPIC_NODE } from '../../shared/upgrades';
 import { TOPIC_BY_ID } from '../../shared/learning/topics';
 import { TOY_GAMES, TOY_HOME_PORTAL, TOY_PORTAL, TOY_STATIONS, onToy } from '../../shared/toymoon';
 import { clanOfName, relOf, ui } from './ui/store';
-import { closeGrownUps } from './ui/grownups';
+import { closeDelete, closeGrownUps } from './ui/grownups';
 import { INTRO, NEWS_VERSION, closeNews } from './ui/guide';
 import { MODULE_BY_ID, REINFORCE_ORE, repairCost } from '../../shared/buildings';
 import { levelRules, rocketLevel } from '../../shared/levels';
@@ -287,6 +287,9 @@ function wireNet(n: Net) {
       const btn = $<HTMLButtonElement>('f-join'); btn.disabled = false; btn.textContent = 'LAND ON LEO PLANET';
       n.onClose = null;
     } else { toast(m.msg, 'bad'); sfx.err(); }
+  });
+  n.on('deleteResult', m => { // VS-19: ok = the player is gone (the kick follows); forget the saved nickname so the login screen starts clean
+    if (m.ok) { store.set('name', ''); session.set(null); ui.set({ deleteBusy: false }); } else ui.set({ deleteMsg: m.msg, deleteBusy: false });
   });
   n.on('kicked', m => { n.onClose = null; lost(m.msg); });
   n.on('welcome', m => {
@@ -749,6 +752,7 @@ onCalmChange(paintCalm); paintCalm();
 ($('m-hints') as HTMLInputElement).checked = store.get('hints') !== 'off';
 $('m-hints').onchange = (e) => { store.set('hints', (e.target as HTMLInputElement).checked ? 'on' : 'off'); if (!(e.target as HTMLInputElement).checked) ui.set({ hint: null }); };
 $('m-grownups').onclick = () => { $('menu').classList.add('hidden'); ui.set({ grownupsOpen: true }); };
+$('m-delete').onclick = () => { $('menu').classList.add('hidden'); ui.set({ deleteOpen: true, deleteMsg: '', deleteBusy: false }); };
 $('f-grownups').onclick = () => ui.set({ grownupsOpen: true });
 $('m-rules').onclick = () => { $('menu').classList.add('hidden'); ui.set({ rulesOpen: true }); };
 $('m-library').onclick = () => { $('menu').classList.add('hidden'); ui.set({ libraryOpen: true }); net?.send({ t: 'library' }); };
@@ -969,6 +973,7 @@ window.addEventListener('keydown', e => {
   if (uiPanelOpen()) {
     if (e.code === 'Escape' && (ui.state.toyGame || ui.state.toyAlbum)) { closeToy(); return; }
     if (ui.state.toyGame || ui.state.toyAlbum || ui.state.toyMenu) return;
+    if (ui.state.deleteOpen) { if (e.code === 'Escape') closeDelete(); return; }
     if (ui.state.grownupsOpen) { if (e.code === 'Escape') closeGrownUps(); return; }
     if (ui.state.newsOpen) { if (e.code === 'Escape' || e.code === 'Enter') closeNews(); return; }
     if (ui.state.progressOpen) { if (e.code === 'Escape' || (e.code === 'KeyP' && !(e.target as HTMLElement)?.closest?.('input'))) closeProgress(); return; } // 🧸 the toy games use the mouse only

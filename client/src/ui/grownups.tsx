@@ -1,8 +1,6 @@
 // VS-19: the "For grown-ups" page. Plain words, short. Every sentence here is checked against the code (see the PR body).
-import { useEffect, useRef } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { ui, useUI } from './store';
-
-export const PRIVACY_EMAIL = 'privacy@thetimeofheroes.com';
 
 /** Close the page. From the login screen there is no game to go back to, so only the game gives the mouse back. */
 export function closeGrownUps() {
@@ -23,6 +21,7 @@ export function GrownUps() {
     return () => { window.removeEventListener('keydown', onKey); if (opener?.isConnected && opener.offsetParent) opener.focus(); };
   }, [s.grownupsOpen]);
   if (!s.grownupsOpen) return null;
+  const inGame = !document.getElementById('hud')?.classList.contains('hidden');
   return (
     <div class="overlay dim" id="grownups">
       <div class="panel lab grownups" role="dialog" aria-modal="true" aria-labelledby="gu-title">
@@ -68,11 +67,57 @@ export function GrownUps() {
         <p>Anyone online can read and send short messages. There is no word filter, so a grown-up should keep an eye on it. Nicknames, clans, trades and gifts are also seen by other players.</p>
 
         <h3>Delete your child&rsquo;s data</h3>
-        <p>Write to us with your child&rsquo;s nickname. We remove everything for that nickname from the game at once: progress, buildings, play counts, answers and feedback. Our safety copies lose it within 30 days. We answer within 7 days.</p>
-        <p class="gu-contact"><b>Contact:</b> <a href={`mailto:${PRIVACY_EMAIL}`}>{PRIVACY_EMAIL}</a></p>
+        <p>Open the game, press Esc, choose <b>Delete my player</b> and type the PIN. Everything for that nickname is removed from the game at once: progress, buildings, play counts, answers and feedback. Our safety copies lose it within 30 days.</p>
+        <p>Without the PIN we cannot tell who the player belongs to, so please keep it safe. Players who stop playing are not removed automatically.</p>
+        {inGame && <button class="ghost tap44 gu-del" onClick={() => { ui.set({ grownupsOpen: false, deleteOpen: true, deleteMsg: '', deleteBusy: false }); }}>Delete my player</button>}
 
         <h3>Science label</h3>
         <p>The fly brain in Neuro Lab is a model of a real fruit-fly brain, not the real thing.</p>
+      </div>
+    </div>
+  );
+}
+
+export function closeDelete() {
+  ui.set({ deleteOpen: false, deleteMsg: '', deleteBusy: false });
+  ui.onClose();
+}
+
+/** VS-19: "Delete my player". PIN again, then a plain confirm step. Cancel is as big and as easy as Delete. */
+export function DeleteMe() {
+  const s = useUI();
+  const [step, setStep] = useState<'pin' | 'confirm'>('pin');
+  const [pin, setPin] = useState('');
+  const first = useRef<HTMLInputElement>(null);
+  useEffect(() => { if (s.deleteOpen) setTimeout(() => first.current?.focus(), 0); else { setStep('pin'); setPin(''); } }, [s.deleteOpen]); // reset when closed, never on open (a fast typist would lose the first digits)
+  useEffect(() => { if (s.deleteMsg) { setStep('pin'); setPin(''); } }, [s.deleteMsg]); // wrong PIN: back to the first step with the message
+  if (!s.deleteOpen) return null;
+  const okPin = /^\d{4,6}$/.test(pin);
+  return (
+    <div class="overlay dim" id="delete-me">
+      <div class="panel lab grownups delme" role="dialog" aria-modal="true" aria-labelledby="dm-title">
+        <h2 id="dm-title">Delete my player</h2>
+        {step === 'pin' ? (
+          <>
+            <p>Type your PIN to go on.</p>
+            <label>PIN<input ref={first} type="password" inputMode="numeric" maxLength={6} autocomplete="off" value={pin}
+              onInput={e => setPin((e.target as HTMLInputElement).value.replace(/\D/g, ''))}
+              onKeyDown={e => { if (e.key === 'Enter' && okPin) { ui.set({ deleteMsg: '' }); setStep('confirm'); } }} /></label>
+            {s.deleteMsg && <p class="dm-err" role="alert">{s.deleteMsg}</p>}
+            <div class="row2">
+              <button class="ghost tap44" onClick={closeDelete}>Cancel</button>
+              <button class="ghost tap44" disabled={!okPin} onClick={() => { ui.set({ deleteMsg: '' }); setStep('confirm'); }}>Next</button>
+            </div>
+          </>
+        ) : (
+          <>
+            <p class="dm-warn" role="alert">This deletes your player, coins, buildings and answers forever.</p>
+            <div class="row2">
+              <button class="ghost tap44" autofocus onClick={closeDelete}>Cancel</button>
+              <button class="ghost tap44 dm-del" disabled={s.deleteBusy} onClick={() => { ui.set({ deleteBusy: true }); ui.send({ t: 'deleteMe', pin }); }}>Delete</button>
+            </div>
+          </>
+        )}
       </div>
     </div>
   );

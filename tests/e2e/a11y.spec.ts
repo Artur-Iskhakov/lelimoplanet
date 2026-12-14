@@ -9,7 +9,7 @@ test.beforeAll(async () => { srv = await startServer({ LEO_NO_BOTS: '1' }); });
 test.afterAll(async () => { await srv?.stop(); });
 
 // Baseline of visible controls under 44 px (2026-12-13). The gate fails if a page gets MORE; lower it as VS-12 / VS-13 fix them.
-const SMALL_BASELINE: Record<string, number> = { login: 0, grownups: 0, hub: 0, lab: 0, neurolab: 0 };
+const SMALL_BASELINE: Record<string, number> = { login: 0, grownups: 0, 'delete-pin': 0, 'delete-confirm': 0, hub: 0, lab: 0, neurolab: 0 };
 
 async function report(name: string, page: import('@playwright/test').Page, findings: AxeFinding[]) {
   const small = await smallTargets(page, 44);
@@ -36,6 +36,17 @@ test('axe baseline: login, For grown-ups page, hub, lab page, Neuro Lab', async 
   await page.fill('#f-name', 'A11y'); await page.fill('#f-pin', '1234'); await page.click('#f-join');
   await page.waitForFunction(() => !document.getElementById('hud')!.classList.contains('hidden'), null, { polling: 300, timeout: 60_000 });
   await page.evaluate(() => { document.getElementById('game')!.style.display = 'none'; });
+  await page.waitForFunction(() => { const u = (window as any).__ui; if (u.state.intro >= 0 || u.state.tutorial >= 0) { u.set({ intro: -1, tutorial: -1 }); return true; } return false; }, null, { timeout: 20_000, polling: 200 }).catch(() => {});
+  await page.evaluate(() => { document.exitPointerLock(); (window as any).__ui.set({ deleteOpen: true }); }); // VS-19: Delete my player, both steps
+  const del = page.getByRole('dialog', { name: 'Delete my player' });
+  await expect(del).toBeVisible();
+  await report('delete-pin', page, await runAxe(page));
+  await del.getByLabel('PIN').fill('1234');
+  await del.getByRole('button', { name: 'Next' }).click();
+  await expect(del.getByText('forever')).toBeVisible();
+  await report('delete-confirm', page, await runAxe(page));
+  await del.getByRole('button', { name: 'Cancel' }).click();
+  await expect(del).toBeHidden();
   await srv.admin('tp A11y -3.9 1.9');
   await page.waitForFunction(() => { (window as any).__steps = 1; const me = (window as any).__leo.me; return Math.hypot(me.x + 3.9, me.z - 1.9) < 1; }, null, { polling: 300, timeout: 30_000 });
   await page.keyboard.press('KeyE');
