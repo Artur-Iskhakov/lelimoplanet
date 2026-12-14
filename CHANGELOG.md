@@ -10,6 +10,9 @@
 - **Walls are solid:** you walk round the building, up the steps to the door, and press E there to open the Institute. The 📍 marker now points at the door. Study range is measured from the door.
 - Sealed back wall with a service door. Deferred (art-director, later): pink neuro dome + glass corridor, sealed planter, wing framing.
 - Procedural (no new files): about 4,200 triangles, about 5 draw calls after merging. No protocol change.
+## Unreleased: task sliders no longer reset
+- **Fixed: a fast tap on a task slider or answer could be wiped.** The task widgets reset themselves just after they appeared, which could erase the first taps of a quick player. They now start clean and are never reset late.
+
 ## Unreleased: Neuro Lab fits small screens
 - **Neuro Lab no longer gets cut off on small screens.** At 1024×768, 1280×720, 1366×768 and about 800 px wide the top bar wraps onto a second row and the "Brain → body" panel stays fully in view. Every button keeps its 44 px size.
 
