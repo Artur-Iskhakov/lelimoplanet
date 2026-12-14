@@ -138,8 +138,9 @@ export function Chip({ kind }: { kind: 'real' | 'model' }) {
   const tip = kind === 'real' ? 'realTip' : 'modelTip';
   return <><span class={`chip ${kind}`} title={T(tip)}>{T(kind === 'real' ? 'real' : 'model')}</span><Why k={tip} /></>;
 }
-function Head({ title, sub, tip, children }: { title: string; sub?: string; tip?: string; children?: ComponentChildren }) {
-  return <div class="head-row"><h2 title={tip}>{title}{sub && <small>{sub}</small>}</h2><div class="chips">{children}</div></div>;
+function Head({ title, sub, subWhy, tip, children }: { title: string; sub?: string; subWhy?: Key; tip?: string; children?: ComponentChildren }) {
+  // subWhy: the "?" for the sub-line sits next to that line, not next to the Real/Model chip's own "?" (two "?" side by side read as a bug)
+  return <div class="head-row"><h2 title={tip}>{title}{sub && <small>{sub}</small>}{subWhy && <Why k={subWhy} />}</h2><div class="chips">{children}</div></div>;
 }
 const goalCard = (k: GoalKind | null | undefined) => GOALS.find(g => g.kind === k);
 
@@ -192,11 +193,11 @@ function TopBar() {
         <fieldset class="seg lang" aria-label="Language">
           {(['en', 'ru'] as const).map(l => <button key={l} class={s.lang === l ? 'on' : ''} onClick={() => A.setLang(l)}>{l.toUpperCase()}</button>)}
         </fieldset>
-        <button class={`icon tap ${s.calm ? 'on' : ''}`} data-testid="calm-toggle" disabled={isCalmLocked()} aria-pressed={s.calm} onClick={() => A.setCalm(!s.calm)} title={isCalmLocked() ? (s.lang === 'ru' ? 'Вкл: устройство просит меньше движения' : CALM_LOCK_HINT) : s.lang === 'ru' ? 'Спокойный свет: без вспышек' : 'Calm lights: no bright flashes'}>
-          {s.calm ? '🌙' : '✨'} {isCalmLocked() ? (s.lang === 'ru' ? 'Свет: спокойный' : 'Calm: on') : s.lang === 'ru' ? 'Спокойный свет' : 'Calm lights'}
+        <button class={`icon tap ${s.calm ? 'on' : ''}`} data-testid="calm-toggle" aria-label={s.lang === 'ru' ? 'Спокойный свет' : 'Calm lights'} disabled={isCalmLocked()} aria-pressed={s.calm} onClick={() => A.setCalm(!s.calm)} title={isCalmLocked() ? (s.lang === 'ru' ? 'Вкл: устройство просит меньше движения' : CALM_LOCK_HINT) : s.lang === 'ru' ? 'Спокойный свет: без вспышек' : 'Calm lights: no bright flashes'}>
+          {s.calm ? '🌙' : '✨'} <span class="lbl">{isCalmLocked() ? (s.lang === 'ru' ? 'Свет: спокойный' : 'Calm: on') : s.lang === 'ru' ? 'Спокойный свет' : 'Calm lights'}</span>
         </button>
         <button class={`icon tap ${s.muted ? 'on' : ''}`} data-testid="mute-toggle" aria-pressed={s.muted} onClick={() => A.setMuted(!s.muted)} aria-label={s.muted ? (s.lang === 'ru' ? 'Включить звук' : 'Sound on') : (s.lang === 'ru' ? 'Выключить звук' : 'Sound off')}>
-          {s.muted ? '🔇' : '🔊'} {s.muted ? (s.lang === 'ru' ? 'Без звука' : 'Muted') : (s.lang === 'ru' ? 'Звук' : 'Sound')}
+          {s.muted ? '🔇' : '🔊'} <span class="lbl">{s.muted ? (s.lang === 'ru' ? 'Без звука' : 'Muted') : (s.lang === 'ru' ? 'Звук' : 'Sound')}</span>
         </button>
         <button class="icon" onClick={() => A.set({ credits: true })} title={T('credits')} aria-label={T('credits')}>ⓘ</button>
       </div>
@@ -350,13 +351,13 @@ function BrainUI() {
   return (
     <>
       <div class="ov-tl">
-        <Head title={T('brain')} sub={T('brainSub')}><Chip kind="real" /><Why k="brainSub" /></Head>
+        <Head title={T('brain')} sub={T('brainSub')} subWhy="brainSub"><Chip kind="real" /></Head>
       </div>
       <div class="legend" onPointerLeave={() => A.highlight(null)}>
         {A.regions.map(r => (
           <button key={r.id} class={`lg region ${s.hl === r.id ? 'on' : ''}`} onPointerEnter={() => A.highlight(r.id)} onFocus={() => A.highlight(r.id)} onBlur={() => A.highlight(null)}
             onClick={() => A.highlight(s.hl === r.id ? null : r.id)}>
-            <i style={{ background: r.color, boxShadow: `0 0 8px ${r.color}` }} /><span class="lt">{T(r.key)}</span><em>{fmtN(r.n, s.lang)}</em>
+            <i style={{ background: r.color, boxShadow: `0 0 8px ${r.color}` }} /><span class="lg-t">{T(r.key)}</span><em>{fmtN(r.n, s.lang)}</em>
           </button>
         ))}
         <p class="lg-note" title={T('modelTip')}><Chip kind="model" /><span>{T('brainL2Note')}</span></p>
@@ -364,7 +365,7 @@ function BrainUI() {
         {more && A.groups.map(g => (
           <button key={g.id} title={g.id === 'ppl1' ? T('pplNote') : undefined} class={`lg grp ${s.hl === g.id ? 'on' : ''}`} onPointerEnter={() => A.highlight(g.id)} onFocus={() => A.highlight(g.id)} onBlur={() => A.highlight(null)}
             onClick={() => g.idx.length && A.select(g.idx[0])}>
-            <i class="ring" style={{ borderColor: g.color }} /><span class="lt">{T(g.key)}</span><em>{fmtN(g.idx.length, s.lang)}</em>
+            <i class="ring" style={{ borderColor: g.color }} /><span class="lg-t">{T(g.key)}</span><em>{fmtN(g.idx.length, s.lang)}</em>
           </button>
         ))}
       </div>
