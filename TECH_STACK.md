@@ -91,7 +91,7 @@ Rules: reputable (many stars, active), permissive license, few or no dependencie
 - @gltf-transform (MIT) if we import glTF models.
 
 **Art:**
-- Prof. Dr. Molly and the Molly Star are drawn in the game's own style, using family photos only as a reference.
+- Prof. Dr. Molly and the Molly Star are drawn in the game's own style; no real photos are used or shipped.
 - The photos are never committed to the repository and never shipped with the game.
 - Comic font: Bangers or Comic Neue (SIL OFL), self-hosted like the other fonts.
 

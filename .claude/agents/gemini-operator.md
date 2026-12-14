@@ -1,6 +1,6 @@
 ---
 name: gemini-operator
-description: Runs the daily Gemini image/video batch from art/queue.yaml in Artur's Chrome (Workspace account artur@thetimeofheroes.com), downloads, files results and provenance. Use once per quota window.
+description: Runs the daily Gemini image/video batch from art/queue.yaml in Artur's Chrome (Artur's Workspace account), downloads, files results and provenance. Use once per quota window.
 tools: Read, Write, Edit, Bash
 model: sonnet
 effort: low

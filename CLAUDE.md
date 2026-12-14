@@ -1,6 +1,6 @@
 # CLAUDE.md — Leo Planet
 
-A 3D browser game with learning built in: a shared multiplayer world (Levi Coins, artifacts, missions, clans, base defense), the **Molly Institute** with 8 labs, and **🪰 Neuro Lab**, a real fruit-fly brain model running in the browser. Owner: Artur. Designer: his son Lev (writes scenarios and mechanics in English). Players are aged 5+ up to adults; the target is schools later (British curriculum / IB).
+A 3D browser game with learning built in: a shared multiplayer world (Levi Coins, artifacts, missions, clans, base defense), the **Molly Institute** with 8 labs, and **🪰 Neuro Lab**, a real fruit-fly brain model running in the browser. Owner: Artur. Designer: Lev (writes scenarios and mechanics in English). Players are aged 5+ up to adults; the target is schools later (British curriculum / IB).
 
 ## Stack and commands
 - TypeScript everywhere. Client: Three.js + Preact, built by Vite (`client/` → `dist/client`). Server: Node 22.13+ (`server/`, bundled by esbuild to `dist/server.mjs`), WebSocket (`ws`), SQLite built into the runtime (`node:sqlite` / `bun:sqlite`), zod for every client message. `shared/` holds the game rules used by both sides.
@@ -10,7 +10,7 @@ A 3D browser game with learning built in: a shared multiplayer world (Levi Coins
 
 ## How we work (decided by Artur, 2026-11-22)
 - Work on a branch, open a PR, wait for CI (`check` + `image`) to be green, then **merge the PR yourself** (squash). Never push straight to `main`, never force-push `main`.
-- `main` deploys itself to Fly.io (see `docs/DEPLOY.md`): it waits for 0 players online and never deploys Saturday 09:00–20:00 Warsaw time (family playtest day).
+- `main` deploys itself to Fly.io (see `docs/DEPLOY.md`): it waits for 0 players online and never deploys Saturday 09:00–20:00 Warsaw time (playtest day).
 - Never commit secrets (`.env`, keys, tokens), `data/` (real players' progress) or `dist/`.
 - Bump `GAME_VERSION` in `shared/config.ts` when the protocol changes (the client must refresh) and add a CHANGELOG.md entry for player-visible changes.
 - Every change to the server keeps the existing safety nets: zod validation of client messages, rate limits in `server/guard.ts`, the admin console only from localhost (never through a proxy), no secrets in logs.
