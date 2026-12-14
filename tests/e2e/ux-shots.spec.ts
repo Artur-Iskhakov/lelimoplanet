@@ -38,7 +38,6 @@ test('ux screenshots', async ({ page }) => {
   await page.keyboard.press('KeyE');
   await page.waitForTimeout(300);
   await shot(page, '07-level-pick');
-  await page.locator('.levelcard').first().click();
   await shot(page, '08-tree');
   await page.locator('.labcard', { hasText: 'Energy Lab' }).click();
   await page.locator('.node b', { hasText: 'Electric Power' }).click();
@@ -75,9 +74,8 @@ test('ux screenshots: lab harness', async ({ page }) => {
   try {
     await page.route(/fonts\.(googleapis|gstatic)\.com/, r => r.abort());
     for (let i = 0; i < 60; i++) { try { await page.goto(`http://localhost:${port}/harness.html`); break; } catch { await page.waitForTimeout(500); } }
-    await page.waitForSelector('.levelpick');
+    await page.waitForSelector('.inst-grid');
     await shot(page, 'h01-level-pick');
-    await page.locator('.levelcard').first().click();
     await shot(page, 'h02-tree');
     await page.locator('.labcard', { hasText: 'Strategy & Invention Lab' }).click();
     await page.locator('.node b', { hasText: 'Teamwork' }).click();

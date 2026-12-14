@@ -17,8 +17,7 @@ test('lesson challenge', async ({ page }) => {
   try {
     await page.route(/fonts\.(googleapis|gstatic)\.com/, r => r.abort());
     for (let i = 0; i < 60; i++) { try { await page.goto(`http://localhost:${port}/harness.html`); break; } catch { await page.waitForTimeout(500); } }
-    await page.waitForSelector('.levelpick');
-    await page.locator('.levelcard').first().click();
+    await page.waitForSelector('.inst-grid');
     await page.locator('.labcard', { hasText: 'Energy Lab' }).click();
     await page.locator('.node b', { hasText: 'Electric Power' }).click();
     await shot(page, 'p01-challenge');
