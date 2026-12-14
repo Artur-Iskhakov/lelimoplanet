@@ -1,5 +1,5 @@
 // 🏛️ Molly Institute: the hub with its 8 labs and one lab page (Neuroscience), in the dev-only UI harness (no WebGL).
-// Checks the layout and saves screenshots to docs/institute-shots/ (1440×900 and 1280×720).
+// Checks the layout and saves screenshots (to the test output folder, or docs/institute-shots/ with LEO_SHOTS=1) (1440×900 and 1280×720).
 import fs from 'node:fs';
 import { spawn, type ChildProcess } from 'node:child_process';
 import { expect, test, type Page } from '@playwright/test';
@@ -8,7 +8,7 @@ import { expect, test, type Page } from '@playwright/test';
 const docsDir = 'docs/institute-shots';
 // the GPU flags from playwright.config (software WebGL) can make screenshots hang — the harness has no 3D, use plain Chromium
 test.use({ launchOptions: { args: [] } });
-const shot = (page: Page, name: string) => page.screenshot({ path: process.env.LEO_SHOTS ? `${docsDir}/${name}.png` : test.info().outputPath(`${name}.png`), timeout: 15_000 });
+const shot = (page: Page, name: string) => page.screenshot({ path: process.env.LEO_SHOTS === '1' ? `${docsDir}/${name}.png` : test.info().outputPath(`${name}.png`), timeout: 15_000 });
 
 /** No horizontal overflow and every lab card fully inside the panel. */
 async function fits(page: Page) {
@@ -23,7 +23,7 @@ async function fits(page: Page) {
 
 test('Molly Institute hub and Neuroscience Lab', async ({ page }) => {
   test.setTimeout(120_000);
-  if (process.env.LEO_SHOTS) fs.mkdirSync(docsDir, { recursive: true });
+  if (process.env.LEO_SHOTS === '1') fs.mkdirSync(docsDir, { recursive: true });
   const errors: string[] = [];
   page.on('pageerror', e => errors.push(e.message));
   const port = 5300 + Math.floor(Math.random() * 50);
