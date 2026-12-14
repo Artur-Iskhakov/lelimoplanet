@@ -6,7 +6,11 @@ import { isCalm } from './calm';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+/** Tone-mapping A/B (VS-04, dev only): `?tm=aces|agx|neutral` or `engine.setToneMapping()`. Default = NEUTRAL (Khronos PBR Neutral), see docs/ops/DECISIONS.md. */
+export const TONE_MAPS = { aces: THREE.ACESFilmicToneMapping, agx: THREE.AgXToneMapping, neutral: THREE.NeutralToneMapping } as const;
+export type ToneMapName = keyof typeof TONE_MAPS;
+export const DEFAULT_TONE_MAP: ToneMapName = 'neutral';
 
 export type Preset = 'low' | 'medium' | 'high';
 // treeLod: model trees farther than this (m) use their simplified copy. grassR: grass tufts farther than this from the
@@ -42,6 +46,9 @@ export class Engine {
   sun: THREE.DirectionalLight;
   hemi: THREE.HemisphereLight;
   composer: EffectComposer;
+  private renderPass: RenderPass;
+  /** VS-07: while set, this scene is rendered instead of the world (the Institute interior behind the hub). */
+  interior: { scene: THREE.Scene; camera: THREE.Camera } | null = null;
   bloom: UnrealBloomPass;
   grade: ShaderPass;
   preset: Preset = 'medium';
@@ -57,7 +64,8 @@ export class Engine {
   constructor(container: HTMLElement) {
     this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     this.renderer.setSize(window.innerWidth, window.innerHeight);
-    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    const q = new URLSearchParams(location.search).get('tm');
+    this.setToneMapping(q && q in TONE_MAPS ? (q as ToneMapName) : DEFAULT_TONE_MAP);
     this.renderer.toneMappingExposure = 0.85;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
     container.appendChild(this.renderer.domElement);
@@ -65,8 +73,7 @@ export class Engine {
     this.camera = new THREE.PerspectiveCamera(this.baseFov, window.innerWidth / window.innerHeight, 0.1, 4000);
     this.scene.fog = new THREE.Fog(0xbfd4ee, 120, 280);
 
-    const pmrem = new THREE.PMREMGenerator(this.renderer);
-    this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    // the outdoor image-based light is built by Env (procedural sky, VS-04)
     this.scene.environmentIntensity = 0.3;
 
     this.hemi = new THREE.HemisphereLight(0xbcd8ff, 0x4a4038, 0.6);
@@ -79,7 +86,8 @@ export class Engine {
 
     const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 });
     this.composer = new EffectComposer(this.renderer, rt);
-    this.composer.addPass(new RenderPass(this.scene, this.camera));
+    this.renderPass = new RenderPass(this.scene, this.camera);
+    this.composer.addPass(this.renderPass);
     // HDR bloom with a high threshold: only things brighter than the sky (neon, crystals, zaps, eyes) glow
     this.bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.5, 0.4, 2.2);
     this.composer.addPass(this.bloom);
@@ -90,10 +98,18 @@ export class Engine {
     window.addEventListener('resize', () => this.resize());
   }
 
+  toneMapName: ToneMapName = DEFAULT_TONE_MAP;
+  setToneMapping(n: ToneMapName) {
+    this.toneMapName = n; this.renderer.toneMapping = TONE_MAPS[n];
+    this.scene.traverse(o => { const m = (o as THREE.Mesh).material as THREE.Material | THREE.Material[] | undefined; if (m) (Array.isArray(m) ? m : [m]).forEach(x => x.needsUpdate = true); });
+  }
+
   setPreset(p: Preset) {
     this.preset = p;
     const c = PRESETS[p];
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, c.pr));
+    // The Institute interior (instituteInterior.ts) has no shadow-casting lights and no receiveShadow meshes, so its programs never include
+    // shadow code and need no needsUpdate when this flag flips.
     const shadowsOn = c.shadows > 0;
     if (this.renderer.shadowMap.enabled !== shadowsOn) {
       this.renderer.shadowMap.enabled = shadowsOn;
@@ -127,6 +143,13 @@ export class Engine {
   shake(amount: number) { if (isCalm()) return; this.shakeAmt = Math.min(1.2, this.shakeAmt + amount); }
 
   render(dt: number) {
+    const sc = this.interior?.scene ?? this.scene, cam = this.interior?.camera ?? this.camera;
+    this.renderPass.scene = sc; this.renderPass.camera = cam;
+    if (this.interior) { // no shake, no world culling: just the interior
+      const g = this.grade.uniforms; g.flash.value = Math.max(0, g.flash.value - dt * 4);
+      if (PRESETS[this.preset].bloom && !isCalm()) this.composer.render(dt); else this.renderer.render(sc, cam);
+      return;
+    }
     if (this.shakeAmt > 0.001) {
       const s = this.shakeAmt * this.shakeAmt * 0.35;
       this.camera.position.x += (Math.random() - 0.5) * s;
