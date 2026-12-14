@@ -14,9 +14,22 @@ export const PLAZA_HEIGHT = 2.2;
 export const SHOP_POS = { x: 0, z: -9 };
 export const WATER_LEVEL = 0;
 /** Interaction distances — the same numbers on client and server. */
-export const RANGE = { shop: 8, revive: 3.4, ride: 5.5, crew: 6, build: 14, lab: 5 };
+export const RANGE = { shop: 8, revive: 3.4, ride: 5.5, crew: 6, build: 14, lab: 3.6 };
 /** The Molly Institute holo-desk on the plaza (safe place to study). */
 export const LAB_POS = { x: -10, z: 5 };
+// VS-06: the Molly Institute building stands at LAB_POS, turned so its entrance faces the plaza centre
+export const LAB_YAW = Math.atan2(-LAB_POS.x, -LAB_POS.z);
+export const LAB_SCALE = 0.9;
+/** building-local metres (x right of the door, z towards the entrance) -> world */
+export function labWorld(lx: number, lz: number) {
+  const c = Math.cos(LAB_YAW), s = Math.sin(LAB_YAW);
+  return { x: LAB_POS.x + (lx * c + lz * s) * LAB_SCALE, z: LAB_POS.z + (-lx * s + lz * c) * LAB_SCALE };
+}
+/** the foot of the entrance steps: the E prompt works within RANGE.lab of this point */
+export const LAB_DOOR_LOCAL = 7.6;
+export const LAB_DOOR = labWorld(0, LAB_DOOR_LOCAL);
+/** distance to the Institute entrance (E prompt, study range) */
+export const labDist = (x: number, z: number) => Math.hypot(x - LAB_DOOR.x, z - LAB_DOOR.z);
 
 export const TICK_HZ = 20;
 export const INPUT_HZ = 15;

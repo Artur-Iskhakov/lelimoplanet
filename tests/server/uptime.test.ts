@@ -37,7 +37,7 @@ beforeAll(async () => {
   w = new World(new Store(db), () => undefined, new WorldSave(db));
   w.database = db;
 });
-afterAll(() => { try { db.db.close(); } catch { /* closed */ } vi.useRealTimers(); vi.restoreAllMocks(); fs.rmSync(dir, { recursive: true, force: true }); });
+afterAll(() => { try { db.close(); } catch { /* closed */ } vi.useRealTimers(); vi.restoreAllMocks(); fs.rmSync(dir, { recursive: true, force: true }); });
 
 describe('a long uptime stays fast', () => {
   it('dropped loot does not pile up over game hours with nobody online (turret farm)', () => {

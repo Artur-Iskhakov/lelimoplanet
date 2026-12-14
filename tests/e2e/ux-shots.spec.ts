@@ -31,14 +31,13 @@ test('ux screenshots', async ({ page }) => {
   await page.keyboard.press('Escape'); await page.waitForTimeout(300);
   await shot(page, '05-menu');
   await page.keyboard.press('Escape');
-  await srv.admin('tp Lev -7.5 6');
-  await page.waitForFunction(() => { (window as any).__steps = 1; const me = (window as any).__leo.me; return Math.hypot(me.x + 7.5, me.z - 6) < 1; }, null, { polling: 300, timeout: 30_000 });
+  await srv.admin('tp Lev -3.9 1.9');
+  await page.waitForFunction(() => { (window as any).__steps = 1; const me = (window as any).__leo.me; return Math.hypot(me.x + 3.9, me.z - 1.9) < 1; }, null, { polling: 300, timeout: 30_000 });
   await page.waitForTimeout(500);
   await shot(page, '06-near-lab');
   await page.keyboard.press('KeyE');
   await page.waitForTimeout(300);
   await shot(page, '07-level-pick');
-  await page.locator('.levelcard').first().click();
   await shot(page, '08-tree');
   await page.locator('.labcard', { hasText: 'Energy Lab' }).click();
   await page.locator('.node b', { hasText: 'Electric Power' }).click();
@@ -75,9 +74,8 @@ test('ux screenshots: lab harness', async ({ page }) => {
   try {
     await page.route(/fonts\.(googleapis|gstatic)\.com/, r => r.abort());
     for (let i = 0; i < 60; i++) { try { await page.goto(`http://localhost:${port}/harness.html`); break; } catch { await page.waitForTimeout(500); } }
-    await page.waitForSelector('.levelpick');
+    await page.waitForSelector('.inst-grid');
     await shot(page, 'h01-level-pick');
-    await page.locator('.levelcard').first().click();
     await shot(page, 'h02-tree');
     await page.locator('.labcard', { hasText: 'Strategy & Invention Lab' }).click();
     await page.locator('.node b', { hasText: 'Teamwork' }).click();

@@ -6,7 +6,7 @@ import { afterAll, describe, expect, it, vi } from 'vitest';
 import { Database } from '../../server/store';
 import { addTombstone, applyTombstones, forgetInDb, keyHash, pruneData, readTombstones, scrubWorld, emptyForget, RETENTION } from '../../server/retention';
 import { log } from '../../server/log';
-import { LAB_POS, SHOP_POS } from '../../shared/config';
+import { LAB_DOOR, SHOP_POS } from '../../shared/config';
 import { placementError } from '../../shared/buildings';
 import { camps } from '../../shared/world';
 import { Client, startServer, type TestServer } from '../helpers';
@@ -301,7 +301,7 @@ describe('server: forget end to end', () => {
     expect(built.t).toBe('mods');
     await c.walkTo(0, 0);
     expect(await s.admin(`npcraid ${NAME}`)).toMatch(/on their way/);
-    await c.walkTo(LAB_POS.x + 2, LAB_POS.z + 2);
+    await c.walkTo(LAB_DOOR.x, LAB_DOOR.z);
     await c.act(() => c.send({ t: 'study', open: true }), m => m.t === 'you' && m.you.studying);
     await c.act(() => c.send({ t: 'learnLevel', level: 0 }), m => m.t === 'you' && m.you.learn.level === 0);
     await c.act(() => c.send({ t: 'research', node: 'oxygen' }), m => m.t === 'you' && m.you.learn.research?.node === 'oxygen');

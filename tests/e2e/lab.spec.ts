@@ -11,10 +11,11 @@ test('research in the Molly Institute (Chemistry Lab) unlocks the Oxygen Generat
   await page.fill('#f-name', 'LabKid'); await page.fill('#f-pin', '1234'); await page.click('#f-join');
   await page.waitForFunction(() => !document.getElementById('hud')!.classList.contains('hidden'), null, { polling: 300, timeout: 60_000 });
   await page.evaluate(() => { document.getElementById('game')!.style.display = 'none'; });
-  await srv.admin('tp LabKid -7.5 6');
-  await page.waitForFunction(() => { (window as any).__steps = 1; const me = (window as any).__leo.me; return Math.hypot(me.x + 7.5, me.z - 6) < 1; }, null, { polling: 300, timeout: 30_000 });
+  await srv.admin('tp LabKid -3.9 1.9');
+  await page.waitForFunction(() => { (window as any).__steps = 1; const me = (window as any).__leo.me; return Math.hypot(me.x + 3.9, me.z - 1.9) < 1; }, null, { polling: 300, timeout: 30_000 });
   await page.keyboard.press('KeyE');
-  await page.locator('.levelcard').first().click();
+  await expect(page.locator('.levelpick')).toHaveCount(0); // VS-12: a first visit gets Cadet silently
+  await page.locator('.inst-grid').waitFor();
   // 🏛️ the hub: the institute header and its 8 labs
   await expect(page.locator('#lab .lab-title h2')).toHaveText('MOLLY INSTITUTE');
   await expect(page.locator('#lab .inst-grid .labcard')).toHaveCount(8);
@@ -62,9 +63,11 @@ test('every task widget works with the mouse', async ({ page }) => {
   await page.fill('#f-name', 'WidgetKid'); await page.fill('#f-pin', '1234'); await page.click('#f-join');
   await page.waitForFunction(() => !document.getElementById('hud')!.classList.contains('hidden'), null, { polling: 300, timeout: 60_000 });
   await page.evaluate(() => { document.getElementById('game')!.style.display = 'none'; });
-  await srv.admin('tp WidgetKid -7.5 6');
-  await page.waitForFunction(() => { (window as any).__steps = 1; const me = (window as any).__leo.me; return Math.hypot(me.x + 7.5, me.z - 6) < 1; }, null, { polling: 300, timeout: 30_000 });
+  await srv.admin('tp WidgetKid -3.9 1.9');
+  await page.waitForFunction(() => { (window as any).__steps = 1; const me = (window as any).__leo.me; return Math.hypot(me.x + 3.9, me.z - 1.9) < 1; }, null, { polling: 300, timeout: 30_000 });
   await page.keyboard.press('KeyE');
+  await page.locator('.inst-grid').waitFor();
+  await page.locator('.molly-more > button').click(); await page.locator('.molly-more >> text=Level').click(); // Cadet was applied silently; the level lives behind ⋯ on a first visit
   await page.locator('.levelcard').nth(1).click();
   const seen: Record<string, number> = {};
   const topics = ['power', 'oxygen', 'plants', 'heat', 'area', 'motion'];

@@ -12,8 +12,10 @@ import { Net } from './net';
 import { Fx } from './fx';
 import { CALM_LOCK_HINT, isCalmLocked, isCalm, isMuted, onCalmChange, setCalm, setMuted } from './calm';
 import { initAudio, music, sfx, toggleMute } from './audio';
-import { GAME_VERSION, INPUT_HZ, PLAYER, RANGE, SHOP_POS, LAB_POS, WORLD_HALF, SAFE_RADIUS, SUIT_COLORS, VISOR_COLORS, VOLCANO, ICE, LAVA_Y } from '../../shared/config';
+import { GAME_VERSION, INPUT_HZ, PLAYER, RANGE, SHOP_POS, labDist, WORLD_HALF, SAFE_RADIUS, SUIT_COLORS, VISOR_COLORS, VOLCANO, ICE, LAVA_Y } from '../../shared/config';
 import { SPECIES } from '../../shared/species';
+import { speak } from './ui/speak';
+import { GROWNUP_LINE, PORTRAIT_HEROES, REAL_NAME_HINT, heroSpeech, newEPrompt, stepEPrompt, E_VOICE } from '../../shared/picture';
 import type { GameEvent } from '../../shared/emotes';
 import { heightAt, biomeAt, BIOME_NAMES } from '../../shared/terrain';
 import { ARTIFACTS, ARTIFACT_BY_ID, GEAR_TUNE_BOOST, MAX_LEVEL, levelCost, sellBackValue, TRADE_TAX, type ArtifactId } from '../../shared/artifacts';
@@ -184,10 +186,19 @@ swatches('f-visor', VISOR_COLORS, () => visor, i => { visor = i; store.set('viso
 // 🐸 animal astronauts (Lev's idea); Low graphics shows the classic astronaut
 let species = Math.min(SPECIES.length - 1, Math.max(0, parseInt(store.get('species') ?? '0', 10) || 0));
 {
-  const box = $('f-species'), label = $('f-species-name');
+  const box = $('f-species'), label = $('f-species-name'), pbox = $('f-portraits');
   const say = () => { label.textContent = SPECIES[species].name + (species && engine.preset === 'low' ? ' (shown on Medium/High graphics)' : ''); };
-  box.innerHTML = SPECIES.map((s, i) => `<button class="${i === species ? 'on' : ''}" data-i="${i}" title="${s.name}">${s.icon}</button>`).join('');
-  box.querySelectorAll<HTMLButtonElement>('button').forEach(b => b.onclick = () => { species = +b.dataset.i!; store.set('species', String(species)); box.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); myAvatar.setSpecies(species); say(); whyWorldSpecies(species); });
+  const mark = () => { for (const el of [...box.querySelectorAll<HTMLElement>('button'), ...pbox.querySelectorAll<HTMLElement>('button')]) el.classList.toggle('on', +el.dataset.i! === species); pbox.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(+(b as HTMLElement).dataset.i! === species))); };
+  const pick = (i: number, voice: boolean) => { species = i; store.set('species', String(species)); mark(); myAvatar.setSpecies(species); say(); whyWorldSpecies(species); if (voice) speak(heroSpeech(species)); };
+  const hint = $('f-name-hint'); hint.textContent = REAL_NAME_HINT;
+  // spoken for non-readers when the callsign box gets focus (once per focus)
+  $('f-name').addEventListener('focus', () => speak(GROWNUP_LINE + ' ' + REAL_NAME_HINT));
+  // big portrait buttons for the two heroes: picture + name caption; the name is spoken on click (U3)
+  pbox.innerHTML = PORTRAIT_HEROES.map(h => `<button type="button" class="portrait" data-i="${h.species}" data-hero="${h.key}" aria-label="${h.say}"><img src="${h.img}" alt="" width="96" height="96" /><span>${h.say}</span></button>`).join('');
+  pbox.querySelectorAll<HTMLButtonElement>('button').forEach(b => b.onclick = () => pick(+b.dataset.i!, true));
+  box.innerHTML = SPECIES.map((s, i) => `<button class="${i === species ? 'on' : ''}" data-i="${i}" title="${s.name}" aria-label="${s.name}">${s.icon}</button>`).join('');
+  box.querySelectorAll<HTMLButtonElement>('button').forEach(b => b.onclick = () => pick(+b.dataset.i!, true));
+  mark();
   say(); myAvatar.setSpecies(species); whyWorldSpecies(species);
 }
 // 🧸 little astronaut mode: start on Toy Moon, games from a tap menu
@@ -203,6 +214,13 @@ const session = {
   set(v: { name: string; token: string; pass: string } | null) { try { if (v) sessionStorage.setItem('leo.session', JSON.stringify(v)); else sessionStorage.removeItem('leo.session'); } catch { /* ignore */ } },
 };
 let reconnecting = false;
+
+// 🅴 the Institute door prompt: a pulsing key picture + the Institute star, the words are only a caption (U4)
+const ePrompt = newEPrompt();
+function showLabPrompt(prompt: HTMLElement) {
+  if (!prompt.querySelector('.keyE')) prompt.innerHTML = '<span class="keyE" aria-hidden="true">E</span><img class="instIcon" src="/assets/molly/molly-star-48.png" alt="" width="40" height="40" /><span class="ptext">MOLLY INSTITUTE · learn & research (you are safe here)</span>';
+  prompt.classList.remove('hidden');
+}
 
 async function join() {
   initAudio();
@@ -282,6 +300,7 @@ function wireNet(n: Net) {
     [me.x, me.y, me.z] = m.spawn;
     me.camYaw = Math.atan2(SHOP_POS.x - me.x, SHOP_POS.z - me.z) + Math.PI * 0.15;
     myAvatar.root.visible = true;
+    me.emoteT = 1.4; // your hero waves hello
     env.set(m.phase, m.weather);
     m.items.forEach(addItem);
     base.apply(m.mods); base.ready = m.ready; base.renderReady($('h-ready'));
@@ -905,7 +924,7 @@ function guideTick(dt: number) {
 
 /** Dr. Molly's Lab on the plaza, or one of your own Habitat Domes. */
 function labNearby() {
-  if (Math.hypot(me.x - LAB_POS.x, me.z - LAB_POS.z) < RANGE.lab) return true;
+  if (labDist(me.x, me.z) < RANGE.lab) return true;
   for (const e of base.mods.values()) if (e.p.type === 'habitat' && e.p.owner === myName && Math.hypot(e.p.x - me.x, e.p.z - me.z) < 4.5) return true;
   return false;
 }
@@ -1264,9 +1283,10 @@ function frame(ts?: number) {
     const nearShop = Math.hypot(me.x - SHOP_POS.x, me.z - SHOP_POS.z) < RANGE.shop;
     const dn = downedNearby();
     const prompt = $('prompt');
+    { const st = stepEPrompt(ePrompt, !panelOpen() && !nearShop && !toyHere() && labNearby(), dt); if (st.speak) speak(E_VOICE); prompt.classList.toggle('hard', st.pulse === 'hard'); }
     if (nearShop && !panelOpen()) { prompt.textContent = 'E — LEVI SHOP & VAULT'; prompt.classList.remove('hidden'); }
     else if (!panelOpen() && toyHere()) { const t = toyHere()!; prompt.textContent = t.kind === 'go' ? 'E — 🧸 GO TO TOY MOON (a playground for little astronauts)' : t.kind === 'home' ? 'E — 🏠 BACK TO THE PLAZA' : (() => { const g = TOY_GAMES.find(x => t.kind === 'game' && x.id === t.game)!; return `E — PLAY ${g.icon} ${g.name.toUpperCase()}`; })(); prompt.classList.remove('hidden'); }
-    else if (!panelOpen() && labNearby()) { prompt.textContent = 'E — MOLLY INSTITUTE · learn & research (you are safe here)'; prompt.classList.remove('hidden'); }
+    else if (!panelOpen() && labNearby()) { showLabPrompt(prompt); }
     else if (dn) { prompt.textContent = `E — REVIVE ${remotes.get(dn)!.snap[1].toUpperCase()}`; prompt.classList.remove('hidden'); }
     else if (!panelOpen() && roverNearby()) { prompt.textContent = `E — JUMP INTO ${remotes.get(roverNearby()!)!.snap[1].toUpperCase()}'S ROVER`; prompt.classList.remove('hidden'); }
     else if (!panelOpen() && repairable()) { const rp = repairable()!; const eng = clanOfName(myName)?.roles?.[myName] === 'engineer'; prompt.textContent = `E — REPAIR ${MODULE_BY_ID[rp.p.type].name.toUpperCase()} (${eng ? Math.ceil(repairCost(rp.p) / 2) : repairCost(rp.p)} LEVI${eng ? ' 🔧' : ''})`; prompt.classList.remove('hidden'); }
@@ -1396,4 +1416,4 @@ function frame(ts?: number) {
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
-if (TEST_MODE) { (window as any).__leo = { me, engine, env, items, bots, remotes, npcs, fx, world, base, models, myAvatar, Avatar, objective, gameEvent }; (window as any).__ui = ui; }
+if (TEST_MODE) { (window as any).__leo = { me, engine, env, items, bots, remotes, npcs, fx, world, base, models, myAvatar, Avatar, objective, gameEvent, ePrompt }; (window as any).__ui = ui; }

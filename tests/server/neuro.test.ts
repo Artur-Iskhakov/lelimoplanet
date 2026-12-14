@@ -56,7 +56,7 @@ it('firsts, research, caps, spam, and firsts persisted across a restart', async 
     const a = await neuro(c, kinds[k % 5], ts++);
     paid += a.stars;
     expect(a.first).toBe(false);
-    if (k >= NEURO_DAILY_CAP) expect(a.text).toMatch(/collected/);
+    if (k >= NEURO_DAILY_CAP) expect(a.text).toMatch(/Stars are full for now/);
     await sleep(ANY);
   }
   expect(paid).toBe(NEURO_DAILY_CAP);
