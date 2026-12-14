@@ -1,10 +1,15 @@
 # Changelog
 
 ## Unreleased: plaza rebuild (VS-05)
-- **The plaza looks finished now.** Warm cream paving tiles with a star in the middle and a clean edge, tall light pylons with a cap on top, a rocket on a round landing pad with little lights, and the Levi Shop with a striped awning and a gold coin picture (no words on signs any more). A crate stack, a charger with its cable and two solar panels stand at the rim. The spinning Molly Star floats 2 m higher so you can see it from where you start.
-- **A ring of small green lights marks the edge of the safe zone** (the place where nobody can hurt you).
+- **The plaza looks finished now.** Warm cream paving tiles with a star in the middle and a clean edge, tall light pylons with a cap on top, a rocket on a round landing pad with little lights, and the Levi Shop with a striped awning and a gold coin picture (no words on signs any more). A crate stack, a charger with its cable and two solar panels stand at the rim. The Molly Star floats 2 m higher and always turns its face to you, so you can see it from where you start.
+- **A ring of short pale posts with little green lights marks the edge of the safe zone** (the place where nobody can hurt you).
 - **Walls you can bump into:** the pylons, bollards, crates, charger and solar posts are solid; every path between the Institute door, the shop, the portal and the landing pad stays open.
 - Procedural (no new files). Fewer draw calls (about 20 to 30 fewer), triangles about the same. No protocol change.
+
+## Unreleased: Molly Institute interior (VS-07)
+- **Opening the Institute now shows the inside.** Behind the lab hub you see a bright glass-dome atrium with sealed planters and a hanging model of the planets, and the Neuroscience wing: lab benches, a microscope, a fly-brain screen, a whiteboard with pictures, an incubator, fly vials, and a giant fruit fly in a glass case. The card next to the case says "Real fruit fly: about 2.5 mm long", with a ruler. The camera drifts a little; with Calm lights it stands still. Closing the hub brings the plaza back.
+- The hub sits on the right of the screen so the giant fly stays visible on the left. The card now says "Real fruit fly: about 2 to 3 mm long." (real flies vary with sex, food and warmth). The planet model shows the right order from the Sun (Mercury, Venus, Earth, Mars, Jupiter), not to scale; the brain-scan screen carries a drawing-pencil tag because it is a model, not a real scan.
+- Molly is not in the room yet (her place at the microscope is empty). No words on signs. About 70 draw calls and 40k triangles, drawn only while the Institute is open. No protocol change.
 
 ## Unreleased: Molly Institute building (VS-06)
 - **The Molly Institute is a real building now.** A glass arch in a white frame with two swept glass wings, a gold-framed airlock door with steps and rails, a gold star above the door and a picture sign (star and microscope, no words). The spinning Molly Star stays on top. It stands on the plaza facing the middle, and at night its windows and star glow. The old holo-desk is gone.
