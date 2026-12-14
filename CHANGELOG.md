@@ -2,6 +2,7 @@
 
 ## Unreleased: Molly Institute interior (VS-07)
 - **Opening the Institute now shows the inside.** Behind the lab hub you see a bright glass-dome atrium with sealed planters and a hanging model of the planets, and the Neuroscience wing: lab benches, a microscope, a fly-brain screen, a whiteboard with pictures, an incubator, fly vials, and a giant fruit fly in a glass case. The card next to the case says "Real fruit fly: about 2.5 mm long", with a ruler. The camera drifts a little; with Calm lights it stands still. Closing the hub brings the plaza back.
+- The hub sits on the right of the screen so the giant fly stays visible on the left. The card now says "Real fruit fly: about 2 to 3 mm long." (real flies vary with sex, food and warmth). The planet model shows the right order from the Sun (Mercury, Venus, Earth, Mars, Jupiter), not to scale; the brain-scan screen carries a drawing-pencil tag because it is a model, not a real scan.
 - Molly is not in the room yet (her place at the microscope is empty). No words on signs. About 70 draw calls and 40k triangles, drawn only while the Institute is open. No protocol change.
 
 ## Unreleased: Molly Institute building (VS-06)

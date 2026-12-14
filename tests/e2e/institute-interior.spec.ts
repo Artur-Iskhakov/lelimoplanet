@@ -6,7 +6,6 @@ import { expect, test, type Page } from '@playwright/test';
 import { startServer } from '../helpers';
 
 test.use({ viewport: { width: 1280, height: 720 }, launchOptions: { args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] } });
-const OUT = '/tmp/claude-0/-home-user-lelimoplanet/03f72faa-5f30-537f-a973-40948d4e10be/scratchpad/vs07';
 
 async function enter(page: Page, port: number, preset = 'medium') {
   await page.route(/fonts\.(googleapis|gstatic)\.com/, r => r.abort());
@@ -39,10 +38,39 @@ test('entering the Institute shows the hub over the interior canvas, leaving res
   } finally { await srv.stop(); }
 });
 
+test('re-opening the hub does not grow GPU memory; Calm lights keeps the camera still; the hub docks right', async ({ page }) => {
+  test.setTimeout(240_000);
+  const srv = await startServer({ LEO_NO_BOTS: '1' });
+  try {
+    await page.addInitScript(() => { try { localStorage.setItem('leo.calm', '1'); } catch { /* */ } });
+    await enter(page, srv.port);
+    await srv.admin('tp Lev -3.9 1.9'); await at(page, -3.9, 1.9);
+    const mem = () => page.evaluate(() => { const i = (window as any).__leo.engine.renderer.info.memory; return [i.geometries, i.textures]; });
+    const open = async (on: boolean) => {
+      await page.evaluate(v => (window as any).__ui.set({ labOpen: v, lab: null, node: null }), on);
+      await page.waitForFunction(v => { (window as any).__steps = 2; return (window as any).__leo.engine.renderer.domElement.dataset.view === (v ? 'institute' : 'plaza'); }, on, { polling: 300, timeout: 40_000 });
+      await step(page, 3);
+    };
+    for (let i = 0; i < 3; i++) { await open(true); await open(false); } // first build + warm-up rounds (the world creates a few lazy things too)
+    const first = await mem();
+    for (let i = 0; i < 3; i++) { await open(true); await open(false); }
+    expect(await mem()).toEqual(first);
+    // Calm lights: no drift
+    await open(true);
+    const cam = () => page.evaluate(() => { const c = (window as any).__interior().camera; return [c.position.x, c.position.y, c.position.z].map((v: number) => +v.toFixed(5)); });
+    const a = await cam(); await page.waitForTimeout(1500); await step(page, 4);
+    expect(await cam()).toEqual(a);
+    // the hub is docked to the right so the left strip shows the exhibit
+    const left = await page.evaluate(() => document.querySelector('#lab .panel.lab')!.getBoundingClientRect().left);
+    expect(left).toBeGreaterThan(200);
+  } finally { await srv.stop(); }
+});
+
 for (const name of ['wing', 'atrium', 'exhibit'] as const) {
   test(`shot ${name}`, async ({ page }) => {
     test.skip(!process.env.LEO_SHOTS, 'shots only');
     test.setTimeout(240_000);
+    const OUT = process.env.LEO_SHOTS_DIR ?? test.info().outputPath('vs07');
     fs.mkdirSync(OUT, { recursive: true });
     const srv = await startServer({ LEO_NO_BOTS: '1' });
     try {
@@ -56,8 +84,7 @@ for (const name of ['wing', 'atrium', 'exhibit'] as const) {
       console.log('INFO', name, JSON.stringify(stats));
       await page.screenshot({ path: path.join(OUT, `${name}-hub-open.png`), timeout: 60_000 });
       await page.evaluate(() => (window as any).__ui.set({ labOpen: false })); // closed view = the canvas itself, with the interior forced on
-      await page.evaluate(() => { const l = (window as any).__leo, i = (window as any).__interior(); l.engine.interior = i; l.engine.render(0); });
-      const url = await page.evaluate(() => { const l = (window as any).__leo; l.engine.interior = (window as any).__interior(); l.engine.render(0); return l.engine.renderer.domElement.toDataURL('image/png'); });
+            const url = await page.evaluate(() => { const l = (window as any).__leo; const i = (window as any).__interior(); l.engine.interior = i; i.update(1, true); l.engine.render(0); return l.engine.renderer.domElement.toDataURL('image/png'); });
       fs.writeFileSync(path.join(OUT, `${name}-hub-closed.png`), Buffer.from(url.split(',')[1], 'base64'));
     } finally { await srv.stop(); }
   });

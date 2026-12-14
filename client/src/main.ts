@@ -1388,11 +1388,20 @@ function frame(ts?: number) {
   fx.update(dt);
   // VS-07: the Institute interior replaces the world behind the hub, only while the hub is open at the Institute door
   const inInstitute = ui.state.labOpen && !!you && labDist(me.x, me.z) < RANGE.lab;
-  if (inInstitute && !interior && !interiorLoading) { interiorLoading = true; void import('./instituteInterior').then(m => { interior = m.buildInstituteInterior(engine.scene.environment); const sh = new URLSearchParams(location.search).get('shot'); if (sh && sh in m.SHOTS) interior.setShot(sh as import('./instituteInterior').ShotName); if (perfHud) perfTargets.push({ renderer: engine.renderer, scene: interior.scene }); }); }
+  if (inInstitute && !interior && !interiorLoading) {
+    interiorLoading = true;
+    void import('./instituteInterior').then(async m => {
+      const built = m.buildInstituteInterior(engine.scene.environment); // the world's environment map is created once in Engine and never reassigned
+      const sh = new URLSearchParams(location.search).get('shot'); if (sh && sh in m.SHOTS) built.setShot(sh as import('./instituteInterior').ShotName);
+      try { await engine.renderer.compileAsync(built.scene, built.camera); } catch { /* compile on first draw instead */ }
+      interior = built;
+      if (perfHud) perfTargets.push({ renderer: engine.renderer, scene: built.scene });
+    }).catch(e => { console.error('Institute interior failed to load; the hub stays over the plaza', e); interiorLoading = false; });
+  }
   engine.interior = inInstitute && interior ? interior : null;
   engine.renderer.domElement.dataset.view = engine.interior ? 'institute' : 'plaza';
   document.body.classList.toggle('in-interior', !!engine.interior);
-  if (engine.interior && interior) interior.update(t, isCalm());
+  if (engine.interior && interior) { const pr = document.querySelector('#lab .panel.lab'); interior.update(t, isCalm(), pr ? pr.getBoundingClientRect().left : undefined); }
   perfHud?.begin();
   engine.render(dt);
   perfHud?.frame(performance.now());

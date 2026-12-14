@@ -98,6 +98,8 @@ export class Engine {
     this.preset = p;
     const c = PRESETS[p];
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, c.pr));
+    // The Institute interior (instituteInterior.ts) has no shadow-casting lights and no receiveShadow meshes, so its programs never include
+    // shadow code and need no needsUpdate when this flag flips.
     const shadowsOn = c.shadows > 0;
     if (this.renderer.shadowMap.enabled !== shadowsOn) {
       this.renderer.shadowMap.enabled = shadowsOn;

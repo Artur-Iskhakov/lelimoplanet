@@ -7,15 +7,15 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { disposeTree } from './dispose';
 
-/** Registry `neuro-arena-scale` (REAL): the Molly Lab exhibit card says exactly this. */
-export const SCALE_CARD_TEXT = 'Real fruit fly: about 2.5 mm long';
+/** Registry `neuro-arena-scale` (REAL, Pratt et al. 2024): the Molly Lab exhibit card says exactly this (a test compares it to the registry claim). */
+export const SCALE_CARD_TEXT = 'Real fruit fly: about 2 to 3 mm long.';
 /** Empty floor spot in front of Molly's microscope (her model is undecided, VS-08). */
-export const MOLLY_SPOT = new THREE.Vector3(10.2, 0, -2.9);
+export const MOLLY_SPOT = new THREE.Vector3(10.2, 0, -4.15);
 
 export type ShotName = 'wing' | 'atrium' | 'exhibit';
 export const SHOTS: Record<ShotName, { pos: [number, number, number]; target: [number, number, number]; fov: number }> = {
-  wing: { pos: [-0.8, 1.9, 5.8], target: [9.2, 1.5, -3.8], fov: 60 },
-  atrium: { pos: [-7.2, 1.7, 8.4], target: [-3.2, 4.4, -4], fov: 66 },
+  wing: { pos: [2.2, 1.75, 5.4], target: [7.6, 1.35, -0.8], fov: 60 },
+  atrium: { pos: [-6.2, 1.8, 8.6], target: [-3.0, 4.2, -4], fov: 66 },
   exhibit: { pos: [4.7, 1.75, 3.0], target: [7.2, 1.6, 0.3], fov: 38 },
 };
 
@@ -25,7 +25,7 @@ export interface InstituteInterior {
   shot: ShotName;
   setShot(s: ShotName): void;
   /** t seconds; calm = Calm lights (no drift, no motion) */
-  update(t: number, calm: boolean): void;
+  update(t: number, calm: boolean, freeW?: number): void;
   dispose(): void;
 }
 
@@ -94,6 +94,7 @@ function makeMats() {
     seat: std(0xc98a54, 0.7), rib: std(0xe4e2de, 0.5, 0.1),
     glass: glass(0xbfe6ee, 0.16), glassDome: glass(0x9fc8e6, 0.14), liquid: glass(0xaed8e8, 0.4), wingGlass: glass(0xdfeaf2, 0.55),
     tan: std(0xd7a85a, 0.65), tanDark: std(0xc4923f, 0.65), red: std(0xb83a2e, 0.35), band: std(0x3a2a1e, 0.8), bristle: std(0x1a1410, 0.8), pale: std(0xf0e6b0, 0.7), vein: std(0x9a7a4a, 0.7),
+    mercury: std(0x9a9a9e, 0.6), venus: std(0xf0e2b8, 0.6), earth: std(0x3f7fd6, 0.5), mars: std(0xc4492f, 0.7), jupiter: std(0xd9a05b, 0.6), rug: std(0x56627a, 0.9), cart: std(0xc9ced6, 0.5),
     cyan: new THREE.MeshBasicMaterial({ color: 0x4de8ff }), led: new THREE.MeshBasicMaterial({ color: 0x6dffa1 }), ledR: new THREE.MeshBasicMaterial({ color: 0xff6a5a }),
     lamp: new THREE.MeshBasicMaterial({ color: 0xfff6e6 }), sun: new THREE.MeshBasicMaterial({ color: 0xffb53d }),
   } satisfies Record<string, THREE.Material>;
@@ -103,18 +104,18 @@ function makeMats() {
 /** Body length 1 along x, head at -x, side towards +z, body centre at the origin, feet at y = -0.3. */
 function buildFly(B: Builder) {
   const R = rng(7);
-  // head, brick-red compound eyes covering most of the head side, 3 ocelli, antennae with feathery arista, proboscis
-  B.sph('tan', 0.12, 0.12, 0.13, -0.43, 0.0, 0);
+  // head, brick-red compound eyes covering most of the head side, 3 ocelli, SHORT antennae with a feathery arista, proboscis
+  B.sph('tan', 0.125, 0.115, 0.125, -0.43, 0.0, 0, 16, 12);
   for (const s of [-1, 1]) {
-    B.sph('red', 0.085, 0.085, 0.07, -0.44, 0.02, s * 0.095, 16, 12);
-    B.sph('tan', 0.03, 0.03, 0.03, -0.54, 0.0, s * 0.03, 8, 6); // antenna 3rd segment
-    B.limb('bristle', V(-0.56, 0.01, s * 0.03), V(-0.66, 0.035, s * 0.035), 0.004, 0.002, 4); // arista stalk
-    for (let i = 0; i < 6; i++) for (const q of [-1, 1]) { // feathery side branches
-      const x = -0.575 - i * 0.015;
-      B.limb('bristle', V(x, 0.014 + i * 0.004, s * 0.03), V(x - 0.012, 0.014 + i * 0.004 + q * 0.026, s * 0.03 + q * 0.004), 0.0018, 0.001, 3);
+    B.sph('red', 0.082, 0.092, 0.062, -0.43, 0.025, s * 0.09, 18, 14);
+    B.sph('tanDark', 0.026, 0.024, 0.024, -0.545, 0.0, s * 0.032, 8, 6); // antenna (third segment), short
+    B.limb('bristle', V(-0.563, 0.006, s * 0.032), V(-0.615, 0.03, s * 0.034), 0.0035, 0.0018, 4); // arista stalk
+    for (const [t, len] of [[0.25, 0.022], [0.5, 0.026], [0.75, 0.02]]) for (const q of [-1, 1]) { // a few fine branches, both sides
+      const bx = -0.563 - 0.052 * t, by = 0.006 + 0.024 * t;
+      B.limb('bristle', V(bx, by, s * 0.033), V(bx - 0.006, by + q * len, s * (0.033 + 0.004)), 0.0013, 0.0007, 3);
     }
   }
-  for (const [dz, dx] of [[0, 0], [-0.025, 0.01], [0.025, 0.01]]) B.sph('bristle', 0.01, 0.01, 0.01, -0.4 + dx, 0.12, dz, 6, 4); // ocelli
+  for (const [dz, dx] of [[0, 0], [-0.022, 0.01], [0.022, 0.01]]) B.sph('bristle', 0.008, 0.008, 0.008, -0.4 + dx, 0.115, dz, 6, 4); // ocelli
   B.limb('pale', V(-0.48, -0.06, 0), V(-0.53, -0.14, 0), 0.025, 0.018, 6); // proboscis
   // thorax (a shade darker), abdomen, thin tergite bands at each rear edge
   B.sph('tanDark', 0.23, 0.18, 0.17, -0.2, 0.07, 0, 18, 12);
@@ -131,7 +132,7 @@ function buildFly(B: Builder) {
   }
   // wings: two, clear, folded flat over the abdomen, reaching past its tip; veins L1-L5 + 2 cross-veins
   for (const s of [-1, 1]) {
-    B.push(new THREE.Matrix4().compose(V(-0.17, 0.2, s * 0.06), new THREE.Quaternion().setFromEuler(new THREE.Euler(s * 0.55, s * -0.07, 0.02)), V(1, 1, s)));
+    B.push(new THREE.Matrix4().compose(V(-0.17, 0.2, s * 0.06), new THREE.Quaternion().setFromEuler(new THREE.Euler(s * 0.3, s * -0.07, 0.02)), V(1, 1, s)));
     const sh = new THREE.Shape(); sh.moveTo(0, 0);
     sh.bezierCurveTo(0.1, 0.075, 0.5, 0.1, 0.78, 0.04); sh.bezierCurveTo(0.84, -0.02, 0.6, -0.1, 0.3, -0.09); sh.bezierCurveTo(0.14, -0.08, 0.05, -0.04, 0, 0);
     B.add('wingGlass', new THREE.ShapeGeometry(sh, 16).rotateX(-Math.PI / 2)); // shape y -> world -z... mirrored by s below
@@ -171,6 +172,9 @@ function paintBrain(g: CanvasRenderingContext2D) {
   const blob = (cx: number, cy: number, rx: number, ry: number, n: number) => { for (let i = 0; i < n; i++) { const a = R() * 6.283, r = Math.sqrt(R()); g.fillStyle = cols[(R() * cols.length) | 0]; g.globalAlpha = 0.5 + R() * 0.5; g.beginPath(); g.arc(cx + Math.cos(a) * rx * r, cy + Math.sin(a) * ry * r, 1.5 + R() * 1.6, 0, 6.283); g.fill(); } };
   blob(135, 150, 62, 76, 900); blob(377, 150, 62, 76, 900);       // two optic lobes
   blob(256, 125, 82, 62, 1000); blob(256, 190, 36, 34, 300);      // central brain, lower part
+  // "model" tag, no letters: a dashed outline with a pencil (a drawing, not a scan)
+  g.globalAlpha = 1; g.strokeStyle = '#ffd24a'; g.fillStyle = 'rgba(11,20,36,0.9)'; g.lineWidth = 3; g.setLineDash([6, 4]); g.beginPath(); g.roundRect(440, 222, 60, 52, 8); g.fill(); g.stroke(); g.setLineDash([]);
+  g.fillStyle = '#ffd24a'; g.beginPath(); g.moveTo(452, 262); g.lineTo(456, 250); g.lineTo(486, 230); g.lineTo(492, 238); g.lineTo(462, 258); g.closePath(); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.moveTo(452, 262); g.lineTo(456, 250); g.lineTo(462, 258); g.closePath(); g.fill();
   g.globalAlpha = 0.5; g.strokeStyle = '#fff'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(190, 120); g.quadraticCurveTo(256, 80, 322, 120); g.stroke(); g.globalAlpha = 1;
 }
 function paintTrace(g: CanvasRenderingContext2D) {
@@ -197,12 +201,12 @@ function paintInfo(g: CanvasRenderingContext2D) { // atrium board: pictograms on
   g.fillStyle = '#4de8ff'; for (let i = 0; i < 4; i++) g.fillRect(24, 124 + i * 14, 150 + i * 40, 6);
 }
 function paintFloor(g: CanvasRenderingContext2D) {
-  g.fillStyle = '#d9cfbf'; g.fillRect(0, 0, 256, 256); g.strokeStyle = '#bdb3a2'; g.lineWidth = 3; g.strokeRect(0, 0, 256, 256); g.strokeRect(0, 0, 128, 128); g.strokeRect(128, 128, 128, 128);
-  g.fillStyle = 'rgba(255,255,255,0.18)'; g.fillRect(128, 0, 128, 128); g.fillRect(0, 128, 128, 128);
+  g.fillStyle = '#d9cfbf'; g.fillRect(0, 0, 256, 256); g.strokeStyle = '#d0c7b8'; g.lineWidth = 2; g.strokeRect(0, 0, 256, 256); g.strokeRect(0, 0, 128, 128); g.strokeRect(128, 128, 128, 128);
+  g.fillStyle = 'rgba(255,255,255,0.08)'; g.fillRect(128, 0, 128, 128); g.fillRect(0, 128, 128, 128);
 }
 function paintCard(g: CanvasRenderingContext2D) {
   g.fillStyle = '#f7f8fa'; g.fillRect(0, 0, 1024, 512); g.strokeStyle = '#9aa3ad'; g.lineWidth = 6; g.strokeRect(6, 6, 1012, 500);
-  g.fillStyle = '#1a2233'; g.font = '700 58px "Exo 2", system-ui, sans-serif'; g.textAlign = 'center'; g.fillText(SCALE_CARD_TEXT, 512, 100);
+  g.fillStyle = '#1a2233'; g.font = '700 54px "Exo 2", system-ui, sans-serif'; g.textAlign = 'center'; g.fillText(SCALE_CARD_TEXT, 512, 100);
   // life-size: 1 mm = 80 px; ruler 0..10 mm; the 2.5 mm silhouette (200 px) sits on it
   const x0 = 112, mm = 80, y0 = 420;
   g.strokeStyle = '#1a2233'; g.fillStyle = '#1a2233'; g.lineWidth = 3; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x0 + 10 * mm, y0); g.stroke();
@@ -244,7 +248,7 @@ export function buildInstituteInterior(env: THREE.Texture | null): InstituteInte
   // partition atrium | wing at x = 4: glass with a wide opening, gold lintel
   B.box('glass', 0.06, SY, 5, 4, SY / 2, -7.5); B.box('glass', 0.06, SY, 4.5, 4, SY / 2, 6.75);
   B.box('rib', 0.18, SY, 0.18, 4, SY / 2, -5); B.box('rib', 0.18, SY, 0.18, 4, SY / 2, 4.5); B.box('rib', 0.2, 0.2, 19, 4, SY, -0.5);
-  B.box('gold', 0.22, 0.14, 9.7, 4, SY - 0.45, -0.25);
+  B.box('rib', 0.14, 0.08, 9.7, 4, SY - 0.4, -0.25); B.box('gold', 0.16, 0.025, 9.7, 4, SY - 0.46, -0.25);
   // orrery pictogram-free mobile is separate (animated); planters with trees in sealed glass
   const planter = (x: number, z: number, s = 1) => {
     B.box('planter', 1.3 * s, 0.35, 1.3 * s, x, 0.175, z);
@@ -266,6 +270,12 @@ export function buildInstituteInterior(env: THREE.Texture | null): InstituteInte
   B.box('ceil', 14, 0.2, 16, 11, 3.7, -2);
   for (const x of [7, 11, 15]) B.box('lamp', 2.6, 0.04, 0.5, x, 3.58, -4.4), B.box('lamp', 2.6, 0.04, 0.5, x, 3.58, -8);
   B.box('dark', 14, 0.12, 0.05, 11, 0.06, -9.93); // skirting
+  // set pieces: a door with a gold frame in the right wall, wall cabinets, a trolley, a round rug under the exhibit
+  B.box('blue', 0.1, 2.3, 1.2, 17.9, 1.15, -1.5); B.box('gold', 0.14, 0.08, 1.35, 17.88, 2.34, -1.5); B.box('gold', 0.14, 2.34, 0.08, 17.88, 1.17, -0.84); B.box('gold', 0.14, 2.34, 0.08, 17.88, 1.17, -2.16); B.box('metal', 0.06, 0.08, 0.3, 17.8, 1.1, -0.95);
+  for (const z of [2.0, 3.2, 4.4]) { B.box('cab', 0.45, 0.9, 1.1, 17.8, 2.5, z); B.box('metal', 0.03, 0.3, 0.03, 17.55, 2.3, z + 0.35); }
+  B.box('cart', 0.9, 0.04, 0.55, 15.2, 0.78, 3.0); B.box('cart', 0.9, 0.04, 0.55, 15.2, 0.3, 3.0); for (const [dx, dz] of [[-0.42, -0.25], [0.42, -0.25], [-0.42, 0.25], [0.42, 0.25]]) B.cyl('metal', 0.02, 0.8, 15.2 + dx, 0.4, 3.0 + dz, 6);
+  B.cyl('glass', 0.16, 0.02, 14.95, 0.81, 3.0, 16); B.cyl('glass', 0.16, 0.02, 15.45, 0.81, 3.0, 16);
+  B.cyl('rug', 1.9, 0.01, 7.2, 0.012, 1.0, 36);
   // fume hood (back-left): clear glass sash, plain liquid in a flask, hose
   B.box('white', 2.5, 2.9, 1.3, 6.2, 1.45, -9.3); B.box('glass', 2.1, 1.1, 0.04, 6.2, 1.55, -8.64); B.box('dark', 2.1, 0.06, 0.06, 6.2, 2.1, -8.64);
   B.box('bench', 2.2, 0.06, 1.0, 6.2, 0.92, -9.35); B.box('cab', 2.4, 0.9, 1.2, 6.2, 0.45, -9.25);
@@ -299,10 +309,16 @@ export function buildInstituteInterior(env: THREE.Texture | null): InstituteInte
   B.limb('white', V(mx - 0.08, my + 0.6, mz + 0.05), V(mx - 0.13, my + 0.82, mz + 0.24), 0.045, 0.04, 8); B.limb('white', V(mx + 0.08, my + 0.6, mz + 0.05), V(mx + 0.13, my + 0.82, mz + 0.24), 0.045, 0.04, 8);
   B.cyl('dark', 0.05, 0.1, mx, my + 0.46, mz + 0.06, 10); B.cyl('dark', 0.03, 0.04, mx - 0.13, my + 0.84, mz + 0.26, 8); B.cyl('dark', 0.03, 0.04, mx + 0.13, my + 0.84, mz + 0.26, 8);
   B.cyl('white', 0.16, 0.025, mx, my + 0.19, mz + 0.06, 20); B.cyl('metal', 0.115, 0.012, mx, my + 0.205, mz + 0.06, 18); // stage and CO2 pad
-  for (let i = 0; i < 5; i++) B.sph('tan', 0.011, 0.007, 0.007, mx + (R() - 0.5) * 0.12, my + 0.218, mz + 0.06 + (R() - 0.5) * 0.12, 6, 4);
+  for (let i = 0; i < 5; i++) { // anaesthetised flies lie still on their sides or backs, wings flat
+    const fx = mx + (R() - 0.5) * 0.14, fz = mz + 0.06 + (R() - 0.5) * 0.14, roll = (i % 2 ? 1 : -1) * (1.2 + R() * 0.4), yaw = R() * 3;
+    B.add('tan', new THREE.SphereGeometry(1, 7, 5), new THREE.Matrix4().compose(V(fx, my + 0.216, fz), new THREE.Quaternion().setFromEuler(new THREE.Euler(roll, yaw, 0)), V(0.012, 0.0055, 0.006)));
+    B.add('wingGlass', new THREE.SphereGeometry(1, 6, 4), new THREE.Matrix4().compose(V(fx + Math.cos(yaw) * 0.002, my + 0.2215, fz), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, yaw, 0)), V(0.011, 0.0008, 0.0035)));
+  }
   B.cyl('white', 0.03, 0.03, mx, my + 0.06, mz - 0.3, 8);
-  B.add('dark', new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(mx + 0.1, my + 0.2, mz + 0.06), V(mx + 0.5, my + 0.1, mz + 0.3), V(mx + 1.1, my + 0.03, mz + 0.45), V(mx + 1.6, my + 0.03, mz + 0.55)]), 14, 0.012, 5));
-  B.box('metal', 0.18, 0.12, 0.14, mx + 1.65, my + 0.06, mz + 0.55); B.sph('led', 0.015, 0.015, 0.015, mx + 1.65, my + 0.13, mz + 0.62, 5, 4);
+  B.add('dark', new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(mx + 0.1, my + 0.2, mz + 0.06), V(mx + 0.5, my + 0.08, mz + 0.3), V(mx + 1.8, my + 0.03, mz + 0.45), V(mx + 3.0, my + 0.02, mz + 0.4), V(13.5, 1.0, mz + 0.35)]), 24, 0.012, 5));
+  B.cyl('metal', 0.1, 0.9, 13.55, 0.45, mz + 0.3, 14); B.sph('metal', 0.1, 0.07, 0.1, 13.55, 0.92, mz + 0.3, 12, 6); B.box('dark', 0.1, 0.1, 0.1, 13.55, 1.0, mz + 0.3); B.cyl('blue', 0.102, 0.12, 13.55, 0.7, mz + 0.3, 14); // gas cylinder with a regulator (no gas is shown)
+  // Molly's place: a neutral floor mark in front of the microscope (no Molly, her model is undecided)
+  B.cyl('seal', 0.5, 0.012, MOLLY_SPOT.x, 0.012, MOLLY_SPOT.z, 28); B.cyl('rib', 0.44, 0.016, MOLLY_SPOT.x, 0.014, MOLLY_SPOT.z, 28); B.cyl('gold', 0.52, 0.008, MOLLY_SPOT.x, 0.009, MOLLY_SPOT.z, 28);
   // laptop, vial racks, petri dishes, pipettes on the island; arena stage + camera + monitor on the back counter
   B.box('dark', 0.55, 0.025, 0.38, 12.4, 0.975, -5.6); B.add('dark', new THREE.BoxGeometry(0.55, 0.36, 0.02), new THREE.Matrix4().compose(V(12.4, 1.17, -5.82), new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.2, 0, 0)), V(1, 1, 1)));
   rack('rackA', 8.9, 0.96, -5.5, 8); rack('rackB', 11.5, 0.96, -5.9, 8); rack('rackD', 9.2, 0.96, -6.1, 6); rack('rackC', 8.9, 0.96, -6.0, 6);
@@ -339,8 +355,9 @@ export function buildInstituteInterior(env: THREE.Texture | null): InstituteInte
   // ---- orrery mobile (sun, rings, planets), slowly turning unless Calm lights
   const orrery = new THREE.Group(); orrery.position.set(AX, 6.1, -2.5); scene.add(orrery);
   const sun = new THREE.Mesh(new THREE.SphereGeometry(0.5, 20, 14), mats.sun); orrery.add(sun);
-  const ringB = new Builder(mats); const planets: [number, string][] = [[1.2, 'red'], [1.9, 'blue'], [2.6, 'leaf2'], [3.4, 'gold'], [4.2, 'metal']];
-  planets.forEach(([r, key], i) => { ringB.add('metal', new THREE.TorusGeometry(r, 0.012, 4, 40).rotateX(Math.PI / 2)); const a = i * 1.7; ringB.sph(key, 0.16 + i * 0.03, 0.16 + i * 0.03, 0.16 + i * 0.03, Math.cos(a) * r, 0, Math.sin(a) * r, 12, 8); });
+  // order from the Sun is right (Mercury, Venus, Earth, Mars, Jupiter); sizes and spacing are NOT to scale (registry molly-lab-orrery-model)
+  const ringB = new Builder(mats); const planets: [number, string, number][] = [[1.1, 'mercury', 0.1], [1.7, 'venus', 0.17], [2.4, 'earth', 0.18], [3.1, 'mars', 0.13], [4.1, 'jupiter', 0.36]];
+  planets.forEach(([r, key, sz], i) => { ringB.add('metal', new THREE.TorusGeometry(r, 0.012, 4, 40).rotateX(Math.PI / 2)); const a = i * 1.9 + 0.4; ringB.sph(key, sz, sz, sz, Math.cos(a) * r, 0, Math.sin(a) * r, 14, 10); });
   ringB.build(orrery);
   for (const [x, z] of [[-1, -1], [1, 1], [-1, 1]] as [number, number][]) { // hanging wires to the dome
     const w = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 4, 4), mats.metal); w.position.set(x * 2, 2, z * 2); orrery.add(w);
@@ -353,17 +370,22 @@ export function buildInstituteInterior(env: THREE.Texture | null): InstituteInte
   const glow = new THREE.PointLight(0x7fe3ff, 3.5, 7, 2); glow.position.set(12.6, 2.4, -8.6); scene.add(glow);
 
   // ---- camera: fixed shot + a gentle idle drift (none in Calm lights)
+  let shift = 0;
   const it: InstituteInterior = {
     scene, camera, shot: 'wing',
     setShot(s) { it.shot = s; },
-    update(t, calm) {
-      const s = SHOTS[it.shot], a = window.innerWidth / window.innerHeight;
+    update(t, calm, freeW) {
+      const vw = window.innerWidth, vh = window.innerHeight, s = SHOTS[it.shot], a = vw / vh;
+      // hub docked on the right: shift the picture so the shot's centre sits in the free strip on the left
+      const sh = freeW && freeW < vw * 0.8 ? Math.round(vw / 2 - freeW / 2) : 0;
+      if (sh !== shift) { shift = sh; if (sh) camera.setViewOffset(vw, vh, sh, 0, vw, vh); else camera.clearViewOffset(); }
       const d = calm ? 0 : 1, k = it.shot === 'exhibit' ? 0.5 : 1;
       camera.position.set(s.pos[0] + Math.sin(t * 0.17) * 0.45 * d * k, s.pos[1] + Math.sin(t * 0.23) * 0.07 * d, s.pos[2] + Math.cos(t * 0.13) * 0.3 * d * k);
       if (camera.aspect !== a || camera.fov !== s.fov) { camera.aspect = a; camera.fov = s.fov; camera.updateProjectionMatrix(); }
       camera.lookAt(s.target[0] + Math.sin(t * 0.11) * 0.25 * d * k, s.target[1], s.target[2]);
       if (!calm) orrery.rotation.y = t * 0.12;
     },
+    /** Not called by the game: the interior stays resident once built (about 1 MB of GPU memory) so re-opening the hub never hitches. Used by tests. */
     dispose() { disposeTree(scene); },
   };
   it.update(0, true);
