@@ -1,7 +1,7 @@
 # Changelog
 
 ## Unreleased: Neuro Lab legend fix
-- **Fixed: the Neuro Lab brain legend names were drawn on top of each other** (a style name clash with the Little Path). The names are readable again, the legend scrolls and keeps its "Cell groups" link. The Calm lights and Sound buttons show only their icon on narrower windows so the top bar stays on one row and the arena stays tall enough for the fly. The two "?" buttons in the Brain header are no longer side by side. The "Open Leo Planet in another tab" link is now a strip at the bottom of the Brain panel instead of floating over it, and the fly is framed to the right of the goal card.
+- **Fixed: the Neuro Lab brain legend names were drawn on top of each other** (a style name clash with the Little Path). The names are readable again, the legend scrolls and keeps its "Cell groups" link. The Calm lights and Sound buttons show only their icon on narrower windows so the top bar stays on one row and the arena stays tall enough for the fly. The two "?" buttons in the Brain header are no longer side by side. The "Open Leo Planet in another tab" link is now a strip at the bottom of the Brain panel instead of floating over it, and the fly is framed to the right of the goal card. The Calm lights button keeps its full explanation for screen readers when it is locked.
 
 ## Unreleased: Molly Institute building (VS-06)
 - **The Molly Institute is a real building now.** A glass arch in a white frame with two swept glass wings, a gold-framed airlock door with steps and rails, a gold star above the door and a picture sign (star and microscope, no words). The spinning Molly Star stays on top. It stands on the plaza facing the middle, and at night its windows and star glow. The old holo-desk is gone.

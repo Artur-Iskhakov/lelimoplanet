@@ -193,7 +193,7 @@ function TopBar() {
         <fieldset class="seg lang" aria-label="Language">
           {(['en', 'ru'] as const).map(l => <button key={l} class={s.lang === l ? 'on' : ''} onClick={() => A.setLang(l)}>{l.toUpperCase()}</button>)}
         </fieldset>
-        <button class={`icon tap ${s.calm ? 'on' : ''}`} data-testid="calm-toggle" aria-label={s.lang === 'ru' ? 'Спокойный свет' : 'Calm lights'} disabled={isCalmLocked()} aria-pressed={s.calm} onClick={() => A.setCalm(!s.calm)} title={isCalmLocked() ? (s.lang === 'ru' ? 'Вкл: устройство просит меньше движения' : CALM_LOCK_HINT) : s.lang === 'ru' ? 'Спокойный свет: без вспышек' : 'Calm lights: no bright flashes'}>
+        <button class={`icon tap ${s.calm ? 'on' : ''}`} data-testid="calm-toggle" aria-label={isCalmLocked() ? (s.lang === 'ru' ? 'Спокойный свет. Вкл: устройство просит меньше движения' : `Calm lights. ${CALM_LOCK_HINT}`) : s.lang === 'ru' ? 'Спокойный свет' : 'Calm lights'} disabled={isCalmLocked()} aria-pressed={s.calm} onClick={() => A.setCalm(!s.calm)} title={isCalmLocked() ? (s.lang === 'ru' ? 'Вкл: устройство просит меньше движения' : CALM_LOCK_HINT) : s.lang === 'ru' ? 'Спокойный свет: без вспышек' : 'Calm lights: no bright flashes'}>
           {s.calm ? '🌙' : '✨'} <span class="lbl">{isCalmLocked() ? (s.lang === 'ru' ? 'Свет: спокойный' : 'Calm: on') : s.lang === 'ru' ? 'Спокойный свет' : 'Calm lights'}</span>
         </button>
         <button class={`icon tap ${s.muted ? 'on' : ''}`} data-testid="mute-toggle" aria-pressed={s.muted} onClick={() => A.setMuted(!s.muted)} aria-label={s.muted ? (s.lang === 'ru' ? 'Включить звук' : 'Sound on') : (s.lang === 'ru' ? 'Выключить звук' : 'Sound off')}>

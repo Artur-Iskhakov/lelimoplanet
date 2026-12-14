@@ -48,7 +48,8 @@ for (const [w, h] of SIZES) {
     expect(sl.link.l >= sl.brain.l && sl.link.r <= sl.brain.r && sl.link.b <= sl.brain.b, 'star link inside the Brain panel').toBe(true);
     for (const o of sl.others) expect(o.l < sl.link.r && sl.link.l < o.r && o.t < sl.link.b && sl.link.t < o.b, `star link overlaps ${o.n}`).toBe(false);
     // Regression (legend + arena): region names in the brain legend must not be stacked on each other, and the goal card must not cover the fly.
-    await page.waitForTimeout(1500); // let the fly settle in the frame
+    // wait until the camera has applied its goal-card view offset (the fly is framed beside the card), no fixed sleep
+    await expect.poll(() => page.evaluate(() => { const n = (window as any).__neuro; return n.fly.camera.view?.enabled === true; }), { timeout: 15_000, message: 'camera view offset applied' }).toBe(true);
     const lay = await page.evaluate(() => {
       const labels = [...document.querySelectorAll('.legend .lg-t')].map(e => { const r = e.getBoundingClientRect(); return { t: e.textContent ?? '', l: r.left, r: r.right, tp: r.top, b: r.bottom }; });
       const card = document.querySelector('.goalstatus')!.getBoundingClientRect();
@@ -65,9 +66,33 @@ for (const [w, h] of SIZES) {
       expect(overlap, `legend labels "${a.t}" and "${b.t}" overlap`).toBe(false);
     }
     expect(lay.card.h, 'goal card height').toBeLessThanOrEqual(lay.cv.h * 0.7);
-    if (lay.fly.inFront) {
+    expect(lay.fly.inFront, 'fly is in front of the camera').toBe(true);
+    {
       const hit = lay.fly.x >= lay.card.l && lay.fly.x <= lay.card.r && lay.fly.y >= lay.card.t && lay.fly.y <= lay.card.b;
       expect(hit, `goal card covers the fly at ${Math.round(lay.fly.x)},${Math.round(lay.fly.y)}`).toBe(false);
     }
+
+    // Picking still lines up with what is drawn (the view offset changes the projection): a smell placed by a click lands where it was aimed.
+    await page.evaluate(() => { const n = (window as any).__neuro; n.api.setRunning(false); n.api.setTool('sugar'); n.world.clearObjects(); });
+    await page.waitForTimeout(100);
+    const pt = await page.evaluate(() => {
+      // aim at a floor point near the fly that is on screen and not under an overlay (card, captions, tool bar)
+      const n = (window as any).__neuro;
+      const cv = document.getElementById('arena-canvas')!.getBoundingClientRect();
+      const f = n.fly.fly.root.position;
+      for (const k of [0.5, 0.7, 0.3, 0.9, 0.1, -0.3, -0.6]) for (const [ox, oz] of [[0, 0], [3, 0], [-3, 0], [0, 3], [0, -3]]) {
+        const tx = f.x * k + ox, tz = f.z * k + oz;
+        if (Math.hypot(tx, tz) > n.world.R - 1) continue;
+        const p = f.clone().set(tx, 0, tz).project(n.fly.camera);
+        const x = cv.left + (p.x + 1) / 2 * cv.width, y = cv.top + (1 - p.y) / 2 * cv.height;
+        if (p.x > -0.95 && p.x < 0.95 && p.y > -0.95 && p.y < 0.95 && document.elementFromPoint(x, y)?.id === 'arena-canvas') return { x, y, fx: tx, fz: tz, on: true };
+      }
+      return { x: 0, y: 0, fx: 0, fz: 0, on: false };
+    });
+    expect(pt.on, 'found a free floor point on the canvas').toBe(true);
+    await page.mouse.click(pt.x, pt.y);
+    const drop = await page.evaluate(() => { const d = (window as any).__neuro.world.drops; return d.length ? { x: d[d.length - 1].x, y: d[d.length - 1].y } : null; });
+    expect(drop, 'a click places a drop').not.toBeNull();
+    expect(Math.hypot(drop!.x - pt.fx, drop!.y - pt.fz), 'picked point is the aimed point').toBeLessThan(1.5);
   });
 }
