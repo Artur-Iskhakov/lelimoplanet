@@ -3,6 +3,7 @@
 // come back to both tabs. Needs `npm run build` first. The dev mock brain keeps the Neuro Lab tab light.
 import { expect, test } from '@playwright/test';
 import { startServer } from '../helpers';
+import { releaseGameGpu } from './a11y-helpers';
 
 test('a Neuro Lab achievement pays Molly Stars in the game tab', async ({ context }) => {
   test.setTimeout(120_000);
@@ -24,6 +25,7 @@ test('a Neuro Lab achievement pays Molly Stars in the game tab', async ({ contex
     await game.fill('#f-pin', '1234');
     await game.click('#f-join');
     await expect(game.locator('#hud')).toBeVisible({ timeout: 20_000 });
+    await releaseGameGpu(game); // an idle software-GL game context would starve the Neuro Lab tab (see helper)
 
     // the Neuro Lab finds the logged-in game tab
     await lab.waitForFunction(() => (window as any).__neuro.S.starLink === true, null, { timeout: 15_000, polling: 250 });

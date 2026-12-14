@@ -18,7 +18,7 @@ function determinism() {
   // each stepped frame restarts the random stream: particles depend on the frame number only
   window.requestAnimationFrame = cb => window.setTimeout(() => { if (w.__steps > 0) { n++; s = 0x1eed + n * 7919; } cb(fake()); }, 4);
   w.__pause = true; w.__steps = 0;
-  try { localStorage.setItem('leo.preset', 'medium'); localStorage.setItem('leo.seen.Lev', '1'); localStorage.setItem('leo.news', '9999'); } catch { /* */ }
+  try { localStorage.setItem('leo.preset', 'medium'); localStorage.setItem('leo.seen.Lev', '1'); localStorage.setItem('leo.news', '9999'); localStorage.setItem('leo.suit', '3'); } catch { /* */ }
 }
 
 /** Screenshot now (no stability polling: the frame loop is paused) and compare with tests/golden/<name>. */
@@ -40,6 +40,7 @@ async function enter(page: Page, srv: TestServer) {
   await page.fill('#f-name', 'Lev'); await page.fill('#f-pin', '1234'); await page.click('#f-join');
   await page.waitForFunction(() => !document.getElementById('hud')!.classList.contains('hidden'), null, { polling: 300, timeout: 60_000 });
   await page.evaluate(() => (window as any).__ui.set({ intro: -1, tutorial: -1 }));
+  await page.evaluate(() => { (window as any).__leo.me.emoteT = 0; }); // VS-12 'wave hello' on entry must not be caught mid-wave
   await srv.admin('tp Lev 0 0');
   // let the world settle: models, snapshots, grass
   await step(page, 8);

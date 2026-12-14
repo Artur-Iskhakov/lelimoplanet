@@ -167,7 +167,7 @@ a { color: var(--cyan); }
 .nl-brain .ov-tl { max-width: 92%; }
 .legend { position: absolute; left: 10px; top: 44px; display: flex; flex-direction: column; gap: 1px; padding: 6px 4px; border-radius: 10px; background: rgba(3, 5, 12, 0.55); max-height: calc(100% - 84px); overflow-y: auto; overflow-x: hidden; scrollbar-width: thin; width: 204px; }
 .lg { width: 100%; border: 0; background: none; text-align: left; font-family: var(--sans); font-weight: 600; display: flex; align-items: center; gap: 7px; padding: 1px 6px; border-radius: 6px; font-size: 13px; color: #c9d6ee; cursor: default; white-space: nowrap; }
-.lg .lt { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.lg .lg-t { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .lg em { margin-left: auto; padding-left: 6px; flex: none; font-style: normal; font-size: 11px; color: var(--faint); font-variant-numeric: tabular-nums; }
 .lg i { width: 9px; height: 9px; border-radius: 50%; flex: none; }
 .lg i.ring { background: none; border: 2px solid; width: 9px; height: 9px; }
@@ -264,6 +264,7 @@ a { color: var(--cyan); }
   .brand div { display: none; }
   .goalbtn { max-width: 210px; min-width: 150px; }
   .tell { min-width: 140px; }
+  .icon.tap .lbl { display: none; }
   .toggle .long { display: none; }
   .toggle .short { display: inline; }
   .da kbd { display: none; }
@@ -307,7 +308,7 @@ a { color: var(--cyan); }
 
 /* ⭐ Molly Stars for experiments (achievements.ts): link hint + toasts, top right under the bar */
 .stars-ui { position: fixed; right: 18px; top: 118px; z-index: 40; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; max-width: min(420px, 60vw); pointer-events: none; }
-.starlink { pointer-events: auto; display: inline-flex; align-items: center; min-height: 44px; box-sizing: border-box; padding: 5px 14px; border-radius: 999px; background: var(--glass-strong); border: 1px dashed rgba(255, 194, 61, 0.55); color: var(--gold); font: 600 13px/1.2 var(--sans); text-decoration: none; opacity: 0.85; }
+.starlink { position: absolute; left: 10px; right: 10px; bottom: 6px; justify-content: center; text-align: center; pointer-events: auto; display: inline-flex; align-items: center; min-height: 44px; box-sizing: border-box; padding: 5px 14px; border-radius: 999px; background: var(--glass-strong); border: 1px dashed rgba(255, 194, 61, 0.55); color: var(--gold); font: 600 13px/1.2 var(--sans); text-decoration: none; opacity: 0.85; }
 .starlink:hover { opacity: 1; }
 .startoast { margin: 0; padding: 7px 12px; border-radius: 12px; background: var(--glass-strong); border: 1px solid var(--line); color: var(--ink); font: 600 15px/1.25 var(--sans); animation: capin 0.3s ease-out; text-wrap: pretty; }
 .startoast.stars { border-color: var(--gold); background: linear-gradient(90deg, rgba(60, 40, 6, 0.95), var(--glass-strong)); }
@@ -373,4 +374,18 @@ body.little .nl-main { grid-template-columns: minmax(0, 1fr); }
 @media (max-width: 860px) {
   .nl-bottom { grid-template-columns: minmax(0, 1fr) minmax(150px, 22vw) minmax(190px, 28vw); }
   .tell { flex-basis: 140px; }
+}
+
+/* the Stars link is a strip along the bottom of the Brain panel: never over the header, legend or inspector */
+.starlink ~ .brainstats { bottom: 58px; }
+.legend:has(~ .starlink) { max-height: calc(100% - 108px); }
+
+/* Brain legend: rows are real buttons (hover/focus highlights a region), so they keep 44 px targets; on short screens they sit in two columns so the whole legend and its note fit */
+@media (max-height: 979px) {
+  .legend { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 2px; width: 282px; overflow-y: auto; background: rgba(3, 5, 12, 0.8); }
+  .legend .lg-note { grid-column: 1 / -1; order: 2; }
+  .legend .lg-more { order: 1; margin: 0; border-top: 0; align-self: center; }
+  .legend .lg.grp { order: 3; }
+  .legend .lg { padding: 0 4px; gap: 5px; font-size: 12px; white-space: normal; line-height: 1.1; }
+  .legend .lg .lg-t { overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
 }

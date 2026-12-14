@@ -58,3 +58,15 @@ export async function runAxe(page: Page, opts: { include?: string; exclude?: str
   const r = await b.analyze();
   return r.violations.map(v => ({ id: v.id, impact: String(v.impact), nodes: v.nodes.length, help: v.help, sample: String(v.nodes[0]?.target?.[0] ?? '') }));
 }
+
+/**
+ * Release the GAME tab's WebGL context (needs `?test=1`). Call it once the game page no longer has to render (the rest of the
+ * test only reads its DOM / socket) and BEFORE a second tab (the Neuro Lab) has to boot or keep running.
+ * Why: on a software GPU (SwiftShader, as on CI) an idle live WebGL context in one tab starves every other tab.
+ * Measured with `taskset -c 0`, Neuro Lab (?mock=1&path=little) boot: 4 s with no game tab, 33-42 s with the game tab alive and
+ * idle, 10 s after this call. Stopping rAF, nulling the socket handler, hiding the DOM or forceContextLoss() alone did not help;
+ * removing the canvas alone gave 17 s. Real GPUs do not need it. After this the game page still answers DOM / WebSocket checks.
+ */
+export async function releaseGameGpu(page: Page) {
+  await page.evaluate(() => { const r = (window as any).__leo.engine.renderer; r.dispose(); r.forceContextLoss(); r.domElement.remove(); });
+}
