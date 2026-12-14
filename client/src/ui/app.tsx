@@ -16,6 +16,7 @@ import { speak, stopSpeaking } from './speak';
 import { SILENT_LEVEL, hoverDwell, labSpeech, pictureFirst } from '../../../shared/picture';
 import { ui, useUI } from './store';
 import { SimCanvas, Speak, TaskWidget, Tex } from './widgets';
+import { GrownUps } from './grownups';
 import { HintCard, Intro, Journal, News, Rules, Tutorial } from './guide';
 import { ClanPanel } from './clans';
 import { ToyScreen } from './toy';
@@ -503,8 +504,8 @@ function CallCard() {
 }
 export function answerCall(accept: boolean) { const c = ui.state.call; if (!c) return; ui.send({ t: 'callReply', id: c.id, accept }); ui.set({ call: null }); }
 
-function App() { return <><Lab /><Library /><Rules /><Journal /><ClanPanel /><ToyScreen /><ProgressPanel /><News /><CallCard /><Intro /><Tutorial /><HintCard /></>; }
+function App() { return <><Lab /><Library /><Rules /><Journal /><ClanPanel /><ToyScreen /><ProgressPanel /><News /><CallCard /><Intro /><Tutorial /><HintCard /><GrownUps /></>; }
 
 export function mountUI(root: HTMLElement) { render(<App />, root); }
-export const uiPanelOpen = () => ui.state.labOpen || ui.state.libraryOpen || ui.state.rulesOpen || ui.state.journalOpen || ui.state.clanOpen || !!ui.state.toyGame || ui.state.toyAlbum || ui.state.toyMenu || ui.state.progressOpen || ui.state.newsOpen;
+export const uiPanelOpen = () => ui.state.labOpen || ui.state.libraryOpen || ui.state.rulesOpen || ui.state.journalOpen || ui.state.clanOpen || !!ui.state.toyGame || ui.state.toyAlbum || ui.state.toyMenu || ui.state.progressOpen || ui.state.newsOpen || ui.state.grownupsOpen;
 export { closeLab, closeLibrary };

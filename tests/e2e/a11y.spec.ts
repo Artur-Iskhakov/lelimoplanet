@@ -9,7 +9,7 @@ test.beforeAll(async () => { srv = await startServer({ LEO_NO_BOTS: '1' }); });
 test.afterAll(async () => { await srv?.stop(); });
 
 // Baseline of visible controls under 44 px (2026-12-13). The gate fails if a page gets MORE; lower it as VS-12 / VS-13 fix them.
-const SMALL_BASELINE: Record<string, number> = { login: 0, hub: 0, lab: 0, neurolab: 0 };
+const SMALL_BASELINE: Record<string, number> = { login: 0, grownups: 0, hub: 0, lab: 0, neurolab: 0 };
 
 async function report(name: string, page: import('@playwright/test').Page, findings: AxeFinding[]) {
   const small = await smallTargets(page, 44);
@@ -19,7 +19,7 @@ async function report(name: string, page: import('@playwright/test').Page, findi
   expect(small.length, `controls under 44 px on ${name} (baseline ${SMALL_BASELINE[name]})`).toBeLessThanOrEqual(SMALL_BASELINE[name]);
 }
 
-test('axe baseline: login, hub, lab page, Neuro Lab', async ({ page }) => {
+test('axe baseline: login, For grown-ups page, hub, lab page, Neuro Lab', async ({ page }) => {
   test.setTimeout(180_000);
   await stubSpeech(page);
   await page.route(/fonts\.(googleapis|gstatic)\.com/, r => r.abort());
@@ -27,6 +27,11 @@ test('axe baseline: login, hub, lab page, Neuro Lab', async ({ page }) => {
   await page.goto(`http://127.0.0.1:${srv.port}/?test=1#pass=test`);
   await page.waitForSelector('#f-name');
   await report('login', page, await runAxe(page));
+  await page.locator('#f-grownups').click(); // VS-19
+  await expect(page.getByRole('dialog', { name: 'For grown-ups' })).toBeVisible();
+  await report('grownups', page, await runAxe(page));
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog', { name: 'For grown-ups' })).toBeHidden();
 
   await page.fill('#f-name', 'A11y'); await page.fill('#f-pin', '1234'); await page.click('#f-join');
   await page.waitForFunction(() => !document.getElementById('hud')!.classList.contains('hidden'), null, { polling: 300, timeout: 60_000 });

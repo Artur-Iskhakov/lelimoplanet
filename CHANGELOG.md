@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased: For grown-ups page (VS-19)
+- **New "For grown-ups" page** (button on the login screen and in the Esc menu): what we keep (nickname, scrambled PIN, progress, small play counts, feedback), what we do not (ads, tracking, real names, saved chat), where it lives (Fly.io in Frankfurt, nightly safety copy at Cloudflare), how long (90 / 30 / 30 days), the optional Claude helper, and how to ask for your child's data to be deleted (privacy@thetimeofheroes.com, answer within 7 days). English only. No protocol change.
+
 ## Unreleased: Neuro Lab legend fits short screens
 - **Fixed: on 1280x720 the Brain legend was cut off after "Learning centre"**, hiding the other names and the note. On screens shorter than 980 px the legend now uses two columns, so every name, the "Cell groups" link and the note are visible without scrolling. The rows keep their 44 px touch size.
 
