@@ -32,15 +32,15 @@ jobs:
         run: npm test
 
   e2e:
-    # the Playwright browser tests, split into 3 shards that run side by side. Every test lands in exactly one shard
+    # the Playwright browser tests, split into 4 shards that run side by side. Every test lands in exactly one shard
     # (playwright --shard), so nothing is skipped. 1 worker per shard: software WebGL is CPU-bound on 2-core runners.
-    name: e2e (${{ matrix.shard }}/3)
+    name: e2e (${{ matrix.shard }}/4)
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 30
     strategy:
       fail-fast: false # a failing shard must not hide the results of the others
       matrix:
-        shard: [1, 2, 3]
+        shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
@@ -51,8 +51,8 @@ jobs:
       # the build takes a few seconds: rebuilding here is faster than waiting for an artifact from `unit`
       - run: npm run build
       - run: npx playwright install --with-deps chromium
-      - name: Browser tests (shard ${{ matrix.shard }}/3)
-        run: npx playwright test --shard=${{ matrix.shard }}/3
+      - name: Browser tests (shard ${{ matrix.shard }}/4)
+        run: npx playwright test --shard=${{ matrix.shard }}/4
       - name: Keep the traces and screenshots of failed tests
         if: failure()
         uses: actions/upload-artifact@v4
