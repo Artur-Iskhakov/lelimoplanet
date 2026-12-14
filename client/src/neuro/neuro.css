@@ -307,7 +307,7 @@ a { color: var(--cyan); }
 
 /* ⭐ Molly Stars for experiments (achievements.ts): link hint + toasts, top right under the bar */
 .stars-ui { position: fixed; right: 18px; top: 118px; z-index: 40; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; max-width: min(420px, 60vw); pointer-events: none; }
-.starlink { pointer-events: auto; padding: 5px 12px; border-radius: 999px; background: var(--glass-strong); border: 1px dashed rgba(255, 194, 61, 0.55); color: var(--gold); font: 600 13px/1.2 var(--sans); text-decoration: none; opacity: 0.85; }
+.starlink { pointer-events: auto; display: inline-flex; align-items: center; min-height: 44px; box-sizing: border-box; padding: 5px 14px; border-radius: 999px; background: var(--glass-strong); border: 1px dashed rgba(255, 194, 61, 0.55); color: var(--gold); font: 600 13px/1.2 var(--sans); text-decoration: none; opacity: 0.85; }
 .starlink:hover { opacity: 1; }
 .startoast { margin: 0; padding: 7px 12px; border-radius: 12px; background: var(--glass-strong); border: 1px solid var(--line); color: var(--ink); font: 600 15px/1.25 var(--sans); animation: capin 0.3s ease-out; text-wrap: pretty; }
 .startoast.stars { border-color: var(--gold); background: linear-gradient(90deg, rgba(60, 40, 6, 0.95), var(--glass-strong)); }
