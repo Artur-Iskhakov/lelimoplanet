@@ -1,7 +1,7 @@
 // VS-05: the rebuilt plaza props are solid, stay off the spawn circle and do not block the walks between the Institute door, the shop,
 // the Toy Moon portal and the landing pod.
 import { describe, expect, it } from 'vitest';
-import { LAB_DOOR, PLAYER, PLAZA_RADIUS, SAFE_RADIUS, SHOP_POS } from '../../shared/config';
+import { LAB_DOOR, INTRO_CAM, LAB_POS, PLAYER, introCamYaw, PLAZA_RADIUS, SAFE_RADIUS, SHOP_POS } from '../../shared/config';
 import { CHARGER, CRATES, PLAZA_SOLIDS, POD_POS, PYLONS, SAFE_BOLLARDS, SOLAR } from '../../shared/plaza';
 import { TOY_PORTAL } from '../../shared/toymoon';
 import { resolveCollision } from '../../shared/world';
@@ -58,6 +58,18 @@ describe('plaza layout (VS-05)', () => {
       const a = (deg * Math.PI) / 180, from = { x: Math.cos(a) * 7, z: Math.sin(a) * 7 + 3 };
       const start = resolveCollision(from.x, from.z, R);
       expect(walk(start, door), `spawn ${deg} to the door`).toBeLessThan(1.5);
+    }
+  });
+});
+
+describe('intro camera (5A)', () => {
+  it('a new player looks at the Institute star, from every point of the spawn circle', () => {
+    for (let deg = 0; deg < 360; deg += 10) {
+      const a = (deg * Math.PI) / 180, x = Math.cos(a) * 7, z = Math.sin(a) * 7 + 3, yaw = introCamYaw(x, z);
+      // the forward vector of the game camera is (sin yaw, cos yaw); it must point within 0.75 rad of LAB_POS (the offset is INTRO_CAM.yawOffset)
+      const dx = LAB_POS.x - x, dz = LAB_POS.z - z, d = Math.hypot(dx, dz);
+      expect((Math.sin(yaw) * dx + Math.cos(yaw) * dz) / d).toBeGreaterThan(Math.cos(0.75));
+      expect(Math.sin(yaw) * dx + Math.cos(yaw) * dz).toBeCloseTo(d * Math.cos(INTRO_CAM.yawOffset), 6);
     }
   });
 });

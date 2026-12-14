@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased: the camera starts facing the Institute
+- **When you land for the first time, the camera now looks at the Molly Institute and its star** (it used to look at the Levi Shop). The view starts a bit wider and level so the star is in the picture, and eases to the normal camera when you start walking (or when you move the camera yourself). Coming back after a lost connection keeps the view you had. No protocol change.
+
 ## Unreleased: Neuro Lab legend fits short screens
 - **Fixed: on 1280x720 the Brain legend was cut off after "Learning centre"**, hiding the other names and the note. On screens shorter than 980 px the legend now uses two columns, so every name, the "Cell groups" link and the note are visible without scrolling. The rows keep their 44 px touch size.
 
