@@ -54,9 +54,13 @@ export class Guard {
   /** New players: 5 per address per hour, 20 in total per hour. */
   private regIp = new Limiter(1e9, 3600_000, 0);
   private regAll = new Limiter(1e9, 3600_000, 0);
+  /** "Delete my player" (VS-19): 3 tries per address AND name per hour, right or wrong; the 3rd closes it for an hour. */
+  private del = new Limiter(3, 3600_000, 3600_000);
+  /** ...and a looser cap per address as a backstop (many names from one network): 10 per hour. */
+  private delIp = new Limiter(10, 3600_000, 3600_000);
   newPlayersLocked = false;
 
-  constructor() { setInterval(() => { for (const l of [this.pass, this.pinName, this.pinIp, this.regIp, this.regAll]) l.sweep(); }, 60_000).unref(); }
+  constructor() { setInterval(() => { for (const l of [this.pass, this.pinName, this.pinIp, this.regIp, this.regAll, this.del, this.delIp]) l.sweep(); }, 60_000).unref(); }
 
   passwordBlocked(ip: string) { return this.pass.blocked(ip) ? 'Too many wrong passwords. Wait 10 minutes.' : null; }
   passwordWrong(ip: string) { this.pass.hit(ip); }
@@ -74,6 +78,8 @@ export class Guard {
     if (this.regAll.count('all') >= 20) return 'Too many new players right now. Try again later.';
     return null;
   }
+  deleteBlocked(ip: string, name: string) { return this.del.blocked(ip + '|' + name) || this.delIp.blocked(ip) ? 'Too many tries. Please wait an hour.' : null; }
+  deleteTry(ip: string, name: string) { this.del.hit(ip + '|' + name); this.delIp.hit(ip); }
   registered(ip: string) { this.regIp.hit(ip); this.regAll.hit('all'); }
 }
 

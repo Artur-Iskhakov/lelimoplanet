@@ -13,7 +13,7 @@ import { Database, Store, WorldSave, type Profile } from './store';
 import { World, newPlayer, type Player } from './room';
 import { Guard, clientIp, tmAllowed, viaTunnel } from './guard';
 import { log } from './log';
-import { runAdmin, type AdminCtx } from './admin';
+import { forgetPlayer, runAdmin, type AdminCtx } from './admin';
 import { createFlyGoalHandler, serveFlyGoal } from './flygoal';
 import { Watchdog, fileBudget, startStallWorker, watchdogEnv } from './watchdog';
 
@@ -103,7 +103,7 @@ const adminCtx: AdminCtx = {
   world, store, guard, online, database, sessions,
   password: () => cfg.password,
   rotatePassword: () => { cfg.password = newPassword(); saveCfg(); for (const s of sessions.keys()) sessions.delete(s); return cfg.password; },
-  kick: (p, why, detach) => { if (detach) for (const x of conns) if (x.player === p) x.player = null; /* forget: in-flight messages must not write under that name */ send(p.ws, { t: 'kicked', msg: why }); p.ws.close(); },
+  kick: (p, why, detach, deleted) => { if (detach) for (const x of conns) if (x.player === p) x.player = null; /* forget: in-flight messages must not write under that name */ send(p.ws, { t: 'kicked', msg: why, ...(deleted ? { deleted: true } : {}) }); p.ws.close(); },
 };
 
 const server = http.createServer((req, res) => {
@@ -156,7 +156,7 @@ const server = http.createServer((req, res) => {
 const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 4096, perMessageDeflate: { threshold: 512, zlibDeflateOptions: { level: 3 } } });
 let nextId = 1;
 const NAME_RE = /^[A-Za-z0-9_ -]{2,16}$/;
-interface Conn { ws: WebSocket; ip: string; missed: number; msgs: number; player: Player | null; joining: boolean; wrongPass: number }
+interface Conn { ws: WebSocket; ip: string; missed: number; msgs: number; player: Player | null; joining: boolean; wrongPass: number; deleting?: boolean }
 const conns = new Set<Conn>();
 const perIp = new Map<string, number>();
 const send = (ws: WebSocket, m: ServerMsg) => { if (ws.readyState === 1) ws.send(JSON.stringify(m)); };
@@ -193,6 +193,7 @@ wss.on('connection', (ws: WebSocket, req) => {
       handleJoin(c, m).catch(e => { log.error('[join]', e); fail('Server error. Try again.'); }).finally(() => { c.joining = false; clearTimeout(joinTimer); });
       return;
     }
+    if (m.t === 'deleteMe') { handleDelete(c, c.player, m).catch(e => { log.error('[delete]', e); send(ws, { t: 'deleteResult', ok: false, msg: 'Server error. Try again.' }); }); return; }
     try { route(c.player, m); }
     catch (e) { log.error('[error] message', m.t, e); }
   });
@@ -209,6 +210,25 @@ wss.on('connection', (ws: WebSocket, req) => {
     }
   });
   ws.on('error', () => {});
+
+  /** VS-19: the player deletes their own data. Same scrypt check as login, then the SAME `forget` as the host console. Never logs the name or PIN. */
+  async function handleDelete(c: Conn, p: Player, m: Extract<ValidClientMsg, { t: 'deleteMe' }>) {
+    const reply = (ok: boolean, msg: string) => send(ws, { t: 'deleteResult', ok, msg });
+    if (c.deleting) return; // one at a time: a second message while the first runs is dropped
+    c.deleting = true;
+    try {
+      if (p.little) return reply(false, 'Ask a grown-up to do this.');
+      const key = p.profile.name.toLowerCase();
+      const block = guard.deleteBlocked(ip, key); if (block) return reply(false, block);
+      guard.deleteTry(ip, key);
+      if (p.profile.pinReset) return reply(false, 'Your PIN was reset. Log in again with your new PIN first.');
+      if (!(await store.verifyPin(key, m.pin))) return reply(false, 'Wrong PIN. Nothing was deleted.');
+      if (c.player !== p || online.get(key) !== p) return; // left or replaced while we were checking
+      try { forgetPlayer(adminCtx, key, 'Your player was deleted. Everything is gone.', true); }
+      catch (e) { log.error('[delete] forget failed', e); return reply(false, 'Something went wrong. Please try again.'); }
+      reply(true, 'Your player was deleted.'); // best effort: the player's connection was closed by the kick above; the client acts on `kicked.deleted`
+    } finally { c.deleting = false; }
+  }
 
   async function handleJoin(c: Conn, m: Extract<ValidClientMsg, { t: 'join' }>) {
     if (m.ver !== GAME_VERSION) return fail('Game was updated — please refresh the page.');

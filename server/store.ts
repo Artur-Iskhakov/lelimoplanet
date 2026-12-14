@@ -248,6 +248,14 @@ export class Store {
     return links;
   }
 
+  /** True when `pin` is this player's PIN (the same scrypt check as login; never creates or changes anything). */
+  async verifyPin(key: string, pin: string): Promise<boolean> {
+    const p = this.profiles[key.toLowerCase()];
+    if (!p || p.pinReset) return false;
+    const h = await this.hashPin(pin, p.salt);
+    return crypto.timingSafeEqual(Buffer.from(h, 'hex'), Buffer.from(p.hash, 'hex'));
+  }
+
   /** Log in or register. Returns the profile, or an error text. `created` tells if this is a new player. */
   async login(name: string, pin: string, canCreate: () => string | null): Promise<{ p: Profile; created: boolean } | string> {
     const key = name.toLowerCase();

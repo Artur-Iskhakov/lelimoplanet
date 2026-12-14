@@ -706,5 +706,23 @@ body.in-interior #lab.overlay.dim { background: rgba(3, 6, 14, 0.3); backdrop-fi
 }
 /* the tutorial card would sit on top of the hub */
 body:has(#lab) #tutorial { display: none; }
+
+/* VS-19: "For grown-ups" page */
+.grownups { max-height: calc(100vh - 32px); overflow-y: auto; }
+.grownups h3 { margin: 14px 0 4px; font-family: 'Exo 2', sans-serif; }
+.grownups p, .grownups li { font-size: 16px; line-height: 1.4; font-weight: 500; margin: 4px 0; }
+.grownups ul { margin: 4px 0; padding-left: 22px; }
+.grownups a { color: var(--cyan); display: inline-block; min-height: 44px; line-height: 44px; }
+#f-grownups { margin-top: 8px; }
 /* 5A: while the first camera view is on (until the first step, or 6 s) the tutorial card waits, so the Institute, its star and the hero stay in the picture */
 body.intro-cam #tutorial { display: none; }
+
+/* VS-19: Delete my player */
+.delme { max-width: 460px; }
+.delme .row2 { display: flex; gap: 10px; }
+.delme .row2 button { flex: 1; min-height: 44px; margin-top: 10px; }
+.delme input { min-height: 44px; font-size: 20px; letter-spacing: 4px; }
+.dm-warn { color: #ff7b7b; font-size: 18px; font-weight: 700; border: 2px solid #ff5a5a; border-radius: 4px; padding: 10px; }
+.dm-err { color: #ff7b7b; font-weight: 600; }
+.dm-del { border-color: #ff5a5a; color: #ff9a9a; }
+.gu-del { margin-top: 10px; max-width: 280px; }
