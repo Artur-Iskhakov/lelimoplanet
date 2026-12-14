@@ -709,7 +709,8 @@ export class WorldView {
   update(t: number, dt: number) {
     this.waterNormal.offset.set(t * 0.01, t * 0.007);
     this.shopCoin.rotation.y = t * 1.2;
-    if (this.labStar) { this.labStar.rotation.y = t * 1.5; this.labStar.position.y = this.labStarY + Math.sin(t * 2) * 0.15; }
+    // billboard yaw toward the camera (a spinning plane was edge-on half the time); deterministic
+    if (this.labStar) { { const c = this.engine.camera.position, w = this.labStar.parent!.position; this.labStar.rotation.y = Math.atan2(c.x - w.x, c.z - w.z) - LAB_YAW; } this.labStar.position.y = this.labStarY + Math.sin(t * 2) * 0.15; }
     if (this.labGlass) { const n = 1 - this.env.dayFactor; this.labGlass.emissiveIntensity = 0.9 * n; this.labGold.emissiveIntensity = 0.5 + 1.6 * n; } // night: warm windows, glowing star (interactive, so allowed: R3)
     wind.value = t;
     for (const o of this.toySpin) o.rotation.z = t * 2;

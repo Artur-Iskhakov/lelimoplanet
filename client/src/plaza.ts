@@ -147,7 +147,8 @@ export function buildSafeEdge(mats: PlazaMats) {
   const g = new THREE.Group();
   for (const p of SAFE_BOLLARDS) {
     const y = Math.max(heightAt(p.x, p.z), 0);
-    put(g, cyl(0.11, 0.15, 0.55, 5), mats.safe, p.x, y + 0.27, p.z, { cast: false, recv: false });
+    put(g, cyl(0.11, 0.15, 0.66, 5, 'none'), mats.shell, p.x, y + 0.33, p.z, { cast: false });                // pale post: not a crystal
+    put(g, cyl(0.1, 0.1, 0.12, 5), mats.safe, p.x, y + 0.72, p.z, { cast: false, recv: false });              // softly glowing tip
   }
   return g;
 }

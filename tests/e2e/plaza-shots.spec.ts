@@ -73,7 +73,7 @@ for (const [name, phase] of Object.entries(PHASES)) {
         const tx = -10, tz = 5, d = Math.hypot(tx - sx, tz - sz), ux = (tx - sx) / d, uz = (tz - sz) / d;
         return [sx - ux * 4, top + 2.4, sz - uz * 4, tx, top + 12.5, tz];
       };
-      const cams = [[14, 7, 20, 0, 3, 0], spawn(20), spawn(150), spawn(260), [9, 4.6, 33, 0, 2.6, 16]]; // last: from outside the safe-zone ring, bollards in view
+      const cams = [[14, 7, 20, 0, 3, 0], spawn(20), spawn(150), spawn(260), [5, 7.5, 28, 0, 2.2, 18]]; // last: from outside the safe-zone ring, bollards in view
       const urls = await frames(page, cams);
       save(`plaza-${name}`, urls[0].url);
       if (name === 'noon') ['spawn-A', 'spawn-B', 'spawn-C'].forEach((n, i) => save(n, urls[i + 1].url));
