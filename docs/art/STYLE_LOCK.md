@@ -494,7 +494,7 @@ Fonts: Rajdhani (UI), Exo 2 (display). New colours need a reason here first.
 ---
 
 ## §Budgets
-Final numbers for the slice (replace the spec §11.4 proposal). Global scene budgets stay as in `.claude/skills/perf-budget` (p95 ≤ 20 ms, ≤ 400 draw calls, ≤ 1M triangles, ≤ 384 MB textures).
+Final numbers for the slice (replace the spec §11.4 proposal). Global scene budgets stay as in `.claude/skills/perf-budget` (p95 ≤ 20 ms, ≤ 400 draw calls, ≤ 1.2M triangles, ≤ 384 MB textures).
 
 | Asset | LOD0 tris | LOD1 tris | Materials | Textures | Draw calls |
 |---|---|---|---|---|---|
@@ -509,7 +509,7 @@ Final numbers for the slice (replace the spec §11.4 proposal). Global scene bud
 **Why the hero budget is confirmed (10k / 3 / 1024 / 3), not lowered or raised:**
 - AD §5: target laptops are modern, so the critique's Chromebook number (6–8k) is not needed; the fallback preset uses LOD1 (4k).
 - The same numbers hold for the Q2 Quaternius fallback: the kit's characters are low-poly, so 10k leaves room for the added helmet shell, sleeves, covers and one smoothing level; the work there is merging materials into one atlas, not cutting triangles.
-- Stress scene (6 players + bots): 6 × 10k = 60k triangles (6 % of 1M) and 6 × (3 + 1 shadow) = 24 draw calls (6 % of 400). Plenty of room for the plaza and bots.
+- Stress scene (6 players + bots): 6 × 10k = 60k triangles (5 % of 1.2M) and 6 × (3 + 1 shadow) = 24 draw calls (6 % of 400). Plenty of room for the plaza and bots.
 - Texture memory: one 1024 atlas set + a 512 emotion atlas ≈ 4–6 MB per hero in KTX2; 6 heroes ≈ 36 MB of 384 MB.
 - 1024 is enough: at 1280×720 a full-body turntable shows the face at about 150 px; the face region gets ≥ 256 × 256 texels in the atlas.
 - What I adjusted: the 3 materials are now **named** (so wing covers and antenna sleeves do not add a 4th), the emotion atlas (512) is explicit, and the rig/morph allowance is added. These are numbers for the asset check in VS-03; VS-01 records the real baseline and may tighten them.

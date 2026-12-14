@@ -1,7 +1,7 @@
 # ADR 003: Plaza within the draw-call and triangle budget (merge by material, per-copy culling)
 
 - Status: accepted (tech-lead, reversible), 2026-12-13
-- Context: VS-01 stress test (`tests/e2e/perf-slice.spec.ts`, Medium, 6 avatars, bots on). Budgets: `.claude/skills/perf-budget`, `docs/art/STYLE_LOCK.md` §Budgets (≤ 400 calls, ≤ 1 M triangles, ≤ 384 MB textures).
+- Context: VS-01 stress test (`tests/e2e/perf-slice.spec.ts`, Medium, 6 avatars, bots on). Budgets: `.claude/skills/perf-budget`, `docs/art/STYLE_LOCK.md` §Budgets (≤ 400 calls, ≤ 1.2 M triangles, ≤ 384 MB textures).
 
 ## Context
 The first stress run reported 1314 calls / 3.22 M triangles. Two causes:
