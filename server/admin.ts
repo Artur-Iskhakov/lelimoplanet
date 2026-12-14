@@ -14,19 +14,19 @@ export interface AdminCtx {
   world: World; store: Store; guard: Guard; online: Map<string, Player>; database: Database;
   sessions: Map<string, { name: string; exp: number }>;
   password: () => string; rotatePassword: () => string;
-  kick: (p: Player, why: string, detach?: boolean) => void;
+  kick: (p: Player, why: string, detach?: boolean, deleted?: boolean) => void;
 }
 
 /**
  * Delete one player and all their data now (profile, buildings, clan seat, metrics, answers) and write the tombstone.
  * The ONE code path for the host console `forget` and the player's own "Delete my player" (VS-19). Logs counts only.
  */
-export function forgetPlayer(c: AdminCtx, key: string, kickMsg: string): ForgetCounts {
+export function forgetPlayer(c: AdminCtx, key: string, kickMsg: string, deleted = false): ForgetCounts {
   key = key.toLowerCase();
   const n = emptyForget();
   // 1. off the server first (not through the normal leave path, so nothing is logged with the name)
   const pl = c.online.get(key);
-  if (pl) { c.online.delete(key); c.world.remove(pl); c.kick(pl, kickMsg, true); }
+  if (pl) { c.online.delete(key); c.world.remove(pl); c.kick(pl, kickMsg, true, deleted); }
   for (const [t, s] of c.sessions) if (s.name === key) c.sessions.delete(t);
   // 2. live memory: profile, links, buildings, clan seat
   c.store.flush(); c.world.save.flush();

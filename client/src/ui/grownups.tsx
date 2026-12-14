@@ -57,7 +57,7 @@ export function GrownUps() {
           <li>Play counts: 90 days.</li>
           <li>Feedback: the note 30 days, the face 90 days.</li>
           <li>Safety copies: 30 days.</li>
-          <li>Progress: until you ask us to delete it.</li>
+          <li>Progress: until you delete it.</li>
         </ul>
 
         <h3>The Claude helper (optional)</h3>
@@ -68,8 +68,8 @@ export function GrownUps() {
 
         <h3>Delete your child&rsquo;s data</h3>
         <p>Open the game, press Esc, choose <b>Delete my player</b> and type the PIN. Everything for that nickname is removed from the game at once: progress, buildings, play counts, answers and feedback. Our safety copies lose it within 30 days.</p>
-        <p>Without the PIN we cannot tell who the player belongs to, so please keep it safe. Players who stop playing are not removed automatically.</p>
-        {inGame && <button class="ghost tap44 gu-del" onClick={() => { ui.set({ grownupsOpen: false, deleteOpen: true, deleteMsg: '', deleteBusy: false }); }}>Delete my player</button>}
+        <p>Without the PIN we cannot tell who the player belongs to, so please keep it safe. If it is lost, ask the grown-up who invited you to Leo Planet. Players who stop playing are not removed automatically.</p>
+        {inGame && !s.toyMenu && <button class="ghost tap44 gu-del" onClick={() => { ui.set({ grownupsOpen: false, deleteOpen: true, deleteMsg: '', deleteBusy: false }); }}>Delete my player</button>}
 
         <h3>Science label</h3>
         <p>The fly brain in Neuro Lab is a model of a real fruit-fly brain, not the real thing.</p>
@@ -111,7 +111,7 @@ export function DeleteMe() {
           </>
         ) : (
           <>
-            <p class="dm-warn" role="alert">This deletes your player, coins, buildings and answers forever.</p>
+            <p class="dm-warn" role="alert">This deletes your player, coins, buildings and answers forever. Ask a grown-up first.</p>
             <div class="row2">
               <button class="ghost tap44" autofocus onClick={closeDelete}>Cancel</button>
               <button class="ghost tap44 dm-del" disabled={s.deleteBusy} onClick={() => { ui.set({ deleteBusy: true }); ui.send({ t: 'deleteMe', pin }); }}>Delete</button>

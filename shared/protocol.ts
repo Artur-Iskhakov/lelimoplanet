@@ -177,7 +177,7 @@ export type ServerMsg =
   | { t: 'shield'; state: 'open' | 'done' | 'failed'; target: number; fund: number; secsLeft: number; mine: number; givers: number; text?: string }
   | { t: 'clanOffer'; kind: 'invite' | 'ally' | 'peace' | 'merge'; clan: number; from: string }
   | { t: 'err'; msg: string }
-  | { t: 'kicked'; msg: string }
+  | { t: 'kicked'; msg: string; /** VS-19: the player deleted themselves: the client forgets the saved nickname */ deleted?: boolean }
   /** VS-19: answer to `deleteMe`; on `ok` the player is gone and the connection closes next */
   | { t: 'deleteResult'; ok: boolean; msg: string }
   | { t: 'task'; task: TaskView; mode: 'practice' | 'research' | 'review' | 'tune' | 'call' | 'gear'; node?: string; diff?: 1 | 2 | 3 }

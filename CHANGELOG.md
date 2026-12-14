@@ -2,7 +2,7 @@
 
 ## Unreleased: For grown-ups page and Delete my player (VS-19)
 - **New "For grown-ups" page** (button on the login screen and in the Esc menu): what we keep (nickname, scrambled PIN, progress and answers, small play counts, feedback), who it is for (5+ with a grown-up nearby), chat without a word filter, what we do not (ads, tracking, real names, saved chat), where it lives (Fly.io in Frankfurt, nightly safety copy at Cloudflare), how long (90 / 30 / 30 days), the optional Claude helper. English only. No e-mail address on the page.
-- **New "Delete my player" button in the Esc menu** (and on that page). You type the PIN again, then a red warning ("This deletes your player, coins, buildings and answers forever."), then Delete. Cancel is just as big. Everything for that nickname is removed at once (the same code as the host's `forget`), and your device forgets the nickname. Wrong PINs are refused; 3 tries per hour per network.
+- **New "Delete my player" button in the Esc menu** (and on that page). You type the PIN again, then a red warning ("This deletes your player, coins, buildings and answers forever."), then Delete. Cancel is just as big. Everything for that nickname is removed at once (the same code as the host's `forget`), and your device forgets the nickname. Wrong PINs are refused; 3 tries per hour per network and nickname. Little astronauts see "Ask a grown-up to do this.".
 - Protocol change: new `deleteMe` message, `GAME_VERSION` 34 (refresh the page once). The Toy Moon coach record no longer keeps the little child's nickname.
 
 ## Unreleased: the camera starts facing the Institute

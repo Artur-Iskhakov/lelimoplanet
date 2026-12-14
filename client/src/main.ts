@@ -288,10 +288,8 @@ function wireNet(n: Net) {
       n.onClose = null;
     } else { toast(m.msg, 'bad'); sfx.err(); }
   });
-  n.on('deleteResult', m => { // VS-19: ok = the player is gone (the kick follows); forget the saved nickname so the login screen starts clean
-    if (m.ok) { store.set('name', ''); session.set(null); ui.set({ deleteBusy: false }); } else ui.set({ deleteMsg: m.msg, deleteBusy: false });
-  });
-  n.on('kicked', m => { n.onClose = null; lost(m.msg); });
+  n.on('deleteResult', m => { if (!m.ok) ui.set({ deleteMsg: m.msg, deleteBusy: false }); }); // VS-19: only a refusal arrives here; success arrives as `kicked.deleted`
+  n.on('kicked', m => { if (m.deleted) store.set('name', ''); /* VS-19: forget the saved nickname so the login screen starts clean */ n.onClose = null; lost(m.msg); });
   n.on('welcome', m => {
     if (reconnecting || inGame) resetWorldState();
     const wasReconnect = reconnecting;
@@ -721,7 +719,7 @@ function openPanel(id: 'shop' | 'menu' | 'trade' | 'crewp') {
   if (id === 'menu') ($('m-preset') as HTMLSelectElement).value = engine.preset;
   if (document.pointerLockElement) document.exitPointerLock();
 }
-function closePanels() { ['shop', 'menu', 'trade', 'crewp'].forEach(i => $(i).classList.add('hidden')); crewOpen = 0; lock(); }
+function closePanels() { $('m-delete-note').classList.add('hidden'); ['shop', 'menu', 'trade', 'crewp'].forEach(i => $(i).classList.add('hidden')); crewOpen = 0; lock(); }
 function lock() { engine.renderer.domElement.requestPointerLock?.(); }
 $('shop-close').onclick = closePanels;
 $('m-resume').onclick = closePanels;
@@ -752,7 +750,10 @@ onCalmChange(paintCalm); paintCalm();
 ($('m-hints') as HTMLInputElement).checked = store.get('hints') !== 'off';
 $('m-hints').onchange = (e) => { store.set('hints', (e.target as HTMLInputElement).checked ? 'on' : 'off'); if (!(e.target as HTMLInputElement).checked) ui.set({ hint: null }); };
 $('m-grownups').onclick = () => { $('menu').classList.add('hidden'); ui.set({ grownupsOpen: true }); };
-$('m-delete').onclick = () => { $('menu').classList.add('hidden'); ui.set({ deleteOpen: true, deleteMsg: '', deleteBusy: false }); };
+$('m-delete').onclick = () => { // VS-19: little astronauts only see a note; a grown-up does this
+  if (ui.state.toyMenu) { $('m-delete-note').classList.remove('hidden'); return; }
+  $('menu').classList.add('hidden'); ui.set({ deleteOpen: true, deleteMsg: '', deleteBusy: false });
+};
 $('f-grownups').onclick = () => ui.set({ grownupsOpen: true });
 $('m-rules').onclick = () => { $('menu').classList.add('hidden'); ui.set({ rulesOpen: true }); };
 $('m-library').onclick = () => { $('menu').classList.add('hidden'); ui.set({ libraryOpen: true }); net?.send({ t: 'library' }); };

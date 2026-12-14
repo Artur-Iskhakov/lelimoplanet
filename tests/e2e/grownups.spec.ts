@@ -77,7 +77,7 @@ test('Delete my player: wrong PIN, Cancel, then the full flow removes the player
   // wrong PIN: the server refuses, we are back on step 1 with a message
   await dlg.getByLabel('PIN').fill('1111');
   await dlg.getByRole('button', { name: 'Next' }).click();
-  await expect(dlg.getByText('This deletes your player, coins, buildings and answers forever.')).toBeVisible();
+  await expect(dlg.getByText('This deletes your player, coins, buildings and answers forever. Ask a grown-up first.')).toBeVisible();
   expect(await small(dlg)).toBe(0);
   await dlg.getByRole('button', { name: 'Delete', exact: true }).click();
   await expect(dlg.getByText('Wrong PIN. Nothing was deleted.')).toBeVisible();
@@ -93,4 +93,25 @@ test('Delete my player: wrong PIN, Cancel, then the full flow removes the player
   await expect(page.locator('#f-name')).toHaveValue('');
   expect(await page.evaluate(() => localStorage.getItem('leo.name') ?? '')).toBe('');
   expect(srv.out.join('')).not.toMatch(/byebye/i);
+});
+
+test('Delete my player: a little astronaut only sees "Ask a grown-up to do this." and no dialog opens', async ({ page }) => {
+  test.setTimeout(150_000);
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.addInitScript(() => { try { localStorage.setItem('leo.preset', 'low'); localStorage.setItem('leo.news', '9999'); localStorage.setItem('leo.seen.labkid', '1'); } catch { /* */ } (window as any).__pause = true; (window as any).__steps = 3; });
+  await page.goto(`http://127.0.0.1:${srv.port}/?test=1#pass=test`);
+  await page.waitForSelector('#f-name');
+  await page.check('#f-little');
+  await page.fill('#f-name', 'Tinylit'); await page.fill('#f-pin', '2468'); await page.click('#f-join');
+  await page.waitForFunction(() => !document.getElementById('hud')!.classList.contains('hidden'), null, { polling: 300, timeout: 60_000 });
+  await page.evaluate(() => { document.getElementById('game')!.style.display = 'none'; (window as any).__ui.set({ intro: -1, tutorial: -1 }); });
+  await page.waitForFunction(() => (window as any).__ui.state.toyMenu === true, null, { timeout: 20_000, polling: 200 });
+  await page.evaluate(() => { document.exitPointerLock(); document.getElementById('menu')!.classList.remove('hidden'); });
+  await expect(page.locator('#m-delete-note')).toBeHidden();
+  await page.evaluate(() => document.getElementById('m-delete')!.click());
+  await expect(page.locator('#m-delete-note')).toHaveText('Ask a grown-up to do this.');
+  await expect(page.getByRole('dialog', { name: 'Delete my player' })).toHaveCount(0);
+  await page.evaluate(() => (window as any).__ui.set({ grownupsOpen: true }));
+  await expect(page.getByRole('dialog', { name: 'For grown-ups' })).toContainText('If it is lost, ask the grown-up who invited you to Leo Planet.');
+  await expect(page.getByRole('dialog', { name: 'For grown-ups' }).getByRole('button', { name: 'Delete my player' })).toHaveCount(0);
 });
