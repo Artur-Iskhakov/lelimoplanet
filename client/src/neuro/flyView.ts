@@ -373,7 +373,7 @@ export class FlyView {
   private ndc = new THREE.Vector2();
   private tmpV = new THREE.Vector3();
   private tmpV2 = new THREE.Vector3();
-  private w = 0; private h = 0; private pr = 1;
+  private w = 0; private h = 0; private pr = 1; private viewShift = 0; private shiftDirty = true; private card: Element | null = null; private ro: ResizeObserver | null = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => { this.shiftDirty = true; });
   private shadows = true;
   private armLabels: THREE.Sprite[] = [];
   private ac = new AbortController();
@@ -625,6 +625,20 @@ export class FlyView {
       this.w = cw; this.h = ch;
       this.renderer.setPixelRatio(this.pr); this.renderer.setSize(cw, ch, false);
       this.camera.aspect = cw / Math.max(1, ch); this.camera.updateProjectionMatrix();
+      this.viewShift = -1; this.shiftDirty = true; // recompute the card shift for the new size
+    }
+    // keep the fly out from under the goal card: centre it in the free part of the canvas to the right of the card
+    if (!this.card?.isConnected) { // the card is re-created by the UI: find it again and watch its size
+      this.card = document.querySelector('.goalstatus');
+      if (this.card) this.ro?.observe(this.card);
+      if (!this.ro) this.shiftDirty = true;
+    }
+    if (this.shiftDirty) {
+      this.shiftDirty = false;
+      if (!this.ro) this.shiftDirty = true; // no ResizeObserver: recompute every frame (cheap enough, old browsers only)
+      const cr = this.card ? this.card.getBoundingClientRect().right - this.canvas.getBoundingClientRect().left : 0;
+      const want = cr > 0 && cr < cw * 0.8 ? Math.round((cr + 12 + cw) / 2 - cw / 2) : 0;
+      if (want !== this.viewShift) { this.viewShift = want; if (want > 0) this.camera.setViewOffset(cw, ch, -want, 0, cw, ch); else this.camera.clearViewOffset(); this.camera.updateProjectionMatrix(); }
     }
     // interpolate the fly between the last two world steps (the world steps at ~30 Hz)
     const span = Math.max(16, this.tCur - this.tPrev);
@@ -680,7 +694,7 @@ export class FlyView {
   }
 
   dispose() {
-    this.ac.abort();
+    this.ac.abort(); this.ro?.disconnect();
     this.plumes.dispose();
     this.scene.traverse(o => {
       const m = o as THREE.Mesh;
