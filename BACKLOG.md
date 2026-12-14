@@ -44,7 +44,7 @@ Last update: 2026-11-22 (vision and big bets J1–J7; v2.9 🪰 Neuro Lab; Molly
 ## Open questions
 1. Voltage symbol: the lessons now use **V** (P = V × I), as in UK/IB schools. Some countries write U. Keep V?
 2. Night power: Battery 600 W, Solar Panel 900 W, machines 150–300 W. Is the night too hard for younger players?
-(Answered earlier: Molly art via Gemini; read-aloud yes; private repo.)
+(Answered earlier: Molly art via Gemini; read-aloud yes; public repo (was private; public since 2026-12).)
 
 ## 🌌 J. Vision and big bets (Artur, 2026-11-22)
 **North star (Artur's words, condensed):**
