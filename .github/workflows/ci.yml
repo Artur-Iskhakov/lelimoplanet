@@ -8,10 +8,13 @@ permissions:
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+# Job graph (ADR 004): `unit` and the 3 `e2e` shards run in parallel; `check` is a tiny gate that is green only when
+# all of them passed. `check` and `image` are the two checks a PR needs (CLAUDE.md) — keep those job ids.
 jobs:
-  check:
+  unit:
+    # audit, typecheck, lint, build, and the unit/server/fuzz tests (vitest)
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
@@ -27,8 +30,52 @@ jobs:
       - run: npm run build
       - name: Unit, server and fuzz tests
         run: npm test
-      - name: Browser smoke test
-        run: npx playwright install --with-deps chromium && npm run test:e2e
+
+  e2e:
+    # the Playwright browser tests, split into 3 shards that run side by side. Every test lands in exactly one shard
+    # (playwright --shard), so nothing is skipped. 1 worker per shard: software WebGL is CPU-bound on 2-core runners.
+    name: e2e (${{ matrix.shard }}/3)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false # a failing shard must not hide the results of the others
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      # the build takes a few seconds: rebuilding here is faster than waiting for an artifact from `unit`
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - name: Browser tests (shard ${{ matrix.shard }}/3)
+        run: npx playwright test --shard=${{ matrix.shard }}/3
+      - name: Keep the traces and screenshots of failed tests
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-results-${{ matrix.shard }}
+          path: test-results/
+          retention-days: 7
+
+  check:
+    # the gate: green only when `unit` and every e2e shard succeeded. `always()` so it reports failure (never
+    # "skipped", which branch protection would count as passing) when a job it needs failed or was cancelled.
+    needs: [unit, e2e]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: unit and all e2e shards passed
+        env:
+          UNIT: ${{ needs.unit.result }}
+          E2E: ${{ needs.e2e.result }}
+        run: |
+          echo "unit: $UNIT, e2e: $E2E"
+          test "$UNIT" = success && test "$E2E" = success
 
   image:
     # the production image builds and the game answers /health inside it (same Dockerfile Fly uses)
