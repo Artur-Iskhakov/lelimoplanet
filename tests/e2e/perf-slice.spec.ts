@@ -6,6 +6,7 @@ import { expect, test } from '@playwright/test';
 import { Client, startServer } from '../helpers';
 
 const BUDGET = { calls: 400, tris: 1_000_000, texMB: 384 };
+const PRESET = process.env.LEO_PERF_PRESET ?? 'medium'; // LEO_PERF_PRESET=low checks the Low preset with the same scene
 
 test('perf HUD is visible only with ?perf=1', async ({ page }) => {
   const srv = await startServer({ LEO_NO_BOTS: '1' });
@@ -35,7 +36,7 @@ test('slice stress: plaza, 6 avatars, bots on, Medium stays within count budgets
   try {
     for (let i = 0; i < 5; i++) { const c = await Client.open(srv.port, { 'fly-client-ip': `10.8.0.${i + 2}` }); await c.join(`Mate${i}`, '1234'); mates.push(c); await c.walkTo(2 + i * 1.5, 3 + (i % 2) * 2, 1, 5, 20); }
     await page.route(/fonts\.(googleapis|gstatic)\.com/, r => r.abort());
-    await page.addInitScript(() => { try { localStorage.setItem('leo.preset', 'medium'); } catch { /* */ } });
+    await page.addInitScript(p => { try { localStorage.setItem('leo.preset', p); } catch { /* */ } }, PRESET);
     await page.goto(`http://127.0.0.1:${srv.port}/?test=1&perf=1#pass=test`);
     await page.waitForFunction(() => (window as any).__leo);
     await page.fill('#f-name', 'Lev'); await page.fill('#f-pin', '1234'); await page.click('#f-join');
@@ -55,7 +56,7 @@ test('slice stress: plaza, 6 avatars, bots on, Medium stays within count budgets
     });
     console.log('PERF-SLICE', JSON.stringify(s));
     await test.info().attach('perf-slice.json', { body: JSON.stringify({ budget: BUDGET, ...s }, null, 1), contentType: 'application/json' });
-    expect(s.preset).toBe('medium');
+    expect(s.preset).toBe(PRESET);
     expect(s.avatars).toBeGreaterThanOrEqual(6);
     expect(s.bots).toBeGreaterThan(0);
     expect(s.calls).toBeGreaterThan(0);

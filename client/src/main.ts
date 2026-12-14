@@ -1435,4 +1435,4 @@ function frame(ts?: number) {
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
-if (TEST_MODE) { (window as any).__leo = { me, engine, env, items, bots, remotes, npcs, fx, world, base, models, myAvatar, Avatar, objective, gameEvent, ePrompt }; (window as any).__ui = ui; (window as any).__interior = () => interior; }
+if (TEST_MODE) { (window as any).__leo = { THREE, me, engine, env, items, bots, remotes, npcs, fx, world, base, models, myAvatar, Avatar, objective, gameEvent, ePrompt }; (window as any).__ui = ui; (window as any).__interior = () => interior; }

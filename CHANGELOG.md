@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased: plaza rebuild (VS-05)
+- **The plaza looks finished now.** Warm cream paving tiles with a star in the middle and a clean edge, tall light pylons with a cap on top, a rocket on a round landing pad with little lights, and the Levi Shop with a striped awning and a gold coin picture (no words on signs any more). A crate stack, a charger with its cable and two solar panels stand at the rim. The Molly Star floats 2 m higher and always turns its face to you, so you can see it from where you start.
+- **A ring of short pale posts with little green lights marks the edge of the safe zone** (the place where nobody can hurt you).
+- **Walls you can bump into:** the pylons, bollards, crates, charger and solar posts are solid; every path between the Institute door, the shop, the portal and the landing pad stays open.
+- Procedural (no new files). Fewer draw calls (about 20 to 30 fewer), triangles about the same. No protocol change.
+
 ## Unreleased: Neuro Lab legend fix
 - **Fixed: the Neuro Lab brain legend names were drawn on top of each other** (a style name clash with the Little Path). The names are readable again, the legend scrolls and keeps its "Cell groups" link. The Calm lights and Sound buttons show only their icon on narrower windows so the top bar stays on one row and the arena stays tall enough for the fly. The two "?" buttons in the Brain header are no longer side by side. The "Open Leo Planet in another tab" link is now a strip at the bottom of the Brain panel instead of floating over it, and the fly is framed to the right of the goal card. The Calm lights button keeps its full explanation for screen readers when it is locked.
 
