@@ -15,7 +15,7 @@ export const MOLLY_SPOT = new THREE.Vector3(10.2, 0, -4.15);
 export type ShotName = 'wing' | 'atrium' | 'exhibit';
 export const SHOTS: Record<ShotName, { pos: [number, number, number]; target: [number, number, number]; fov: number }> = {
   wing: { pos: [2.2, 1.75, 5.4], target: [7.6, 1.35, -0.8], fov: 60 },
-  atrium: { pos: [-6.2, 1.8, 8.6], target: [-3.0, 4.2, -4], fov: 66 },
+  atrium: { pos: [-5.6, 1.8, 8.6], target: [-2.2, 4.2, -4], fov: 66 },
   exhibit: { pos: [4.7, 1.75, 3.0], target: [7.2, 1.6, 0.3], fov: 38 },
 };
 
@@ -173,8 +173,8 @@ function paintBrain(g: CanvasRenderingContext2D) {
   blob(135, 150, 62, 76, 900); blob(377, 150, 62, 76, 900);       // two optic lobes
   blob(256, 125, 82, 62, 1000); blob(256, 190, 36, 34, 300);      // central brain, lower part
   // "model" tag, no letters: a dashed outline with a pencil (a drawing, not a scan)
-  g.globalAlpha = 1; g.strokeStyle = '#ffd24a'; g.fillStyle = 'rgba(11,20,36,0.9)'; g.lineWidth = 3; g.setLineDash([6, 4]); g.beginPath(); g.roundRect(440, 222, 60, 52, 8); g.fill(); g.stroke(); g.setLineDash([]);
-  g.fillStyle = '#ffd24a'; g.beginPath(); g.moveTo(452, 262); g.lineTo(456, 250); g.lineTo(486, 230); g.lineTo(492, 238); g.lineTo(462, 258); g.closePath(); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.moveTo(452, 262); g.lineTo(456, 250); g.lineTo(462, 258); g.closePath(); g.fill();
+  g.globalAlpha = 1; g.strokeStyle = '#ffd24a'; g.fillStyle = 'rgba(11,20,36,0.9)'; g.lineWidth = 3; g.setLineDash([6, 4]); g.beginPath(); g.roundRect(424, 204, 80, 72, 10); g.fill(); g.stroke(); g.setLineDash([]);
+  g.fillStyle = '#ffd24a'; g.beginPath(); g.moveTo(436, 266); g.lineTo(442, 248); g.lineTo(482, 218); g.lineTo(492, 230); g.lineTo(452, 262); g.closePath(); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.moveTo(436, 266); g.lineTo(442, 248); g.lineTo(452, 262); g.closePath(); g.fill();
   g.globalAlpha = 0.5; g.strokeStyle = '#fff'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(190, 120); g.quadraticCurveTo(256, 80, 322, 120); g.stroke(); g.globalAlpha = 1;
 }
 function paintTrace(g: CanvasRenderingContext2D) {

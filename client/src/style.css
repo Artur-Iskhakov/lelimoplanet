@@ -285,7 +285,7 @@ button.x { background: none; border: 1px solid var(--line); color: var(--ink); b
 .pill:hover, .pill.go { border-color: var(--cyan); color: #fff; }
 .back { background: none; border: 0; color: var(--cyan); font-size: 15px; padding: 4px 0; }
 .say { color: var(--ink); font-size: 17px; line-height: 1.35; font-weight: 500; }
-.speak { background: none; border: 0; font-size: 18px; padding: 0 4px; vertical-align: middle; }
+.speak { background: none; border: 0; font-size: 18px; padding: 0 4px; vertical-align: middle; min-width: 44px; min-height: 44px; }
 .levels { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
 .levelcard { display: flex; flex-direction: column; gap: 6px; text-align: left; padding: 16px; border-radius: 6px; border: 1px solid var(--line); background: rgba(255, 255, 255, 0.04); color: var(--ink); }
 .levelcard b { font-family: 'Exo 2', sans-serif; font-size: 22px; color: var(--gold); }
@@ -695,4 +695,14 @@ button.x { min-width: 44px; min-height: 44px; }
 
 /* VS-07: the 3D Institute interior shows behind the hub. The hub docks to the right on wide screens so the exhibit stays visible on the left; no blur (costly on a MacBook Air). */
 body.in-interior #lab.overlay.dim { background: rgba(3, 6, 14, 0.3); backdrop-filter: none; }
-@media (min-width: 1100px) { body.in-interior #lab.overlay.dim { justify-content: flex-end; padding-right: 12px; } }
+/* docked: a narrow panel on the right (labs in two columns, levels stacked), so the free strip on the left shows the exhibit; 800x600 keeps the normal centred panel */
+@media (min-width: 1100px) {
+  body.in-interior #lab.overlay.dim { justify-content: flex-end; padding-right: 12px; }
+  body.in-interior #lab .panel.lab { width: min(460px, 42vw); overflow-x: hidden; }
+  body.in-interior #lab .inst-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  body.in-interior #lab .levels { grid-template-columns: 1fr; }
+  body.in-interior #lab .lab-head { flex-wrap: wrap; }
+  body.in-interior #lab .lab-right { flex-wrap: wrap; }
+}
+/* the tutorial card would sit on top of the hub */
+body:has(#lab) #tutorial { display: none; }

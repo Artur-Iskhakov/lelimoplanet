@@ -54,7 +54,8 @@ test('re-opening the hub does not grow GPU memory; Calm lights keeps the camera 
     for (let i = 0; i < 3; i++) { await open(true); await open(false); } // first build + warm-up rounds (the world creates a few lazy things too)
     const first = await mem();
     for (let i = 0; i < 3; i++) { await open(true); await open(false); }
-    expect(await mem()).toEqual(first);
+    const now = await mem(); // a rebuild of the interior would add dozens of geometries; the world itself drifts by a few
+    expect(now[0]).toBeLessThanOrEqual(first[0] + 6); expect(now[1]).toBeLessThanOrEqual(first[1] + 2);
     // Calm lights: no drift
     await open(true);
     const cam = () => page.evaluate(() => { const c = (window as any).__interior().camera; return [c.position.x, c.position.y, c.position.z].map((v: number) => +v.toFixed(5)); });
@@ -62,7 +63,7 @@ test('re-opening the hub does not grow GPU memory; Calm lights keeps the camera 
     expect(await cam()).toEqual(a);
     // the hub is docked to the right so the left strip shows the exhibit
     const left = await page.evaluate(() => document.querySelector('#lab .panel.lab')!.getBoundingClientRect().left);
-    expect(left).toBeGreaterThan(200);
+    expect(left).toBeGreaterThan(700);
   } finally { await srv.stop(); }
 });
 
@@ -86,6 +87,29 @@ for (const name of ['wing', 'atrium', 'exhibit'] as const) {
       await page.evaluate(() => (window as any).__ui.set({ labOpen: false })); // closed view = the canvas itself, with the interior forced on
             const url = await page.evaluate(() => { const l = (window as any).__leo; const i = (window as any).__interior(); l.engine.interior = i; i.update(1, true); l.engine.render(0); return l.engine.renderer.domElement.toDataURL('image/png'); });
       fs.writeFileSync(path.join(OUT, `${name}-hub-closed.png`), Buffer.from(url.split(',')[1], 'base64'));
+    } finally { await srv.stop(); }
+  });
+}
+
+for (const [w, h] of [[1100, 720], [1280, 720], [1366, 768], [800, 600]]) {
+  test(`docked hub fits at ${w}x${h} (shot with LEO_SHOTS)`, async ({ page }) => {
+    test.setTimeout(240_000);
+    const OUT = process.env.LEO_SHOTS_DIR ?? test.info().outputPath('vs07');
+    const srv = await startServer({ LEO_NO_BOTS: '1' });
+    try {
+      await page.setViewportSize({ width: w, height: h });
+      await enter(page, srv.port);
+      await srv.admin('tp Lev -3.9 1.9'); await at(page, -3.9, 1.9);
+      await page.evaluate(() => { for (const id of ['hud', 'toasts', 'hint', 'prompt']) { const el = document.getElementById(id); if (el) el.style.visibility = 'hidden'; } (window as any).__ui.set({ tutorial: 0, labOpen: true, lab: null, node: null }); });
+      await page.waitForFunction(() => { (window as any).__steps = 2; return (window as any).__leo.engine.renderer.domElement.dataset.view === 'institute'; }, null, { polling: 300, timeout: 40_000 });
+      await page.locator('#lab .levelcard').first().click({ timeout: 20_000 }).catch(() => {}); // first visit asks for a level: pick one so the real hub shows
+      await page.waitForSelector('#lab .inst-grid', { timeout: 20_000 });
+      await step(page, 4);
+      const r = await page.evaluate(() => { const p = document.querySelector('#lab .panel.lab')!; const b = p.getBoundingClientRect(); const cards = [...p.querySelectorAll('.labcard')].map(c => c.getBoundingClientRect()); return { left: b.left, right: b.right, sx: p.scrollWidth - p.clientWidth, out: cards.filter(c => c.left < b.left - 1 || c.right > b.right + 1).length, tut: getComputedStyle(document.getElementById('tutorial')!).display, speak: [...document.querySelectorAll('#lab .speak')].map(e => { const q = e.getBoundingClientRect(); return [q.width, q.height]; }) }; });
+      expect(r.sx).toBeLessThanOrEqual(1); expect(r.out).toBe(0); expect(r.tut).toBe('none');
+      for (const [sw, sh] of r.speak) { expect(sw).toBeGreaterThanOrEqual(44); expect(sh).toBeGreaterThanOrEqual(44); }
+      if (w >= 1100) expect(r.left).toBeGreaterThan(w * 0.5); else expect(r.left).toBeLessThan(w * 0.2);
+      if (process.env.LEO_SHOTS) { fs.mkdirSync(OUT, { recursive: true }); await page.screenshot({ path: path.join(OUT, `wing-hub-open-${w}x${h}.png`), timeout: 60_000 }); }
     } finally { await srv.stop(); }
   });
 }
