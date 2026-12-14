@@ -910,17 +910,18 @@
   },
   {
     "id": "neuro-arena-scale",
-    "claim": "A real adult fruit fly (female) is about 2.5 mm long; males are a bit smaller. Arena scale bar 5 mm; the 3D fly is drawn at real size (about 2.5 mm). The Molly Lab exhibit card says \"Real fruit fly: about 2.5 mm long\".",
+    "claim": "A real adult fruit fly is about 2 to 3 mm long; females are a bit bigger than males. Size varies with sex, food and temperature. The Molly Lab card says \"Real fruit fly: about 2 to 3 mm long.\" The arena and exhibit fly are drawn at 2.5 mm (1 unit = 1 mm), inside that range.",
     "label": "REAL",
-    "source_url": "https://animaldiversity.org/accounts/Drosophila_melanogaster/",
-    "source_title": "Animal Diversity Web, University of Michigan: Drosophila melanogaster (about 2.5-3 mm long; secondary source). Also BioNumbers ID 100750, https://bionumbers.hms.harvard.edu/bionumber.aspx?id=100750 (\"2.5 mm\", citing Matheson 2008, Curr Biol). Primary source still to find: Chyb & Gompel 2013 or DGRP body-size data (Lafuente 2018, https://dgrpool.epfl.ch/phenotypes/2298)",
-    "checked_at": "2026-11-22",
-    "simplification": "Antennae are drawn 3 times further apart than real (0.3 mm) so the left-right smell gradient works (world.ts). Secondary source only: search 2026-11-22 found BioNumbers ID 100750 (2.5 mm, citing a 2008 Current Biology commentary by Matheson, not a measurement study) and textbook / encyclopedia pages (females about 2.5 mm, males smaller), but no primary measurement paper. A human must supply a primary source for adult body length (review §5.9). Science-gate 22.11 (style lock): one rounded value; real size varies with food, temperature and sex (about 2-3 mm); PMC10726225 shows males smaller than females; candidate primaries: Patterson et al. 1943 or Chyb & Gompel 2013 Atlas of Drosophila Morphology. The \"3 mm\" on the exhibit reference sheet is not used.",
+    "source_url": "https://doi.org/10.1016/j.cub.2024.08.006",
+    "source_title": "Pratt BG, Lee S-YJ, Chou GM, Tuthill JC (2024) Miniature linear and split-belt treadmills reveal mechanisms of adaptive motor control in walking Drosophila. Current Biology. Wild-type Berlin body length 2.04 ± 0.10 mm. Supporting: PMC10726225 (females ~0.2 mm longer at pupal stage); Chyb & Gompel 2013 Atlas of Drosophila Morphology (females generally larger); Animal Diversity Web (2.5–3 mm, secondary).",
+    "checked_at": "2026-12-14",
+    "simplification": "Antennae are drawn 3 times further apart than real (0. One rounded range instead of a single value. 2.04 mm confirmed from search excerpts only; sex and method in Pratt 2024 Methods not yet read by a person. 2.5 mm render size = MODEL choice inside the range.",
     "fiction_justification": null,
     "where": [
       "client/src/neuro/i18n.ts#scaleBar",
       "client/src/neuro/flyView.ts#scale bar",
-      "docs/art/STYLE_LOCK.md#Molly Lab scale card"
+      "docs/art/STYLE_LOCK.md#Molly Lab scale card",
+      "client/src/instituteInterior.ts#SCALE_CARD_TEXT"
     ],
     "needs_human_review": true
   },
@@ -1236,5 +1237,47 @@
       "docs/specs/why-cards-world.md#WHY-04"
     ],
     "needs_human_review": false
+  },
+  {
+    "id": "molly-lab-exhibit-fly-scale",
+    "claim": "The giant fruit fly in the Molly Lab glass case is an enlarged model of a real fly (real length about 2 to 3 mm, see neuro-arena-scale). It is built about 450 times bigger so its body parts can be seen. Anatomy follows neuro-fly-anatomy.",
+    "label": "MODEL",
+    "source_url": "https://doi.org/10.1016/j.cub.2024.08.006",
+    "source_title": "Enlargement is a display choice. Real size: see neuro-arena-scale (Pratt et al. 2024, Current Biology). Anatomy: see neuro-fly-anatomy.",
+    "checked_at": "2026-12-14",
+    "simplification": "The enlargement factor is not shown to players. Bristle count reduced, haltere proportion estimated (see neuro-fly-anatomy).",
+    "fiction_justification": null,
+    "where": [
+      "client/src/instituteInterior.ts#buildFly"
+    ],
+    "needs_human_review": true
+  },
+  {
+    "id": "molly-lab-brain-scan-screen",
+    "claim": "The fly-brain picture on the Molly Lab screen is a model: a cloud of coloured points drawn to look like a fruit-fly brain with two big optic lobes at the sides. It is not a real scan and not real data.",
+    "label": "MODEL",
+    "source_url": "https://doi.org/10.1038/s41586-024-07558-y",
+    "source_title": "Dorkenwald S. et al. (2024) Neuronal wiring diagram of an adult brain. Nature 634:124-138 (the real fly-brain connectome that Neuro Lab uses). The screen is a drawing inspired by it, not data from it.",
+    "checked_at": "2026-12-14",
+    "simplification": "Random coloured dots in a brain-like outline; no neuron positions are real. The screen carries a small pictogram tag (a brain and a pencil-and-ruler 'model' mark) instead of words.",
+    "fiction_justification": null,
+    "where": [
+      "client/src/instituteInterior.ts#paintBrain"
+    ],
+    "needs_human_review": true
+  },
+  {
+    "id": "molly-lab-orrery-model",
+    "claim": "The hanging model of the Solar System in the atrium shows the planets in the right order from the Sun (Mercury, Venus, Earth, Mars, Jupiter). Sizes and distances are not to scale.",
+    "label": "MODEL",
+    "source_url": "https://science.nasa.gov/solar-system/planets/",
+    "source_title": "NASA Science: Planets of our Solar System (order from the Sun; planet colours as seen in photographs)",
+    "checked_at": "2026-12-14",
+    "simplification": "Planet sizes and orbit spacing are made-up so all five fit one mobile; Saturn to Neptune are left out.",
+    "fiction_justification": null,
+    "where": [
+      "client/src/instituteInterior.ts#orrery"
+    ],
+    "needs_human_review": true
   }
 ]
