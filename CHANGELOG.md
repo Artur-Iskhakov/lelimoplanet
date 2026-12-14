@@ -20,6 +20,12 @@
 - **The arena fly looks more like a real fruit fly:** two small halteres (balance knobs) behind the wings, a feathery branched arista on each antenna, tan legs (not dark) with 5 foot segments and 2 claws, and thin dark bands at the back edge of each abdomen segment. The fly is now drawn at real size (about 2.5 mm), next to the 5 mm scale bar. Costs about 1,000 triangles and 1-2 draw calls. No protocol change.
 ## Unreleased: bigger buttons for small hands
 - **Bigger buttons for small hands.** Buttons in the Molly Institute and the Neuro Lab now have at least 44 px to tap, so little fingers hit them more easily. Same look, a little more room.
+## Unreleased: light and sky (VS-04)
+- **The giant ringed planet now stays put and its lit part follows the time of day** (a thin crescent near noon, a nearly full disc at night; never full at noon). Its rings are seen 20 degrees open at a fixed place. The small moons are lit from the sun's side too, and at night the main light comes from the giant, as strong as the lit part.
+- **The sun walks a new path:** at noon it stands high over the giant, at sunrise and sunset it is on the sides away from it. Shadows move with it.
+- **Softer light on everything:** the light that fills the shadows now comes from a built-in sky (blue by day, gold at sunset, deep blue at night) instead of a grey room. The sky itself is a little calmer, so the noon sun does not wash the plaza out.
+- **Colours:** the game now uses the "Neutral" tone mapping (truer colours). Testers can compare with `?tm=aces`, `?tm=agx` or `?tm=neutral` in the address.
+- No protocol change.
 
 ## Unreleased: Neuro Lab little path (VS-13)
 - **A picture-only Neuro Lab for the youngest players.** It opens with `?path=little`, and always for a little-astronaut profile (the game tab tells the Neuro Lab). Three big picture cards show the result: the fly jumps, the fly eats sugar, teach the fly Blue. No text box, no numbers, no timer. Molly reads every line aloud and shows it as a caption (🔊 turns it off). Smells are shapes (Blue circle, Orange triangle, Teal square).

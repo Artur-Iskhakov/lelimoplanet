@@ -44,3 +44,6 @@ SwiftShader (software WebGL), which is CPU-bound — already flaky at 1 worker.
 - Also fixed: `Store` / `WorldSave` 2 s save timers outlived `Database.close()` and logged
   "database is not open" every 2 s for the rest of the vitest run. They are now registered on the `Database` and cleared by
   `close()`; the server's shutdown uses `database.close()`.
+
+## Update 2026-12-14: 4 shards, 30 min
+After VS-12, VS-07 and VS-17 added slow browser tests, shard 1/3 took about 21 of its 25 minutes, and a test that fails and retries twice (3 tries) ran it into the timeout (the job is cancelled before Playwright prints the error). Now 4 shards and a 30-minute job limit. Required checks are unchanged (`check` + `image`); the shard job names are only inputs of `check`.

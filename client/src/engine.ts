@@ -6,7 +6,11 @@ import { isCalm } from './calm';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+/** Tone-mapping A/B (VS-04, dev only): `?tm=aces|agx|neutral` or `engine.setToneMapping()`. Default = NEUTRAL (Khronos PBR Neutral), see docs/ops/DECISIONS.md. */
+export const TONE_MAPS = { aces: THREE.ACESFilmicToneMapping, agx: THREE.AgXToneMapping, neutral: THREE.NeutralToneMapping } as const;
+export type ToneMapName = keyof typeof TONE_MAPS;
+export const DEFAULT_TONE_MAP: ToneMapName = 'neutral';
 
 export type Preset = 'low' | 'medium' | 'high';
 // treeLod: model trees farther than this (m) use their simplified copy. grassR: grass tufts farther than this from the
@@ -60,7 +64,8 @@ export class Engine {
   constructor(container: HTMLElement) {
     this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     this.renderer.setSize(window.innerWidth, window.innerHeight);
-    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    const q = new URLSearchParams(location.search).get('tm');
+    this.setToneMapping(q && q in TONE_MAPS ? (q as ToneMapName) : DEFAULT_TONE_MAP);
     this.renderer.toneMappingExposure = 0.85;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
     container.appendChild(this.renderer.domElement);
@@ -68,8 +73,7 @@ export class Engine {
     this.camera = new THREE.PerspectiveCamera(this.baseFov, window.innerWidth / window.innerHeight, 0.1, 4000);
     this.scene.fog = new THREE.Fog(0xbfd4ee, 120, 280);
 
-    const pmrem = new THREE.PMREMGenerator(this.renderer);
-    this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    // the outdoor image-based light is built by Env (procedural sky, VS-04)
     this.scene.environmentIntensity = 0.3;
 
     this.hemi = new THREE.HemisphereLight(0xbcd8ff, 0x4a4038, 0.6);
@@ -92,6 +96,12 @@ export class Engine {
     this.composer.addPass(this.grade);
 
     window.addEventListener('resize', () => this.resize());
+  }
+
+  toneMapName: ToneMapName = DEFAULT_TONE_MAP;
+  setToneMapping(n: ToneMapName) {
+    this.toneMapName = n; this.renderer.toneMapping = TONE_MAPS[n];
+    this.scene.traverse(o => { const m = (o as THREE.Mesh).material as THREE.Material | THREE.Material[] | undefined; if (m) (Array.isArray(m) ? m : [m]).forEach(x => x.needsUpdate = true); });
   }
 
   setPreset(p: Preset) {
