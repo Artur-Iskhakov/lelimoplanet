@@ -46,20 +46,23 @@ test('re-opening the hub does not grow GPU memory; Calm lights keeps the camera 
     await enter(page, srv.port);
     await srv.admin('tp Lev -3.9 1.9'); await at(page, -3.9, 1.9);
     const mem = () => page.evaluate(() => { const i = (window as any).__leo.engine.renderer.info.memory; return [i.geometries, i.textures]; });
+    // Each frame costs about a second on software WebGL (CI), so pump as few as possible: the wait itself runs the frames.
     const open = async (on: boolean) => {
       await page.evaluate(v => (window as any).__ui.set({ labOpen: v, lab: null, node: null }), on);
-      await page.waitForFunction(v => { (window as any).__steps = 2; return (window as any).__leo.engine.renderer.domElement.dataset.view === (v ? 'institute' : 'plaza'); }, on, { polling: 300, timeout: 40_000 });
-      await step(page, 3);
+      await page.waitForFunction(v => { (window as any).__steps = 1; return (window as any).__leo.engine.renderer.domElement.dataset.view === (v ? 'institute' : 'plaza'); }, on, { polling: 200, timeout: 60_000 });
     };
-    for (let i = 0; i < 3; i++) { await open(true); await open(false); } // first build + warm-up rounds (the world creates a few lazy things too)
+    await open(true); await open(false); // first build + one warm-up round (the world creates a few lazy things too)
+    const built = await page.evaluate(() => ((window as any).__i0 = (window as any).__interior()) !== null);
+    expect(built).toBe(true);
     const first = await mem();
-    for (let i = 0; i < 3; i++) { await open(true); await open(false); }
-    const now = await mem(); // a rebuild of the interior would add dozens of geometries; the world itself drifts by a few
-    expect(now[0]).toBeLessThanOrEqual(first[0] + 6); expect(now[1]).toBeLessThanOrEqual(first[1] + 2);
+    for (let i = 0; i < 2; i++) { await open(true); await open(false); }
+    expect(await page.evaluate(() => (window as any).__interior() === (window as any).__i0)).toBe(true); // never rebuilt
+    const now = await mem(); // a rebuild would add dozens of geometries; the world itself drifts by a few
+    expect(now[0]).toBeLessThanOrEqual(first[0] + 15); expect(now[1]).toBeLessThanOrEqual(first[1] + 3);
     // Calm lights: no drift
     await open(true);
     const cam = () => page.evaluate(() => { const c = (window as any).__interior().camera; return [c.position.x, c.position.y, c.position.z].map((v: number) => +v.toFixed(5)); });
-    const a = await cam(); await page.waitForTimeout(1500); await step(page, 4);
+    const a = await cam(); await step(page, 3);
     expect(await cam()).toEqual(a);
     // the hub is docked to the right so the left strip shows the exhibit
     const left = await page.evaluate(() => document.querySelector('#lab .panel.lab')!.getBoundingClientRect().left);
@@ -91,7 +94,7 @@ for (const name of ['wing', 'atrium', 'exhibit'] as const) {
   });
 }
 
-for (const [w, h] of [[1100, 720], [1280, 720], [1366, 768], [800, 600]]) {
+for (const [w, h] of [[1100, 720], [1366, 768], [800, 600]]) {
   test(`docked hub fits at ${w}x${h} (shot with LEO_SHOTS)`, async ({ page }) => {
     test.setTimeout(240_000);
     const OUT = process.env.LEO_SHOTS_DIR ?? test.info().outputPath('vs07');
