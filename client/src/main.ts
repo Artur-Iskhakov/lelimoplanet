@@ -12,7 +12,7 @@ import { Net } from './net';
 import { Fx } from './fx';
 import { CALM_LOCK_HINT, isCalmLocked, isCalm, isMuted, onCalmChange, setCalm, setMuted } from './calm';
 import { initAudio, music, sfx, toggleMute } from './audio';
-import { GAME_VERSION, INPUT_HZ, PLAYER, RANGE, SHOP_POS, labDist, WORLD_HALF, SAFE_RADIUS, SUIT_COLORS, VISOR_COLORS, VOLCANO, ICE, LAVA_Y } from '../../shared/config';
+import { GAME_VERSION, INPUT_HZ, PLAYER, RANGE, SHOP_POS, INTRO_CAM, CAM_DEFAULT, introCamYaw, labDist, WORLD_HALF, SAFE_RADIUS, SUIT_COLORS, VISOR_COLORS, VOLCANO, ICE, LAVA_Y } from '../../shared/config';
 import { SPECIES } from '../../shared/species';
 import { speak } from './ui/speak';
 import { GROWNUP_LINE, PORTRAIT_HEROES, REAL_NAME_HINT, heroSpeech, newEPrompt, stepEPrompt, E_VOICE } from '../../shared/picture';
@@ -302,7 +302,9 @@ function wireNet(n: Net) {
     else if (!store.get('seen.' + myName)) { store.set('seen.' + myName, '1'); store.set('news', String(NEWS_VERSION)); tutorialPending = true; ui.set({ intro: 0 }); introT = 0; }
     else if (Number(store.get('news') ?? 0) < NEWS_VERSION) { ui.set({ newsOpen: true }); if (document.pointerLockElement) document.exitPointerLock(); } // 🆕 what's new since the last visit
     [me.x, me.y, me.z] = m.spawn;
-    me.camYaw = Math.atan2(SHOP_POS.x - me.x, SHOP_POS.z - me.z) + Math.PI * 0.15;
+    if (!wasReconnect) { // 5A: a new player's camera faces the Molly Institute and its star (a reconnect keeps the view; later respawns never come here)
+      me.camYaw = introCamYaw(me.x, me.z); me.camDist = INTRO_CAM.dist; me.camPitch = INTRO_CAM.pitch; introEase = 1; introWait = 0;
+    }
     myAvatar.root.visible = true;
     me.emoteT = 1.4; // your hero waves hello
     env.set(m.phase, m.weather);
@@ -859,6 +861,9 @@ const repairable = () => base.repairNear(me.x, me.z, owner => owner === myName |
 let alarms: { x: number; z: number; until: number }[] = [];
 // ---------------- story intro camera, tutorial, smart hints ----------------
 let introT = 0, introPanel = -1, tutorialPending = false;
+/** 5A: the first view is wide and level so the star above the Institute is in the picture; once the player walks it eases to the normal chase camera.
+ *  0 = off (the player took the camera), 1 = waiting for the first step, 2 = easing in. */
+let introEase = 0, introLift = 0, introWait = 0;
 const INTRO_TOTAL = INTRO.reduce((s, p) => s + p.secs, 0);
 const introPath = new THREE.CatmullRomCurve3([
   new THREE.Vector3(260, 420, 620), new THREE.Vector3(120, 260, 380), new THREE.Vector3(180, 120, 120),
@@ -1044,10 +1049,11 @@ engine.renderer.domElement.addEventListener('mousedown', e => {
 engine.renderer.domElement.addEventListener('contextmenu', e => e.preventDefault());
 document.addEventListener('mousemove', e => {
   if (document.pointerLockElement !== engine.renderer.domElement) return;
+  if (Math.abs(e.movementX) + Math.abs(e.movementY) > 3) introEase = 0; // the player took the camera (a tiny jitter does not count)
   me.camYaw -= e.movementX * 0.0025 * sens;
   me.camPitch = Math.max(-0.35, Math.min(1.25, me.camPitch + e.movementY * 0.0022 * sens));
 });
-window.addEventListener('wheel', e => { if (inGame && !panelOpen()) me.camDist = Math.max(3, Math.min(16, me.camDist + e.deltaY * 0.01)); }, { passive: true });
+window.addEventListener('wheel', e => { if (inGame && !panelOpen()) introEase = 0; if (inGame && !panelOpen()) me.camDist = Math.max(3, Math.min(16, me.camDist + e.deltaY * 0.01)); }, { passive: true });
 document.addEventListener('pointerlockchange', () => {
   const locked = document.pointerLockElement === engine.renderer.domElement;
   // the lock can arrive late (after a panel opened): a locked mouse can't click panel buttons, so let it go
@@ -1268,6 +1274,13 @@ function frame(ts?: number) {
     inputAcc += dt;
     if (inputAcc >= 1 / INPUT_HZ) { inputAcc = 0; net?.send({ t: 'in', x: me.x, y: me.y, z: me.z, yaw: me.yaw, anim: me.anim }); }
 
+    if (introEase === 1 && ui.state.intro < 0) { introWait += dt; if (introWait > 6) introEase = 2; } // standing still: after 6 s the view eases in and the tutorial card shows
+    if (introEase === 1 && Math.hypot(me.vx, me.vz) > 0.5) introEase = 2;
+    if (introEase === 2) {
+      const k = 1 - Math.exp(-dt * 3);
+      me.camDist += (CAM_DEFAULT.dist - me.camDist) * k; me.camPitch += (CAM_DEFAULT.pitch - me.camPitch) * k;
+      if (Math.abs(me.camDist - CAM_DEFAULT.dist) < 0.05) { me.camDist = CAM_DEFAULT.dist; me.camPitch = CAM_DEFAULT.pitch; introEase = 0; }
+    }
     // camera: smooth follow, FOV kick when fast
     const target = new THREE.Vector3(me.x, me.y + 1.65, me.z);
     const cp = Math.cos(me.camPitch);
@@ -1278,7 +1291,10 @@ function frame(ts?: number) {
     want.y = Math.max(want.y, heightAt(want.x, want.z) + 0.6, 0.5);
     camPos.lerp(want, 1 - Math.exp(-dt * 16));
     engine.camera.position.copy(camPos);
-    engine.camera.lookAt(target.x + Math.sin(me.camYaw) * 2, target.y + 0.35, target.z + Math.cos(me.camYaw) * 2);
+    const liftWant = introEase ? INTRO_CAM.lift * Math.max(0, Math.min(1, (me.camDist - CAM_DEFAULT.dist) / (INTRO_CAM.dist - CAM_DEFAULT.dist))) : 0; // 5A: aim a little up while the intro view is on
+    introLift += (liftWant - introLift) * (1 - Math.exp(-dt * 6));
+    if (introEase === 1 !== document.body.classList.contains('intro-cam')) document.body.classList.toggle('intro-cam', introEase === 1); // the tutorial card waits until the first step
+    engine.camera.lookAt(target.x + Math.sin(me.camYaw) * 2, target.y + 0.35 + introLift, target.z + Math.cos(me.camYaw) * 2);
     const fovWant = engine.baseFov + Math.min(16, Math.max(0, Math.hypot(me.vx + me.kx, me.vz + me.kz) - 8) * 1.1);
     engine.camera.fov += (fovWant - engine.camera.fov) * Math.min(1, dt * 4);
     engine.camera.updateProjectionMatrix();

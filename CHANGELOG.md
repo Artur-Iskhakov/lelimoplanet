@@ -2,6 +2,8 @@
 
 ## Unreleased: For grown-ups page (VS-19)
 - **New "For grown-ups" page** (button on the login screen and in the Esc menu): what we keep (nickname, scrambled PIN, progress and answers, small play counts, feedback), who it is for (5+ with a grown-up nearby), chat without a word filter, what we do not (ads, tracking, real names, saved chat), where it lives (Fly.io in Frankfurt, nightly safety copy at Cloudflare), how long (90 / 30 / 30 days), the optional Claude helper, and how to ask for your child's data to be deleted (privacy@thetimeofheroes.com, answer within 7 days). English only. No protocol change.
+## Unreleased: the camera starts facing the Institute
+- **When you land for the first time, the camera now looks at the Molly Institute and its star** (it used to look at the Levi Shop). The view starts a bit wider and level (the Institute door and the star are in the picture, and the first tutorial card waits until your first step, or 6 seconds), and eases to the normal camera when you start walking (or when you move the camera yourself). Coming back after a lost connection keeps the view you had. No protocol change.
 
 ## Unreleased: Neuro Lab legend fits short screens
 - **Fixed: on 1280x720 the Brain legend was cut off after "Learning centre"**, hiding the other names and the note. On screens shorter than 980 px the legend now uses two columns, so every name, the "Cell groups" link and the note are visible without scrolling. The rows keep their 44 px touch size.

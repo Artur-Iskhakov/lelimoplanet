@@ -714,3 +714,5 @@ body:has(#lab) #tutorial { display: none; }
 .grownups ul { margin: 4px 0; padding-left: 22px; }
 .grownups a { color: var(--cyan); display: inline-block; min-height: 44px; line-height: 44px; }
 #f-grownups { margin-top: 8px; }
+/* 5A: while the first camera view is on (until the first step, or 6 s) the tutorial card waits, so the Institute, its star and the hero stay in the picture */
+body.intro-cam #tutorial { display: none; }

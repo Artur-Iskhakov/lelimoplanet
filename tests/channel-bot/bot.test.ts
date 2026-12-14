@@ -57,7 +57,7 @@ describe('draft checks', () => {
   });
   it('catches red lines, unknown shots, foreign links, repeats and unlabelled science', () => {
     const d = good();
-    d.body_html = 'Лев (9 лет) говорит: игра учит лучше школы! Купи скин. Настоящий мозг мухи!';
+    d.body_html = 'Sam (8 лет) говорит: игра учит лучше школы! Купи скин. Настоящий мозг мухи!';
     d.caption_html = 'Привет';
     d.shots = ['neurolab.arena', 'nope'];
     d.link = 'https://evil.example/';
@@ -65,6 +65,13 @@ describe('draft checks', () => {
     d.quiz = null;
     const p = check(d, { available: shots, history: [{ issue: '2026-11-21', topic: 't', topic_key: 'neurolab-learning', rubric: 'r', shots: ['neurolab.arena'] }] }).problems.join('\n');
     for (const w of ['возраст ребёнка', 'учебного эффекта', 'покупки', 'nope', 'lelimoplanet.com', 'уже была обложкой', 'последних 8', 'нет источника', 'настоящий мозг']) expect(p).toContain(w);
+  });
+  it('rejects posts that speak as or about "dad" / the son', () => {
+    for (const t of ['Мы с папой сделали уровень.', 'Лев, сын автора, придумал вулкан.', 'My dad built it.']) {
+      const d = good();
+      d.body_html = t;
+      expect(check(d, { available: shots, history: [] }).problems.join('\n')).toContain('команды Leo Planet');
+    }
   });
   it('allows the kids\' first names and ordinary words', () => {
     const d = good();

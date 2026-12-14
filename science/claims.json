@@ -923,7 +923,8 @@
       "docs/art/STYLE_LOCK.md#Molly Lab scale card",
       "client/src/instituteInterior.ts#SCALE_CARD_TEXT"
     ],
-    "needs_human_review": true
+    "needs_human_review": false,
+    "notes": "accepted by Artur 2026-12-14 (Pratt 2024 as the source for the fly-size card; keep as is)"
   },
   {
     "id": "neuro-neuromechfly-future-body",
@@ -1250,7 +1251,8 @@
     "where": [
       "client/src/instituteInterior.ts#buildFly"
     ],
-    "needs_human_review": true
+    "needs_human_review": false,
+    "notes": "accepted by Artur 2026-12-14 (Pratt 2024 as the source for the fly-size card; keep as is)"
   },
   {
     "id": "molly-lab-brain-scan-screen",

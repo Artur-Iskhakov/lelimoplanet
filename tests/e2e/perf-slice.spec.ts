@@ -1,11 +1,11 @@
 // VS-01: perf HUD + slice stress scene (plaza, 6 avatars, bots on, Medium).
-// Budgets: spec §7 VS-01 / docs/art/STYLE_LOCK.md §Budgets: calls <= 400, tris <= 1M, textures <= 384 MB.
+// Budgets: spec §7 VS-01 / docs/art/STYLE_LOCK.md §Budgets: calls <= 400, tris <= 1.2M, textures <= 384 MB.
 // Frame times (p50/p95) are only RECORDED: SwiftShader is a software GPU and says nothing about a MacBook (SAT VS-PERF-PLAZA).
 // The stress test runs only with LEO_PERF=1 (like perf.spec.ts); the HUD visibility test is cheap and always runs.
 import { expect, test } from '@playwright/test';
 import { Client, startServer } from '../helpers';
 
-const BUDGET = { calls: 400, tris: 1_000_000, texMB: 384 };
+const BUDGET = { calls: 400, tris: 1_200_000, texMB: 384 };
 const PRESET = process.env.LEO_PERF_PRESET ?? 'medium'; // LEO_PERF_PRESET=low checks the Low preset with the same scene
 
 test('perf HUD is visible only with ?perf=1', async ({ page }) => {

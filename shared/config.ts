@@ -28,6 +28,13 @@ export function labWorld(lx: number, lz: number) {
 /** the foot of the entrance steps: the E prompt works within RANGE.lab of this point */
 export const LAB_DOOR_LOCAL = 7.6;
 export const LAB_DOOR = labWorld(0, LAB_DOOR_LOCAL);
+/** chase camera (distance in m, pitch in rad): the normal one, and the first view of a new player (wide and level, so the star over the Institute is in the picture) */
+export const CAM_DEFAULT = { dist: 7, pitch: 0.35 };
+/** lift: the aim point is raised by this many metres (it fades out with the zoom) so the star over the arch is in the picture.
+ *  yawOffset: turned 0.5 rad (29 degrees) off the star so the Institute body (a solid dome) does not hide it from a spawn right beside it */
+export const INTRO_CAM = { dist: 12, pitch: 0, yawOffset: -0.5, lift: 1.5 };
+/** camera yaw for a new player at (x, z): facing the Molly Institute and the star above it (the star stands over LAB_POS) */
+export const introCamYaw = (x: number, z: number) => Math.atan2(LAB_POS.x - x, LAB_POS.z - z) + INTRO_CAM.yawOffset;
 /** distance to the Institute entrance (E prompt, study range) */
 export const labDist = (x: number, z: number) => Math.hypot(x - LAB_DOOR.x, z - LAB_DOOR.z);
 

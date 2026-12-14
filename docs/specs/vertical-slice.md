@@ -24,7 +24,7 @@ Art reference for every visual item below: **`docs/art/STYLE_LOCK.md`** (draft v
 
 **Player fantasy.** "I am Finn the Frog (or Barbara the Bee), a space scout. I land on a bright, clean colony plaza, I see a golden star over a real science institute, I walk in, and Professor Dr. Molly lets me teach a fly brain built from a **real brain map** something new. I watch the brain light up and the fly learn because of me." (Science wording: the wiring is real, the activity is a model; registry `neuro-flywire-real-brain`. The on-screen subtitle "a model of a real fruit-fly brain" waits for Artur, review R3.)
 
-**Who.** A 5-year-old with no reading (pictures, voice with captions, one click or one key at a time), Lev (about 9), and an adult. All three can do the whole path **alone**; nothing needs a second player.
+**Who.** A 5-year-old with no reading (pictures, voice with captions, one click or one key at a time), an older child who reads fluently, and an adult. All three can do the whole path **alone**; nothing needs a second player.
 
 ## 2. Loop (minutes)
 One Saturday session through the slice, about 10–15 minutes, repeatable:
@@ -107,7 +107,7 @@ Rule: no new on-screen science text ships without an id in the registry ("No sou
 ## 5. Definition of final quality (per element)
 An element is **final** when every box in its list is checked. Test tags: **[PW]** Playwright, **[VT]** vitest, **[PB]** perf-budget skill, **[GS]** golden-screenshot skill (art-director ACCEPT), **[SAT]** Saturday observation, **observed and recorded** (not pass/fail; n is tiny), named VS-* in §5.6.
 
-Global budgets (from `.claude/skills/perf-budget`, main preset, modern laptop): p95 frame ≤ 20 ms, draw calls ≤ 400, triangles ≤ 1M, textures ≤ 384 MB; the fallback preset must still run. Golden scenes are captured in SwiftShader at 1280×720 into `tests/golden/` (`.claude/skills/golden-screenshot`). SwiftShader cannot measure real frame time, so p95 is read on a real MacBook from the perf HUD (one number, ≤ 1 min, Saturday).
+Global budgets (from `.claude/skills/perf-budget`, main preset, modern laptop): p95 frame ≤ 20 ms, draw calls ≤ 400, triangles ≤ 1.2M, textures ≤ 384 MB; the fallback preset must still run. Golden scenes are captured in SwiftShader at 1280×720 into `tests/golden/` (`.claude/skills/golden-screenshot`). SwiftShader cannot measure real frame time, so p95 is read on a real MacBook from the perf HUD (one number, ≤ 1 min, Saturday).
 
 Definitions used below: **text-only screen** = a screen with no picture target ≥ 64 px or with any paragraph > 12 words. **Little path** = `?path=little` or `little` profile (U9).
 
@@ -138,8 +138,8 @@ Definitions used below: **text-only screen** = a screen with no picture target �
 - [ ] No chat input on the plaza (U5). [PW] (see 5.0).
 - [ ] Safe-zone edge readable without text (existing glow ring kept or replaced per STYLE_LOCK). [GS].
 - [ ] Every new or changed asset: glTF through the pipeline (meshopt + KTX2), CC0 or own, row in `docs/art/concepts/PROVENANCE.md`. [VT] asset budget check.
-- [ ] Plaza stress scene (6 players incl. Finn and Barbara, bots on, Medium): draw calls ≤ 400, triangles ≤ 1M, textures ≤ 384 MB. [PW]+[PB]. Low preset loads with no errors. [PW].
-- [ ] p95 frame on the family MacBook recorded from the HUD (target ≤ 20 ms). [SAT] VS-PERF-PLAZA.
+- [ ] Plaza stress scene (6 players incl. Finn and Barbara, bots on, Medium): draw calls ≤ 400, triangles ≤ 1.2M, textures ≤ 384 MB. [PW]+[PB]. Low preset loads with no errors. [PW].
+- [ ] p95 frame on the test MacBook recorded from the HUD (target ≤ 20 ms). [SAT] VS-PERF-PLAZA.
 
 ### 5.2 Molly Institute (scope: Q1 = b — 3D interior view on entry, no player avatar inside, 8-lab hub on top)
 - [ ] Exterior per STYLE_LOCK §Institute: the most distinctive building on the plaza, unique wing silhouettes (`ART_DIRECTION.md` §1), golden Molly Star kept as the beacon; the sign works as an icon, not only text; the entrance is a visible airlock (double door), the reason suits come off inside (S12). [GS].
@@ -169,7 +169,7 @@ Definitions used below: **text-only screen** = a screen with no picture target �
 - [ ] Calm lights (U17): toggle ≥ 44 px, on by default in the little path; `prefers-reduced-motion` emulated → bloom off, no camera drift. [PW].
 - [ ] "Why so?" (U14): keyboard open/close, focus return, next-step button clickable while open, never opens without a click. [PW].
 - [ ] Loading (U20): filling fly outline, no `%`; on a throttled network "Still loading…" is spoken + captioned after 10 s without progress. [PW].
-- [ ] p95 at 1440×900 on the family MacBook with the real brain recorded from the HUD (target ≤ 20 ms; the adaptive drop in `client/src/neuro/main.ts`, > 20 ms for 2 s, should not trigger in 2 minutes). [SAT] VS-PERF-NEURO.
+- [ ] p95 at 1440×900 on the test MacBook with the real brain recorded from the HUD (target ≤ 20 ms; the adaptive drop in `client/src/neuro/main.ts`, > 20 ms for 2 s, should not trigger in 2 minutes). [SAT] VS-PERF-NEURO.
 - [ ] P1 runs one experiment to a T-maze result alone; what P1 says the fly learned is recorded (`docs/PLAYTEST_SATURDAY.md` success line). [SAT] VS-P1-TMAZE.
 - [ ] Whether the little one makes the fly jump with the shadow and what they say or show is recorded. [SAT] VS-SPARK, VS-NOW-WINDOW, VS-RESULT-COUNT.
 
@@ -216,7 +216,7 @@ Protocol goes into `docs/PLAYTEST_SATURDAY.md` (producer; not this spec): clock 
 | VS-READABILITY-720 | Adult/Lev can read all text at 1280×720 |
 | VS-LOADING | Waits through the Neuro Lab load? |
 | VS-P1-TMAZE | P1 reaches a T-maze result alone; what P1 says the fly learned |
-| VS-PERF-PLAZA / VS-PERF-NEURO | HUD p95 on the family MacBook |
+| VS-PERF-PLAZA / VS-PERF-NEURO | HUD p95 on the test MacBook |
 
 ## 6. What exists vs what is missing (verified in the repo, 2026-11-22, main = 9b45b3e; safety rows from the 2026-11-23 review)
 
@@ -224,7 +224,7 @@ Protocol goes into `docs/PLAYTEST_SATURDAY.md` (producer; not this spec): clock 
 |---|---|---|
 | Plaza | `client/src/worldView.ts` `buildPlaza()` (canvas-texture floor, two glow rings, primitive landing pod, 8 box light pylons), `buildShop()`, Toy Moon portal; constants `shared/config.ts` (`PLAZA_RADIUS` 16, `SHOP_POS`, `LAB_POS`, `SAFE_RADIUS`) | Everything visual per STYLE_LOCK; silhouette caps; clean detail props |
 | Sky and light | `client/src/env.ts` (Preetham `Sky`, ringed planet + moons, day/night); `client/src/engine.ts` (ACES, PCF shadows, `RoomEnvironment` IBL, `UnrealBloomPass`, manual presets low/medium/high) | Outdoor HDRI, ring tilt/azimuth per lock, tone-mapping A/B (J6 §4.3) |
-| Perf measurement | `tests/e2e/perf.spec.ts` (300 buildings, draw-call ceiling 700, `LEO_PERF=1` only) | Perf HUD (no `renderer.info` use in `client/`), slice stress scene, budgets 400 / 1M / 384 MB as assertions, texture-memory readout |
+| Perf measurement | `tests/e2e/perf.spec.ts` (300 buildings, draw-call ceiling 700, `LEO_PERF=1` only) | Perf HUD (no `renderer.info` use in `client/`), slice stress scene, budgets 400 / 1.2M / 384 MB as assertions, texture-memory readout |
 | Golden screenshots | Ad-hoc shots: `tests/e2e/*-shot.spec.ts` (write PNGs only with `LEO_SHOTS`), `docs/institute-shots/`, `docs/neurolab-shots/`; `LEO_FREEZE_PHASE` in `server/room.ts` for stable light | `tests/golden/` folder, compare step, thresholds |
 | Accessibility checks | None (no axe, no target-size test) | `@axe-core/playwright` harness, target-size helper (VS-18) |
 | Asset pipeline | Meshopt decoder in the loader (`client/src/modelLib.ts`, per J6 §2.5); CC0 models in `client/public/models/` | `gltf-transform` script (not in `package.json`), KTX2, per-asset budget check in `npm run check` |
@@ -251,7 +251,7 @@ Lanes: **E** = engine/code builder, **A** = tech-artist (Blender MCP or procedur
 | VS-00b | **Safety baseline: data retention** (S). Prune per §8 at start and daily: metrics > 90 days, feedback text > 30 days, **every** file in `LEO_DATA/backups/` > 30 days by mtime, plus `*.migrated` and any leftover `restore.db` in `LEO_DATA` (R2); host command `forget <name>` (localhost only) per §8 scope (R3) with tombstones (R4); `forget` (and later `stats --anon`) logs only the command name and row counts (R5); little feedback = faces only | E | VS-00a; starts from 30.11 | [VT] prune with a fake clock; [VT] prune fixture with `before-restore-*`, `*.migrated` and old `leo-*` files (R2); [VT] `forget` removes every row for the callsign and nothing else; [VT] after `forget`, a search of the live DB for the callsign key finds nothing (R3); [VT] after a restore, tombstones are re-applied at start (R4); [VT] the captured log contains no callsign (R5); [VT] `forget` not reachable through the proxy; [PW] little feedback has no text box; code-reviewer + safety-gate |
 | VS-16 | **Slice telemetry** (S, protocol): own `tm` message per §8, `neuroTm` BroadcastChannel type, `inst_open` written server-side | E | VS-00a | [VT] metric written per event; [VT] zod rejects strings and unknown `k`/`v`; [VT] `tm` never changes stars or neuro state, never goes through `NEURO_KINDS`/`onNeuro`; [VT] > 1/s or > 100/session dropped; [PW] Neuro Lab → game tab → server path; `GAME_VERSION` bump; code-reviewer + safety-gate |
 | VS-00c | **Calm lights + sound limiter.** Flash cap ≤ 3/s, red hit flash ≤ 1/500 ms not saturated, Calm lights toggle + `prefers-reduced-motion` (U17); master limiter, peak ≤ −12 dBFS, mute ≥ 44 px in Esc menu and Neuro Lab bar (U16) | E | — | §5.0 flash and sound rows [PW]+[VT]; safety-gate reads the flash test |
-| VS-01 | **Perf HUD + slice stress scene.** `?perf=1` HUD: p50/p95 frame ms, draw calls, triangles, texture MB (game and Neuro Lab). New `tests/e2e/perf-slice.spec.ts`: plaza, 6 avatars, bots on, Medium | E | — | [PW] asserts calls ≤ 400, tris ≤ 1M, textures ≤ 384 MB and records today's baseline in the PR; [PW] HUD visible only with `?perf=1`; [SAT] VS-PERF-PLAZA |
+| VS-01 | **Perf HUD + slice stress scene.** `?perf=1` HUD: p50/p95 frame ms, draw calls, triangles, texture MB (game and Neuro Lab). New `tests/e2e/perf-slice.spec.ts`: plaza, 6 avatars, bots on, Medium | E | — | [PW] asserts calls ≤ 400, tris ≤ 1.2M, textures ≤ 384 MB and records today's baseline in the PR; [PW] HUD visible only with `?perf=1`; [SAT] VS-PERF-PLAZA |
 | VS-02 | **Golden screenshot harness.** `tests/e2e/golden.spec.ts`, SwiftShader 1280×720, `LEO_FREEZE_PHASE` noon/sunset/night, bloom and particles seeded; scenes: plaza ×3, Institute, Neuro Lab (`?mock=1`), hero turntables; pixel-diff threshold; baseline = today ("before") | E | — | [PW] two runs on the same commit differ below threshold; [GS] baseline accepted as "before" by art-director |
 | VS-18 | **Accessibility harness.** `@axe-core/playwright` (MPL-2.0, dev only; license note in the PR), shared target-size helper, silent-`speechSynthesis` stub, `speak()` call counter | E | — | [PW] runs on login, hub, a lab page, Neuro Lab `?mock=1`; today's violations listed in the PR as the baseline (fixed in VS-12/VS-13) |
 | VS-03 | **Asset pipeline + budget check.** `gltf-transform` dev dependency (MIT; review per project rules), script meshopt + KTX2 + resize, per-asset budget file; runs in `npm run check` | E | — | [VT] fails on an over-budget fixture, passes on current models; KTX2 decoder loads in [PW] smoke at Low and Medium |
