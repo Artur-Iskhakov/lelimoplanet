@@ -6,7 +6,7 @@ let srv: TestServer;
 test.beforeAll(async () => { srv = await startServer({ LEO_NO_BOTS: '1' }); });
 test.afterAll(async () => { await srv?.stop(); });
 
-const SIZES = [[1024, 768], [1280, 720], [1366, 768], [800, 600]] as const;
+const SIZES = [[1024, 768], [1280, 720], [1366, 768], [1440, 900], [800, 600]] as const;
 
 for (const [w, h] of SIZES) {
   test(`Neuro Lab fits ${w}x${h}`, async ({ page }) => {
@@ -64,6 +64,21 @@ for (const [w, h] of SIZES) {
       const a = lay.labels[i], b = lay.labels[j];
       const overlap = a.l < b.r - 1 && b.l < a.r - 1 && a.tp < b.b - 1 && b.tp < a.b - 1;
       expect(overlap, `legend labels "${a.t}" and "${b.t}" overlap`).toBe(false);
+    }
+    // The whole legend (every row, the model note, the "Cell groups" link) is fully visible inside the Brain panel with no scrolling.
+    if (w >= 1280) {
+      const lg = await page.evaluate(() => {
+        const L = document.querySelector('.legend')!;
+        const brain = document.querySelector('.nl-brain')!.getBoundingClientRect();
+        const rows = [...L.querySelectorAll('.lg, .lg-note, .lg-more')].map(e => { const r = e.getBoundingClientRect(); return { n: (e.textContent ?? '').trim().slice(0, 24), t: r.top, b: r.bottom, l: r.left, r: r.right, h: r.height }; });
+        return { rows, scrolls: L.scrollHeight > L.clientHeight + 1, brain: { t: brain.top, b: brain.bottom, l: brain.left, r: brain.right } };
+      });
+      expect(lg.scrolls, 'legend needs scrolling').toBe(false);
+      expect(lg.rows.length, 'legend rows + note').toBeGreaterThanOrEqual(8);
+      for (const r of lg.rows) {
+        expect(r.t >= lg.brain.t && r.b <= lg.brain.b && r.l >= lg.brain.l && r.r <= lg.brain.r, `legend row "${r.n}" inside the Brain panel`).toBe(true);
+      }
+      for (const r of lg.rows.filter(r => r.h > 0)) expect(r.h, `legend row "${r.n}" height`).toBeGreaterThanOrEqual(24);
     }
     expect(lay.card.h, 'goal card height').toBeLessThanOrEqual(lay.cv.h * 0.7);
     expect(lay.fly.inFront, 'fly is in front of the camera').toBe(true);
