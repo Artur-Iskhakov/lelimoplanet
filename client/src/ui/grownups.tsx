@@ -39,6 +39,7 @@ export function GrownUps() {
           <li>Game progress: coins, buildings, the hero look, stars, and the tasks and the answers given (right or wrong), so your child can see their own progress.</li>
           <li>Small play counts, such as how long a session lasted or which lab was opened. Never the words a child typed.</li>
           <li>Feedback, if someone sends it from the Esc menu: a face and, for older players, a short note.</li>
+          <li>Clan names and tags that players make. A clan stays while it has other members.</li>
           <li>Your device keeps a few settings, such as nickname, hero look, sound, language, the room password and Neuro Lab saves. We use no cookies.</li>
         </ul>
 
