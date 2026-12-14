@@ -69,7 +69,8 @@ test('every task widget works with the mouse', async ({ page }) => {
   const seen: Record<string, number> = {};
   const topics = ['power', 'oxygen', 'plants', 'heat', 'area', 'motion'];
   const shots = process.env.LEO_SHOTS;
-  for (let i = 0; i < 48 && Object.keys(seen).length < 7; i++) {
+  // task variants are random: keep drawing until all 7 kinds were answered
+  for (let i = 0; i < 160 && Object.keys(seen).length < 7; i++) {
     const topic = topics[i % topics.length];
     const level = Math.floor(i / 6) % 3;
     await page.evaluate(([tp, lv]) => { const ui = (window as any).__ui; ui.send({ t: 'learnLevel', level: lv }); ui.set({ task: null, result: null }); ui.send({ t: 'task', topic: tp, mode: 'practice', diff: 2 }); }, [topic, level] as const);
