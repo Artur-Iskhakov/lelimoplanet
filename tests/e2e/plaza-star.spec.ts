@@ -7,7 +7,7 @@
 // 1280x720 view AND more than half of a 3 x 3 grid of points on the star's face (2.2 m square) is reachable by a ray, against every
 // opaque mesh of the scene (glass and other transparent materials do not block). A control block in front of the star must hide it.
 import { expect, test } from '@playwright/test';
-import { PLAYER, introCamYaw } from '../../shared/config';
+import { INTRO_CAM, PLAYER, introCamYaw } from '../../shared/config';
 import { resolveCollision } from '../../shared/world';
 import { startServer } from '../helpers';
 
@@ -88,6 +88,7 @@ test('Molly star is visible from every spawn point', async ({ page }) => {
 // Checked for the real spawn (the live game camera after it settled) and for the spawn circle every 10 degrees (the game's camera maths).
 test('a new player sees the Molly star at spawn with the default camera, without turning', async ({ page }) => {
   test.setTimeout(120_000);
+  await page.setViewportSize({ width: 1280, height: 720 });
   const spawns: { deg: number; x: number; z: number }[] = [];
   for (let deg = 0; deg < 360; deg += 10) {
     const a = (deg * Math.PI) / 180, x = Math.cos(a) * 7, z = Math.sin(a) * 7 + 3, p = resolveCollision(x, z, PLAYER.radius);
@@ -102,9 +103,10 @@ test('a new player sees the Molly star at spawn with the default camera, without
     await page.waitForFunction(() => (window as any).__leo);
     await page.fill('#f-name', 'Sam'); await page.fill('#f-pin', '1234'); await page.click('#f-join');
     await page.waitForFunction(() => !document.getElementById('hud')!.classList.contains('hidden'), null, { polling: 300, timeout: 60_000 });
-    await page.evaluate(() => (window as any).__ui.set({ intro: -1, tutorial: -1 }));
-    await page.waitForTimeout(2500); // the follow camera settles behind the player
-    const r = await page.evaluate(({ spawns, yaws }) => {
+    await page.evaluate(() => (window as any).__ui.set({ intro: -1 })); // close the comic: the tutorial card starts, as for any new player
+    await page.waitForSelector('#tutorial', { state: 'attached', timeout: 20_000 });
+    await page.waitForTimeout(2500); // (the intro view lasts 6 s without a step) the follow camera settles behind the player
+    const r = await page.evaluate(({ spawns, yaws, LIFT }) => {
       const l = (window as any).__leo, T = l.THREE, e = l.engine, sc = e.scene, me = l.me, star = l.world.labStar, sp = new T.Vector3();
       const cam = e.camera.clone(); cam.aspect = 16 / 9; cam.fov = e.baseFov; cam.updateProjectionMatrix();
       sc.updateMatrixWorld(true); star.getWorldPosition(sp);
@@ -124,20 +126,31 @@ test('a new player sees the Molly star at spawn with the default camera, without
       const eval1 = (c: any) => { const ndc = sp.clone().project(c); return { inView: Math.abs(ndc.x) < 0.95 && Math.abs(ndc.y) < 0.95 && ndc.z < 1, ndc: [ndc.x, ndc.y], share: seen(c.position) }; };
       // the live camera: the game's own position and orientation, 16:9
       cam.position.copy(e.camera.position); cam.quaternion.copy(e.camera.quaternion); cam.updateMatrixWorld(true);
-      const live = { ...eval1(cam), yaw: me.camYaw, dist: me.camDist, pitch: me.camPitch };
+      const live: any = { ...eval1(cam), yaw: me.camYaw, dist: me.camDist, pitch: me.camPitch };
+      // the star's screen box (its 2.2 m face: centre +- 1.1 m along the camera's right and up) against the tutorial card box, in 1280x720 px
+      const px = (v: any) => { const n = v.clone().project(cam); return [(n.x + 1) * 640, (1 - n.y) * 360]; };
+      const rt = new T.Vector3(1, 0, 0).applyQuaternion(cam.quaternion), up = new T.Vector3(0, 1, 0).applyQuaternion(cam.quaternion);
+      const pts = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => px(sp.clone().addScaledVector(rt, a * 1.1).addScaledVector(up, b * 1.1)));
+      live.starBox = { x0: Math.min(...pts.map(p => p[0])), x1: Math.max(...pts.map(p => p[0])), y0: Math.min(...pts.map(p => p[1])), y1: Math.max(...pts.map(p => p[1])) };
+      const cr = document.getElementById('tutorial')!.getBoundingClientRect(), k = innerWidth / 1280; // the page is 1280x720
+      live.card = { x0: cr.left / k, x1: cr.right / k, y0: cr.top / k, y1: cr.bottom / k };
       // the spawn circle: the game's camera maths with the default distance / pitch and the intro yaw
       const GROUND = 2.2, HEAD = GROUND + 1.65;
       const ring = spawns.map((s: any, i: number) => {
         const yaw = yaws[i], cp = Math.cos(me.camPitch);
         cam.position.set(s.x - Math.sin(yaw) * cp * me.camDist, Math.max(HEAD + Math.sin(me.camPitch) * me.camDist, GROUND + 0.6), s.z - Math.cos(yaw) * cp * me.camDist);
-        cam.lookAt(s.x + Math.sin(yaw) * 2, HEAD + 0.35, s.z + Math.cos(yaw) * 2); cam.updateMatrixWorld(true);
+        cam.lookAt(s.x + Math.sin(yaw) * 2, HEAD + 0.35 + LIFT, s.z + Math.cos(yaw) * 2); cam.updateMatrixWorld(true);
         return { deg: s.deg, ...eval1(cam) };
       });
       return { live, ring };
-    }, { spawns, yaws });
+    }, { spawns, yaws, LIFT: INTRO_CAM.lift });
     console.log('STAR-SPAWN', JSON.stringify(r.live));
     expect(r.live.inView, `live camera: star outside the view ${JSON.stringify(r.live)}`).toBe(true);
     expect(r.live.share, 'live camera: star more than half hidden').toBeGreaterThan(0.5);
+    const sb = r.live.starBox, cd = r.live.card;
+    expect(sb.x1 > cd.x0 && sb.x0 < cd.x1 && sb.y1 > cd.y0 && sb.y0 < cd.y1, `the star box ${JSON.stringify(sb)} overlaps the tutorial card ${JSON.stringify(cd)}`).toBe(false);
+    expect(sb.x0 > 0 && sb.x1 < 1280 && sb.y0 > 0 && sb.y1 < 720, 'the whole star box is inside the 1280x720 view').toBe(true);
+    expect(cd.x1 - cd.x0, 'the tutorial card waits (hidden) until the first step, so it cannot cover the star, the hero or the door').toBe(0);
     const bad = r.ring.filter((x: any) => !x.inView || x.share <= 0.5);
     expect(bad, `spawn-circle cameras with the star out of view or more than half hidden: ${JSON.stringify(bad)}`).toEqual([]);
   } finally { await srv.stop(); }
