@@ -1,0 +1,64 @@
+// VS-07 Institute interior: entering the Institute shows the hub over a 3D interior (canvas data-view="institute"),
+// leaving restores the plaza. Shots + budget (LEO_SHOTS=1):  LEO_SHOTS=1 npx playwright test tests/e2e/institute-interior.spec.ts --trace off
+import fs from 'node:fs';
+import path from 'node:path';
+import { expect, test, type Page } from '@playwright/test';
+import { startServer } from '../helpers';
+
+test.use({ viewport: { width: 1280, height: 720 }, launchOptions: { args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] } });
+const OUT = '/tmp/claude-0/-home-user-lelimoplanet/03f72faa-5f30-537f-a973-40948d4e10be/scratchpad/vs07';
+
+async function enter(page: Page, port: number, preset = 'medium') {
+  await page.route(/fonts\.(googleapis|gstatic)\.com/, r => r.abort());
+  await page.addInitScript(p => { try { localStorage.setItem('leo.preset', p); localStorage.setItem('leo.seen.Lev', '1'); localStorage.setItem('leo.news', '9999'); } catch { /* */ } (window as any).__pause = true; (window as any).__steps = 3; }, preset);
+  await page.goto(`http://127.0.0.1:${port}/?test=1#pass=test`);
+  await page.waitForFunction(() => (window as any).__leo);
+  await page.fill('#f-name', 'Lev'); await page.fill('#f-pin', '1234'); await page.click('#f-join');
+  await page.waitForFunction(() => !document.getElementById('hud')!.classList.contains('hidden'), null, { polling: 300, timeout: 90_000 });
+  await page.evaluate(() => (window as any).__ui.set({ intro: -1, tutorial: -1 }));
+}
+const at = (page: Page, x: number, z: number) => page.waitForFunction(([x, z]) => { (window as any).__steps = 2; const me = (window as any).__leo.me; return Math.hypot(me.x - x, me.z - z) < 1; }, [x, z], { polling: 300, timeout: 30_000 });
+const view = (page: Page) => page.evaluate(() => (window as any).__leo.engine.renderer.domElement.dataset.view);
+async function step(page: Page, n = 3) { await page.evaluate(k => { (window as any).__steps = k; }, n); await page.waitForFunction(() => (window as any).__steps === 0, null, { polling: 200, timeout: 60_000 }); }
+
+test('entering the Institute shows the hub over the interior canvas, leaving restores the plaza', async ({ page }) => {
+  test.setTimeout(180_000);
+  const srv = await startServer({ LEO_NO_BOTS: '1' });
+  try {
+    await enter(page, srv.port);
+    await srv.admin('tp Lev -3.9 1.9'); await at(page, -3.9, 1.9);
+    expect(await view(page)).toBe('plaza');
+    await page.evaluate(() => (window as any).__ui.set({ labOpen: true, lab: null, node: null }));
+    await step(page, 4);
+    await expect(page.locator('#lab')).toBeVisible();
+    await page.waitForFunction(() => { (window as any).__steps = 2; return (window as any).__leo.engine.renderer.domElement.dataset.view === 'institute'; }, null, { polling: 300, timeout: 30_000 });
+    expect(await page.evaluate(() => !!(window as any).__interior())).toBe(true);
+    await page.evaluate(() => (window as any).__ui.set({ labOpen: false }));
+    await step(page, 3);
+    expect(await view(page)).toBe('plaza');
+  } finally { await srv.stop(); }
+});
+
+for (const name of ['wing', 'atrium', 'exhibit'] as const) {
+  test(`shot ${name}`, async ({ page }) => {
+    test.skip(!process.env.LEO_SHOTS, 'shots only');
+    test.setTimeout(240_000);
+    fs.mkdirSync(OUT, { recursive: true });
+    const srv = await startServer({ LEO_NO_BOTS: '1' });
+    try {
+      await enter(page, srv.port);
+      await srv.admin('tp Lev -3.9 1.9'); await at(page, -3.9, 1.9);
+      await page.evaluate(() => { for (const id of ['hud', 'toasts', 'tutorial', 'hint', 'prompt']) { const el = document.getElementById(id); if (el) el.style.visibility = 'hidden'; } (window as any).__ui.set({ labOpen: true, lab: null, node: null }); });
+      await page.waitForFunction(() => { (window as any).__steps = 2; return !!(window as any).__interior(); }, null, { polling: 300, timeout: 30_000 });
+      await page.evaluate(n => (window as any).__interior().setShot(n), name);
+      await step(page, 4);
+      const stats = await page.evaluate(() => { const e = (window as any).__leo.engine; e.renderer.info.autoReset = false; e.renderer.info.reset(); e.render(0); const i = e.renderer.info; return { calls: i.render.calls, tris: i.render.triangles, tex: i.memory.textures }; });
+      console.log('INFO', name, JSON.stringify(stats));
+      await page.screenshot({ path: path.join(OUT, `${name}-hub-open.png`), timeout: 60_000 });
+      await page.evaluate(() => (window as any).__ui.set({ labOpen: false })); // closed view = the canvas itself, with the interior forced on
+      await page.evaluate(() => { const l = (window as any).__leo, i = (window as any).__interior(); l.engine.interior = i; l.engine.render(0); });
+      const url = await page.evaluate(() => { const l = (window as any).__leo; l.engine.interior = (window as any).__interior(); l.engine.render(0); return l.engine.renderer.domElement.toDataURL('image/png'); });
+      fs.writeFileSync(path.join(OUT, `${name}-hub-closed.png`), Buffer.from(url.split(',')[1], 'base64'));
+    } finally { await srv.stop(); }
+  });
+}

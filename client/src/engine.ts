@@ -42,6 +42,9 @@ export class Engine {
   sun: THREE.DirectionalLight;
   hemi: THREE.HemisphereLight;
   composer: EffectComposer;
+  private renderPass: RenderPass;
+  /** VS-07: while set, this scene is rendered instead of the world (the Institute interior behind the hub). */
+  interior: { scene: THREE.Scene; camera: THREE.Camera } | null = null;
   bloom: UnrealBloomPass;
   grade: ShaderPass;
   preset: Preset = 'medium';
@@ -79,7 +82,8 @@ export class Engine {
 
     const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 });
     this.composer = new EffectComposer(this.renderer, rt);
-    this.composer.addPass(new RenderPass(this.scene, this.camera));
+    this.renderPass = new RenderPass(this.scene, this.camera);
+    this.composer.addPass(this.renderPass);
     // HDR bloom with a high threshold: only things brighter than the sky (neon, crystals, zaps, eyes) glow
     this.bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.5, 0.4, 2.2);
     this.composer.addPass(this.bloom);
@@ -127,6 +131,13 @@ export class Engine {
   shake(amount: number) { if (isCalm()) return; this.shakeAmt = Math.min(1.2, this.shakeAmt + amount); }
 
   render(dt: number) {
+    const sc = this.interior?.scene ?? this.scene, cam = this.interior?.camera ?? this.camera;
+    this.renderPass.scene = sc; this.renderPass.camera = cam;
+    if (this.interior) { // no shake, no world culling: just the interior
+      const g = this.grade.uniforms; g.flash.value = Math.max(0, g.flash.value - dt * 4);
+      if (PRESETS[this.preset].bloom && !isCalm()) this.composer.render(dt); else this.renderer.render(sc, cam);
+      return;
+    }
     if (this.shakeAmt > 0.001) {
       const s = this.shakeAmt * this.shakeAmt * 0.35;
       this.camera.position.x += (Math.random() - 0.5) * s;

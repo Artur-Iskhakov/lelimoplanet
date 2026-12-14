@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased: Molly Institute interior (VS-07)
+- **Opening the Institute now shows the inside.** Behind the lab hub you see a bright glass-dome atrium with sealed planters and a hanging model of the planets, and the Neuroscience wing: lab benches, a microscope, a fly-brain screen, a whiteboard with pictures, an incubator, fly vials, and a giant fruit fly in a glass case. The card next to the case says "Real fruit fly: about 2.5 mm long", with a ruler. The camera drifts a little; with Calm lights it stands still. Closing the hub brings the plaza back.
+- Molly is not in the room yet (her place at the microscope is empty). No words on signs. About 70 draw calls and 40k triangles, drawn only while the Institute is open. No protocol change.
+
 ## Unreleased: Molly Institute building (VS-06)
 - **The Molly Institute is a real building now.** A glass arch in a white frame with two swept glass wings, a gold-framed airlock door with steps and rails, a gold star above the door and a picture sign (star and microscope, no words). The spinning Molly Star stays on top. It stands on the plaza facing the middle, and at night its windows and star glow. The old holo-desk is gone.
 - **Walls are solid:** you walk round the building, up the steps to the door, and press E there to open the Institute. The 📍 marker now points at the door. Study range is measured from the door.

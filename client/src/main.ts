@@ -46,7 +46,10 @@ const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getEleme
 const TEST_MODE = new URLSearchParams(location.search).has('test');
 /** ?perf=1 HUD (VS-01): loaded on demand, null (and free) otherwise */
 let perfHud: import('./perf').PerfHud | null = null;
-if (new URLSearchParams(location.search).has('perf')) void import('./perf').then(m => { perfHud = m.mountPerf([{ renderer: engine.renderer, scene: engine.scene }], 'game'); });
+let interior: import('./instituteInterior').InstituteInterior | null = null;
+let interiorLoading = false;
+const perfTargets: import('./perf').PerfTarget[] = [];
+if (new URLSearchParams(location.search).has('perf')) void import('./perf').then(m => { perfTargets.push({ renderer: engine.renderer, scene: engine.scene }); perfHud = m.mountPerf(perfTargets, 'game'); });
 const store = {
   get(k: string) { try { return localStorage.getItem('leo.' + k); } catch { return null; } },
   set(k: string, v: string) { try { localStorage.setItem('leo.' + k, v); } catch { /* private mode */ } },
@@ -1383,6 +1386,13 @@ function frame(ts?: number) {
     }
   }
   fx.update(dt);
+  // VS-07: the Institute interior replaces the world behind the hub, only while the hub is open at the Institute door
+  const inInstitute = ui.state.labOpen && !!you && labDist(me.x, me.z) < RANGE.lab;
+  if (inInstitute && !interior && !interiorLoading) { interiorLoading = true; void import('./instituteInterior').then(m => { interior = m.buildInstituteInterior(engine.scene.environment); const sh = new URLSearchParams(location.search).get('shot'); if (sh && sh in m.SHOTS) interior.setShot(sh as import('./instituteInterior').ShotName); if (perfHud) perfTargets.push({ renderer: engine.renderer, scene: interior.scene }); }); }
+  engine.interior = inInstitute && interior ? interior : null;
+  engine.renderer.domElement.dataset.view = engine.interior ? 'institute' : 'plaza';
+  document.body.classList.toggle('in-interior', !!engine.interior);
+  if (engine.interior && interior) interior.update(t, isCalm());
   perfHud?.begin();
   engine.render(dt);
   perfHud?.frame(performance.now());
@@ -1396,4 +1406,4 @@ function frame(ts?: number) {
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
-if (TEST_MODE) { (window as any).__leo = { me, engine, env, items, bots, remotes, npcs, fx, world, base, models, myAvatar, Avatar, objective, gameEvent }; (window as any).__ui = ui; }
+if (TEST_MODE) { (window as any).__leo = { me, engine, env, items, bots, remotes, npcs, fx, world, base, models, myAvatar, Avatar, objective, gameEvent }; (window as any).__ui = ui; (window as any).__interior = () => interior; }
