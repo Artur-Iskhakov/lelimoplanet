@@ -170,7 +170,7 @@ export class WorldView {
         const sub: number[] = [];
         box.makeEmpty();
         for (let j = j0; j < j1; j++) for (let i = i0; i < i1; i++) {
-          // VS-05: cells that lie wholly under the plaza floor (flat terrain, radius < 15 m, floor on top) are never seen: not drawn
+          // VS-05: cells that lie wholly under the plaza floor (flat terrain, every corner closer than PLAZA_RADIUS - 1.2 = 14.8 m, floor disc of 15 m on top) are never seen: not drawn
           const cx0 = -WORLD_HALF + i * GRID_STEP, cz0 = -WORLD_HALF + j * GRID_STEP;
           if (Math.max(Math.hypot(cx0, cz0), Math.hypot(cx0 + GRID_STEP, cz0), Math.hypot(cx0, cz0 + GRID_STEP), Math.hypot(cx0 + GRID_STEP, cz0 + GRID_STEP)) < PLAZA_RADIUS - 1.2) continue;
           const k = (j * cells + i) * 6;
@@ -619,7 +619,7 @@ export class WorldView {
     const g = new THREE.Group();
     const top = PLAZA_TOP;
     const mats = makePlazaMats(this.env);
-    g.add(buildFloor(mats), buildPylons(mats), buildPod(mats), buildSafeEdge(mats), buildProps(mats));
+    g.add(buildFloor(mats, this.env), buildPylons(mats), buildPod(mats), buildSafeEdge(mats), buildProps(mats));
     const shop = buildShop(mats);
     this.shopCoin = shop.coin;
     g.add(shop.group);

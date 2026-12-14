@@ -73,12 +73,23 @@ for (const [name, phase] of Object.entries(PHASES)) {
         const tx = -10, tz = 5, d = Math.hypot(tx - sx, tz - sz), ux = (tx - sx) / d, uz = (tz - sz) / d;
         return [sx - ux * 4, top + 2.4, sz - uz * 4, tx, top + 12.5, tz];
       };
-      const cams = [[14, 7, 20, 0, 3, 0], spawn(20), spawn(150), spawn(260)];
+      const cams = [[14, 7, 20, 0, 3, 0], spawn(20), spawn(150), spawn(260), [9, 4.6, 33, 0, 2.6, 16]]; // last: from outside the safe-zone ring, bollards in view
       const urls = await frames(page, cams);
       save(`plaza-${name}`, urls[0].url);
       if (name === 'noon') ['spawn-A', 'spawn-B', 'spawn-C'].forEach((n, i) => save(n, urls[i + 1].url));
       else ['spawn-A', 'spawn-B', 'spawn-C'].forEach((n, i) => save(`${n}-${name}`, urls[i + 1].url));
+      save(`bollards-${name}`, urls[4].url);
       fs.writeFileSync(`${OUT}/counts-${name}.json`, JSON.stringify(urls.map(u => ({ calls: u.calls, tris: u.tris }))));
+      // the Molly star at 64 px (a render of the scene at 64 x 64, framed on the star)
+      save(`star64-${name}`, await page.evaluate(() => {
+        const l = (window as any).__leo, e = l.engine, r = e.renderer, cam = e.camera, T = l.THREE, sp = new T.Vector3(); l.world.labStar.getWorldPosition(sp);
+        const keep = { pos: cam.position.clone(), q: cam.quaternion.clone(), fov: cam.fov, asp: cam.aspect, pr: r.getPixelRatio(), size: r.getSize(new T.Vector2()) };
+        cam.position.set(sp.x + 14, sp.y - 6, sp.z + 14); cam.fov = 12; cam.aspect = 1; cam.lookAt(sp); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+        r.setPixelRatio(1); r.setSize(64, 64, false); e.render(0);
+        const url = r.domElement.toDataURL('image/png');
+        r.setPixelRatio(keep.pr); r.setSize(keep.size.x, keep.size.y, false); cam.position.copy(keep.pos); cam.quaternion.copy(keep.q); cam.fov = keep.fov; cam.aspect = keep.asp; cam.updateProjectionMatrix();
+        return url;
+      }));
       if (name === 'noon') {
         // silhouettes: black on white, 64 px; the part is cut out of the scene with a box of clipping planes (floor excluded)
         const parts: Record<string, { box: number[] }> = {
