@@ -382,7 +382,7 @@ export class BrainView {
     if (!this.pr) this.pr = Math.min(window.devicePixelRatio || 1, 2);
     if (w === this.w && h === this.h) return;
     this.w = w; this.h = h;
-    if (this.inset > 0 && w > this.inset * 2) this.camera.setViewOffset(w, h, -this.inset / 2, 0, w, h);
+    if (this.inset > 0 && w > this.inset + 120) this.camera.setViewOffset(w, h, -this.inset / 2, 0, w, h);
     else this.camera.clearViewOffset();
     this.fit(w, h);
     this.renderer.setPixelRatio(this.pr);

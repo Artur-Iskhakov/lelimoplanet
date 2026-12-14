@@ -379,3 +379,13 @@ body.little .nl-main { grid-template-columns: minmax(0, 1fr); }
 /* the Stars link is a strip along the bottom of the Brain panel: never over the header, legend or inspector */
 .starlink ~ .brainstats { bottom: 58px; }
 .legend:has(~ .starlink) { max-height: calc(100% - 108px); }
+
+/* Brain legend: rows are real buttons (hover/focus highlights a region), so they keep 44 px targets; on short screens they sit in two columns so the whole legend and its note fit */
+@media (max-height: 979px) {
+  .legend { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 2px; width: 282px; overflow-y: auto; background: rgba(3, 5, 12, 0.8); }
+  .legend .lg-note { grid-column: 1 / -1; order: 2; }
+  .legend .lg-more { order: 1; margin: 0; border-top: 0; align-self: center; }
+  .legend .lg.grp { order: 3; }
+  .legend .lg { padding: 0 4px; gap: 5px; font-size: 12px; white-space: normal; line-height: 1.1; }
+  .legend .lg .lg-t { overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
+}

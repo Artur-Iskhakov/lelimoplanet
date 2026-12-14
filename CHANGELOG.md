@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased: Neuro Lab legend fits short screens
+- **Fixed: on 1280x720 the Brain legend was cut off after "Learning centre"**, hiding the other names and the note. On screens shorter than 980 px the legend now uses two columns, so every name, the "Cell groups" link and the note are visible without scrolling. The rows keep their 44 px touch size.
+
 ## Unreleased: plaza rebuild (VS-05)
 - **The plaza looks finished now.** Warm cream paving tiles with a star in the middle and a clean edge, tall light pylons with a cap on top, a rocket on a round landing pad with little lights, and the Levi Shop with a striped awning and a gold coin picture (no words on signs any more). A crate stack, a charger with its cable and two solar panels stand at the rim. The Molly Star floats 2 m higher and always turns its face to you, so you can see it from where you start.
 - **A ring of short pale posts with little green lights marks the edge of the safe zone** (the place where nobody can hurt you).
