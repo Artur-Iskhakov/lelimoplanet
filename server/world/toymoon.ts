@@ -68,7 +68,7 @@ function onToyMoon(this: World, p: Player, m: ToyMsg) {
           if (cc.n >= 10) continue;
           cc.n++; o.profile.learn.stars++; o.profile.learn.starsTotal++; this.store.markDirty(o.profile.name);
           this.send(o, { t: 'sys', text: `🧑‍🏫 Coach bonus: +1 ⭐ — you helped ${p.profile.name} on Toy Moon!` }); this.sendYou(o);
-          this.metric(o, 'coach', 1, p.profile.name);
+          this.metric(o, 'coach', 1); // no name in `info`: the little child's nickname must not live in a grown-up's row (forget, VS-19)
         }
       }
       this.send(p, { t: 'toyResult', ok, answer: cur.answer, sticker, hat, turbo });

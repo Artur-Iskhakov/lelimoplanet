@@ -29,6 +29,12 @@ test('For grown-ups: login link, contact, deletion section, Esc menu link', asyn
   await page.locator('#f-grownups').click();
   const dlg = await checkPage(page);
   await page.screenshot({ path: process.env.GU_SHOT ?? 'test-results/grownups.png' });
+  if (process.env.GU_FULL) { // doc helper: the whole page in one tall shot + plain text
+    await page.setViewportSize({ width: 1280, height: 2000 });
+    await page.screenshot({ path: `${process.env.GU_FULL}/grownups-full.png` });
+    (await import('node:fs')).writeFileSync(`${process.env.GU_FULL}/page.txt`, (await dlg.innerText()).replace(/\n{2,}/g, '\n') + '\n');
+    await page.setViewportSize({ width: 1280, height: 720 });
+  }
   await page.keyboard.press('Escape');
   await expect(dlg).toBeHidden();
 

@@ -30,13 +30,16 @@ export function GrownUps() {
           <div class="lab-right"><button class="x" aria-label="Close" ref={closeBtn} onClick={closeGrownUps}>✕</button></div></div>
         <p>Leo Planet is a free game with science inside. This page is short on purpose.</p>
 
+        <h3>Who it is for</h3>
+        <p>Leo Planet is for ages 5 and up. Young children should play with a grown-up nearby, who picks the nickname and PIN.</p>
+
         <h3>What we keep</h3>
         <ul>
           <li>A nickname and a secret PIN (4 to 6 digits). The PIN is kept only in scrambled form, not as digits.</li>
-          <li>Game progress: coins, buildings, the hero look, stars, and which tasks were answered right or wrong (so your child can see their own progress).</li>
+          <li>Game progress: coins, buildings, the hero look, stars, and the tasks and the answers given (right or wrong), so your child can see their own progress.</li>
           <li>Small play counts, such as how long a session lasted or which lab was opened. Never the words a child typed.</li>
           <li>Feedback, if someone sends it from the Esc menu: a face and, for older players, a short note.</li>
-          <li>Your device keeps a few settings (nickname, hero look, sound). We use no cookies.</li>
+          <li>Your device keeps a few settings, such as nickname, hero look, sound, language, the room password and Neuro Lab saves. We use no cookies.</li>
         </ul>
 
         <h3>What we do not keep or do</h3>
@@ -52,16 +55,16 @@ export function GrownUps() {
         <h3>How long</h3>
         <ul>
           <li>Play counts: 90 days.</li>
-          <li>Feedback notes: 30 days. The face rating follows the 90 days.</li>
+          <li>Feedback: the note 30 days, the face 90 days.</li>
           <li>Safety copies: 30 days.</li>
           <li>Progress: until you ask us to delete it.</li>
         </ul>
 
         <h3>The Claude helper (optional)</h3>
-        <p>In the full Neuro Lab, older players can type one short sentence about what the fly should do. When the helper is switched on, only that sentence goes to Anthropic (the company that makes Claude), only to pick one of our fixed goal cards. We do not store it and do not link it to a player. Children never chat with an AI in Leo Planet. The little path has no typing at all. Anthropic handles the sentence under its own rules.</p>
+        <p>In the full Neuro Lab, older players can type one short sentence about what the fly should do. When the helper is switched on, only that sentence goes to Anthropic (the company that makes Claude), only to pick one of our fixed goal cards. We do not store it and do not link it to a player. Children never chat with an AI in Leo Planet. The little path has no typing at all. Anthropic is in the USA and may keep the sentence for a short time under its own privacy rules.</p>
 
         <h3>Chat</h3>
-        <p>Leo Planet has a short text chat for players who are online. For now the game is open to family and friends, so a grown-up should be nearby.</p>
+        <p>Anyone online can read and send short messages. There is no word filter, so a grown-up should keep an eye on it. Nicknames, clans, trades and gifts are also seen by other players.</p>
 
         <h3>Delete your child&rsquo;s data</h3>
         <p>Write to us with your child&rsquo;s nickname. We remove everything for that nickname from the game at once: progress, buildings, play counts, answers and feedback. Our safety copies lose it within 30 days. We answer within 7 days.</p>

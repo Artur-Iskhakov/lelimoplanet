@@ -80,3 +80,12 @@ it('Cadet Coach: a big player next to a little one gets a star when the little o
   expect((await bonus).text).toMatch(/Tot/);
   kid.close(); bro.close();
 }, 30_000);
+
+it('privacy (VS-19): the coach metric stores no nickname in its info, so `forget` of the child leaves nothing of them behind', async () => {
+  const fs = await import('node:fs');
+  const src = fs.readFileSync(new URL('../../server/world/toymoon.ts', import.meta.url), 'utf8');
+  const call = src.split('\n').find(l => l.includes("'coach'") && l.includes('this.metric('))!;
+  expect(call).toBeTruthy();
+  expect(call).not.toMatch(/profile\.name|\.name\b/);
+  expect(call.split('//')[0]).toMatch(/this\.metric\(o, 'coach', 1\);/);
+});
