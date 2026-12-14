@@ -41,6 +41,7 @@ export function SimCanvas({ state, height = 190 }: { state: Omit<SimState, 't'>;
 
 interface WidgetProps { task: TaskView; locked: boolean; revealed: boolean; onSubmit: (a: Answer) => void; /** how the last answer went: marks the picked option */ verdict?: 'good' | 'bad' | 'try' }
 
+/** Callers must pass `key={task.tid}`: each task is a fresh mount, so the widgets need no reset effect (a late effect used to wipe the first taps of a fast player). */
 export function TaskWidget(p: WidgetProps) {
   const t = p.task;
   if (t.kind === 'slider') return <SliderTask {...p} />;
@@ -58,7 +59,6 @@ const SHOW_AFTER = new Set(['turret']);
 /** Multiple choice. With a picture it is "predict, then see": the picture plays after you answer. */
 function ChoiceTask({ task, locked, revealed, onSubmit, verdict }: WidgetProps) {
   const [picked, setPicked] = useState(-1);
-  useEffect(() => setPicked(-1), [task.tid]);
   if (task.kind !== 'choice') return null;
   const sim = task.sim;
   const showSim = sim && (revealed || !SHOW_AFTER.has(sim));
@@ -78,7 +78,6 @@ function ChoiceTask({ task, locked, revealed, onSubmit, verdict }: WidgetProps) 
 /** "Robot Bolt-9 solved it — which line is wrong?" Tap a line, then check. */
 function MistakeTask({ task, locked, onSubmit, verdict }: WidgetProps) {
   const [sel, setSel] = useState(-1);
-  useEffect(() => setSel(-1), [task.tid]);
   if (task.kind !== 'mistake') return null;
   return (
     <div class="mistake">
@@ -94,7 +93,6 @@ function MistakeTask({ task, locked, onSubmit, verdict }: WidgetProps) {
 /** Put the steps in order: tap them one by one. */
 function OrderTask({ task, locked, onSubmit }: WidgetProps) {
   const [seq, setSeq] = useState<number[]>([]);
-  useEffect(() => setSeq([]), [task.tid]);
   if (task.kind !== 'order') return null;
   const all = seq.length === task.items.length;
   return (
@@ -117,7 +115,6 @@ function DesignTask({ task, locked, revealed, onSubmit }: WidgetProps) {
   const sliders = task.kind === 'design' ? task.sliders : [];
   const init = () => sliders.map(sl => sl.min);
   const [v, setV] = useState<number[]>(init);
-  useEffect(() => setV(init()), [task.tid]);
   if (task.kind !== 'design') return null;
   const set = (i: number, x: number) => setV(a => a.map((y, j) => j === i ? Math.max(sliders[i].min, Math.min(sliders[i].max, x)) : y));
   const extra: Record<string, number> = {};
@@ -161,7 +158,6 @@ function NumberTask({ task, locked, onSubmit }: WidgetProps) {
 function SliderTask({ task, locked, revealed, onSubmit }: WidgetProps) {
   const min = task.kind === 'slider' ? task.min : 0;
   const [v, setV] = useState(min);
-  useEffect(() => setV(min), [task.tid]);
   if (task.kind !== 'slider') return null;
   return (
     <div>
@@ -180,7 +176,6 @@ function SliderTask({ task, locked, revealed, onSubmit }: WidgetProps) {
 function TilesTask({ task, locked, onSubmit }: WidgetProps) {
   const count = task.kind === 'tiles' ? task.labels.length : 0;
   const [n, setN] = useState<number[]>(Array(count).fill(0));
-  useEffect(() => setN(Array(count).fill(0)), [task.tid]);
   if (task.kind !== 'tiles') return null;
   const bump = (i: number, d: number) => setN(a => a.map((x, j) => j === i ? Math.max(0, Math.min(task.max, x + d)) : x));
   const counter = (i: number) => (
