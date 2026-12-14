@@ -327,7 +327,7 @@ const saveAll = () => {
   store.markDirty();
   const players = store.flush(), worldOk = worldSave.flush(); // both, even when the first one failed
   if (!players || !worldOk) throw new Error(`saves NOT written (${[!players && 'players', !worldOk && 'world'].filter(Boolean).join(' + ')}; database locked?)`);
-  database.db.close(); closed = true;
+  database.close(); closed = true;
 };
 const shutdown = () => {
   if (stopping) return; stopping = true;

@@ -90,7 +90,9 @@ export class Database {
   /** the daily prune timer (cleared by close()) */
   pruneTimer?: NodeJS.Timeout;
   private constructor(public db: Db, public dir: string) {}
-  close() { clearInterval(this.pruneTimer); clearInterval(this.hourlyTimer); this.db.close(); }
+  /** the 2-second save timers of Store and WorldSave (cleared by close(), so nothing writes to a closed database) */
+  readonly saveTimers: NodeJS.Timeout[] = [];
+  close() { clearInterval(this.pruneTimer); clearInterval(this.hourlyTimer); for (const t of this.saveTimers) clearInterval(t); this.db.close(); }
   private hourlyTimer?: NodeJS.Timeout;
 
   static async open(dir: string): Promise<Database> {
@@ -228,7 +230,7 @@ export class Store {
     for (const row of d.db.prepare('SELECT key, data FROM players').all<{ key: string; data: string }>()) {
       this.profiles[row.key] = migrateProfile(JSON.parse(row.data));
     }
-    setInterval(() => this.flush(), 2000).unref();
+    d.saveTimers.push(setInterval(() => this.flush(), 2000).unref());
   }
 
   private async hashPin(pin: string, salt: string) { return (await scrypt(pin, salt, 32)).toString('hex'); }
@@ -327,7 +329,7 @@ export class WorldSave {
       if (this.data.landed) this.data.paidBefore = Date.now();
     }
     this.data.nextClanId = Math.max(this.data.nextClanId ?? 1, ...this.data.clans.map(c => c.id + 1));
-    setInterval(() => this.flush(), 2000).unref();
+    d.saveTimers.push(setInterval(() => this.flush(), 2000).unref());
   }
   markDirty() { this.dirty = true; }
   /** false = could not be written (database locked or closed), stays dirty for the next try */
