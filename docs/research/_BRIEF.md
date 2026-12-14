@@ -1,7 +1,7 @@
 # Shared brief for all Leo Planet research agents (2026-11-22)
 
 **The product.** Leo Planet is a browser 3D multiplayer game, written in TypeScript with three.js r186, Preact, a Node/Bun `ws` server and SQLite.
-- Built by Artur (a product manager and entrepreneur in Gdańsk, Poland) with Claude for his kids: Lev (IB grade 3, about 8–9) and Molly (younger).
+- Built by Artur (a product manager and entrepreneur) with Claude. Lev and Molly design the game.
 - Played on Saturdays, on a MacBook Air M2 and a MacBook Pro; friends join through a tunnel.
 
 **Current state (v2.9):**
