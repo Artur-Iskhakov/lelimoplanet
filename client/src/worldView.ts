@@ -14,11 +14,11 @@ import { quietRandom } from './quietRandom';
 import { VOLCANO, LAVA_Y, LAB_POS, LAB_YAW, LAB_SCALE } from '../../shared/config';
 import { decorations, camps } from '../../shared/world';
 import { CREWS } from '../../shared/crews';
-import { GRID_STEP, WORLD_HALF, PLAZA_RADIUS, PLAZA_HEIGHT, SHOP_POS, ISLAND_RADIUS } from '../../shared/config';
+import { GRID_STEP, WORLD_HALF, PLAZA_RADIUS, ISLAND_RADIUS } from '../../shared/config';
 import { fbm, mulberry32 } from '../../shared/rng';
 import { PRESETS, type Engine, type Preset } from './engine';
 import type { Env } from './env';
-import { makeCoinMesh } from './models';
+import { PLAZA_TOP, makePlazaMats, buildFloor, buildPylons, buildPod, buildSafeEdge, buildProps, buildShop } from './plaza';
 
 const C = (hex: number) => new THREE.Color(hex);
 const PAL3 = { basalt: C(0x2a2624), ash: C(0x4a4440), scorch: C(0x3a2219), snow: C(0xd9e3ef), snow2: C(0xb9c9de), ice: C(0x6fb4e0), iceRock: C(0x5f7088), iceBlue: C(0x9cc0e4) };
@@ -170,6 +170,9 @@ export class WorldView {
         const sub: number[] = [];
         box.makeEmpty();
         for (let j = j0; j < j1; j++) for (let i = i0; i < i1; i++) {
+          // VS-05: cells that lie wholly under the plaza floor (flat terrain, every corner closer than PLAZA_RADIUS - 1.2 = 14.8 m, floor disc of 15 m on top) are never seen: not drawn
+          const cx0 = -WORLD_HALF + i * GRID_STEP, cz0 = -WORLD_HALF + j * GRID_STEP;
+          if (Math.max(Math.hypot(cx0, cz0), Math.hypot(cx0 + GRID_STEP, cz0), Math.hypot(cx0, cz0 + GRID_STEP), Math.hypot(cx0 + GRID_STEP, cz0 + GRID_STEP)) < PLAZA_RADIUS - 1.2) continue;
           const k = (j * cells + i) * 6;
           for (let q = 0; q < 6; q++) sub.push(idx[k + q]);
         }
@@ -612,53 +615,14 @@ export class WorldView {
   }
 
   private buildPlaza() {
+    // VS-05: floor, pylons, pod, shop, safe-zone edge and props come from plaza.ts (positions from shared/plaza.ts)
     const g = new THREE.Group();
-    const top = PLAZA_HEIGHT + 0.03;
-    const tc = document.createElement('canvas'); tc.width = tc.height = 1024;
-    const tx = tc.getContext('2d')!;
-    tx.fillStyle = '#5b5f6e'; tx.fillRect(0, 0, 1024, 1024);
-    const rings = 10;
-    for (let r = rings; r >= 1; r--) {
-      const rad = (r / rings) * 512, segs = 8 + r * 7;
-      for (let k = 0; k < segs; k++) {
-        tx.beginPath(); tx.moveTo(512, 512);
-        tx.arc(512, 512, rad, (k / segs) * Math.PI * 2, ((k + 1) / segs) * Math.PI * 2); tx.closePath();
-        const v = 0x6a + ((k * 37 + r * 11) % 7) * 3;
-        tx.fillStyle = `rgb(${v},${v + 3},${v + 10})`; tx.fill();
-        tx.strokeStyle = 'rgba(25,25,35,0.85)'; tx.lineWidth = 4; tx.stroke();
-      }
-    }
-    const plazaTex = new THREE.CanvasTexture(tc); plazaTex.colorSpace = THREE.SRGBColorSpace; plazaTex.anisotropy = 8;
-    const side = new THREE.MeshStandardMaterial({ color: 0x4a4d58, roughness: 0.8 });
-    const topMat = new THREE.MeshStandardMaterial({ map: plazaTex, roughness: 0.75, metalness: 0.1 });
-    const floor = new THREE.Mesh(new THREE.CylinderGeometry(PLAZA_RADIUS - 0.5, PLAZA_RADIUS + 0.5, 0.8, 64), [side, topMat, side]);
-    floor.position.y = top - 0.4; floor.receiveShadow = true;
-    const glowMat = new THREE.MeshStandardMaterial({ color: 0x0b2a3a, emissive: 0x2fd8ff, emissiveIntensity: 1.2 });
-    this.env.registerLamp(glowMat);
-    const ring1 = new THREE.Mesh(new THREE.RingGeometry(10.6, 10.9, 96), glowMat); ring1.rotation.x = -Math.PI / 2; ring1.position.y = top + 0.012;
-    const ring2 = new THREE.Mesh(new THREE.RingGeometry(PLAZA_RADIUS - 1.2, PLAZA_RADIUS - 1.0, 96), glowMat); ring2.rotation.x = -Math.PI / 2; ring2.position.y = top + 0.012;
-    g.add(floor, ring1, ring2);
-    // landing pod (where scouts arrive)
-    const podMat = new THREE.MeshStandardMaterial({ color: 0xd9dde6, metalness: 0.6, roughness: 0.35 });
-    this.env.registerNightFill(podMat);
-    const pod = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.6, 2.6, 16), podMat); pod.position.set(11, top + 1.3, 9); pod.rotation.z = 0.12; pod.castShadow = true;
-    const podTop = new THREE.Mesh(new THREE.ConeGeometry(1.1, 1.4, 16), podMat); podTop.position.set(11.16, top + 3.3, 9); podTop.rotation.z = 0.12;
-    const podWin = new THREE.Mesh(new THREE.CircleGeometry(0.45, 16), new THREE.MeshStandardMaterial({ color: 0x0a1a2a, emissive: 0xffa040, emissiveIntensity: 1.4 }));
-    podWin.position.set(11.1, top + 1.7, 10.2);
-    g.add(pod, podTop, podWin);
-    // light pylons
-    for (let k = 0; k < 8; k++) {
-      const a = (k / 8) * Math.PI * 2 + 0.2;
-      const lx = Math.cos(a) * (PLAZA_RADIUS - 1.6), lz = Math.sin(a) * (PLAZA_RADIUS - 1.6);
-      if (Math.hypot(lx - SHOP_POS.x, lz - SHOP_POS.z) < 6 || Math.hypot(lx - 11, lz - 9) < 3 || Math.hypot(lx - TOY_PORTAL.x, lz - TOY_PORTAL.z) < 3) continue;
-      const post = new THREE.Mesh(new THREE.BoxGeometry(0.22, 3.2, 0.22), new THREE.MeshStandardMaterial({ color: 0x2b2e38, metalness: 0.7, roughness: 0.35 }));
-      post.position.set(lx, top + 1.6, lz); post.castShadow = true;
-      const lm = new THREE.MeshStandardMaterial({ color: 0xbff4ff, emissive: 0x7fe6ff, emissiveIntensity: 1.5 });
-      this.env.registerLamp(lm);
-      const bar = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.2, 0.12), lm); bar.position.set(lx, top + 2.6, lz);
-      g.add(post, bar);
-    }
-    g.add(this.buildShop(top));
+    const top = PLAZA_TOP;
+    const mats = makePlazaMats(this.env);
+    g.add(buildFloor(mats, this.env), buildPylons(mats), buildPod(mats), buildSafeEdge(mats), buildProps(mats));
+    const shop = buildShop(mats);
+    this.shopCoin = shop.coin;
+    g.add(shop.group);
     g.add(this.buildLab(top));
     // perf (VS-01): static pieces with the same material settings become one mesh (moving ones stay as they are)
     mergeStatic(g, new Set<THREE.Object3D>([this.shopCoin, this.labStar]), this.env.lamps);
@@ -680,7 +644,7 @@ export class WorldView {
     g.scale.setScalar(LAB_SCALE);
     const inst = buildInstitute();
     g.add(inst.group);
-    this.labGlass = inst.glass; this.labGold = inst.gold; this.labStarY = inst.starTopY;
+    this.labGlass = inst.glass; this.labGold = inst.gold; this.labStarY = inst.starTopY + 2.0; // VS-05: 2 m higher, so the ridge of the arch never hides it from the spawn circle (plaza-star.spec.ts)
     // spinning Molly Star beacon above the arch
     const starTex = new THREE.TextureLoader().load('/assets/molly/molly-star-512.png'); starTex.colorSpace = THREE.SRGBColorSpace;
     const star = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 2.2), new THREE.MeshBasicMaterial({ map: starTex, transparent: true, side: THREE.DoubleSide, depthWrite: false }));
@@ -690,46 +654,6 @@ export class WorldView {
     return g;
   }
 
-  private buildShop(top: number) {
-    const g = new THREE.Group();
-    g.position.set(SHOP_POS.x, top, SHOP_POS.z);
-    const hull = new THREE.MeshStandardMaterial({ color: 0x353a48, roughness: 0.45, metalness: 0.6 });
-    const panel = new THREE.MeshStandardMaterial({ color: 0xc9ced8, roughness: 0.4, metalness: 0.5 });
-    const gold = new THREE.MeshStandardMaterial({ color: 0xd9a63a, metalness: 1, roughness: 0.25 });
-    const neon = new THREE.MeshStandardMaterial({ color: 0x0b2a3a, emissive: 0x38e0ff, emissiveIntensity: 1.6 });
-    this.env.registerLamp(neon);
-    const base = new THREE.Mesh(new THREE.CylinderGeometry(4.4, 4.8, 0.45, 6), hull); base.position.y = 0.22;
-    const counter = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.45, 1.1, 6), hull); counter.position.y = 0.95;
-    const counterTop = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.5, 0.1, 6), gold); counterTop.position.y = 1.55;
-    const holo = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 0.04, 32), neon); holo.position.y = 1.62;
-    g.add(base, counter, counterTop, holo);
-    for (let k = 0; k < 6; k++) {
-      const a = (k / 6) * Math.PI * 2;
-      const pil = new THREE.Mesh(new THREE.BoxGeometry(0.4, 4.4, 0.4), panel);
-      pil.position.set(Math.cos(a) * 3.6, 2.4, Math.sin(a) * 3.6); pil.rotation.y = -a; pil.castShadow = true;
-      const strip = new THREE.Mesh(new THREE.BoxGeometry(0.06, 3.6, 0.42), neon); strip.position.copy(pil.position); strip.rotation.y = -a;
-      g.add(pil, strip);
-    }
-    const roof = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 5.3, 1.6, 6), hull); roof.position.y = 5.3; roof.castShadow = true;
-    const trim = new THREE.Mesh(new THREE.CylinderGeometry(5.35, 5.35, 0.18, 6), neon); trim.position.y = 4.55;
-    g.add(roof, trim);
-    const c = document.createElement('canvas'); c.width = 512; c.height = 128;
-    const x = c.getContext('2d')!;
-    x.fillStyle = '#0a0f1c'; x.fillRect(0, 0, 512, 128);
-    x.font = '800 70px "Exo 2", system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
-    x.shadowColor = '#38e0ff'; x.shadowBlur = 20; x.fillStyle = '#c8f6ff'; x.fillText('LEVI SHOP', 256, 66);
-    const signTex = new THREE.CanvasTexture(c); signTex.colorSpace = THREE.SRGBColorSpace;
-    const signMat = new THREE.MeshStandardMaterial({ map: signTex, emissive: 0xffffff, emissiveMap: signTex, emissiveIntensity: 0.55 });
-    for (const a of [0, Math.PI]) {
-      const sign = new THREE.Mesh(new THREE.PlaneGeometry(4, 1), signMat);
-      sign.position.set(Math.sin(a) * 4.55, 3.9, Math.cos(a) * 4.55); sign.rotation.y = a;
-      g.add(sign);
-    }
-    this.shopCoin = makeCoinMesh(1.7);
-    this.shopCoin.position.y = 8.4;
-    g.add(this.shopCoin);
-    return g;
-  }
   clouds!: THREE.Group;
 
   private buildCamps() {
@@ -785,7 +709,8 @@ export class WorldView {
   update(t: number, dt: number) {
     this.waterNormal.offset.set(t * 0.01, t * 0.007);
     this.shopCoin.rotation.y = t * 1.2;
-    if (this.labStar) { this.labStar.rotation.y = t * 1.5; this.labStar.position.y = this.labStarY + Math.sin(t * 2) * 0.15; }
+    // billboard yaw toward the camera (a spinning plane was edge-on half the time); deterministic
+    if (this.labStar) { { const c = this.engine.camera.position, w = this.labStar.parent!.position; this.labStar.rotation.y = Math.atan2(c.x - w.x, c.z - w.z) - LAB_YAW; } this.labStar.position.y = this.labStarY + Math.sin(t * 2) * 0.15; }
     if (this.labGlass) { const n = 1 - this.env.dayFactor; this.labGlass.emissiveIntensity = 0.9 * n; this.labGold.emissiveIntensity = 0.5 + 1.6 * n; } // night: warm windows, glowing star (interactive, so allowed: R3)
     wind.value = t;
     for (const o of this.toySpin) o.rotation.z = t * 2;
