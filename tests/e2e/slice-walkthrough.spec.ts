@@ -85,6 +85,11 @@ test('slice walk-through: Finn, plaza, Institute, Neuroscience Lab, Neuro Lab li
     await step('5 neurolab-open', async () => {
       await page.locator('.neurocard .go').click();
       expect(await page.evaluate(() => (window as any).__opened)).toEqual(['/neurolab.html|_blank|noopener']);
+      // Root cause of the CI timeout (measured with `taskset -c 0`: Neuro Lab boot 4 s alone, 41 s with the game tab's idle WebGL
+      // renderer alive, 10 s once it is disposed; stopping rAF / the socket / hiding the DOM changes nothing): on a software GPU the
+      // game tab's live WebGL context starves every other tab. From here on the walk is DOM-only (hub, lab page, Neuro Lab tab), so
+      // release the game's context before opening the second tab. Real GPUs do not need this.
+      await page.evaluate(() => { const r = (window as any).__leo.engine.renderer; r.dispose(); r.forceContextLoss(); r.domElement.remove(); });
       nl = await context.newPage();
       await nl.setViewportSize({ width: 800, height: 500 }); // software GL: a smaller canvas is the biggest CI speed-up; the little path is DOM, not pixels
       nl.on('pageerror', e => errors.push(`neurolab: ${e.message}`));
