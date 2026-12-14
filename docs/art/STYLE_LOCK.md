@@ -31,8 +31,8 @@ Sources of truth: `docs/art/ART_DIRECTION.md` (**AD** §1–§5), art bible rule
 | §Molly | **LOCKED** (Artur approved 2026-11-23, task 2.5: `round4/03_molly_turn_v2.jpg`, crew clothes + lab coat, safety goggles on the head kept) | 3D-ready sheet in indoor crew clothes (`molly-turn-v2`, new); she is built in 3D (Q1 = b) | ACCEPT (Wed) + outfit decided 23.11 (crew clothes + lab coat); face must match canon |
 | §Plaza | **LOCKED** (2026-11-23) | Noon, night and sunset references exist. Production FIXes (3D rules, no regeneration): no plants outside glass or sealed planters, no letters on signs, ring phase and side by the 3D rule. | Modelling may start |
 | §Institute | **LOCKED** (2026-11-23) | Exterior reference `06_institute_exterior_v1` ACCEPT with 3D fixes (massing follows the noon plaza building; the concept is late afternoon, not noon — light and sky bodies by the §Plaza 3D rules). | Modelling may start |
-| §Molly Lab | **LOCKED** (room, entry view, Q1 = b, CO₂ pad on the microscope stage). Giant fly exhibit: **LOCKED pending the registry primary source for body length** | Exhibit rules set by [SG] (2026-11-22); `04_fly_exhibit_v2.jpg` now FIX (haltere knob, "3 mm" card), the rule text overrides the sheet. Registry entry `neuro-arena-scale` still lacks a primary source (Patterson 1943 or Chyb & Gompel atlas). Molly herself: see §Molly. | Modelling may start now; the scale card ships only after `neuro-arena-scale` has its primary source |
-| §Neuro Lab | **LOCKED** (panel look, palette, Lab-Glow rule). Arena fly: **LOCKED pending the registry primary source for body length** | Arena fly rule set by [SG]; code changes go to VS-14 (build frozen this week) | `neuro-arena-scale` primary source (for the 2.5 mm value) |
+| §Molly Lab | **LOCKED** (room, entry view, Q1 = b, CO₂ pad on the microscope stage). Giant fly exhibit: **LOCKED; primary source in registry (Pratt et al. 2024); human check of Methods pending** | Exhibit rules set by [SG] (2026-11-22); `04_fly_exhibit_v2.jpg` now FIX (haltere knob, "3 mm" card), the rule text overrides the sheet. Registry entry `neuro-arena-scale` now has a primary source (Pratt et al. 2024); a human check of its Methods is pending. Molly herself: see §Molly. | Modelling may start now; the scale card ships only after `neuro-arena-scale` has its primary source |
+| §Neuro Lab | **LOCKED** (panel look, palette, Lab-Glow rule). Arena fly: **LOCKED; primary source in registry (Pratt et al. 2024); human check of Methods pending** | Arena fly rule set by [SG]; code changes go to VS-14 (build frozen this week) | `neuro-arena-scale` primary source (for the 2.5 mm value) |
 
 ---
 
@@ -410,7 +410,7 @@ Canon (Artur 2026-11-23), so that nobody regenerates them.
 ---
 
 ## §Molly Lab
-**Status: LOCKED** for the room (Q1 = b: a 3D interior **entry view**, no player avatar inside, the 8-lab hub opens on top). Giant fly exhibit: **LOCKED pending the registry primary source for body length** (science-gate ruled 2026-11-22; registry `neuro-arena-scale` still needs a primary source: Patterson 1943 or the Chyb & Gompel 2013 atlas scale bars, to be checked by a human). Modelling may start; the scale card value ships only after that source is in the registry. Molly: see §Molly.
+**Status: LOCKED** for the room (Q1 = b: a 3D interior **entry view**, no player avatar inside, the 8-lab hub opens on top). Giant fly exhibit: **LOCKED; primary source in registry (Pratt et al. 2024); human check of Methods pending** (science-gate ruled 2026-11-22; registry `neuro-arena-scale` has a primary source (Pratt et al. 2024), a human check of its Methods is pending). Modelling may start; the scale card value ships only after that source is in the registry. Molly: see §Molly.
 - Camera: one composed entry view (like `04_molly_lab_combined.jpg`): Molly at the microscope in the foreground, the working lab around her, the fly exhibit visible; a slow idle drift/parallax is allowed, free walking is not (production, Q1 = a later).
 - The hub panel must not cover Molly's face or the exhibit at 1280×720 (place them in the parts of the frame left free by the hub, or dim the 3D view behind the hub).
 
@@ -439,16 +439,16 @@ Canon (Artur 2026-11-23), so that nobody regenerates them.
 - **No glowing rainbow liquid** in the fume-hood flask (decorative fiction in the reference; AD §4). Liquids are plain clear or lightly tinted.
 - Lab-Glow only on screens (brain, neuron traces). No holograms in the room.
 - No heroes in the room in the slice (Q1 = b). If a hero appears later: no suit, crew clothes with a bottom (AD §2).
-- **CO₂ pad** ([SG] 2026-11-22): CO₂ pad on the microscope stage with sleeping flies on it; hose to the CO₂ line.
+- **CO₂ pad** ([SG] 2026-11-22): CO₂ pad on the microscope stage with still (anaesthetised) flies on it; hose to the CO₂ line.
 - **Giant fly exhibit = adult female *D. melanogaster*** (thin bands to the tip, no sex combs). Anatomy (S8): brick-red compound eyes covering most of the head side, facet normal map; 3 small ocelli on the vertex (optional at slice LOD); short antennae with a **feathery (branched) arista**; proboscis; **exactly two wings**, clear, folded flat over the abdomen at rest and reaching past its tip (a raised "display" pose is allowed), venation = long veins L1–L5 plus 2 cross-veins, no extra cells; **halteres**: one each side, attached to the hind thorax **just behind and below the wing base**, pale whitish-yellow, total length about **1/5 of wing length**, knob diameter **no more than 1/4 of compound-eye height** (parameter `haltereScale`, default per this rule); six legs, **same tan colour as the body**, each with 5 tarsal segments ending in **2 small claws** (and pads); black bristles, a few large ones on the thorax and scutellum (not a random fur); abdomen tan with a **thin** dark band at the rear edge of each tergite (not wasp stripes). Thorax may be a shade darker tan than the abdomen. ([SG] 2026-11-22; registry draft `neuro-fly-anatomy`; haltere proportion is an estimate, not a measurement, see the ruling's "Still open".)
-- **Scale card:** Real-size card next to the case: "Real fruit fly: about 2.5 mm long" with a millimetre ruler and a 2.5 mm fly silhouette on it (value from registry `neuro-arena-scale`). The "3 mm" in the reference sheet is not used. (Card text is UI-layer text, not baked into the art. **Pending:** `neuro-arena-scale` needs its primary source before the card ships.)
+- **Scale card:** Real-size card next to the case: "Real fruit fly: about 2 to 3 mm long." with a millimetre ruler and a 2.5 mm fly silhouette on it (range from registry `neuro-arena-scale`, short version for age 5). The "3 mm" in the reference sheet is not used as a single value. (Card text is UI-layer text, not baked into the art. **Pending:** `neuro-arena-scale` needs its primary source before the card ships.)
 - Case = Fresnel/alpha material, no refraction.
 
 ### Final-quality checklist
 - [ ] AD §3 equipment list present; no rainbow liquid; no holograms in the room. [GS]
-- [ ] CO₂ pad on the microscope stage with sleeping flies, hose to the CO₂ line. [GS]
+- [ ] CO₂ pad on the microscope stage with still (anaesthetised) flies, hose to the CO₂ line. [GS]
 - [ ] Fly exhibit passes the exhibit anatomy rule: adult female, feathery arista, two wings (L1–L5 + 2 cross-veins), haltere length ≈ 1/5 wing length and knob ≤ 1/4 eye height, tan legs with 5 tarsal segments and 2 claws, thin rear-edge bands, no random bristle fur. [GS]+[SG]
-- [ ] Scale card reads "Real fruit fly: about 2.5 mm long" with a mm ruler and a 2.5 mm silhouette; value from `neuro-arena-scale`, which has a primary source; no "3 mm" anywhere. [GS]+[SG]
+- [ ] Scale card reads "Real fruit fly: about 2 to 3 mm long." with a mm ruler and a 2.5 mm silhouette; range from `neuro-arena-scale` (primary source in registry: Pratt et al. 2024); no single value presented as exact; range 2 to 3 mm. [GS]+[SG]
 - [ ] Monitor brain shows two optic lobes (fly brain shape). [GS]
 - [ ] Entry view composed as the reference: Molly foreground, lab around, exhibit visible, no avatar; the hub does not hide Molly's face or the exhibit at 1280×720. [GS]+[PW]
 - [ ] Interior scene within budgets. [PW]+[VT]
@@ -456,7 +456,7 @@ Canon (Artur 2026-11-23), so that nobody regenerates them.
 ---
 
 ## §Neuro Lab
-**Status: LOCKED** for panel look, palette and glow rules (the current in-game look is the lock). Arena fly: **LOCKED pending the registry primary source for body length** (`neuro-arena-scale`; [SG] ruled the anatomy 2026-11-22). The code changes the ruling lists for `client/src/neuro/flyView.ts` (feathery arista, add halteres and claws, legs `dark` → `chitin`, bands 7 % → 3–4 % on the rear edge) go to VS-14; build frozen this week.
+**Status: LOCKED** for panel look, palette and glow rules (the current in-game look is the lock). Arena fly: **LOCKED; primary source in registry (Pratt et al. 2024); human check of Methods pending** (`neuro-arena-scale`; [SG] ruled the anatomy 2026-11-22). The code changes the ruling lists for `client/src/neuro/flyView.ts` (feathery arista, add halteres and claws, legs `dark` → `chitin`, bands 7 % → 3–4 % on the rear edge) go to VS-14; build frozen this week.
 
 ### References
 | File | Use |
