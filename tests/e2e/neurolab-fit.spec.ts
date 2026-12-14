@@ -35,6 +35,18 @@ for (const [w, h] of SIZES) {
       expect(k.b, `top bar child ${k.n} bottom edge`).toBeLessThanOrEqual(m.bar.b + 1);
     }
 
+    // The "Open Leo Planet" star link (shown when no game tab is linked) must not touch the legend or any panel header, and stays >= 44 px tall.
+    await page.evaluate(() => { const n = (window as any).__neuro; n.S.starLink = false; n.api.set({ starLink: false }); });
+    await page.waitForSelector('.starlink');
+    const sl = await page.evaluate(() => {
+      const box = (e: Element) => { const r = e.getBoundingClientRect(); return { n: (e as HTMLElement).className || e.tagName, l: r.left, r: r.right, t: r.top, b: r.bottom, h: r.height }; };
+      const link = box(document.querySelector('.starlink')!);
+      const others = [...document.querySelectorAll('.legend, .head-row, .brainstats, .nl-top, .goalstatus')].filter(e => (e as HTMLElement).offsetParent).map(box);
+      return { link, others, brain: box(document.querySelector('.nl-brain')!) };
+    });
+    expect(sl.link.h, 'star link height').toBeGreaterThanOrEqual(44);
+    expect(sl.link.l >= sl.brain.l && sl.link.r <= sl.brain.r && sl.link.b <= sl.brain.b, 'star link inside the Brain panel').toBe(true);
+    for (const o of sl.others) expect(o.l < sl.link.r && sl.link.l < o.r && o.t < sl.link.b && sl.link.t < o.b, `star link overlaps ${o.n}`).toBe(false);
     // Regression (legend + arena): region names in the brain legend must not be stacked on each other, and the goal card must not cover the fly.
     await page.waitForTimeout(1500); // let the fly settle in the frame
     const lay = await page.evaluate(() => {

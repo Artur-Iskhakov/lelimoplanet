@@ -337,7 +337,6 @@ function StarsUI() {
   if (s.little) return null; // the game tab shows the stars; the little path has no toasts and no link
   return (
     <div class="stars-ui" aria-live="polite">
-      {s.starLink === false && <a class="starlink" href="/" target="_blank" rel="noopener">{linkHint(s.lang)}</a>}
       {s.starToasts.map(t => <p key={t.id} class={`startoast ${t.kind}`}>{t.text}</p>)}
     </div>
   );
@@ -370,6 +369,7 @@ function BrainUI() {
         ))}
       </div>
       <Inspector />
+      {s.starLink === false && <a class="starlink" href="/" target="_blank" rel="noopener">{linkHint(s.lang)}</a>}
       <div class="brainstats">
         <span><b>{(s.simTime / 1000).toFixed(1)} s</b> {T('simTime')}</span>
         <span><b>{fmtN(Math.round(s.spikeRate), s.lang)}</b> {s.lang === 'ru' ? 'импульсов/с' : 'spikes/s'}</span>

@@ -373,7 +373,7 @@ export class FlyView {
   private ndc = new THREE.Vector2();
   private tmpV = new THREE.Vector3();
   private tmpV2 = new THREE.Vector3();
-  private w = 0; private h = 0; private pr = 1;
+  private w = 0; private h = 0; private pr = 1; private viewShift = 0; private shiftN = 0;
   private shadows = true;
   private armLabels: THREE.Sprite[] = [];
   private ac = new AbortController();
@@ -625,6 +625,14 @@ export class FlyView {
       this.w = cw; this.h = ch;
       this.renderer.setPixelRatio(this.pr); this.renderer.setSize(cw, ch, false);
       this.camera.aspect = cw / Math.max(1, ch); this.camera.updateProjectionMatrix();
+      this.shiftN = 0; this.viewShift = -1; // recompute the card shift for the new size
+    }
+    // keep the fly out from under the goal card: centre it in the free part of the canvas to the right of the card
+    if (this.shiftN++ % 20 === 0) {
+      const card = document.querySelector('.goalstatus');
+      const cr = card ? card.getBoundingClientRect().right - this.canvas.getBoundingClientRect().left : 0;
+      const want = cr > 0 && cr < cw * 0.8 ? Math.round((cr + 12 + cw) / 2 - cw / 2) : 0;
+      if (want !== this.viewShift) { this.viewShift = want; if (want > 0) this.camera.setViewOffset(cw, ch, -want, 0, cw, ch); else this.camera.clearViewOffset(); this.camera.updateProjectionMatrix(); }
     }
     // interpolate the fly between the last two world steps (the world steps at ~30 Hz)
     const span = Math.max(16, this.tCur - this.tPrev);
