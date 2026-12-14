@@ -2,7 +2,7 @@
 // controls under 44 px than the baseline (it can only go down).
 import { expect, test } from '@playwright/test';
 import { startServer, type TestServer } from '../helpers';
-import { runAxe, smallTargets, stubSpeech, type AxeFinding } from './a11y-helpers';
+import { releaseGameGpu, runAxe, smallTargets, stubSpeech, type AxeFinding } from './a11y-helpers';
 
 let srv: TestServer;
 test.beforeAll(async () => { srv = await startServer({ LEO_NO_BOTS: '1' }); });
@@ -42,6 +42,7 @@ test('axe baseline: login, hub, lab page, Neuro Lab', async ({ page }) => {
   await expect(page.locator('.labhero h3')).toHaveText('Chemistry Lab');
   await report('lab', page, await runAxe(page));
 
+  await releaseGameGpu(page); // the game tab is done: an idle software-GL context would starve the Neuro Lab tab (see helper)
   const nl = await page.context().newPage();
   await stubSpeech(nl);
   await nl.goto(`http://127.0.0.1:${srv.port}/neurolab.html?mock=1&quality=low`);

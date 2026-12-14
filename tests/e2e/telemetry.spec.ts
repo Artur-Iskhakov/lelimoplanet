@@ -1,6 +1,7 @@
 // 📊 VS-16: a Neuro Lab goal pick travels Neuro Lab tab → BroadcastChannel (neuroTm) → game tab → server as `tm` (numbers only).
 import { expect, test } from '@playwright/test';
 import { startServer } from '../helpers';
+import { releaseGameGpu } from './a11y-helpers';
 
 test('the client sends tm when a goal is picked in the Neuro Lab', async ({ context }) => {
   test.setTimeout(120_000);
@@ -18,6 +19,7 @@ test('the client sends tm when a goal is picked in the Neuro Lab', async ({ cont
     await game.fill('#f-pin', '1234');
     await game.click('#f-join');
     await expect(game.locator('#hud')).toBeVisible({ timeout: 20_000 });
+    await releaseGameGpu(game); // an idle software-GL game context would starve the Neuro Lab tab (see helper)
     await lab.waitForFunction(() => (window as any).__neuro.S.starLink === true, null, { timeout: 15_000, polling: 250 });
     await lab.evaluate(() => (window as any).__neuro.api.setGoal('escape'));
     await expect.poll(() => sent.map(s => JSON.parse(s)), { timeout: 10_000 }).toEqual(expect.arrayContaining([{ t: 'tm', k: 'neuro_open', v: 1 }]));
