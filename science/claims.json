@@ -302,7 +302,7 @@
       "client/src/neuro/i18n.ts#mbLinesShort",
       "client/src/neuro/i18n.ts#mbMemory",
       "client/src/neuro/ui.tsx#CREDITS[5]",
-      "client/src/neuro#Fly School blue stage: In our model the busy lines got weaker with the model badge"
+      "client/src/neuro/flySchoolText.ts"
     ],
     "needs_human_review": true
   },
@@ -492,7 +492,7 @@
       "client/src/neuro/i18n.ts#motorTurnR",
       "client/src/neuro/i18n.ts#motorBack",
       "client/src/neuro/circuits.ts#MOTORS",
-      "client/src/neuro#Fly School wire pad"
+      "client/src/neuro/flySchoolText.ts"
     ],
     "needs_human_review": true
   },
@@ -1210,7 +1210,7 @@
     "where": [
       "client/src/neuro/main.ts#saves",
       "docs/specs/vertical-slice.md#2 Loop (13-15 min)",
-      "client/src/neuro#Fly School autosave slot neuro.save.pet"
+      "client/src/neuro/flySchoolText.ts"
     ],
     "needs_human_review": true
   },
@@ -1295,7 +1295,7 @@
     "simplification": "A real resting fly is not motionless and P9 activity is not zero at rest; zeroing the autonomous walk drive on the wire pad is a teaching choice.",
     "fiction_justification": null,
     "where": [
-      "client/src/neuro#Fly School drive stage"
+      "client/src/neuro/flySchoolText.ts"
     ],
     "needs_human_review": false,
     "notes": "science-gate 2026-12-18 (docs/specs/reviews/fly-pet-science.md)"
@@ -1310,7 +1310,7 @@
     "simplification": "A naive fly at chance reaches 4 of 6 with P = 22/64 ≈ 34 % (about 1 in 3); there is no failure, repeats add pairs; the honest count line stays on screen; the performance index is in the full lab.",
     "fiction_justification": null,
     "where": [
-      "client/src/neuro#Fly School blue stage"
+      "client/src/neuro/flySchoolText.ts"
     ],
     "needs_human_review": false,
     "notes": "science-gate 2026-12-18 (docs/specs/reviews/fly-pet-science.md)"
@@ -1325,7 +1325,7 @@
     "simplification": "Spaced training gives protein-synthesis-dependent memory lasting at least a week; massed training gives shorter anaesthesia-resistant memory. The week-long result is for aversive (shock) training; appetitive single-session memory lasts days in hungry flies (neuro-fact-sugar-memory-days); published rest intervals are 10-15 min; our Saturday-to-Saturday rest is not an experiment, and level 2 needs only one repeat (GAME_RULE).",
     "fiction_justification": null,
     "where": [
-      "client/src/neuro#Fly School level 2 lines"
+      "client/src/neuro/flySchoolText.ts"
     ],
     "needs_human_review": false,
     "notes": "science-gate 2026-12-18 (docs/specs/reviews/fly-pet-science.md)"
@@ -1370,7 +1370,7 @@
     "simplification": "Levels count real lab work done in Fly School; nothing is bought; no time component; the pet has no economic value (FP-10). Startle and Moonwalk on the field are game animations (Moonwalk is a backward walk, named after the real MDN behaviour shown in the lab).",
     "fiction_justification": null,
     "where": [
-      "client/src/neuro#Fly School strip",
+      "client/src/neuro/flySchoolText.ts",
       "client/src/flyPet.ts#pet strings"
     ],
     "needs_human_review": false,
