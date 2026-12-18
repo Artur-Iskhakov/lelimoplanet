@@ -12,6 +12,9 @@ import { WhyChip, WorldWhyChip } from '../whySo';
 import { KEY_CLAIMS } from './claims';
 import { LittlePath } from './littleView';
 import type { Choice } from './little';
+import type { FlyStage } from '../../../shared/flypet';
+import type { Hatch, Medal, Wire } from './flySchool';
+import { FLY_NAMES } from './flySchoolText';
 
 // ------------------------------------------------------------------ state + api
 export interface Group { id: string; key: Key; color: string; idx: number[] }
@@ -79,6 +82,23 @@ export interface LabState {
   nudge: boolean;
   /** window.close() was blocked: show the game tab as a picture (U15) */
   blocked: boolean;
+  /** 🎓 Fly School (docs/specs/fly-pet.md): the strip, the stage being played, the wire pad, the ribbon, the hatch */
+  school: SchoolState;
+}
+export interface SchoolState {
+  /** one per stage (jump, drive, blue); at most one is 'next' (the only thing that pulses) */
+  medals: Medal[];
+  hatch: Hatch;
+  level: number;
+  /** the stage on screen now (null = the strip, or the free `eat` card) */
+  stage: FlyStage | null;
+  /** wire buttons whose light is on (the pad itself) */
+  wires: Record<Wire, boolean>;
+  /** ribbon steps lit by model events, and the wire whose cells fire */
+  lit: boolean[];
+  firing: Wire | null;
+  /** the fly-out picture is playing */
+  flyOut: boolean;
 }
 export interface StarToast { id: number; text: string; kind: 'sent' | 'wait' | 'stars' | 'none' }
 
@@ -113,8 +133,12 @@ export interface LabApi {
   setAutoSpeak(on: boolean): void;
   set(p: Partial<LabState>): void;
   /** little path: start one of the three picture cards / go back to the cards */
-  littleStart(id: 'jump' | 'eat' | 'teach'): void;
+  littleStart(id: 'jump' | 'eat' | 'teach' | 'drive'): void;
   littleReset(): void;
+  /** 🎓 Fly School: open it from the full lab; tap a wire (1 s of light); tap the hatch */
+  openSchool(): void;
+  wireTap(w: Wire): void;
+  hatch(): void;
 }
 
 let S: LabState;
@@ -190,6 +214,7 @@ function TopBar() {
       <div class="ctl">
         <button class="plain" onClick={() => A.resetMemory()} title={T('resetMemoryHint')}>⟲ {T('resetMemory')}</button>
         <button class={`plain ${s.drawer ? 'on' : ''}`} onClick={() => A.set({ drawer: !s.drawer })}>⚗ {T('experiments')}</button>
+        <button class="icon" data-testid="school-open" onClick={() => A.openSchool()} aria-label={FLY_NAMES.school[s.lang]} title={FLY_NAMES.school[s.lang]}>🎓</button>
         <fieldset class="seg lang" aria-label="Language">
           {(['en', 'ru'] as const).map(l => <button key={l} class={s.lang === l ? 'on' : ''} onClick={() => A.setLang(l)}>{l.toUpperCase()}</button>)}
         </fieldset>
@@ -554,6 +579,7 @@ function Credits() {
 }
 
 // ------------------------------------------------------------------ keyboard + layer
+const ARROW_WIRE: Record<string, Wire> = { ArrowUp: 'fwd', ArrowLeft: 'left', ArrowRight: 'right', ArrowDown: 'back' };
 function Little() {
   const s = useLab();
   return s.little ? <LittlePath s={s} a={A} /> : null;
@@ -565,6 +591,8 @@ function Layer() {
   useEffect(() => {
     const isTyping = (e: KeyboardEvent) => { const t = e.target as HTMLElement; return t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA'); };
     const down = (e: KeyboardEvent) => {
+      // 🎓 stage `drive`: arrow keys are the four wires (single press, no hold)
+      if (S.little && S.school.stage === 'drive' && S.scene === 'play' && !e.repeat && !e.metaKey && !e.ctrlKey && !e.altKey && e.code in ARROW_WIRE) { e.preventDefault(); A.wireTap(ARROW_WIRE[e.code]); return; }
       if (S.little || isTyping(e) || e.repeat || e.metaKey || e.ctrlKey) return;
       if (e.code === 'KeyR') A.dopamine('pam', true);
       else if (e.code === 'KeyP') A.dopamine('ppl1', true);

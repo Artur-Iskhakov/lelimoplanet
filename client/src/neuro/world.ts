@@ -188,6 +188,13 @@ export class World {
   /** optional target: emits `reachedGoal` once when the body gets within r */
   goal: { x: number; y: number; r: number } | null = null;
   onEvent: ((e: WorldEvent) => void) | null = null;
+  /**
+   * 🪰 Fly School stage `drive` (GAME_RULE): when set, the walk / steer drives come ONLY from here (the wire pad) and the
+   * navigation glue is off, so a fly with no wire switched on rests. null = the fly walks and steers by itself.
+   */
+  manual: Drives | null = null;
+  /** switch the wire pad on (its drives object, read every step) or off; the drives change at once, not one frame later */
+  setManual(d: Drives | null) { this.manual = d; if (d) { this.d.walkL = d.walkL; this.d.walkR = d.walkR; this.d.steerL = d.steerL; this.d.steerR = d.steerR; } }
 
   readonly glomeruli: readonly string[];
   private rng: () => number;
@@ -497,7 +504,9 @@ export class World {
     v *= 1 - 0.9 * busy;
     let w = MOTOR_GAIN.turnDNa02 * ((m.turnR || 0) - (m.turnL || 0)) + MOTOR_GAIN.turnP9 * ((m.walkR || 0) - (m.walkL || 0));
     w *= 1 - 0.7 * busy;
-    if (MODEL.courseTrimTau > 0 && busy < 0.5) {
+    // wire pad: the course trim works only while ▲ alone is on (it cancels the model's own drift); a turn asked for by ◀ ▶ is never undone
+    const man = this.manual;
+    if (MODEL.courseTrimTau > 0 && busy < 0.5 && (!man || (man.walkL > 0 && man.steerL === 0 && man.steerR === 0))) {
       // converges fast while the fly is new (τ grows from 1 s to courseTrimTau over the first walking seconds)
       this.trimAge += dt;
       const tau = Math.min(MODEL.courseTrimTau, 1 + 0.5 * this.trimAge);
@@ -566,6 +575,7 @@ export class World {
   private navigate(mb: MBInput, dtMs: number) {
     // the real time step: noise, tumbling and the concentration derivative must not depend on the frame rate (or sim speed)
     const dt = clamp(dtMs, 1, 200) / 1000;
+    if (this.manual) { const m = this.manual; this.d.walkL = m.walkL; this.d.walkR = m.walkR; this.d.steerL = m.steerL; this.d.steerR = m.steerR; return; }
     const f = this.fly, a = this.antennae();
     this.concAt(a.lx, a.ly, this.mixL); this.concAt(a.rx, a.ry, this.mixR); this.concAt(a.hx, a.hy, this.mixM);
     let cL = 0, cR = 0, cH = 0;
