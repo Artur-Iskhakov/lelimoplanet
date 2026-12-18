@@ -30,14 +30,14 @@ A 3D browser game with learning built in: a shared multiplayer world (Levi Coins
 - Always write model names in English ("Claude", "GPT").
 
 ## Studio, current goal and ops (decided by Artur, 2026-11-22)
-- **Current goal: the vertical slice only** — plaza + Molly Institute + Neuro Lab + Finn and Barbara in final quality. Everything else is frozen in `BACKLOG.md` (NeuroMechFly body included). Neuro Lab Lite (portals, Show HN) only after the public beta.
+- **Current goal (Artur, 2026-12-18): the freeze is lifted.** More mechanics and learning, starting with the fly path (J1: train the fly in Neuro Lab → pet on the field → upgrades, `docs/specs/fly-pet.md`). The vertical-slice quality bar (`docs/specs/vertical-slice.md`) still applies to everything new.
 - Budget for tools is 0 (free / open-source with commercial rights). Team: Artur + agents; kids playtest on Saturdays. Focus 80% product / 20% promotion.
-- Agent roles: `.claude/agents/` (producer orchestrates; authors vs gate agents: qa-skeptic, code-reviewer, science-gate and safety-gate with veto, ux5-gate). Procedures: `.claude/skills/`. Overview: `docs/GAMEDEV_STUDIO.md`. Max 2 builders in parallel, one feature per session.
+- Agent roles: `.claude/agents/` (producer orchestrates; authors vs gate agents: qa-skeptic, code-reviewer, science-gate and safety-gate with veto, ux5-gate). Procedures: `.claude/skills/`. Overview: `docs/GAMEDEV_STUDIO.md`. Parallel work is welcome (Artur, 2026-12-18): split by file ownership or a shared contract first; one PR per feature.
 - Ops files: `docs/ops/WEEK.md` (plan of the week, Artur approves), `PROGRESS.md`, `DECISIONS.md`, `QUOTAS.md`. Gemini queue: `art/queue.yaml`; every generated asset goes to `docs/art/concepts/PROVENANCE.md`.
 - Art direction: `docs/art/ART_DIRECTION.md` (style A + clean detail, morphology-specific **sealed** suits, 7 heroes, science realism: fiction must be justified by a stated physical/chemical/biological change).
 - Science claims registry: `science/claims.json` (REAL / MODEL / FICTION / GAME_RULE + source). No source, no merge.
 
 ## Model routing (decided 2026-11-23)
-- Main session = orchestrator (producer role): Opus, effort `medium`, set in `.claude/settings.json` (override per session with `/model`, `/effort`). Type `ultrathink` only for a hard plan or a hard bug. Fable: not used.
-- Subagents run on the model in their frontmatter, never on the main one: Opus only for tech-lead and the veto gates (science, safety); Sonnet for builders, designers, art, review; Haiku for qa-skeptic and ux5-gate (run tests, check lists).
-- Token hygiene: one feature per session, then a new session (no endless threads); verbose output (tests, logs, builds) goes to a subagent that returns a short summary; no agent teams; max 2 builders in parallel; keep this file short — procedures live in `.claude/skills/`.
+- Main session = orchestrator (producer role): Opus, effort `medium`, set in `.claude/settings.json` (override per session with `/model`, `/effort`). Type `ultrathink` only for a hard plan or a hard bug.
+- Subagents run on the model in their frontmatter, never on the main one (Artur, 2026-12-18): **Fable for all parallel authoring work** (builders, designers, art, review, research); Opus for tech-lead, the producer and the veto gates (science, safety: an independent second model); Haiku for qa-skeptic and ux5-gate (run tests, check lists).
+- Token hygiene: one feature per session, then a new session (no endless threads); verbose output (tests, logs, builds) goes to a subagent that returns a short summary; no agent teams; keep this file short — procedures live in `.claude/skills/`.

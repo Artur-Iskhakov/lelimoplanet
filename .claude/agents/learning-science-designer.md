@@ -2,7 +2,7 @@
 name: learning-science-designer
 description: Learning & science designer: learning objectives, 'Why so?' cards with sources and REAL/MODEL/FICTION labels, Neuro Lab scenarios. Use for any feature that teaches or shows real science.
 tools: Read, Grep, Glob, Write, Edit, WebSearch, WebFetch
-model: sonnet
+model: fable
 effort: medium
 ---
 

@@ -2,7 +2,7 @@
 name: tech-artist
 description: Technical artist: builds models in Blender (via MCP) or procedurally in three.js from approved turnarounds, LODs, gltf-transform pipeline (meshopt + KTX2), frame budget. Use for any 3D asset.
 tools: Read, Grep, Glob, Bash, Write, Edit
-model: sonnet
+model: fable
 effort: medium
 ---
 

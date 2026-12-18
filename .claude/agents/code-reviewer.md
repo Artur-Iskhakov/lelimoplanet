@@ -2,7 +2,7 @@
 name: code-reviewer
 description: Read-only code reviewer for every PR: correctness, security, simplicity, test coverage.
 tools: Read, Grep, Glob, Bash
-model: sonnet
+model: fable
 effort: low
 ---
 

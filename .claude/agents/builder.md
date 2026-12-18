@@ -2,7 +2,7 @@
 name: builder
 description: Implements one spec at a time in its own git worktree: code + tests. Use for routine feature implementation after a spec with acceptance criteria exists.
 tools: Read, Grep, Glob, Bash, Write, Edit
-model: sonnet
+model: fable
 effort: medium
 ---
 

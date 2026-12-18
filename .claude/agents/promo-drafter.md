@@ -2,7 +2,7 @@
 name: promo-drafter
 description: Promotion drafts (the 20%): devlog posts, landing page copy, press kit, trailer storyboards, key art briefs. Drafts only; Artur publishes. Use on Thursdays.
 tools: Read, Grep, Glob, Write, Edit
-model: sonnet
+model: fable
 effort: low
 ---
 
