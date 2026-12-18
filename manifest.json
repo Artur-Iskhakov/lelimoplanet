@@ -1,0 +1,200 @@
+{
+  "captured": "2026-12-18T15:15:54.378Z",
+  "build": "d8a62101910962863dd7e716147b8e23badf8d34",
+  "shots": [
+    {
+      "id": "danger-ice-medium",
+      "file": "danger-ice-medium.png",
+      "title": "Danger zones: a magma pack by the volcano / a frost pack in the Ice Caves"
+    },
+    {
+      "id": "danger-volcano-medium",
+      "file": "danger-volcano-medium.png",
+      "title": "Danger zones: a magma pack by the volcano / a frost pack in the Ice Caves"
+    },
+    {
+      "id": "institute-hub-1280x720",
+      "file": "institute-hub-1280x720.png",
+      "title": "Molly Institute: the hub with all 8 labs (16:9)"
+    },
+    {
+      "id": "institute-hub",
+      "file": "institute-hub.png",
+      "title": "Molly Institute: the hub with all 8 labs"
+    },
+    {
+      "id": "libi-medium",
+      "file": "libi-medium.png",
+      "title": "Libi Planet colony: Crystal Refinery, Cargo Launcher, low gravity (g = 0.6)"
+    },
+    {
+      "id": "neurolab-1280-ru-punish",
+      "file": "neurolab-1280-ru-punish.png",
+      "title": "Neuro Lab in Russian: punishment ⚡ (orange = danger) — use calmly"
+    },
+    {
+      "id": "neurolab-arena-overview",
+      "file": "neurolab-arena-overview.png",
+      "title": "Neuro Lab: the whole page, the 3D fly in the arena and its brain lit up"
+    },
+    {
+      "id": "neurolab-learning-reward",
+      "file": "neurolab-learning-reward.png",
+      "title": "Neuro Lab: reward (🍬 dopamine) — the learning centre (mushroom body) lights up"
+    },
+    {
+      "id": "neurolab-now-banner",
+      "file": "neurolab-now-banner.png",
+      "title": "Neuro Lab: the '🍬 NOW!' moment when the player gives the reward"
+    },
+    {
+      "id": "neuroscience-lab",
+      "file": "neuroscience-lab.png",
+      "title": "Molly Institute: the Neuroscience Lab page with the Neuro Lab card"
+    },
+    {
+      "id": "nova-0",
+      "file": "nova-0.png",
+      "title": "Planet Nova: orange crater landscape with ice deposits and crystals"
+    },
+    {
+      "id": "nova-1",
+      "file": "nova-1.png",
+      "title": "Planet Nova: orange crater landscape with ice deposits and crystals"
+    },
+    {
+      "id": "nova-2",
+      "file": "nova-2.png",
+      "title": "Planet Nova: orange crater landscape with ice deposits and crystals"
+    },
+    {
+      "id": "objective-ahead",
+      "file": "objective-ahead.png",
+      "title": "Objective marker: the light beam, the on-screen marker and the minimap"
+    },
+    {
+      "id": "objective-behind",
+      "file": "objective-behind.png",
+      "title": "Objective marker: the light beam, the on-screen marker and the minimap"
+    },
+    {
+      "id": "p00-news",
+      "file": "p00-news.png",
+      "title": "The 'What's new' card a returning player sees after an update"
+    },
+    {
+      "id": "p01-challenge",
+      "file": "p01-challenge.png",
+      "title": "Molly's challenge in a lesson: move the slider to the right answer"
+    },
+    {
+      "id": "p02-challenge-solved",
+      "file": "p02-challenge-solved.png",
+      "title": "Molly's challenge solved: Molly explains the idea"
+    },
+    {
+      "id": "p03-build-ranges",
+      "file": "p03-build-ranges.png",
+      "title": "Quality pass: build mode with power ranges, construction, a siege with the wave preview"
+    },
+    {
+      "id": "p04-siege-warn",
+      "file": "p04-siege-warn.png",
+      "title": "Quality pass: build mode with power ranges, construction, a siege with the wave preview"
+    },
+    {
+      "id": "p05-ping",
+      "file": "p05-ping.png",
+      "title": "Quality pass: build mode with power ranges, construction, a siege with the wave preview"
+    },
+    {
+      "id": "p06-building-card",
+      "file": "p06-building-card.png",
+      "title": "Quality pass: build mode with power ranges, construction, a siege with the wave preview"
+    },
+    {
+      "id": "p07-arcade",
+      "file": "p07-arcade.png",
+      "title": "Molly Arcade: race Molly's ghost, 60 seconds of quick maths"
+    },
+    {
+      "id": "p08-arcade-done",
+      "file": "p08-arcade-done.png",
+      "title": "Molly Arcade result"
+    },
+    {
+      "id": "siege-11",
+      "file": "siege-11.png",
+      "title": "A siege (tower defense): turrets and shields defend the base from monster waves"
+    },
+    {
+      "id": "siege-17",
+      "file": "siege-17.png",
+      "title": "A siege (tower defense): turrets and shields defend the base from monster waves"
+    },
+    {
+      "id": "siege-23",
+      "file": "siege-23.png",
+      "title": "A siege (tower defense): turrets and shields defend the base from monster waves"
+    },
+    {
+      "id": "siege-5",
+      "file": "siege-5.png",
+      "title": "A siege (tower defense): turrets and shields defend the base from monster waves"
+    },
+    {
+      "id": "siege",
+      "file": "siege.png"
+    },
+    {
+      "id": "species-0",
+      "file": "species-0.png",
+      "title": "Animal astronauts (frog Finn, red panda and others) on the plaza by the Levi Shop, Medium graphics; TEST names are bots"
+    },
+    {
+      "id": "species-1",
+      "file": "species-1.png",
+      "title": "Animal astronauts (frog Finn, red panda and others) on the plaza by the Levi Shop, Medium graphics; TEST names are bots"
+    },
+    {
+      "id": "species-login",
+      "file": "species-login.png",
+      "title": "Login screen: choose your animal astronaut"
+    },
+    {
+      "id": "toy-game-count",
+      "file": "toy-game-count.png",
+      "title": "Toy Moon for little astronauts (5–7): the island, picture games, stickers and hats"
+    },
+    {
+      "id": "toy-game-pattern",
+      "file": "toy-game-pattern.png",
+      "title": "Toy Moon for little astronauts (5–7): the island, picture games, stickers and hats"
+    },
+    {
+      "id": "toy-game-shapes",
+      "file": "toy-game-shapes.png",
+      "title": "Toy Moon for little astronauts (5–7): the island, picture games, stickers and hats"
+    },
+    {
+      "id": "toy-game-sort",
+      "file": "toy-game-sort.png",
+      "title": "Toy Moon for little astronauts (5–7): the island, picture games, stickers and hats"
+    },
+    {
+      "id": "toy-hat",
+      "file": "toy-hat.png",
+      "title": "Toy Moon for little astronauts (5–7): the island, picture games, stickers and hats"
+    },
+    {
+      "id": "toy-island",
+      "file": "toy-island.png",
+      "title": "Toy Moon for little astronauts (5–7): the island, picture games, stickers and hats"
+    },
+    {
+      "id": "toy-portal",
+      "file": "toy-portal.png",
+      "title": "Toy Moon for little astronauts (5–7): the island, picture games, stickers and hats"
+    }
+  ]
+}
