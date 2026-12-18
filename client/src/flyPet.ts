@@ -93,7 +93,7 @@ export interface PetSim {
   /** extra height of the startle hop right now (0..PET.hop) and body roll of the Moonwalk (rad) */
   hopY: number; roll: number;
   level: number; band: number;
-  still: number; startleT: number; startleCd: number;
+  still: number; lastT: number; startleT: number; startleCd: number;
   trickT: number; tx: number; ty: number; tz: number; tyaw: number;
   /** 0 = wings out (a blur fan), 1 = folded over the back */
   fold: number;
@@ -122,7 +122,7 @@ export function shoulderSpot(o: PetOwner, out: { x: number; y: number; z: number
 
 export function newPetSim(level: number, band: number, o: PetOwner, atDoor: boolean, ph = 0): PetSim {
   const s: PetSim = {
-    x: 0, y: 0, z: 0, yaw: o.yaw, hopY: 0, roll: 0, level, band, still: 0, startleT: 0, startleCd: 0,
+    x: 0, y: 0, z: 0, yaw: o.yaw, hopY: 0, roll: 0, level, band, still: 0, lastT: -1, startleT: 0, startleCd: 0,
     trickT: 0, tx: 0, ty: 0, tz: 0, tyaw: 0, fold: 0, show: 0, leaving: false, perched: false, hidden: false, ph,
     o: { x: o.x, y: o.y, z: o.z, yaw: o.yaw, speed: o.speed },
   };
@@ -170,7 +170,11 @@ export function stepPet(s: PetSim, dt: number, t: number, calm = false): boolean
     return s.show > 0;
   }
   s.show = Math.min(1, s.show + dt / PET.appearS);
-  s.still = o.speed < PET.stillSpeed ? s.still + dt : 0;
+  // "standing still" is counted in real seconds: the frame loop clamps dt to 0.05 s, so on a slow machine (1-2 fps)
+  // 5 s of clamped steps would take minutes. Never less than dt (fake clocks), at most 1 s (a tab that slept).
+  const real = t - s.lastT; s.lastT = t;
+  const stillStep = real > dt && real < 1 ? real : dt;
+  s.still = o.speed < PET.stillSpeed ? s.still + stillStep : 0;
 
   let tx: number, ty: number, tz: number, rate: number = PET.rate, wantYaw = o.yaw, wantFold = 0;
   s.roll = 0;
