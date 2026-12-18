@@ -22,6 +22,8 @@ export interface YouState {
   cd: { freeze: number; cloak: number; teleport: number }; // seconds until ready
   cloakLeft: number;
   mission: MissionView; team: TeamView | null;
+  /** 🪰 Fly School + pet fly (docs/specs/fly-pet.md) */
+  pet?: import('./flypet').FlyPetView;
   friends: number[]; // friendship with each crew (-100..100)
   superCharge: number; // 0..100, Super is ready at 100
   ride: number;        // driver id if you sit in someone's rover
@@ -55,8 +57,8 @@ export interface AttemptView { ts: string; topic: string; level: number; mode: s
 export type ModSnap = [number, number, number, number, number, string, number, number, number, number, number?, number?, number?];
 /** level = the rocket being built now (1 = Colony Ship); landed = at least one ship has landed already. */
 export interface ReadyView { parts: number[]; total: number; stage: number; landed: boolean; level: number; /** my team's broken buildings */ broken?: number; /** ⏳ seconds of play left for this level (level 5) */ deadline?: number; /** ⛏️ my team's storage */ res?: { ore: number; ice: number; fuel: number }; /** 🪐 storage on Libi Planet (shipped home by Cargo Launchers) */ libiRes?: { ore: number; ice: number; fuel: number }; /** 🚩 colony stage on Libi Planet */ libi?: number }
-// [id, name, color, x, y, z, yaw, anim, hearts, life, flags, goldLevel, visorColor, ridingWithDriverId, species, hat]
-export type PlayerSnap = [number, string, number, number, number, number, number, number, number, number, number, number, number, number, number?, number?];
+// [id, name, color, x, y, z, yaw, anim, hearts, life, flags, goldLevel, visorColor, ridingWithDriverId, species, hat, pet]  pet = shared/flypet packPet (0 = none)
+export type PlayerSnap = [number, string, number, number, number, number, number, number, number, number, number, number, number, number, number?, number?, number?];
 // [id, kind, x, y, z, yaw, hp, maxHp, alive 0/1, carrying, state, variant] state: 0 normal, 1 windup (about to attack), 2 frozen; variant: shared/danger variantOf
 export type BotSnap = [number, number, number, number, number, number, number, number, number, number, number, number?];
 // [id, crew, name, x, y, z, yaw, anim, hp, maxHp, alive 0/1, carrying, followingPlayerId]
@@ -125,6 +127,7 @@ export type ClientMsg =
   | { t: 'arcade'; act: 'start' | 'answer' | 'end' | 'quit'; a?: number }
   /** 🪰 an experiment succeeded in the Neuro Lab tab (forwarded by the game tab); ts = when the page saw it (dedupe) */
   | { t: 'neuro'; kind: import('./neuro').NeuroKind; ts?: number }
+  | { t: 'flypet'; act: import('./flypet').FlyAct; stage?: import('./flypet').FlyStage; ts?: number; band?: number }
   | { t: 'clan'; act: 'create' | 'invite' | 'join' | 'decline' | 'leave' | 'kick' | 'lead' | 'rel' | 'answer' | 'merge' | 'role'; name?: string; tag?: string; color?: number; clan?: number; rel?: Rel; yes?: boolean; role?: string };
 
 export type ServerMsg =
@@ -164,6 +167,10 @@ export type ServerMsg =
   | { t: 'progress'; me: import('./progress').ProgressView; kids: import('./progress').ProgressView[] }
   /** 🪰 the server's answer to a Neuro Lab achievement: stars paid (0 = capped / needs the research) and the line to show */
   | { t: 'neuro'; kind: import('./neuro').NeuroKind; stars: number; first: boolean; text: string }
+  /** 🪰 answer to every `flypet` message (sender only) */
+  | { t: 'flypet'; ok: boolean; act: import('./flypet').FlyAct; why?: import('./flypet').FlyWhy; up?: import('./flypet').FlyUp; pet: import('./flypet').FlyPetView }
+  /** 🪰 another player's pet does a trick (id = player id) */
+  | { t: 'flytrick'; id: number }
   | { t: 'toyRound'; round: import('./toymoon').ToyRound }
   | { t: 'toyResult'; ok: boolean; answer: number; sticker?: string; hat?: number; turbo?: boolean }
   /** 📦 a cargo rocket takes off from a Cargo Launcher on Libi Planet */

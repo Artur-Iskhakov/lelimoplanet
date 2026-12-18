@@ -3,6 +3,7 @@
 import { z } from 'zod';
 import { ARTIFACTS } from './artifacts';
 import { MODULES } from './buildings';
+import { FLY_ACTS, FLY_STAGES } from './flypet';
 import { NEURO_KINDS } from './neuro';
 import { NOVA } from './planets';
 import { TECH } from './learning/tech';
@@ -69,6 +70,7 @@ export const ClientMsgSchema = z.discriminatedUnion('t', [
   // 📊 slice telemetry: k from a fixed list, v a small integer index checked per k; strict = unknown keys are refused
   z.object({ t: z.literal('tm'), k: z.enum(TM_KINDS), v: z.number().int().min(0).max(Math.max(...Object.values(TM_COUNT)) - 1) }).strict().refine(m => tmValid(m.k, m.v)),
   z.object({ t: z.literal('neuro'), kind: z.enum(NEURO_KINDS), ts: num(0, 1e15).optional() }),
+  z.object({ t: z.literal('flypet'), act: z.enum(FLY_ACTS), stage: z.enum(FLY_STAGES).optional(), ts: num(0, 1e15).optional(), band: int(0, 7).optional() }).strict(),
   z.object({
     t: z.literal('clan'), act: z.enum(['create', 'invite', 'join', 'decline', 'leave', 'kick', 'lead', 'rel', 'answer', 'merge', 'role']),
     name: z.string().max(32).optional(), tag: z.string().max(8).optional(), color: int(0, 64).optional(), clan: id.optional(),
