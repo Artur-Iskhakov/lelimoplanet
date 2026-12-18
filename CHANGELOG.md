@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased: Void Raiders find their way around the plaza
+- **Fixed: Void Raiders could get stuck on the plaza props and rocks** (between the crates and the solar post, or in a ring of big rocks) and never reach a base on the other side, so some bases were never raided. Now a raider that is blocked finds a short way around and walks on. No protocol change.
+
 ## Unreleased: Fly School and the pet robot fly (J1)
 - **New in Neuro Lab: Fly School.** Three lessons in a row: Jump (the shadow reflex), Drive (a new pad with ▲ ◀ ▶ ▼ that switches on real command cells P9, DNa02 and MDN for one second per tap) and Blue (teach the fly a made-up smell with a treat). A light ribbon shows eye → brain → command cells → legs as it happens, and every line says if it is real science, our model or a game rule.
 - **After the three lessons a hatch opens and your fly goes out into the game as a small robot fly.** It follows you, lands on your shoulder when you stand still, and other players see it. Key `2` (or the fly button) calls it home or out.

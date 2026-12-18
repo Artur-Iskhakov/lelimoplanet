@@ -8,6 +8,7 @@ import { isArtifactId, ARTIFACT_BY_ID, type ArtifactId, } from '../../shared/art
 import { Anim, ItemKind, LifeState, } from '../../shared/protocol';
 import type { World } from '../room';
 import { DT, rand, r2, inSafe, type Player, type Npc, type Item } from './common';
+import { npcStep } from './npcpath';
 
 // ---------- rival crews ----------
 function changeFriend(this: World, p: Player, crew: number, delta: number) {
@@ -138,8 +139,8 @@ function tickNpcs(this: World) {
     if (ol > 0.8) { mx = (ox / ol) * speed; mz = (oz / ol) * speed; if (!(enemy && ed < 9)) n.yaw = Math.atan2(ox, oz); }
     else if (enemy) n.yaw = Math.atan2(enemy.x - n.x, enemy.z - n.z);
     n.vx *= 0.82; n.vz *= 0.82;
-    let nx = n.x + (mx + n.vx) * DT, nz = n.z + (mz + n.vz) * DT;
-    const r = resolveCollision(nx, nz, 0.5); nx = r.x; nz = r.z;
+    const r = ol > 0.8 ? npcStep(n, gx, gz, speed, raidOn ? 3 : 0.8) : resolveCollision(n.x + n.vx * DT, n.z + n.vz * DT, 0.5);
+    let nx = r.x, nz = r.z;
     if (enemy && inSafe(nx, nz)) { nx = n.x; nz = n.z; }
     if (heightAt(nx, nz) > 0.2 && inBounds(nx, nz)) { n.x = nx; n.z = nz; } else n.retargetAt = 0;
     n.y = Math.max(heightAt(n.x, n.z), 0);

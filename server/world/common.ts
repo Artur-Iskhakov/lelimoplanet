@@ -90,6 +90,8 @@ export interface Npc {
   hp: number; maxHp: number; alive: boolean; respawnAt: number; carrying: number;
   follow: number; followUntil: number; nextZap: number; tx: number; tz: number; retargetAt: number;
   vx: number; vz: number; frozenUntil: number;
+  /** going around solid props (server/world/npcpath.ts): waypoints, the goal they lead to, blocked ticks, search cooldown */
+  path?: number[]; pathGoal?: [number, number]; stuck?: number; replanIn?: number;
   /** Void Raiders on a night raid against a player's base */
   raid?: { owner: string; until: number; nextHit: number };
 }
