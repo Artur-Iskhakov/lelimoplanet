@@ -16,6 +16,7 @@ export const FLY_MIN_GAP_S = 1; // between two flypet messages of one player
 export const FLY_TRICK_GAP_S = 3; // between two tricks
 export const FLY_BANDS = 8; // 0 = no band; 1-3 unlock at level 2; 4-7 later
 export const FLY_TS_KEEP = 20; // last nonces kept for dedupe (two game tabs); never shown, never in metrics
+export const FLY_PRACTICE_MAX = 999; // practice counter cap: keeps the saved number sane (level is capped at FLY_MVP_MAX_LEVEL anyway)
 
 /** What the server keeps per player (persistent, inside the profile). `ts` holds random nonces from the lab page, not times. */
 export interface FlyPetState { stages: FlyStage[]; released: boolean; out: boolean; practice: number; band: number; ts: number[] }
@@ -69,7 +70,7 @@ export function flyPetApply(S: FlyPetState, G: FlyGuard, m: FlyMsg, now: number,
         up = 'stage';
       } else {
         if (!S.stages.includes(m.stage)) return { ok: false, why: 'order' }; // stages 4-7: after the MVP
-        S.practice++;
+        if (S.practice < FLY_PRACTICE_MAX) S.practice++;
         if (level < 2 && flyLevel(S) === 2) up = 'level';
       }
       if (m.ts !== undefined) { S.ts.push(m.ts); if (S.ts.length > FLY_TS_KEEP) S.ts.splice(0, S.ts.length - FLY_TS_KEEP); }
