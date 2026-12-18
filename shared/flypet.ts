@@ -47,7 +47,7 @@ export const unpackPet = (n: number | undefined): { level: number; band: number 
   n && n > 0 ? { level: n % 8, band: Math.floor(n / 8) } : null;
 
 /** Band colours a level unlocks (index = band). */
-export const bandAllowed = (band: number, level: number): boolean => band === 0 || (band >= 1 && band <= 3 && level >= 2);
+export const bandAllowed = (band: number, level: number): boolean => band === 0 || (Number.isInteger(band) && band >= 1 && band <= 3 && level >= 2);
 
 /**
  * Apply one act. Mutates S and G only when the act is accepted (`ok: true`), except that any non-"slow" message

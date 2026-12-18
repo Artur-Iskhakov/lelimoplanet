@@ -4,6 +4,7 @@ import { heightAt, biomeAt } from '../../shared/terrain';
 import { missionAt, } from '../../shared/missions';
 import { Anim, BotKind, F, ItemKind, LifeState, type BoardRow, type BotSnap, type NpcSnap, type PlayerSnap, } from '../../shared/protocol';
 import { variantOf } from '../../shared/danger';
+import { flyView, packPet } from '../../shared/flypet';
 import type { World } from '../room';
 import { DT, r2, inSafe, inZone, type Item } from './common';
 
@@ -101,7 +102,8 @@ function sendSnapshots(this: World) {
   const ps: PlayerSnap[] = [...this.players.values()].map(p => {
     const flags = (p.battle ? F.Battle : 0) | (p.cloakUntil > t ? F.Invisible : 0) | (p.hover ? F.Hover : 0) | (p.st.petEvery ? F.Pet : 0)
       | (p.frozenUntil > t ? F.Frozen : 0) | (p.emoteUntil > t ? F.Emote : 0) | (p.rover ? F.Rover : 0);
-    return [p.id, p.profile.name, p.color, r2(p.x), r2(p.y), r2(p.z), r2(p.yaw), p.life !== LifeState.Alive ? Anim.Down : p.anim, p.hearts, p.life, flags, p.st.gold, VISOR_COLORS[p.profile.look.visor], p.ride, p.profile.look.species ?? 0, p.profile.junior?.hat ?? 0];
+    const fp = p.profile.flyPet; // 🪰 0 for everyone without a pet out (no allocation for them)
+    return [p.id, p.profile.name, p.color, r2(p.x), r2(p.y), r2(p.z), r2(p.yaw), p.life !== LifeState.Alive ? Anim.Down : p.anim, p.hearts, p.life, flags, p.st.gold, VISOR_COLORS[p.profile.look.visor], p.ride, p.profile.look.species ?? 0, p.profile.junior?.hat ?? 0, fp?.released && fp.out ? packPet(flyView(fp)) : 0];
   });
   // 📡 interest management: each player gets only the living monsters near them (the danger zones made the list long);
   // siege monsters and the boss always (the minimap shows them)

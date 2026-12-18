@@ -28,6 +28,8 @@ export interface Player {
   tm?: { last: Record<string, number>; n: number }; loginAt?: number; instChecked?: boolean;
   /** 🪰 Neuro Lab spam guard: last message (ms), last time per kind (ms), recent page timestamps (dedupe) */
   neuroGuard?: { at: number; kind: Record<string, number>; ts: number[] };
+  /** 🪰 pet fly spam guard (this session): when the last flypet message and the last trick were accepted (ms) */
+  flyGuard?: import('../../shared/flypet').FlyGuard;
   /** 📍 last team ping (game time) */
   lastPingAt?: number;
   /** ⚡ a Molly Arcade race in progress */
