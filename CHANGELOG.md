@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased: Fly School and the pet robot fly (J1)
+- **New in Neuro Lab: Fly School.** Three lessons in a row: Jump (the shadow reflex), Drive (a new pad with ▲ ◀ ▶ ▼ that switches on real command cells P9, DNa02 and MDN for one second per tap) and Blue (teach the fly a made-up smell with a treat). A light ribbon shows eye → brain → command cells → legs as it happens, and every line says if it is real science, our model or a game rule.
+- **After the three lessons a hatch opens and your fly goes out into the game as a small robot fly.** It follows you, lands on your shoulder when you stand still, and other players see it. Key `2` (or the fly button) calls it home or out.
+- **Level 2:** do one more lesson in Fly School and your fly learns the Moonwalk (key `3`, a backward walk, like the real MDN cells) and can wear a coloured band (key `4`). No coins or stars: the fly is the reward.
+- The For grown-ups page says what Fly School keeps. Protocol change: new `flypet` message, `GAME_VERSION` 35 (refresh the page once).
+
 ## Unreleased: For grown-ups page and Delete my player (VS-19)
 - **New "For grown-ups" page** (button on the login screen and in the Esc menu): what we keep (nickname, scrambled PIN, progress and answers, small play counts, feedback), who it is for (5+ with a grown-up nearby), chat without a word filter, what we do not (ads, tracking, real names, saved chat), where it lives (Fly.io in Frankfurt, nightly safety copy at Cloudflare), how long (90 / 30 / 30 days), the optional Claude helper. English only. No e-mail address on the page.
 - **New "Delete my player" button in the Esc menu** (and on that page). You type the PIN again, then a red warning ("This deletes your player, coins, buildings and answers forever."), then Delete. Cancel is just as big. Everything for that nickname is removed at once (the same code as the host's `forget`), and your device forgets the nickname. Wrong PINs are refused; 3 tries per hour per network and nickname. Little astronauts see "Ask a grown-up to do this.".

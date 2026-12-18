@@ -37,6 +37,7 @@ export function GrownUps() {
           <li>A nickname and a secret PIN (4 to 6 digits). The PIN is kept only in scrambled form, not as digits.</li>
           <li>Game progress: coins, buildings, the hero look, stars, and the tasks and the answers given (right or wrong), so your child can see their own progress.</li>
           <li>Small play counts, such as how long a session lasted or which lab was opened. Never the words a child typed.</li>
+          <li>Fly School: which lessons your child finished and the fly&rsquo;s look, on our server (deleted with the player). The lab fly&rsquo;s memory stays only in this browser.</li>
           <li>Feedback, if someone sends it from the Esc menu: a face and, for older players, a short note.</li>
           <li>Clan names and tags that players make. A clan stays while it has other members.</li>
           <li>Your device keeps a few settings, such as nickname, hero look, sound, language, the room password and Neuro Lab saves. We use no cookies.</li>
