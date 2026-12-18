@@ -22,7 +22,7 @@ async function fly(page: Page, msg: Record<string, unknown>, until: string) {
 }
 
 test('pet fly: door -> follow -> shoulder; home / out and the Moonwalk on two browsers; 12 pets = 2 draw calls', async ({ browser }) => {
-  test.setTimeout(300_000);
+  test.setTimeout(480_000); // two software-GL browsers on a 2-core CI runner
   const srv = await startServer({ LEO_NO_BOTS: '1', LEO_TEST_NEURO_GAP_SCALE: '0' });
   const ctxA = await browser.newContext(), ctxB = await browser.newContext();
   const a = await ctxA.newPage(), b = await ctxB.newPage();

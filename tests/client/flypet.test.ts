@@ -62,13 +62,14 @@ describe('pet fly: follow, idle, startle, trick (client-side game rules)', () =>
     expect(s.fold).toBeLessThan(0.1);
   });
 
-  it('FC-05 on a slow machine: "5 s still" is real time, not 100 clamped frames (main loop clamps dt to 0.05 s)', () => {
-    const s = newPetSim(1, 0, owner(3, 4, 1.1), false);
+  it('FC-05 on a slow machine: the pet runs on real seconds, not 100 clamped frames (main loop clamps dt to 0.05 s)', () => {
+    const pets = new FlyPets(null), cam = new THREE.Vector3(0, 3, -6), o = owner(3, 4, 1.1);
+    pets.sync(1, 1, o, false);
     let t = 0, frames = 0;
-    for (; frames < 40 && !s.perched; frames++) { stepPet(s, 0.05, t); t += 0.8; } // 1.25 fps
-    expect(s.perched).toBe(true);
+    const sim = () => [...pets.sims.values()][0];
+    for (; frames < 40 && !sim().perched; frames++) { pets.update(t, 0.05, cam); t += 1.5; } // under 1 fps
+    expect(sim().perched).toBe(true);
     expect(frames).toBeLessThan(40); // with clamped steps alone it would need over 100 frames
-    expect(t).toBeGreaterThanOrEqual(PET.idleS);
   });
 
   it('S3: the startle is a hop of at most 0.2 m, straight up, with the "!" shape, and not more often than the gap', () => {

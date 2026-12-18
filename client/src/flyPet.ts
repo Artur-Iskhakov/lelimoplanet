@@ -93,7 +93,7 @@ export interface PetSim {
   /** extra height of the startle hop right now (0..PET.hop) and body roll of the Moonwalk (rad) */
   hopY: number; roll: number;
   level: number; band: number;
-  still: number; lastT: number; startleT: number; startleCd: number;
+  still: number; startleT: number; startleCd: number;
   trickT: number; tx: number; ty: number; tz: number; tyaw: number;
   /** 0 = wings out (a blur fan), 1 = folded over the back */
   fold: number;
@@ -122,7 +122,7 @@ export function shoulderSpot(o: PetOwner, out: { x: number; y: number; z: number
 
 export function newPetSim(level: number, band: number, o: PetOwner, atDoor: boolean, ph = 0): PetSim {
   const s: PetSim = {
-    x: 0, y: 0, z: 0, yaw: o.yaw, hopY: 0, roll: 0, level, band, still: 0, lastT: -1, startleT: 0, startleCd: 0,
+    x: 0, y: 0, z: 0, yaw: o.yaw, hopY: 0, roll: 0, level, band, still: 0, startleT: 0, startleCd: 0,
     trickT: 0, tx: 0, ty: 0, tz: 0, tyaw: 0, fold: 0, show: 0, leaving: false, perched: false, hidden: false, ph,
     o: { x: o.x, y: o.y, z: o.z, yaw: o.yaw, speed: o.speed },
   };
@@ -170,11 +170,7 @@ export function stepPet(s: PetSim, dt: number, t: number, calm = false): boolean
     return s.show > 0;
   }
   s.show = Math.min(1, s.show + dt / PET.appearS);
-  // "standing still" is counted in real seconds: the frame loop clamps dt to 0.05 s, so on a slow machine (1-2 fps)
-  // 5 s of clamped steps would take minutes. Never less than dt (fake clocks), at most 1 s (a tab that slept).
-  const real = t - s.lastT; s.lastT = t;
-  const stillStep = real > dt && real < 1 ? real : dt;
-  s.still = o.speed < PET.stillSpeed ? s.still + stillStep : 0;
+  s.still = o.speed < PET.stillSpeed ? s.still + dt : 0;
 
   let tx: number, ty: number, tz: number, rate: number = PET.rate, wantYaw = o.yaw, wantFold = 0;
   s.roll = 0;
@@ -294,6 +290,7 @@ export class FlyPets {
   private q = new THREE.Quaternion(); private e = new THREE.Euler(0, 0, 0, 'YXZ'); private p = new THREE.Vector3(); private sc = new THREE.Vector3();
   private bandCol = BAND_COLORS.map(h => new THREE.Color(h));
   private cam = new THREE.Vector3();
+  private lastT = -1;
   private byDist = (a: PetSim, b: PetSim) => this.d2(a) - this.d2(b);
   private d2(s: PetSim) { return (s.x - this.cam.x) ** 2 + (s.y - this.cam.y) ** 2 + (s.z - this.cam.z) ** 2; }
 
@@ -349,9 +346,13 @@ export class FlyPets {
 
   /** Step every pet and write the instances of the nearest `max`. */
   update(t: number, dt: number, camera: THREE.Vector3, calm = false) {
+    // The pet runs on real seconds, not the frame loop's clamped dt (0.05 s): on a slow machine (1 fps) "5 s still",
+    // the appear/leave fades and the trick would otherwise take 20x longer. Never less than dt, at most 2 s (a tab that slept).
+    const real = t - this.lastT; this.lastT = t;
+    const step = real > dt ? Math.min(real, 2) : dt;
     const order = this.order; order.length = 0;
     for (const [id, s] of this.sims) {
-      if (!stepPet(s, dt, t, calm)) { this.gone.push(id); continue; }
+      if (!stepPet(s, step, t, calm)) { this.gone.push(id); continue; }
       if (!s.hidden) order.push(s);
     }
     if (this.gone.length) { for (const id of this.gone) this.sims.delete(id); this.gone.length = 0; }
