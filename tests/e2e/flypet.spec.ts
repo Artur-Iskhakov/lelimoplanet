@@ -40,13 +40,11 @@ test('pet fly: door -> follow -> shoulder; home / out and the Moonwalk on two br
     await fly(a, { act: 'stage', stage: 'jump', ts: 11 }, 'p.stages.length === 1');
     await fly(a, { act: 'stage', stage: 'drive', ts: 12 }, 'p.stages.length === 2');
     await fly(a, { act: 'stage', stage: 'blue', ts: 13 }, 'p.stages.length === 3');
-    // FC-05: the pet is there within 2 s of the release (timed inside the page: a software-GL frame can take a while), at the Institute door
-    const ms = await a.evaluate(() => new Promise<number>(res => {
-      const w = window as any, t = performance.now();
-      w.__ui.send({ t: 'flypet', act: 'release' });
-      const iv = setInterval(() => { if (w.__leo.flyPets.sims.size === 1) { clearInterval(iv); res(performance.now() - t); } }, 10);
-    }));
-    expect(ms).toBeLessThan(2000);
+    // FC-05: the pet exists in the very task that handles the server's answer (no wall-clock limit here: a software-GL frame
+    // can take over a second; "appears on the first frame, well inside 2 s" is checked with a fake clock in tests/client/flypet.test.ts)
+    await leo(a, `ui.send({ t: 'flypet', act: 'release' });`);
+    const there = await a.waitForFunction(() => { const w = window as any; return w.__ui.state.you?.pet?.released ? { n: w.__leo.flyPets.sims.size } : false; }, null, { timeout: 30_000, polling: 50 });
+    expect(await there.jsonValue()).toEqual({ n: 1 });
     await waitLeo(a, 'pets.stats().drawn === 1');
     await expect(a.getByTestId('petdock')).toHaveAttribute('data-out', '1');
     await waitLeo(a, '[...pets.sims.values()].every(s => Math.hypot(s.x - l.me.x, s.z - l.me.z) < 1.6 && s.show === 1)');
@@ -56,12 +54,12 @@ test('pet fly: door -> follow -> shoulder; home / out and the Moonwalk on two br
     await expect(b.getByTestId('petdock')).toHaveCount(0); // Ben has no fly: no dock for him
 
     // FC-06: the key sends it home, both browsers see it leave; the button calls it back
-    await a.locator('body').click({ position: { x: 5, y: 5 } }).catch(() => {});
     await a.keyboard.press('Digit2');
     await expect(a.getByTestId('petdock')).toHaveAttribute('data-out', '0');
     await waitLeo(a, 'pets.sims.size === 0');
     await waitLeo(b, 'pets.sims.size === 0');
     await a.waitForTimeout(1100); // the dock sends one message a second at most
+    // a locked mouse cannot click the HUD: Esc frees it (the pause menu opens, the dock stays on top of it)
     await a.evaluate(() => document.exitPointerLock?.());
     await a.getByTestId('pet-toggle').click();
     await expect(a.getByTestId('petdock')).toHaveAttribute('data-out', '1');
@@ -80,6 +78,17 @@ test('pet fly: door -> follow -> shoulder; home / out and the Moonwalk on two br
     await a.waitForTimeout(1100);
     await a.locator('.petband[data-band="2"]').click();
     await waitLeo(b, '[...pets.sims.values()][0].band === 2');
+    await a.waitForTimeout(1100);
+    await a.evaluate(() => document.getElementById('menu')!.classList.add('hidden')); // keys work on the field, not in a panel
+    await a.keyboard.press('Digit4'); // the band key: the next colour
+    await waitLeo(b, '[...pets.sims.values()][0].band === 3');
+
+    // a picture for the reviewers (camera close, the pet with its band next to its owner)
+    await a.evaluate(() => document.getElementById('menu')!.classList.add('hidden'));
+    await leo(a, 'l.me.camDist = 3; l.me.camPitch = 0.25; ui.set({ tutorial: -1 });');
+    await waitLeo(a, '[...pets.sims.values()][0].trickT === 0');
+    await a.waitForTimeout(1500);
+    await a.screenshot({ path: test.info().outputPath('flypet.png') });
 
     // the honest "?" chip: a robot, made big, no brain inside; nothing here is labelled "real"
     await a.locator('.petdock .why-chip').click();
@@ -91,25 +100,19 @@ test('pet fly: door -> follow -> shoulder; home / out and the Moonwalk on two br
     // FC-08: 12 pets out are still 2 draw calls more than no pet at all
     await leo(a, `for (let i = 0; i < 11; i++) pets.sync(9000 + i, 1 + 8 * (i % 4), { x: l.me.x + 1 + i * 0.4, y: l.me.y, z: l.me.z + 2, yaw: 0, speed: 0 }, false);`);
     await waitLeo(a, 'pets.stats().drawn === 12');
-    // same paused scene and camera, with the 12 pets and then without them
-    const calls12 = await framesCalls(a);
-    await leo(a, 'pets.clear();');
-    const calls0 = await framesCalls(a);
-    console.log('FLYPET-PERF', JSON.stringify({ calls0, calls12, trisPerPet: await leo(a, 'return pets.stats().trisPerPet;') }));
-    expect(calls12 - calls0).toBeLessThanOrEqual(2);
-    expect(calls12 - calls0).toBeGreaterThan(0);
+    // the very same paused frame drawn twice: with the 12 pets and with the two pet meshes hidden
+    await a.evaluate(() => { (window as any).__pause = true; (window as any).__steps = 0; });
+    await a.waitForTimeout(300);
+    const perf = await a.evaluate(() => {
+      const l = (window as any).__leo, r = l.engine.renderer, pets = l.flyPets;
+      const draw = (on: boolean) => { pets.body.visible = pets.wings.visible = on; r.info.reset(); r.render(l.engine.scene, l.engine.camera); return { calls: r.info.render.calls, tris: r.info.render.triangles }; };
+      const with12 = draw(true), without = draw(false);
+      pets.body.visible = pets.wings.visible = true;
+      return { with12, without, trisPerPet: pets.stats().trisPerPet };
+    });
+    console.log('FLYPET-PERF', JSON.stringify(perf));
+    expect(perf.with12.calls - perf.without.calls).toBe(2);
+    expect(perf.with12.tris - perf.without.tris).toBeLessThanOrEqual(12 * 300);
     expect(errors).toEqual([]);
   } finally { await ctxA.close(); await ctxB.close(); await srv.stop(); }
 });
-
-/** Draw calls of one frame with the game paused (same camera, same scene): the smallest of a few frames, so a passing particle does not count. The page stays paused. */
-async function framesCalls(p: Page): Promise<number> {
-  let best = Infinity;
-  for (let i = 0; i < 4; i++) {
-    await p.evaluate(() => { (window as any).__pause = true; (window as any).__steps = 1; });
-    await p.waitForFunction(() => (window as any).__steps === 0, null, { timeout: 30_000, polling: 50 });
-    await p.waitForTimeout(150);
-    best = Math.min(best, await p.evaluate(() => (window as any).__leo.engine.renderer.info.render.calls));
-  }
-  return best;
-}

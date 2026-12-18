@@ -137,6 +137,7 @@ describe('pet fly: view (2 draw calls for all pets)', () => {
     pets.update(0, DT, cam);
     expect(pets.stats()).toMatchObject({ pets: 30, drawn: 12, calls: 2 });
     expect(scene.children.length).toBe(2);
+    expect((pets.wings.material as THREE.Material).forceSinglePass).toBe(true); // a two-sided transparent mesh would otherwise be drawn twice
     for (const im of [pets.body, pets.wings]) { expect(im.castShadow).toBe(false); expect((im.material as THREE.MeshLambertMaterial).map).toBeNull(); }
   });
 

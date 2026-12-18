@@ -3,6 +3,10 @@
 .petdock button { pointer-events: auto; cursor: pointer; font: inherit; color: var(--ink); }
 .petdock .petbtn { position: relative; width: 58px; height: 58px; border-radius: 12px; border: 2px solid var(--line); background: var(--glass); font-size: 28px; line-height: 1; display: flex; align-items: center; justify-content: center; }
 .petdock .petbtn[aria-pressed="true"] { border-color: var(--cyan); }
+.petdock .petbands .key { font-size: 12px; color: var(--dim); }
+.petdock.little .petbands .key { display: none; }
+/* shop, trade and crew panels cover the field: the dock steps aside. It stays over the Esc menu: a locked mouse cannot click the HUD, so Esc is how a mouse player reaches these buttons (the keys 2 / 3 / 4 always work) */
+body:has(#shop:not(.hidden), #trade:not(.hidden), #crewp:not(.hidden)) .petdock { display: none; }
 .petdock .petbtn .key { position: absolute; left: 5px; top: 2px; font-size: 12px; color: var(--dim); }
 .petdock .petbtn .st { position: absolute; right: 2px; bottom: 0; font-size: 16px; }
 .petdock .petbtn:focus-visible, .petdock .petband:focus-visible { outline: 3px solid #ffd54a; outline-offset: 2px; }

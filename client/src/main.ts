@@ -42,9 +42,9 @@ import { isNight } from '../../shared/config';
 import { pickObjective, type Pt } from '../../shared/objective';
 import { buildingCard } from '../../shared/buildingInfo';
 import { ObjectiveView } from './objective';
-import { startNeuroBridge } from './neuroBridge';
-import { FlyPets, PET_KEY, PET_TRICK_KEY, petText } from './flyPet';
-import { petToggle, petTrick } from './ui/flypet';
+import { forgetLabFly, startNeuroBridge } from './neuroBridge';
+import { FlyPets, PET_BAND_KEY, PET_KEY, PET_TRICK_KEY, petText } from './flyPet';
+import { petBandNext, petToggle, petTrick } from './ui/flypet';
 import { packPet } from '../../shared/flypet';
 import { quietRandom } from './quietRandom';
 
@@ -119,7 +119,7 @@ mountUI($('ui-root'));
 mountWhyWorld();
 ui.send = m => net?.send(m);
 // 🪰 the Neuro Lab tab (no server connection of its own) earns Molly Stars through this tab
-const neuroBridge = startNeuroBridge(m => ui.send(m), () => inGame && !!net, () => ui.state.toyMenu);
+const neuroBridge = startNeuroBridge(m => ui.send(m), () => inGame && !!net, () => ui.state.toyMenu, () => you?.pet);
 ui.onClose = () => lock();
 let riding = 0;
 let lastBiome = -1;
@@ -297,7 +297,7 @@ function wireNet(n: Net) {
     } else { toast(m.msg, 'bad'); sfx.err(); }
   });
   n.on('deleteResult', m => { if (!m.ok) ui.set({ deleteMsg: m.msg, deleteBusy: false }); }); // VS-19: only a refusal arrives here; success arrives as `kicked.deleted`
-  n.on('kicked', m => { if (m.deleted) store.set('name', ''); /* VS-19: forget the saved nickname so the login screen starts clean */ n.onClose = null; lost(m.msg); });
+  n.on('kicked', m => { if (m.deleted) { store.set('name', ''); forgetLabFly(); } /* VS-19: forget the saved nickname so the login screen starts clean */ n.onClose = null; lost(m.msg); });
   n.on('welcome', m => {
     if (reconnecting || inGame) resetWorldState();
     const wasReconnect = reconnecting;
@@ -390,6 +390,7 @@ function wireNet(n: Net) {
   n.on('library', m => ui.set({ library: m.attempts }));
   // 🪰 the answer to my own flypet message (the Lab's release, the pet button, the trick, the band)
   n.on('flypet', m => {
+    neuroBridge.flypet(m); // the Lab tab shows the new state
     if (you) { you = { ...you, pet: m.pet }; ui.set({ you }); syncMyPet(true); }
     if (!m.ok) return; // refused (too fast, not yet): nothing to show, the button simply did nothing
     if (m.up === 'release') { const line = `${petText('first1')} ${petText('first2')}`; toast(`🪰 ${line}`); speak(line); }
@@ -1052,6 +1053,7 @@ window.addEventListener('keydown', e => {
     }
     if (e.code === PET_KEY) petToggle(); // 🪰 send my fly home / call it
     if (e.code === PET_TRICK_KEY) petTrick(); // 🪰 Moonwalk (level 2)
+    if (e.code === PET_BAND_KEY) petBandNext(); // 🪰 next band colour (level 2)
     if (e.code === 'Digit1') { if ((you?.superCharge ?? 0) >= 100) net?.send({ t: 'super' }); else toast('Super is charging — zap bots to fill it!'); }
     if (e.code === 'KeyF') zap();
     if (e.code === 'KeyZ') { if (riding) net?.send({ t: 'ride', id: 0 }); else if (you?.arts.rover) net?.send({ t: 'ability', a: 'rover' }); else toast('You need a Moon Rover — buy it at the Levi Shop.', 'bad'); }

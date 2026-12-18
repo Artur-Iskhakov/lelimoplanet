@@ -22,6 +22,9 @@ export function petToggle() { const p = pet(); return !!p?.released && send({ t:
 export function petTrick() { const p = pet(); return !!p?.released && p.out && p.level >= 2 && send({ t: 'flypet', act: 'trick' }); }
 export function petBand(band: number) { const p = pet(); return !!p?.released && bandAllowed(band, p.level) && p.band !== band && send({ t: 'flypet', act: 'band', band }); }
 
+/** The band key: the next colour (no band -> teal -> orange -> violet -> no band). */
+export function petBandNext() { const p = pet(); return !!p?.released && p.out && p.level >= 2 && petBand((p.band + 1) % BAND_COLORS.length); }
+
 const isLittle = () => { try { return localStorage.getItem('leo.little') === '1'; } catch { return false; } };
 const hex = (c: number) => '#' + c.toString(16).padStart(6, '0');
 
@@ -38,6 +41,7 @@ export function FlyPetDock() {
       <WhyChip claims={PET_TEXT.why.claims} line={petText('why')} more={more} label={PET_TEXT.why.label} lang="en" links={false} name="robot fly" />
       {lvl2 && (
         <fieldset class="petbands" aria-label={petText('band')}>
+            <span class="key" aria-hidden="true">4</span>
             {[0, 1, 2, 3].map(b => (
               <button type="button" class="petband" data-band={b} aria-pressed={p.band === b} aria-label={petText(`band${b}` as PetTextKey)} title={petText(`band${b}` as PetTextKey)}
                 style={b ? { background: hex(BAND_COLORS[b]) } : undefined} onClick={() => petBand(b)}>{b ? '' : '✕'}</button>

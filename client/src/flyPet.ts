@@ -61,6 +61,7 @@ export const BAND_COLORS: readonly number[] = [0x000000, 0x2fc4b2, 0xff9f43, 0x9
 /** Keys (KeyboardEvent.code). Every letter is taken in the game tab, so the pet sits next to "1 = Super". */
 export const PET_KEY = 'Digit2';
 export const PET_TRICK_KEY = 'Digit3';
+export const PET_BAND_KEY = 'Digit4'; // next band colour (level 2)
 
 // ------------------------------------------------------------------------------------------------------------- motion
 /** GAME_RULE numbers of the field pet (metres, seconds). */
@@ -249,20 +250,21 @@ export function makePetBodyGeometry(): THREE.BufferGeometry {
   const SHELL = 0xece8e2, PANEL = 0xd9a45b, THORAX = 0xc9c4bc, EYE = 0xc8503c, LEG = 0x8c918d, BANG = 0xffd23f;
   const parts: THREE.BufferGeometry[] = [];
   // abdomen: ceramic shell with two amber panels (vertex colours, no texture)
-  parts.push(piece(new THREE.SphereGeometry(1, 8, 4), (_x, _y, z) => (z < -0.17 || (z > -0.125 && z < -0.085) ? PANEL : SHELL), PART_BODY, TRS(0, 0, -0.11, 0.075, 0.068, 0.12, Math.PI / 2)));
-  parts.push(piece(new THREE.SphereGeometry(1, 8, 4), THORAX, PART_BODY, TRS(0, 0.015, 0.02, 0.07, 0.07, 0.08)));
-  parts.push(piece(new THREE.SphereGeometry(1, 7, 4), SHELL, PART_BODY, TRS(0, 0.02, 0.115, 0.06)));
+  parts.push(piece(new THREE.SphereGeometry(1, 8, 5), (_x, _y, z) => (z < -0.17 || (z > -0.125 && z < -0.085) ? PANEL : SHELL), PART_BODY, TRS(0, 0, -0.11, 0.075, 0.12, 0.068, Math.PI / 2)));
+  parts.push(piece(new THREE.SphereGeometry(1, 7, 4), THORAX, PART_BODY, TRS(0, 0.015, 0.02, 0.07, 0.07, 0.08)));
+  parts.push(piece(new THREE.SphereGeometry(1, 6, 4), SHELL, PART_BODY, TRS(0, 0.02, 0.115, 0.06)));
   for (const sx of [-1, 1]) {
     parts.push(piece(new THREE.SphereGeometry(1, 5, 3), EYE, PART_BODY, TRS(sx * 0.04, 0.036, 0.135, 0.036))); // red eyes, matte
-    parts.push(piece(new THREE.ConeGeometry(0.008, 0.045, 3, 1, true), LEG, PART_BODY, TRS(sx * 0.016, 0.03, 0.185, 1, 1, 1, 1.25, 0, sx * -0.35))); // antenna
-    parts.push(piece(new THREE.OctahedronGeometry(0.014), PANEL, PART_BODY, TRS(sx * 0.07, 0.035, -0.03))); // haltere knob (behind the wing)
-    for (const lz of [0.06, 0.01, -0.04]) parts.push(piece(new THREE.ConeGeometry(0.014, 0.1, 3, 1, true), LEG, PART_BODY, TRS(sx * 0.075, -0.055, lz, 1, 1, 1, 0, 0, sx * -0.75)));
+    parts.push(piece(new THREE.ConeGeometry(0.01, 0.03, 3, 1, true), LEG, PART_BODY, TRS(sx * 0.016, 0.03, 0.178, 1, 1, 1, 1.25, 0, sx * -0.35))); // antenna (a short stub)
+    parts.push(piece(new THREE.TetrahedronGeometry(0.018), PANEL, PART_BODY, TRS(sx * 0.072, 0.03, -0.03))); // haltere knob (behind the wing)
+    // six short legs: the wide end is the foot (a rounded toy peg, not a spike)
+    for (const lz of [0.06, 0.01, -0.04]) parts.push(piece(new THREE.CylinderGeometry(0.011, 0.02, 0.085, 3, 1, true), LEG, PART_BODY, TRS(sx * 0.07, -0.05, lz, 1, 1, 1, 0, 0, sx * 0.55)));
   }
   // the band (a ring between thorax and abdomen): hidden per pet unless a band colour is chosen
-  parts.push(piece(new THREE.CylinderGeometry(1, 1, 1, 8, 1, true), 0xffffff, PART_BAND, TRS(0, 0.006, -0.035, 0.07, 0.03, 0.068, Math.PI / 2)));
+  parts.push(piece(new THREE.CylinderGeometry(1, 1, 1, 6, 1, true), 0xffffff, PART_BAND, TRS(0, 0.006, -0.035, 0.074, 0.03, 0.072, Math.PI / 2)));
   // the "!" shape of the startle (bar + dot): hidden per pet unless it is startled
   parts.push(piece(new THREE.CylinderGeometry(0.024, 0.013, 0.11, 5, 1, true), BANG, PART_BANG, TRS(0, 0.33, 0)));
-  parts.push(piece(new THREE.OctahedronGeometry(0.019), BANG, PART_BANG, TRS(0, 0.235, 0)));
+  parts.push(piece(new THREE.TetrahedronGeometry(0.024), BANG, PART_BANG, TRS(0, 0.235, 0)));
   const geo = mergeGeometries(parts)!;
   for (const p of parts) p.dispose();
   return geo;
@@ -270,7 +272,7 @@ export function makePetBodyGeometry(): THREE.BufferGeometry {
 /** One wing blade: a flat ellipse from the hinge (origin) along +X. Six instances per pet. */
 export function makePetWingGeometry(): THREE.BufferGeometry {
   const g = new THREE.CircleGeometry(1, 6);
-  g.applyMatrix4(TRS(0.14, 0, 0, 0.14, 1, 0.06, -Math.PI / 2));
+  g.applyMatrix4(TRS(0.14, 0, 0, 0.14, 0.06, 1, -Math.PI / 2));
   g.deleteAttribute('uv');
   return g;
 }
@@ -306,7 +308,7 @@ export class FlyPets {
     };
     bodyMat.customProgramCacheKey = () => 'fly-pet-body';
     this.body = new THREE.InstancedMesh(bodyGeo, bodyMat, max);
-    const wingMat = new THREE.MeshLambertMaterial({ color: 0xf4f6f8, transparent: true, opacity: 0.3, depthWrite: false, side: THREE.DoubleSide });
+    const wingMat = new THREE.MeshLambertMaterial({ color: 0xf4f6f8, transparent: true, opacity: 0.3, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true }); // single pass: three would draw a two-sided transparent mesh twice (3 calls)
     this.wings = new THREE.InstancedMesh(makePetWingGeometry(), wingMat, max * WINGS_PER_PET);
     for (const im of [this.body, this.wings]) {
       im.name = im === this.body ? 'fly-pet-bodies' : 'fly-pet-wings';
