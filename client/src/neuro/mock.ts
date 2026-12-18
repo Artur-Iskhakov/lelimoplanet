@@ -27,6 +27,7 @@ export class MockBrain implements BrainPort {
   private last = 0;
   private opto: { idx: number[]; hz: number }[] = [];
   private silent = new Set<number>();
+  private backHz = 0; // MDN switched on by light (Fly School ▼): the fake L1 has no MDN circuit, so the rate is passed on
   private buf = new Uint32Array(1 << 15);
 
   constructor(private neurons: NeuronTable, mbData: MBData) {
@@ -50,9 +51,10 @@ export class MockBrain implements BrainPort {
       case 'control': if (m.running !== undefined) this.running = m.running; if (m.speed !== undefined) this.speed = m.speed; break;
       case 'probe': { const p = this.mb.probe(m.odor); setTimeout(() => this.emit({ t: 'probe', id: m.id, valence: p.valence, kcActive: p.kcActive }), 0); break; }
       case 'opto': {
-        this.opto = []; this.silent.clear();
+        this.opto = []; this.silent.clear(); this.backHz = 0;
         for (const r of m.rules) {
           const idx = this.neurons.select({ types: r.types, side: r.side });
+          if (r.mode === 'on' && r.types.includes('MDN')) this.backHz = r.hz ?? 150;
           if (r.mode === 'on') this.opto.push({ idx, hz: r.hz ?? 150 }); else for (const i of idx) this.silent.add(i);
         }
         break;
@@ -83,7 +85,7 @@ export class MockBrain implements BrainPort {
     fire(c.dopamine.DAN_PAM.idx, this.rf.pam * 120); // PPL1 is not driven in L1 (as in sim.ts)
     const motor: Record<MotorKey, number> = {
       walkL: s.walkL * 0.9, walkR: s.walkR * 0.9, turnL: s.steerL * 0.9 + s.loomR * 0.3, turnR: s.steerR * 0.9 + s.loomL * 0.3,
-      mn9: Math.max(0, s.sugar * 0.6 - s.bitter * 0.5), gf: Math.max(s.loomL, s.loomR) > 90 ? 120 : 0, groom: Math.max(s.joL, s.joR) * 0.2, back: Math.max(s.loomL, s.loomR) * 0.15,
+      mn9: Math.max(0, s.sugar * 0.6 - s.bitter * 0.5), gf: Math.max(s.loomL, s.loomR) > 90 ? 120 : 0, groom: Math.max(s.joL, s.joR) * 0.2, back: Math.max(s.loomL, s.loomR) * 0.15 + this.backHz * 0.9,
     };
     const ms = c.motors;
     fire(ms.walkL.idx, motor.walkL); fire(ms.walkR.idx, motor.walkR); fire(ms.turnL.idx, motor.turnL); fire(ms.turnR.idx, motor.turnR);
