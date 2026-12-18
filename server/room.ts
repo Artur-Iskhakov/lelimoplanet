@@ -26,6 +26,8 @@ import { progressMethods } from './world/progress';
 import { pingsMethods } from './world/pings';
 import { arcadeMethods } from './world/arcade';
 import { neuroMethods } from './world/neuro';
+import { flyPetMethods } from './world/flypet';
+import { flyView } from '../shared/flypet';
 import { dangerMethods } from './world/danger';
 import { ZONE_COIN_VALUE } from '../shared/danger';
 import { effectiveStreak, WEEK_TASKS, weekKey } from '../shared/progress';
@@ -195,6 +197,7 @@ export class World {
       junior: { right: p.profile.junior?.right ?? 0, hat: p.profile.junior?.hat ?? 0 },
       week: { count: p.profile.mollyWeek?.week === weekKey() ? p.profile.mollyWeek.count : 0, need: WEEK_TASKS, streak: effectiveStreak(p.profile.mollyWeek) },
       gearTuned: Object.fromEntries(Object.entries(p.profile.gearTuned ?? {}).filter(([, u]) => (u ?? 0) > Date.now()).map(([k, u]) => [k, Math.round(((u ?? 0) - Date.now()) / 1000)])),
+      pet: flyView(p.profile.flyPet),
       team: this.team ? { title: this.team.def.title, goal: this.team.def.goal, prog: this.team.prog, count: this.team.def.count, reward: this.team.def.reward, secsLeft: Math.max(0, Math.round(this.team.endsAt - t)) } : null,
     };
   }
@@ -318,4 +321,4 @@ export class World {
 }
 
 // attach the methods that live in server/world/*.ts
-Object.assign(World.prototype, clansMethods, raidsMethods, teamplayMethods, learningMethods, itemsMethods, missionsMethods, movementMethods, combatMethods, economyMethods, botsMethods, buildingMethods, rocketsMethods, siegeMethods, planetsMethods, toyMethods, callsMethods, progressMethods, pingsMethods, arcadeMethods, neuroMethods, dangerMethods, crewsMethods, eventsMethods, playersMethods);
+Object.assign(World.prototype, clansMethods, raidsMethods, teamplayMethods, learningMethods, itemsMethods, missionsMethods, movementMethods, combatMethods, economyMethods, botsMethods, buildingMethods, rocketsMethods, siegeMethods, planetsMethods, toyMethods, callsMethods, progressMethods, pingsMethods, arcadeMethods, neuroMethods, flyPetMethods, dangerMethods, crewsMethods, eventsMethods, playersMethods);

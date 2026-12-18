@@ -1,4 +1,7 @@
-node_modules/
+# no trailing slash: builders symlink node_modules into their worktree
+node_modules
+# agent worktrees (one per parallel builder)
+.claude/worktrees/
 data/
 .runtime/
 *.log

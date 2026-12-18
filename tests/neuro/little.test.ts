@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { ExperimentRunner } from '../../client/src/neuro/experiments';
 import { LINES, LITTLE_CARDS, RESULT_CLAIMS, LITTLE_CHOICES, LITTLE_WINDOW_MS, SMELL_SHAPE, choiceOf, filledCount, isLittlePath, lineForNarration, nudgeFor, resultLine, resultPictures, smellShape } from '../../client/src/neuro/little';
 import { World } from '../../client/src/neuro/world';
+import { FLY_LINES, PLANNED_CLAIMS } from '../../client/src/neuro/flySchoolText';
 
 const ids = new Set((JSON.parse(readFileSync('science/claims.json', 'utf8')) as { id: string }[]).map(c => c.id));
 
@@ -119,5 +120,30 @@ describe('little path: lines stand on registry claims (spec §4)', () => {
   it('the made-up smell and the reflex sentence are said', () => {
     expect(LINES.teach.en).toContain('made-up'); expect(LINES.teach.claims).toContain('neuro-made-up-smells');
     expect(LINES.jump.en).toContain('That was a reflex: no learning needed'); expect(LINES.jump.claims).toContain('neuro-giant-fiber-escape-reflex');
+  });
+});
+
+describe('Fly School: every science line stands on registry claims (FP-15)', () => {
+  it('each claim id exists in science/claims.json; a planned id is one of the spec §10 NEW ids (or already in the registry)', () => {
+    for (const [k, l] of Object.entries(FLY_LINES) as [string, { claims: readonly string[]; planned?: readonly string[]; labels: readonly string[]; where: string }][]) {
+      for (const c of l.claims) expect(ids.has(c), `${k}: ${c}`).toBe(true);
+      for (const c of l.planned ?? []) expect(ids.has(c) || (PLANNED_CLAIMS as readonly string[]).includes(c), `${k}: ${c}`).toBe(true);
+      expect(l.labels.length, k).toBeGreaterThan(0);
+      // a line that says something about the real world or the model must name a claim (now or planned)
+      if (l.labels.some(x => x === 'REAL' || x === 'MODEL' || x === 'FICTION')) expect(l.claims.length + (l.planned?.length ?? 0), k).toBeGreaterThan(0);
+    }
+  });
+  it('lines reused from the little path keep the little path claims', () => {
+    for (const k of ['jump', 'teach', 'hit', 'help', 'test'] as const) {
+      expect(FLY_LINES[k].en).toBe(LINES[k].en); expect(FLY_LINES[k].ru).toBe(LINES[k].ru);
+      for (const c of LINES[k].claims) expect(FLY_LINES[k].claims).toContain(c);
+    }
+    expect(FLY_LINES.driveDone.en).toBe(LINES.eat.en);
+  });
+  it('the child never hears "dopamine" or "optogenetics"; cell names appear only on the wire lines', () => {
+    for (const [k, l] of Object.entries(FLY_LINES)) if (l.where === 'spoken') for (const lang of ['en', 'ru'] as const) {
+      expect(l[lang], k).not.toMatch(/dopamine|optogenetic|дофамин|оптогенет/i);
+      if (!k.startsWith('wire')) expect(l[lang], k).not.toMatch(/P9|DNa02|MDN/);
+    }
   });
 });

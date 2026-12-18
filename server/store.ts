@@ -54,6 +54,8 @@ export interface Profile {
   arcade?: { best: number[]; day: string; wins: number; played: number };
   /** 🪰 Neuro Lab achievements: kinds ever achieved (firsts pay once), stars from repeats today (daily cap) */
   neuro?: import('../shared/neuro').NeuroState;
+  /** 🪰 Fly School + pet fly: finished stages, released, out, practice lessons, band, dedupe nonces (never times) */
+  flyPet?: import('../shared/flypet').FlyPetState;
   /** 🔧 gear tuned with Lab knowledge: gadget → until (ms) */
   gearTuned?: Partial<Record<import('../shared/artifacts').ArtifactId, number>>;
   /** 🗓️ weekly streak: right Lab answers this week, last week that counted, streak length, freezes */
