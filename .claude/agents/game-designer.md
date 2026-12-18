@@ -2,7 +2,7 @@
 name: game-designer
 description: Game designer for systems, levels, economy and UX for ages 5+, including the 'My project' meta-loop. Use to write one-pagers/specs with acceptance criteria and balance tables before any build.
 tools: Read, Grep, Glob, Write, Edit
-model: sonnet
+model: fable
 effort: medium
 ---
 

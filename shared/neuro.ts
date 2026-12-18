@@ -2,6 +2,7 @@
 // posts it on a BroadcastChannel; the game tab forwards it to the server, which pays stars with caps.
 // The rules live here so the server, the game client, the Neuro Lab page and the tests share one source.
 
+import { isFlyStage, type FlyPetView, type FlyStage, type FlyWhy } from './flypet';
 import { tmValid, type TmKind } from './telemetry';
 
 export const NEURO_KINDS = ['reflex', 'memory', 'tmaze', 'apl', 'opto'] as const;
@@ -69,6 +70,17 @@ export function neuroText(kind: NeuroKind, a: NeuroAward): string {
 }
 
 // ------------------------------------------------------------- BroadcastChannel messages between the two tabs
+const FLY_WHYS: readonly FlyWhy[] = ['order', 'dup', 'early', 'level', 'slow'];
+const smallInt = (v: unknown, max: number) => (typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= max ? v : null);
+/** A pet view from another tab (untrusted): known stages only, small integers. */
+function parseFlyView(d: unknown): FlyPetView | null {
+  if (!d || typeof d !== 'object') return null;
+  const v = d as Record<string, unknown>;
+  if (!Array.isArray(v.stages) || v.stages.length > 7 || !v.stages.every(isFlyStage)) return null;
+  const level = smallInt(v.level, 4), practice = smallInt(v.practice, 1e6), band = smallInt(v.band, 7);
+  if (level === null || practice === null || band === null) return null;
+  return { stages: [...v.stages] as FlyStage[], released: v.released === true, out: v.out === true, level, practice, band };
+}
 export type NeuroBus =
   /** Neuro Lab page → game tab: an experiment succeeded */
   | { t: 'neuroAch'; kind: NeuroKind; ts: number }
@@ -77,7 +89,13 @@ export type NeuroBus =
   /** Neuro Lab page → game tab: telemetry number (the game tab forwards it as `tm`) */
   | { t: 'neuroTm'; k: TmKind; v: number }
   /** game tab answers; ready = logged in and connected; little = a little-astronaut profile (U9): open the little path */
-  | { t: 'neuroPong'; ready: boolean; little: boolean }
+  | { t: 'neuroPong'; ready: boolean; little: boolean; pet?: FlyPetView }
+  /** 🪰 Neuro Lab page → game tab: a Fly School stage was finished (ts = random nonce for dedupe) */
+  | { t: 'neuroFly'; stage: FlyStage; ts: number }
+  /** 🪰 Neuro Lab page → game tab: open the hatch (release the pet) */
+  | { t: 'neuroFlyAct'; act: 'release' }
+  /** 🪰 game tab → Neuro Lab page: the server's pet state */
+  | { t: 'neuroFlyState'; pet: FlyPetView; why?: FlyWhy }
   /** game tab → Neuro Lab page: the server's answer */
   | { t: 'neuroStars'; kind: NeuroKind; stars: number; first: boolean; text: string };
 
@@ -89,7 +107,10 @@ export function parseNeuroBus(d: unknown): NeuroBus | null {
     case 'neuroAch': return isNeuroKind(m.kind) && typeof m.ts === 'number' && Number.isFinite(m.ts) ? { t: 'neuroAch', kind: m.kind, ts: m.ts } : null;
     case 'neuroTm': return tmValid(m.k, m.v) && (m.k === 'neuro_open' || m.k === 'neuro_goal') ? { t: 'neuroTm', k: m.k, v: m.v as number } : null;
     case 'neuroPing': return { t: 'neuroPing' };
-    case 'neuroPong': return { t: 'neuroPong', ready: m.ready === true, little: m.little === true };
+    case 'neuroPong': { const pet = parseFlyView(m.pet); return pet ? { t: 'neuroPong', ready: m.ready === true, little: m.little === true, pet } : { t: 'neuroPong', ready: m.ready === true, little: m.little === true }; }
+    case 'neuroFly': return isFlyStage(m.stage) && typeof m.ts === 'number' && Number.isFinite(m.ts) ? { t: 'neuroFly', stage: m.stage, ts: m.ts } : null;
+    case 'neuroFlyAct': return m.act === 'release' ? { t: 'neuroFlyAct', act: 'release' } : null;
+    case 'neuroFlyState': { const pet = parseFlyView(m.pet); if (!pet) return null; const why = typeof m.why === 'string' && FLY_WHYS.includes(m.why as FlyWhy) ? (m.why as FlyWhy) : undefined; return why ? { t: 'neuroFlyState', pet, why } : { t: 'neuroFlyState', pet }; }
     case 'neuroStars': return isNeuroKind(m.kind) && typeof m.stars === 'number' && typeof m.text === 'string'
       ? { t: 'neuroStars', kind: m.kind, stars: m.stars, first: m.first === true, text: m.text.slice(0, 300) } : null;
   }

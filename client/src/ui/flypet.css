@@ -1,0 +1,18 @@
+/* 🪰 pet fly dock (bottom right). No pulse, no badge, no dot: nothing here calls the child back to the lab (safety S5). */
+.petdock { position: fixed; right: 16px; bottom: 24px; z-index: 25; display: flex; align-items: flex-end; gap: 8px; pointer-events: none; }
+.petdock button { pointer-events: auto; cursor: pointer; font: inherit; color: var(--ink); }
+.petdock .petbtn { position: relative; width: 58px; height: 58px; border-radius: 12px; border: 2px solid var(--line); background: var(--glass); font-size: 28px; line-height: 1; display: flex; align-items: center; justify-content: center; }
+.petdock .petbtn[aria-pressed="true"] { border-color: var(--cyan); }
+.petdock .petbands .key { font-size: 12px; color: var(--dim); }
+.petdock.little .petbands .key { display: none; }
+/* shop, trade and crew panels cover the field: the dock steps aside. It stays over the Esc menu: a locked mouse cannot click the HUD, so Esc is how a mouse player reaches these buttons (the keys 2 / 3 / 4 always work) */
+body:has(#shop:not(.hidden), #trade:not(.hidden), #crewp:not(.hidden)) .petdock { display: none; }
+.petdock .petbtn .key { position: absolute; left: 5px; top: 2px; font-size: 12px; color: var(--dim); }
+.petdock .petbtn .st { position: absolute; right: 2px; bottom: 0; font-size: 16px; }
+.petdock .petbtn:focus-visible, .petdock .petband:focus-visible { outline: 3px solid #ffd54a; outline-offset: 2px; }
+.petdock .petbands { display: flex; gap: 6px; align-items: center; border: 0; margin: 0; padding: 0; min-width: 0; }
+.petdock .petband { width: 44px; height: 44px; border-radius: 50%; border: 3px solid rgba(255, 255, 255, 0.35); background: var(--glass); font-size: 18px; line-height: 1; display: flex; align-items: center; justify-content: center; }
+.petdock .petband[aria-pressed="true"] { border-color: #fff; box-shadow: 0 0 0 2px #101a33; }
+.petdock.little .petbtn { width: 84px; height: 84px; font-size: 44px; border-radius: 22px; border-width: 4px; }
+.petdock.little .petband { width: 60px; height: 60px; }
+.petdock.little .petbtn .key { display: none; }

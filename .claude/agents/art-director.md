@@ -2,7 +2,7 @@
 name: art-director
 description: Art director and visual critic: keeps the art bible, writes Gemini prompt packs, judges every Gemini batch and game screenshot against ART_DIRECTION. Use after each image batch and before merging visual changes.
 tools: Read, Grep, Glob, Write, Edit
-model: sonnet
+model: fable
 effort: medium
 ---
 

@@ -3,6 +3,7 @@
 // (client/src/neuroBridge.ts) forwards it to the server and sends the answer back the same way.
 import type { TmKind } from '../../../shared/telemetry';
 import { NEURO_CHANNEL, NEURO_LABEL, parseNeuroBus, type NeuroBus, type NeuroKind } from '../../../shared/neuro';
+import type { FlyPetView, FlyWhy } from '../../../shared/flypet';
 import type { MotorKey, Reinforce } from './types';
 
 export interface DetectorFrame {
@@ -145,6 +146,8 @@ export interface LinkOptions {
   /** called each time a game tab becomes linked */
   onLinked?(): void;
   onStars(m: Extract<NeuroBus, { t: 'neuroStars' }>): void;
+  /** 🪰 Fly School: a logged-in game tab answered a ping (pet = the server's pet state, missing on an old game tab) or passed on the server's reply */
+  onPet?(pet: FlyPetView | undefined, why?: FlyWhy): void;
   pingMs?: number;
   /** no answer for this long → "open Leo Planet" */
   lostMs?: number;
@@ -189,6 +192,10 @@ export class NeuroLink {
   tm(k: Extract<TmKind, 'neuro_open' | 'neuro_goal'>, v: number) {
     if (this.linked && this.bus) this.bus.postMessage({ t: 'neuroTm', k, v } satisfies NeuroBus);
   }
+  /** 🪰 Fly School message for the game tab (dropped when no game tab is linked: FlySchool keeps it and sends it again) */
+  fly(m: Extract<NeuroBus, { t: 'neuroFly' | 'neuroFlyAct' }>) {
+    if (this.linked && this.bus) this.bus.postMessage(m);
+  }
   get pending() { return this.queue.length; }
   private flush() {
     if (!this.linked || !this.bus) return;
@@ -205,8 +212,9 @@ export class NeuroLink {
     const m = parseNeuroBus(d);
     if (m?.t === 'neuroPong') {
       if (m.little !== this.little) { this.little = m.little; this.o.onChange(); }
-      if (m.ready) { this.lastPong = this.clock(); this.setLinked(true); }
+      if (m.ready) { this.lastPong = this.clock(); this.setLinked(true); this.o.onPet?.(m.pet); }
     }
+    else if (m?.t === 'neuroFlyState') this.o.onPet?.(m.pet, m.why);
     else if (m?.t === 'neuroStars') this.o.onStars(m);
   }
 }

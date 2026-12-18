@@ -2,7 +2,7 @@
 name: playtest-researcher
 description: Saturday playtest protocol and synthesis: prepares PLAYTEST_SATURDAY checklist, digests stats/feedback/times and Artur's notes into fix/cut/keep decisions. Use Friday (prep) and Saturday evening (synthesis).
 tools: Read, Grep, Glob, Write, Edit
-model: sonnet
+model: fable
 effort: low
 ---
 

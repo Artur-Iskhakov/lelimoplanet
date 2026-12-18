@@ -327,6 +327,7 @@ function route(p: Player, m: ValidClientMsg) {
     case 'ping': w.onPing(p, m.x, m.z); break;
     case 'arcade': w.onArcade(p, m.act, m.a); break;
     case 'neuro': w.onNeuro(p, m.kind, m.ts); break;
+    case 'flypet': w.onFlyPet(p, m); break;
   }
 }
 

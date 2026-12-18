@@ -42,7 +42,11 @@ import { isNight } from '../../shared/config';
 import { pickObjective, type Pt } from '../../shared/objective';
 import { buildingCard } from '../../shared/buildingInfo';
 import { ObjectiveView } from './objective';
-import { startNeuroBridge } from './neuroBridge';
+import { forgetLabFly, startNeuroBridge } from './neuroBridge';
+import { FlyPets, PET_BAND_KEY, PET_KEY, PET_TRICK_KEY, petText } from './flyPet';
+import { petBandNext, petToggle, petTrick } from './ui/flypet';
+import { packPet } from '../../shared/flypet';
+import { quietRandom } from './quietRandom';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 /** Test hooks (window.__leo, __pause) only exist when the page is opened with ?test=1 */
@@ -70,6 +74,10 @@ addDeposits(engine.scene);
 const fx = new Fx(engine.scene);
 const coins = new CoinField(engine.scene);
 const base = new BaseView(engine.scene, fx, env);
+// 🪰 every pet fly of the scene (mine and the other players'): 2 draw calls in all (flyPet.ts). quietRandom: its objects must not shift the page's random stream
+const flyPets = quietRandom(() => new FlyPets(engine.scene));
+const petOwner = { x: 0, y: 0, z: 0, yaw: 0, speed: 0 };
+let botNear = false;
 if (!PRESETS[engine.preset].shadows) base.enableBlobs();
 // 🚪 gates let my team and our allies through
 setPassable(id => { const e = base.mods.get(id); if (e?.p.type !== 'gate') return false; const mine = clanOfName(myName), theirs = clanOfName(e.p.owner); return base.teamOf(e.p.owner) === base.teamOf(myName) || (!!mine && !!theirs && relOf(mine.id, theirs.id) === 'ally'); });
@@ -111,7 +119,7 @@ mountUI($('ui-root'));
 mountWhyWorld();
 ui.send = m => net?.send(m);
 // 🪰 the Neuro Lab tab (no server connection of its own) earns Molly Stars through this tab
-const neuroBridge = startNeuroBridge(m => ui.send(m), () => inGame && !!net, () => ui.state.toyMenu);
+const neuroBridge = startNeuroBridge(m => ui.send(m), () => inGame && !!net, () => ui.state.toyMenu, () => you?.pet);
 ui.onClose = () => lock();
 let riding = 0;
 let lastBiome = -1;
@@ -273,7 +281,7 @@ function resetWorldState() {
   for (const v of bots.values()) disposeTree(v.view.root);
   for (const v of npcs.values()) disposeTree(v.av.root);
   for (const [id, it] of items) { if (it.obj) disposeTree(it.obj); else coins.remove(id); }
-  remotes.clear(); bots.clear(); npcs.clear(); items.clear();
+  remotes.clear(); bots.clear(); npcs.clear(); items.clear(); flyPets.clear();
   base.reset();
 }
 
@@ -289,7 +297,7 @@ function wireNet(n: Net) {
     } else { toast(m.msg, 'bad'); sfx.err(); }
   });
   n.on('deleteResult', m => { if (!m.ok) ui.set({ deleteMsg: m.msg, deleteBusy: false }); }); // VS-19: only a refusal arrives here; success arrives as `kicked.deleted`
-  n.on('kicked', m => { if (m.deleted) store.set('name', ''); /* VS-19: forget the saved nickname so the login screen starts clean */ n.onClose = null; lost(m.msg); });
+  n.on('kicked', m => { if (m.deleted) { store.set('name', ''); forgetLabFly(); } /* VS-19: forget the saved nickname so the login screen starts clean */ n.onClose = null; lost(m.msg); });
   n.on('welcome', m => {
     if (reconnecting || inGame) resetWorldState();
     const wasReconnect = reconnecting;
@@ -324,11 +332,16 @@ function wireNet(n: Net) {
       if (id === myId) { myFlags = p[10]; myAvatar.setGold(p[11]); myAvatar.setLook(color, p[12]); myAvatar.setHat(p[15] ?? 0); continue; }
       seen.add(id);
       let r = remotes.get(id);
+      const isNew = !r;
       if (!r) { const av = new Avatar(color, name, p[12]); engine.scene.add(av.root); r = { av, ip: new Interp(), snap: p, zapT: 0, emoteT: 0, lastPos: new THREE.Vector3(x, y, z) }; remotes.set(id, r); }
+      // 🪰 the player's pet fly: PlayerSnap[16]; a change I see happen starts at the Institute door, a player I meet already has it at their side
+      petOwner.x = x; petOwner.y = y; petOwner.z = z; petOwner.yaw = yaw; petOwner.speed = 0;
+      flyPets.sync(id, p[16], petOwner, !isNew);
+      if (!isNew && (p[8] < r.snap[8] || ((p[10] & F.Frozen) && !(r.snap[10] & F.Frozen)))) flyPets.startle(id); // its owner was hit or frozen
       r.snap = p; r.ip.push({ t: now, x, y, z, yaw });
       r.av.setLook(color, p[12]); r.av.setSpecies(p[14] ?? 0); r.av.setHat(p[15] ?? 0);
     }
-    for (const [id, r] of remotes) if (!seen.has(id)) { disposeTree(r.av.root); remotes.delete(id); }
+    for (const [id, r] of remotes) if (!seen.has(id)) { disposeTree(r.av.root); remotes.delete(id); flyPets.drop(id); }
     const seenB = new Set<number>();
     for (const b of m.b) {
       const [id, kind, x, y, z, yaw] = b;
@@ -375,6 +388,15 @@ function wireNet(n: Net) {
     if (m.ok) { sfx.mission(); if (m.researched) { engine.shake(0.2); toast('🔬 Research complete!', 'good'); } } else sfx.err();
   });
   n.on('library', m => ui.set({ library: m.attempts }));
+  // 🪰 the answer to my own flypet message (the Lab's release, the pet button, the trick, the band)
+  n.on('flypet', m => {
+    neuroBridge.flypet(m); // the Lab tab shows the new state
+    if (you) { you = { ...you, pet: m.pet }; ui.set({ you }); syncMyPet(true); }
+    if (!m.ok) return; // refused (too fast, not yet): nothing to show, the button simply did nothing
+    if (m.up === 'release') { const line = `${petText('first1')} ${petText('first2')}`; toast(`🪰 ${line}`); speak(line); }
+    if (m.act === 'trick') flyPets.trick(myId);
+  });
+  n.on('flytrick', m => { flyPets.trick(m.id); }); // another player's pet does the Moonwalk (only the id travels)
   n.on('neuro', m => { toast(m.text, m.stars > 0 ? 'good' : ''); if (m.stars > 0) sfx.mission(); neuroBridge.reply(m); });
   n.on('env', m => env.set(m.phase, m.weather));
   n.on('gain', m => {
@@ -395,7 +417,7 @@ function wireNet(n: Net) {
     }
     if (m.id !== myId && m.kind !== 'pet' && !npc) { const r = remotes.get(m.id); if (r) r.zapT = 0.3; }
   });
-  n.on('kb', m => { myAvatar.flinch(); lastHurtAt = performance.now(); me.knock(m.vx, m.vy, m.vz); sfx.hurt(); engine.shake(0.45); engine.hitFlash(performance.now()); });
+  n.on('kb', m => { flyPets.startle(myId); myAvatar.flinch(); lastHurtAt = performance.now(); me.knock(m.vx, m.vy, m.vz); sfx.hurt(); engine.shake(0.45); engine.hitFlash(performance.now()); });
   n.on('tp', m => { me.x = m.x; me.y = m.y; me.z = m.z; me.vx = me.vy = me.vz = 0; me.kx = me.kz = 0; });
   n.on('poof', m => { fx.burst(m.x, m.y, m.z, m.color, 60, 8, 0.45); fx.ring(m.x, m.y - 0.6, m.z, m.color, 4, 0.4); sfx.poof(); });
   n.on('meteor', m => {
@@ -463,7 +485,7 @@ function wireNet(n: Net) {
       if (a) { fx.burst(a.x, a.y + 2.2, a.z, 0xffe07a, 30, 5, 0.35); }
     }
   });
-  n.on('freeze', m => { me.frozen = m.secs; sfx.freeze(); toast('❄️ You are frozen!', 'bad'); });
+  n.on('freeze', m => { flyPets.startle(myId); me.frozen = m.secs; sfx.freeze(); toast('❄️ You are frozen!', 'bad'); });
   n.on('chat', m => chatLine(`<b style="color:${hex(m.color)}">${esc(m.from)}:</b> ${esc(m.text)}`));
   n.on('sys', m => chatLine(esc(m.text), true));
   n.on('board', m => { boardRows = m.rows; ui.set({ board: m.rows }); if (!$('board').classList.contains('hidden')) renderBoard(); });
@@ -543,6 +565,11 @@ function addItem([id, kind, x, y, z, value]: ItemSnap) {
   items.set(id, { obj, kind, x, y, z, ph: Math.random() * 6, value });
 }
 
+/** 🪰 my own pet fly follows `you.pet` (released and out). live = the change happened while I play: it comes from the Institute door. */
+function syncMyPet(live: boolean) {
+  petOwner.x = me.x; petOwner.y = me.y; petOwner.z = me.z; petOwner.yaw = me.yaw; petOwner.speed = 0;
+  flyPets.sync(myId, you?.pet ? packPet(you.pet) : 0, petOwner, live);
+}
 function applyYou(y: YouState, first = false) {
   me.fitUntil = performance.now() + y.fitLeft * 1000;
   const prev = you?.coins ?? y.coins;
@@ -558,6 +585,7 @@ function applyYou(y: YouState, first = false) {
   you = y;
   base.mkOf = y.learn.mk ?? {};
   ui.set({ you: y });
+  syncMyPet(!first);
   $('h-stars').textContent = String(y.learn.stars);
   me.setArts(y.arts, y.gearTuned); me.life = y.life;
   if (me.driving !== y.rover) { me.driving = y.rover; if (!y.rover) { me.vx *= 0.3; me.vz *= 0.3; } }
@@ -1023,6 +1051,9 @@ window.addEventListener('keydown', e => {
       if (e.code === 'Escape') { base.setActive(false); document.body.classList.remove('building'); $('abilities').classList.remove('hidden'); $('palette').classList.add('hidden'); }
       keys.add(e.code); return;
     }
+    if (e.code === PET_KEY) petToggle(); // 🪰 send my fly home / call it
+    if (e.code === PET_TRICK_KEY) petTrick(); // 🪰 Moonwalk (level 2)
+    if (e.code === PET_BAND_KEY) petBandNext(); // 🪰 next band colour (level 2)
     if (e.code === 'Digit1') { if ((you?.superCharge ?? 0) >= 100) net?.send({ t: 'super' }); else toast('Super is charging — zap bots to fill it!'); }
     if (e.code === 'KeyF') zap();
     if (e.code === 'KeyZ') { if (riding) net?.send({ t: 'ride', id: 0 }); else if (you?.arts.rover) net?.send({ t: 'ability', a: 'rover' }); else toast('You need a Moon Rover — buy it at the Levi Shop.', 'bad'); }
@@ -1275,6 +1306,7 @@ function frame(ts?: number) {
     if (Math.hypot(me.x - VOLCANO.x, me.z - VOLCANO.z) < 260 && Math.random() < 0.6) fx.parts.emit(VOLCANO.x + (Math.random() - 0.5) * 8, LAVA_Y + 2 + Math.random() * 4, VOLCANO.z + (Math.random() - 0.5) * 8, (Math.random() - 0.5) * 1.5, 4 + Math.random() * 3, (Math.random() - 0.5) * 1.5, new THREE.Color(Math.random() < 0.3 ? 0xff5a10 : 0x222222).multiplyScalar(Math.random() < 0.3 ? 1 : 0.35), 5, 3.5, -0.3, 0.2);
     myAvatar.setGhost(cloakEnds > performance.now());
     myAvatar.animate(me.anim, t, dt, hs, me.zapT, me.emoteT, me.turn);
+    flyPets.track(myId, me.x, me.y, me.z, me.yaw, Math.hypot(me.vx, me.vy, me.vz));
     (($('h-fuel').firstElementChild) as HTMLElement).style.width = `${me.fuel * 100}%`;
 
     inputAcc += dt;
@@ -1343,6 +1375,13 @@ function frame(ts?: number) {
     if (base.deadlineAt && Math.floor(t) !== Math.floor(t - dt)) base.renderReady($('h-ready')); // ⏳ countdown once a second
     uiAcc += dt; if (uiAcc > 0.2) { uiAcc = 0; renderAbilities(); renderBuildingCard(); if (base.active && you) base.renderPalette($('palette'), you.coins + you.vault, you.learn.nodes); }
     moodAcc += dt;
+    if (moodAcc > 0.5 && flyPets.has(myId)) { // 🪰 a monster comes within 12 m: one little hop (a game animation), once per approach
+      let near = false;
+      for (const b of bots.values()) { if (!b.snap[8] || b.snap[1] === BotKind.Zip) continue; const p = b.view.root.position; if (Math.hypot(p.x - me.x, p.z - me.z) < 12) { near = true; break; } }
+      if (near && !botNear) flyPets.startle(myId);
+      botNear = near;
+    }
+    if (moodAcc > 0.5 && !music) moodAcc = 0;
     if (moodAcc > 0.5 && music) {
       moodAcc = 0;
       let danger = performance.now() - lastHurtAt < 8000 || me.life !== LifeState.Alive;
@@ -1381,6 +1420,7 @@ function frame(ts?: number) {
     if ((flags & F.Rover) && sp > 6 && Math.random() < 0.4) fx.dust(s.x - Math.sin(s.yaw) * 1.4, s.y, s.z - Math.cos(s.yaw) * 1.4, 1);
     r.av.setLod(Math.hypot(s.x - me.x, s.z - me.z) > 28);
     r.av.animate(r.snap[7], t, dt, sp, r.zapT, r.emoteT, 0);
+    flyPets.track(r.snap[0], s.x, s.y, s.z, s.yaw, sp, !!(flags & F.Invisible)); // a cloaked player's pet hides with them
     if ((flags & F.Hover) && Math.random() < 0.4) fx.trail(s.x, s.y + 0.05, s.z, 0x38e0ff, 0.3);
   }
   // rival crew astronauts
@@ -1432,6 +1472,7 @@ function frame(ts?: number) {
     }
   }
   fx.update(dt);
+  flyPets.update(t, dt, engine.camera.position, isCalm());
   // VS-07: the Institute interior replaces the world behind the hub, only while the hub is open at the Institute door
   const inInstitute = ui.state.labOpen && !!you && labDist(me.x, me.z) < RANGE.lab;
   if (inInstitute && !interior && !interiorLoading) {
@@ -1461,4 +1502,4 @@ function frame(ts?: number) {
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
-if (TEST_MODE) { (window as any).__leo = { THREE, me, engine, env, items, bots, remotes, npcs, fx, world, base, models, myAvatar, Avatar, objective, gameEvent, ePrompt }; (window as any).__ui = ui; (window as any).__interior = () => interior; }
+if (TEST_MODE) { (window as any).__leo = { THREE, me, engine, env, items, bots, remotes, npcs, fx, world, base, models, myAvatar, Avatar, objective, gameEvent, ePrompt, flyPets }; (window as any).__ui = ui; (window as any).__interior = () => interior; }
