@@ -46,7 +46,7 @@ Drop-in for v2: same root, armature, 20 bones, 8 clips, LOD names, height and un
 ## Licences
 | Part | Source | Licence |
 |---|---|---|
-| Raw mesh and texture | TRELLIS v1 (`trellis-community/TRELLIS` Hugging Face Space), run on our own concept picture | TRELLIS code and weights: MIT |
+| Raw mesh and texture | TRELLIS v1 (`trellis-community/TRELLIS` Hugging Face Space), run on our own concept picture | TRELLIS code and weights: MIT. The Space bakes the raw texture with NVIDIA nvdiffrast (NVIDIA Source Code License: non-commercial, research/evaluation only). The raw GLB stays an evaluation input and is not shipped; the shipped `molly_v3.glb` texture is rebuilt by our scripts (Blender `bpy`, numpy, Pillow), no nvdiffrast in our pipeline, though part of its body colour is transferred from the raw texture |
 | Concept views `input/molly_*.png` | Gemini, cropped from `docs/art/concepts/03_molly_A-from-reference.jpg` (PROVENANCE row 21); a generated character, no photo of a real child | project asset |
 | 8 animation clips | Quaternius Ultimate Space Kit (`art/models/_sources/astro_frog.glb`), animation keys only, retargeted | CC0 |
 | `retarget.py` | copied unchanged from Molly v2 | own work |
