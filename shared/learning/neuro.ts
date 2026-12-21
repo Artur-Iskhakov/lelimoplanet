@@ -42,12 +42,12 @@ const ms = (...xs: { value: number; why: string }[]) => xs.filter((m, i) => xs.f
 // ---------------------------------------------------------------- lessons (sim 'neuro': mode 0 Kenyon code, 1 pairings, 2 trace, 3 T-maze)
 const LESSON: [LessonPart, LessonPart, LessonPart] = [
   {
-    concept: 'A fruit fly has a tiny brain with 138,639 nerve cells (neurons). Some things it can do from birth — a REFLEX, like jumping away from a shadow. Other things it must LEARN. Smells go to its learning centre, where 5,177 Kenyon cells listen. For each smell only about 5 of every 100 Kenyon cells light up, because one big brake cell, APL, keeps the others quiet. So every smell gets its own small group of cells, and the fly can tell smells apart.',
+    concept: 'A fruit fly has a tiny brain with about 140,000 nerve cells (neurons). Some things it can do from birth — a REFLEX, like jumping away from a shadow. Other things it must LEARN. Smells go to its learning centre, where 5,177 Kenyon cells listen. For each smell only about 5 of every 100 Kenyon cells light up, because one big brake cell, APL, keeps the others quiet. So every smell gets its own small group of cells, and the fly can tell smells apart.',
     formula: '\\text{cells that light up} = 5 \\text{ out of every } 100',
     parts: [{ sym: 'Kenyon cell', means: 'a learning-centre cell that answers smells' }, { sym: 'APL', means: 'one giant brake cell that keeps most Kenyon cells quiet' }, { sym: 'reflex', means: 'something the fly can do from birth, no learning needed' }],
     sim: 'neuro', simParams: { mode: 0, target: 5 },
     simCaption: 'The APL brake is weak: lots of cells light up for 🔵 blue and for 🟠 orange, and many are lit by BOTH (purple). Turn the brake up and watch.',
-    realLife: 'Scientists mapped every one of the 138,639 neurons of a fly brain (FlyWire, 2024). In the 🪰 Neuro Lab you can switch APL off and watch smells blur together.',
+    realLife: 'Scientists mapped about 139,000 neurons of one fly brain (FlyWire, 2024). Our lab loads 138,639 of them. In the 🪰 Neuro Lab you can switch APL off and watch smells blur together.',
   },
   {
     concept: 'Memories live in synapses, the contact points between cells. Kenyon cells talk to 96 output cells (MBONs) that vote "go towards" or "go away". When a smell and dopamine arrive TOGETHER, the synapses of the lit Kenyon cells get WEAKER. Reward dopamine comes from 307 PAM cells and weakens "go away" votes, so next time the fly walks towards the smell. 16 PPL1 cells do the same for punishment. Scientists test it in a T-maze and score it with the Performance Index.',
@@ -55,7 +55,7 @@ const LESSON: [LessonPart, LessonPart, LessonPart] = [
     parts: [{ sym: 'w₀', means: 'synapse strength before training', unit: 'units' }, { sym: 'k', means: 'pairings (smell + dopamine together); ×0.5 each is our simple model' }, { sym: 'n_A, n_B', means: 'flies that chose smell A, smell B' }, { sym: 'n', means: 'all flies that chose' }, { sym: 'PI', means: '+1 = all chose A, 0 = half and half, −1 = all chose B' }],
     sim: 'neuro', simParams: { mode: 1 },
     simCaption: 'Each pairing halves the synapse onto the "go away" MBON. Watch the vote tip towards "go towards".',
-    realLife: 'Tully & Quinn (1985) invented the T-maze test with many flies; labs still score memory with PI today. In the 🪰 Neuro Lab your own fly gets a PI.',
+    realLife: 'Tully & Quinn (1985) made the T-maze smell test for many flies at once. Labs still use it and score memory with PI today. In the 🪰 Neuro Lab your own fly gets a PI.',
   },
   {
     concept: 'Timing matters. A lit Kenyon cell leaves a fading trace (τ = 1.5 s in our model). Dopamine only writes memory where a trace is still left, so reward must come close to the smell — and two training smells need clean air between them. Codes are sparse: if each smell lights a random 5%, two smells share only about 5% × 5% of all cells. A weaker APL lights more cells, similar smells share more of them and the fly confuses them (Lin et al. 2014). To trust a PI, compare it with chance: n random choices wobble by about 1/√n.',
@@ -76,7 +76,7 @@ export const NEURO_TOPIC: TopicDef = {
 // ---------------------------------------------------------------- calculation tasks (also the worked example)
 const REFLEX: { what: string; learned: boolean; why: string }[] = [
   { what: 'jumps and flies away when a shadow swoops over it', learned: false, why: 'The Giant Fiber escape is wired in from birth. It works the very first time.' },
-  { what: 'sticks out its tongue (proboscis) when its feet touch sugar', learned: false, why: 'Sugar-taste cells drive the feeding motor neurons directly — no training needed.' },
+  { what: 'sticks out its tongue (proboscis) when its feet touch sugar', learned: false, why: 'Sugar-taste cells drive the feeding motor neurons through a short chain of neurons — no training needed.' },
   { what: 'cleans its antennae when a puff of air hits them', learned: false, why: 'Grooming is an inborn program: touch on the antenna → grooming neurons.' },
   { what: 'walks towards the 🔵 blue smell, because blue came with sugar before', learned: true, why: 'Blue means nothing to a new fly. Dopamine with blue wrote a memory.' },
   { what: 'stays away from the 🟠 orange smell after a zap came with orange', learned: true, why: 'Punishment dopamine (PPL1) together with orange wrote an "avoid" memory.' },

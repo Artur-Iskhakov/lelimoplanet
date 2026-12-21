@@ -18,9 +18,9 @@ export const FLY_LINES = {
   jump: { en: LINES.jump.en, ru: LINES.jump.ru, labels: ['REAL'], where: 'spoken', claims: ['neuro-giant-fiber-escape-reflex', 'neuro-loom-shadow-detectors'] },
   // ---- stage drive: the wire pad
   wires: { en: 'These are real command cells. Scientists can switch them on with light.', ru: 'Это настоящие командные клетки. Учёные умеют включать их светом.', labels: ['REAL'], where: 'spoken', claims: ['neuro-walk-turn-backup-neurons', 'neuro-optogenetics'] },
-  wireFwd: { en: 'Both P9 cells on: a real fly walks forward.', ru: 'Обе клетки P9 включены: настоящая муха идёт вперёд.', labels: ['REAL'], where: 'spoken', claims: ['neuro-walk-turn-backup-neurons'] },
-  wireTurn: { en: 'DNa02 cells help a real fly steer left or right.', ru: 'Клетки DNa02 помогают настоящей мухе рулить влево или вправо.', labels: ['REAL'], where: 'spoken', claims: ['neuro-walk-turn-backup-neurons'] },
-  wireBack: { en: 'MDN on: a real fly walks backwards. Moonwalk!', ru: 'MDN включён: настоящая муха идёт назад. Лунная походка!', labels: ['REAL'], where: 'spoken', claims: ['neuro-walk-turn-backup-neurons'] },
+  wireFwd: { en: 'Both P9 cells on: a real fly walks forward.', ru: 'Обе клетки P9 включены: настоящая мушка идёт вперёд.', labels: ['REAL'], where: 'spoken', claims: ['neuro-walk-turn-backup-neurons'] },
+  wireTurn: { en: 'DNa02 cells help a real fly steer left or right.', ru: 'Клетки DNa02 помогают настоящей мушке рулить влево или вправо.', labels: ['REAL'], where: 'spoken', claims: ['neuro-walk-turn-backup-neurons'] },
+  wireBack: { en: 'MDN on: a real fly walks backwards. Moonwalk!', ru: 'MDN включён: настоящая мушка идёт назад. Лунная походка!', labels: ['REAL'], where: 'spoken', claims: ['neuro-walk-turn-backup-neurons'] },
   padReal: { en: 'Real cells, real jobs. Our model moves the legs.', ru: 'Настоящие клетки, настоящая работа. Ноги двигает наша модель.', labels: ['REAL', 'MODEL'], where: 'pad', claims: ['neuro-walk-turn-backup-neurons', 'neuro-navigation-is-model'] },
   padModel: { en: 'In our model the body moves from how fast these cells fire.', ru: 'В нашей модели тело движется от того, как часто срабатывают эти клетки.', labels: ['MODEL'], where: 'pad', claims: ['neuro-navigation-is-model', 'neuro-whole-brain-spiking-model'] },
   padRule: { en: 'One tap = one second of light. The fly rests until you tap.', ru: 'Одно нажатие = одна секунда света. Мушка отдыхает, пока ты не нажмёшь.', labels: ['GAME_RULE'], where: 'pad', claims: [], planned: ['flypet-wire-pad-rule'] },
@@ -40,7 +40,7 @@ export const FLY_LINES = {
   saved: { en: 'Your fly keeps what it learned, like a photo.', ru: 'Твоя мушка хранит то, чему научилась, как фотография.', labels: ['GAME_RULE'], where: 'fold', claims: ['neuro-saved-fly-memory'] },
   // ---- the strip, the hatch and after
   levels: { en: 'Level, tricks and colours are game rules.', ru: 'Уровень, трюки и цвета — правила игры.', labels: ['GAME_RULE'], where: 'strip', claims: [], planned: ['flypet-levels'] },
-  practiceReal: { en: 'Real flies remember a lesson longer when it is repeated after a rest.', ru: 'Настоящие мухи помнят урок дольше, если повторить его после отдыха.', labels: ['REAL'], where: 'strip', claims: [], planned: ['flypet-spaced-practice'] },
+  practiceReal: { en: 'Real flies remember a lesson longer when it is repeated after a rest.', ru: 'Настоящие мушки помнят урок дольше, если повторить его после отдыха.', labels: ['REAL'], where: 'strip', claims: [], planned: ['flypet-spaced-practice'] },
   practiceRule: { en: 'In our game one more lesson is enough for level 2.', ru: 'В нашей игре для уровня 2 хватит ещё одного урока.', labels: ['GAME_RULE'], where: 'strip', claims: [], planned: ['flypet-levels'] },
   hatch: { en: 'Your fly is ready. Go back to the game!', ru: 'Твоя мушка готова. Возвращайся в игру!', labels: ['GAME_RULE'], where: 'spoken', claims: [] },
   again: { en: LINES.again.en, ru: LINES.again.ru, labels: ['GAME_RULE'], where: 'spoken', claims: [] },

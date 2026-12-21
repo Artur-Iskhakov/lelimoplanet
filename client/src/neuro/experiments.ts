@@ -15,12 +15,12 @@ export type Phase = 'idle' | 'baseline' | 'training' | 'test' | 'trial' | 'done'
 
 export interface GoalCard { kind: GoalKind; emoji: string; name: { en: string; ru: string }; blurb: { en: string; ru: string }; learns: boolean }
 export const GOALS: readonly GoalCard[] = [
-  { kind: 'findFood', emoji: '🍬', name: { en: 'Find the sugar', ru: 'Найди сахар' }, blurb: { en: 'Follow the smell to a sugar drop. Eating sugar is a reward.', ru: 'Иди на запах к капле сахара. Сахар для мухи награда.' }, learns: true },
+  { kind: 'findFood', emoji: '🍬', name: { en: 'Find the sugar', ru: 'Найди сахар' }, blurb: { en: 'Follow the smell to a sugar drop. Eating sugar is a reward.', ru: 'Иди на запах к капле сахара. Сахар для мушки награда.' }, learns: true },
   { kind: 'conditionOdor', emoji: '🔵', name: { en: 'Teach: Blue = treat', ru: 'Научи: Синий = вкусно' }, blurb: { en: 'Pair Blue smell with a reward, then test it in a T-maze.', ru: 'Сочетай синий запах с наградой, потом проверь в Т-лабиринте.' }, learns: true },
   { kind: 'avoidOdor', emoji: '🟠', name: { en: 'Teach: Orange = danger', ru: 'Научи: Оранжевый = опасно' }, blurb: { en: 'Pair Orange smell with a zap, then test it in a T-maze.', ru: 'Сочетай оранжевый запах с ударом, потом проверь в Т-лабиринте.' }, learns: true },
-  { kind: 'escape', emoji: '🦅', name: { en: 'Escape the shadow', ru: 'Убеги от тени' }, blurb: { en: 'A shadow grows and the Giant Fiber makes the fly jump. A reflex.', ru: 'Тень растёт, гигантское волокно заставляет муху прыгнуть. Рефлекс.' }, learns: false },
+  { kind: 'escape', emoji: '🦅', name: { en: 'Escape the shadow', ru: 'Убеги от тени' }, blurb: { en: 'A shadow grows and the Giant Fiber makes the fly jump. A reflex.', ru: 'Тень растёт, гигантское волокно заставляет мушку прыгнуть. Рефлекс.' }, learns: false },
   { kind: 'groom', emoji: '🧹', name: { en: 'Clean your antennae', ru: 'Почисти усики' }, blurb: { en: 'Air on the antenna starts grooming. Innate.', ru: 'Воздух на усик запускает чистку. Врождённое.' }, learns: false },
-  { kind: 'free', emoji: '🌐', name: { en: 'Explore', ru: 'Исследуй' }, blurb: { en: 'No goal. The fly wanders and you play.', ru: 'Без цели. Муха гуляет, а ты играешь.' }, learns: false },
+  { kind: 'free', emoji: '🌐', name: { en: 'Explore', ru: 'Исследуй' }, blurb: { en: 'No goal. The fly wanders and you play.', ru: 'Без цели. Мушка гуляет, а ты играешь.' }, learns: false },
 ];
 
 export interface GoalParams {
@@ -592,7 +592,7 @@ export const NARRATION_EN: Record<string, string> = {
   'groom.puff': 'Air on the antenna: the Johnston organ tells the brain.',
   'groom.done': 'Grooming started after {seconds} s: antennae cleaning is innate.',
   'groom.miss': 'The fly did not groom this time.',
-  'odor.vinegarTooStrong': 'Too much vinegar! A new glomerulus (DM5) switches on and the fly backs off. Scientists found this in 2009.',
+  'odor.vinegarTooStrong': 'Too much vinegar! Another glomerulus (DM5) switches on and the fly backs off. Scientists found this in 2009.',
 };
 /** Status keys (the one-line state shown in the goal card). */
 export const STATUS_EN: Record<string, string> = {

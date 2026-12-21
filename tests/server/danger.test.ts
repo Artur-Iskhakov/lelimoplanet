@@ -42,7 +42,7 @@ it('hit one → the pack hunts you; wipe it → ×3 coins and a bag; it comes ba
   // Hunt like a player: zap the nearest Ice Caves monster, and go up to it (here: tp) when it is out of reach.
   // (Waiting on one spot is not enough: a pack member can stand still out of zap range, e.g. at the water's edge.)
   // Aim from the server's own positions of the hunter and the monster, taken from ONE fresh snapshot.
-  // Keep hunting until a pack is wiped AND a ×3 coin dropped (a monster that dies in shallow water drops no coins).
+  // Keep hunting until a pack is wiped AND a ×3 coin dropped (members now always stand on dry ground, so every kill drops coins).
   let bag: any = null, rich = false, hunted = false, wiped: Awaited<ReturnType<typeof packsOf>>[number] | undefined;
   const deadline = Date.now() + 100_000;
   while (!(wiped && rich) && Date.now() < deadline) {
