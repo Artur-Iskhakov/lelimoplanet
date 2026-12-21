@@ -351,6 +351,7 @@ function wireNet(n: Net) {
       if (!v) { const view = new BotView(kind as BotKind); view.setVariant(b[11] ?? 0); engine.scene.add(view.root); v = { view, ip: new Interp(), snap: b, last: new THREE.Vector3(x, y, z) }; bots.set(id, v); }
       v.snap = b; v.ip.push({ t: now, x, y, z, yaw });
     }
+    for (const id of m.k ?? []) seenB.add(id); // H10: far monsters skip every other snapshot; they are still there
     for (const [id, v] of bots) if (!seenB.has(id)) { disposeTree(v.view.root); bots.delete(id); }
     for (const n of m.n ?? []) {
       const [id, crew, name, x, y, z, yaw] = n;

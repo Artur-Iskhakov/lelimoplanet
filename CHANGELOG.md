@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased: lighter network traffic (H10)
+- **Monsters farther than 60 m now get a new position 10 times a second instead of 20** (the client keeps them in place between updates). Crew astronauts out of view update once a second. At the plaza with 6 players a snapshot is about 22% smaller; in the danger zones more.
+- **A slow connection no longer piles up old snapshots:** while a player's connection still has 64 KB to send, the server skips that player's snapshot (the next one has the newest state). /health shows how many were skipped in the last minute (`lag.snapSkips`).
+- Protocol change: `GAME_VERSION` 39 (refresh the page once).
+
 ## Unreleased: tasks get harder or easier by themselves (A8)
 - **Each Molly Institute topic now finds your level on its own.** The level you chose (Cadet, Engineer, Scientist) stays your start. Answer 4 of the last 5 ★★ or ★★★ tasks of a topic right the first time (with no hint) and that topic gives you tasks one level harder, with a "⬆️ you are ready for Engineer tasks!" message. Miss 3 of the last 4 ★ or ★★ tasks and it quietly gives you tasks one level easier until you are sure again. A topic is never more than one level away from the level you chose, and choosing a level again starts every topic fresh.
 - Easy ★ tasks do not move you up, and missing a hard ★★★ task does not move you down. Tuning and Molly's calls keep using your base's numbers. Protocol change: `GAME_VERSION` 38 (refresh the page once).
