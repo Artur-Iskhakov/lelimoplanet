@@ -22,6 +22,31 @@ FACE_C = (0.0, 0.335)            # x, z of the face centre
 FACE_R = (0.090, 0.100)          # ellipse radii of the "face" region kept dense
 
 
+def geometry_only_glb(src, dst):
+    """copy of a GLB without its texture: images, textures and samplers are removed from the JSON and the image bytes in the binary
+    chunk are overwritten with zeros, so no later step can decode the picture. The raw TRELLIS texture is baked with NVIDIA nvdiffrast
+    (non-commercial licence): only the geometry of the raw file is used in this build."""
+    import json, struct
+    data = bytearray(open(src, "rb").read())
+    jlen = struct.unpack_from("<I", data, 12)[0]
+    j = json.loads(data[20:20 + jlen])
+    bin0 = 20 + jlen + 8
+    for im in j.get("images", []):
+        if "bufferView" in im:
+            bv = j["bufferViews"][im["bufferView"]]
+            o = bin0 + bv.get("byteOffset", 0)
+            data[o:o + bv["byteLength"]] = bytes(bv["byteLength"])
+    for k in ("images", "textures", "samplers"): j.pop(k, None)
+    for m in j.get("materials", []):
+        m.pop("normalTexture", None); m.pop("occlusionTexture", None); m.pop("emissiveTexture", None)
+        m.get("pbrMetallicRoughness", {}).pop("baseColorTexture", None); m.get("pbrMetallicRoughness", {}).pop("metallicRoughnessTexture", None)
+    js = json.dumps(j).encode(); js += b" " * (-len(js) % 4)
+    out = data[:12] + struct.pack("<I", len(js)) + data[16:20] + js + data[20 + jlen:]
+    struct.pack_into("<I", out, 8, len(out))
+    open(dst, "wb").write(out)
+    return dst
+
+
 def b(path):
     return os.path.join(BUILD, path)
 
@@ -68,6 +93,9 @@ def to_concept_px(P):
     return CON_X0 + P[..., 0] * CON_S, CON_Y0 + (0.5 - P[..., 2]) * CON_S
 
 # ---- concept projection (paint stage) ----
+# vertical offset (concept px, by picture row) of the front picture inside the face core: the approved face (2026-12-21) was rendered
+# with this small downward ramp (eyes 0.8 px .. chin 3.5 px); typed in by hand so the face stays as approved
+FACE_ROW_SHIFT = [(140, 0.5), (172, 0.8), (200, 1.7), (222, 2.7), (250, 3.5), (280, 3.5)]
 FACE_PX = (506.0, 188.0, 60.0, 70.0)   # concept px: centre x, y and radii of the face interior that is always taken from the concept
 PROJ_ROW_MAX = 2000                    # project down to this concept row (head, braids, collar); below it the TRELLIS colours stay
 PROJ_STRENGTH = 1.0
