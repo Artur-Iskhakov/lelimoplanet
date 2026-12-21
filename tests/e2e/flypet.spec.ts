@@ -22,9 +22,12 @@ async function fly(page: Page, msg: Record<string, unknown>, until: string) {
 }
 /** Click a dock button until the game state says it worked (the dock sends one message a second at most): a deadline, not a sleep. */
 async function tap(page: Page, selector: string, until: string) {
+  const done = () => leo(page, `const p = ui.state.you && ui.state.you.pet; return !!p && (${until});`);
   await expect(async () => {
-    await page.locator(selector).click({ timeout: 2000 });
-    expect(await leo(page, `const p = ui.state.you && ui.state.you.pet; return !!p && (${until});`)).toBe(true);
+    // the answer to an earlier click may arrive after the check: look first, click only while it has not worked
+    if (await done()) return;
+    await page.locator(selector).click({ timeout: 5000 });
+    expect(await done()).toBe(true);
   }).toPass({ timeout: 30_000, intervals: [300, 600, 1200] });
 }
 
