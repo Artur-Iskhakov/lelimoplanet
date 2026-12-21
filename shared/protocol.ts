@@ -127,7 +127,7 @@ export type ClientMsg =
   | { t: 'arcade'; act: 'start' | 'answer' | 'end' | 'quit'; a?: number }
   /** 🪰 an experiment succeeded in the Neuro Lab tab (forwarded by the game tab); ts = when the page saw it (dedupe) */
   | { t: 'neuro'; kind: import('./neuro').NeuroKind; ts?: number }
-  | { t: 'flypet'; act: import('./flypet').FlyAct; stage?: import('./flypet').FlyStage; ts?: number; band?: number }
+  | { t: 'flypet'; act: import('./flypet').FlyAct; stage?: import('./flypet').FlyStage; ts?: number; band?: number; tint?: number; shell?: number }
   | { t: 'clan'; act: 'create' | 'invite' | 'join' | 'decline' | 'leave' | 'kick' | 'lead' | 'rel' | 'answer' | 'merge' | 'role'; name?: string; tag?: string; color?: number; clan?: number; rel?: Rel; yes?: boolean; role?: string };
 
 export type ServerMsg =
