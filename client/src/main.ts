@@ -39,7 +39,7 @@ import { MODULE_BY_ID, REINFORCE_ORE, repairCost } from '../../shared/buildings'
 import { levelRules, rocketLevel } from '../../shared/levels';
 import { TECH } from '../../shared/learning/tech';
 import { isNight } from '../../shared/config';
-import { pickObjective, type Pt } from '../../shared/objective';
+import { ARRIVED, pickObjective, type Pt } from '../../shared/objective';
 import { buildingCard } from '../../shared/buildingInfo';
 import { ObjectiveView } from './objective';
 import { forgetLabFly, startNeuroBridge } from './neuroBridge';
@@ -78,6 +78,12 @@ const base = new BaseView(engine.scene, fx, env);
 const flyPets = quietRandom(() => new FlyPets(engine.scene));
 const petOwner = { x: 0, y: 0, z: 0, yaw: 0, speed: 0 };
 let botNear = false;
+/** 🪰 Careful: one monster's place into the pets' world list (a module function: nothing is allocated per frame) */
+function petMonster(b: { snap: BotSnap; view: BotView }) {
+  const W = flyPets.world;
+  if (!b.snap[8] || b.snap[1] === BotKind.Zip || W.mn >= W.mx.length) return;
+  const p = b.view.root.position; W.mx[W.mn] = p.x; W.mz[W.mn] = p.z; W.mn++;
+}
 if (!PRESETS[engine.preset].shadows) base.enableBlobs();
 // 🚪 gates let my team and our allies through
 setPassable(id => { const e = base.mods.get(id); if (e?.p.type !== 'gate') return false; const mine = clanOfName(myName), theirs = clanOfName(e.p.owner); return base.teamOf(e.p.owner) === base.teamOf(myName) || (!!mine && !!theirs && relOf(mine.id, theirs.id) === 'ally'); });
@@ -568,6 +574,7 @@ function addItem([id, kind, x, y, z, value]: ItemSnap) {
 /** 🪰 my own pet fly follows `you.pet` (released and out). live = the change happened while I play: it comes from the Institute door. */
 function syncMyPet(live: boolean) {
   petOwner.x = me.x; petOwner.y = me.y; petOwner.z = me.z; petOwner.yaw = me.yaw; petOwner.speed = 0;
+  flyPets.localId = myId; // Sniff is for my own pet only (S17)
   flyPets.sync(myId, you?.pet ? packPet(you.pet) : 0, petOwner, live);
 }
 function applyYou(y: YouState, first = false) {
@@ -1370,7 +1377,13 @@ function frame(ts?: number) {
     if (offerEndsAt && performance.now() > offerEndsAt) { $('offer').classList.add('hidden'); offerEndsAt = 0; }
 
     mapAcc += dt; if (mapAcc > 0.1) { mapAcc = 0; objective.set(pickTarget()); drawMinimap(); }
-    objective.update(me, t, base.active || panelOpen() || me.life !== LifeState.Alive || ui.state.intro >= 0);
+    const objHidden = base.active || panelOpen() || me.life !== LifeState.Alive || ui.state.intro >= 0;
+    objective.update(me, t, objHidden);
+    { // 🪰 Sniff (S17): my pet may look at the 🎯 marker only while it is drawn (not hidden with O, not behind a panel, not arrived)
+      const W = flyPets.world, ot = objective.target;
+      W.obj = !!ot && !objective.off && !objHidden && Math.hypot(ot.x - me.x, ot.z - me.z) > ARRIVED;
+      if (ot) { W.ox = ot.x; W.oz = ot.z; }
+    }
     base.update(t, dt, me.x, me.z, me.camYaw);
     if (base.deadlineAt && Math.floor(t) !== Math.floor(t - dt)) base.renderReady($('h-ready')); // ⏳ countdown once a second
     uiAcc += dt; if (uiAcc > 0.2) { uiAcc = 0; renderAbilities(); renderBuildingCard(); if (base.active && you) base.renderPalette($('palette'), you.coins + you.vault, you.learn.nodes); }
@@ -1472,6 +1485,7 @@ function frame(ts?: number) {
     }
   }
   fx.update(dt);
+  flyPets.world.mn = 0; bots.forEach(petMonster); // 🪰 Careful: the monsters this client already draws
   flyPets.update(t, dt, engine.camera.position, isCalm());
   // VS-07: the Institute interior replaces the world behind the hub, only while the hub is open at the Institute door
   const inInstitute = ui.state.labOpen && !!you && labDist(me.x, me.z) < RANGE.lab;

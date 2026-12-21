@@ -14,14 +14,15 @@ function onFlyPet(this: World, p: Player, m: FlyMsg) {
   const G = (p.flyGuard ??= newFlyGuard());
   // a refused message must leave the profile as it was, so a player without a pet works on a scratch state
   const S = p.profile.flyPet ?? newFlyPet();
-  const was = { stages: S.stages.length, released: S.released, out: S.out, practice: S.practice, band: S.band, level: flyLevel(S) };
-  const r = flyPetApply(S, G, { act: m.act, stage: m.stage, ts: m.ts, band: m.band }, Date.now(), gapScale());
-  const changed = r.ok && (S.stages.length !== was.stages || S.released !== was.released || S.out !== was.out || S.practice !== was.practice || S.band !== was.band);
+  const was = { stages: S.stages.length, released: S.released, out: S.out, practice: S.practice, band: S.band, tint: S.tint ?? 0, shell: S.shell ?? 0, level: flyLevel(S) };
+  const r = flyPetApply(S, G, { act: m.act, stage: m.stage, ts: m.ts, band: m.band, tint: m.tint, shell: m.shell }, Date.now(), gapScale());
+  const changed = r.ok && (S.stages.length !== was.stages || S.released !== was.released || S.out !== was.out || S.practice !== was.practice || S.band !== was.band
+    || (S.tint ?? 0) !== was.tint || (S.shell ?? 0) !== was.shell);
   if (changed) p.profile.flyPet = S; // created on the first accepted change
   const pet = flyView(p.profile.flyPet);
   this.send(p, { t: 'flypet', ok: r.ok, act: m.act, ...(r.why ? { why: r.why } : {}), ...(r.up ? { up: r.up } : {}), pet });
   if (!r.ok) return;
-  // 📊 numbers and ids only (never the `ts` nonces, safety review S8)
+  // 📊 numbers and stage ids only (never the `ts` nonces, S8; nothing else from the lab ever arrives here, S18)
   if (m.act === 'stage' && m.stage) this.metric(p, S.practice > was.practice ? 'fly_practice' : 'fly_stage', 1, m.stage);
   if (m.act === 'release') this.metric(p, 'fly_release');
   if (pet.level > was.level && m.act === 'stage') this.metric(p, 'fly_level', pet.level);

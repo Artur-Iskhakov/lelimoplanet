@@ -1,9 +1,10 @@
 // 🪰 The pet fly dock of the game tab (docs/specs/fly-pet.md §6-§7, FC-06 / FC-07).
 // Shown only after the fly was released in the Lab. Buttons only: no text input anywhere. It never pulses, badges or
-// shows a dot (safety S5), and no line here is a reminder. All strings come from the one table in ../flyPet.ts.
+// shows a dot (safety S5; S14: also not when a wing colour or the coat unlocks), and no line here is a reminder. It shows
+// MY fly only: no level number, rank or list of other players' looks anywhere (S19). All strings come from the one table in ../flyPet.ts.
 import './flypet.css';
-import { bandAllowed } from '../../../shared/flypet';
-import { BAND_COLORS, PET_TEXT, petText, type PetTextKey } from '../flyPet';
+import { bandAllowed, shellAllowed, tintAllowed } from '../../../shared/flypet';
+import { BAND_COLORS, PET_TEXT, TINT_COLORS, petText, type PetTextKey } from '../flyPet';
 import { WhyChip } from '../whySo';
 import { ui, useUI } from './store';
 
@@ -21,6 +22,9 @@ export function petToggle() { const p = pet(); return !!p?.released && send({ t:
 /** FC-07: level 2: ask for the Moonwalk (it plays when the server says ok). */
 export function petTrick() { const p = pet(); return !!p?.released && p.out && p.level >= 2 && send({ t: 'flypet', act: 'trick' }); }
 export function petBand(band: number) { const p = pet(); return !!p?.released && bandAllowed(band, p.level) && p.band !== band && send({ t: 'flypet', act: 'band', band }); }
+/** Level 3: wing tint (0 = clear). Level 4: the lab-coat shell on / off. Pictures only, like the bands. */
+export function petTint(tint: number) { const p = pet(); return !!p?.released && tintAllowed(tint, p.level) && p.tint !== tint && send({ t: 'flypet', act: 'tint', tint }); }
+export function petShell(shell: number) { const p = pet(); return !!p?.released && shellAllowed(shell, p.level) && p.shell !== shell && send({ t: 'flypet', act: 'shell', shell }); }
 
 /** The band key: the next colour (no band -> teal -> orange -> violet -> no band). */
 export function petBandNext() { const p = pet(); return !!p?.released && p.out && p.level >= 2 && petBand((p.band + 1) % BAND_COLORS.length); }
@@ -35,18 +39,35 @@ export function FlyPetDock() {
   if (s.labOpen || s.libraryOpen || s.rulesOpen || s.journalOpen || s.clanOpen || s.toyGame || s.toyAlbum || s.progressOpen || s.newsOpen || s.grownupsOpen || s.deleteOpen) return null;
   const little = s.toyMenu || isLittle();
   const lvl2 = p.out && p.level >= 2;
-  const more = `${petText('honest')} ${petText('levels')} ${petText('grown')}`;
+  const lvl3 = p.out && p.level >= 3, lvl4 = p.out && p.level >= 4;
+  // the "?" card also explains the field skills this fly has (game rules; lessons 4-7)
+  const skills = `${p.stages.includes('sugar') ? `${petText('sniffWhy')} ` : ''}${p.stages.includes('danger') ? `${petText('carefulWhy')} ` : ''}`;
+  const more = `${petText('honest')} ${skills}${petText('levels')} ${petText('grown')}`;
   return (
     <div class={`petdock${little ? ' little' : ''}`} data-testid="petdock" data-out={p.out ? '1' : '0'} data-level={p.level}>
       <WhyChip claims={PET_TEXT.why.claims} line={petText('why')} more={more} label={PET_TEXT.why.label} lang="en" links={false} name="robot fly" />
       {lvl2 && (
-        <fieldset class="petbands" aria-label={petText('band')}>
+        <div class="petlooks">
+          {lvl3 && (
+            <fieldset class="petbands pettints" aria-label={petText('tint')}>
+              {[0, 1, 2, 3].map(n => (
+                <button type="button" class="petband pettint" data-tint={n} aria-pressed={p.tint === n} aria-label={petText(`tint${n}` as PetTextKey)} title={petText(`tint${n}` as PetTextKey)}
+                  style={n ? { background: hex(TINT_COLORS[n]) } : undefined} onClick={() => petTint(n)}>{n ? '' : '✕'}</button>
+              ))}
+              {lvl4 && (
+                <button type="button" class="petband petshell" data-testid="pet-shell" aria-pressed={p.shell === 1} aria-label={petText('shell')} title={petText('shell')}
+                  onClick={() => petShell(p.shell === 1 ? 0 : 1)}>🥼</button>
+              )}
+            </fieldset>
+          )}
+          <fieldset class="petbands" aria-label={petText('band')}>
             <span class="key" aria-hidden="true">4</span>
             {[0, 1, 2, 3].map(b => (
               <button type="button" class="petband" data-band={b} aria-pressed={p.band === b} aria-label={petText(`band${b}` as PetTextKey)} title={petText(`band${b}` as PetTextKey)}
                 style={b ? { background: hex(BAND_COLORS[b]) } : undefined} onClick={() => petBand(b)}>{b ? '' : '✕'}</button>
             ))}
-        </fieldset>
+          </fieldset>
+        </div>
       )}
       {lvl2 && (
         <button type="button" class="petbtn" data-testid="pet-trick" aria-label={petText('trick')} title={petText('trick')} onClick={() => petTrick()}>

@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased: Fly School lessons 4-7 and pet levels 3-4 (J1)
+- **Four new Fly School lessons open after the hatch, in any order:** Sugar (tap the floor, the fly follows the vinegar smell and eats), Danger (teach the fly to stay away from a made-up Orange smell with a yucky-taste drop), Groom (a puff of air and the fly cleans its antennae) and Brake (try the same lesson with the brake cell off and on and compare). Seven medallions in all. Every line still says if it is real science, our model or a game rule.
+- **Your robot fly shows what it learned on the field:** it points to your 🎯 goal (Sniff), stays close to your helmet when a monster is near (Careful), cleans its antennae on your shoulder (Tidy) and wears a little star (Sharp nose).
+- **Level 3** (five different lessons): 3 wing colours. **Level 4** (all seven): a scientist's white coat. A new lesson after the hatch also counts for level 2. Still no coins or stars: the fly is the reward.
+- Protocol change: pet looks in the `flypet` message, `GAME_VERSION` 36 (refresh the page once).
+
 ## Unreleased: Void Raiders find their way around the plaza
 - **Fixed: Void Raiders could get stuck on the plaza props and rocks** (between the crates and the solar post, or in a ring of big rocks) and never reach a base on the other side, so some bases were never raided. Now a raider that is blocked finds a short way around and walks on. No protocol change.
 

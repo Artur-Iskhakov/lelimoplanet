@@ -309,7 +309,7 @@ The pet button panel gets a tint row (level 3) and a shell toggle (level 4), sam
 | lvl3 | Five different lessons! New wing colours. | Пять разных уроков! Новые цвета крыльев. | GAME_RULE | `flypet-levels` |
 | lvl4 | All seven lessons! A scientist's coat for your robot fly. | Все семь уроков! Халат учёного для твоей мухи-робота. | GAME_RULE | `flypet-levels` |
 | sniffWhy | Your robot points to your goal. That is a game rule. Real flies follow smells to food. | Робот показывает на твою цель. Это правило игры. Настоящие мухи идут на запах к еде. | GAME_RULE + REAL | `flypet-field-rules`, `neuro-vinegar-attraction-dm5` |
-| carefulWhy | Monster near: your robot hides behind your helmet. A game rule. | Рядом монстр: робот прячется за шлем. Это правило игры. | GAME_RULE | `flypet-field-rules` |
+| carefulWhy | Monster near: your robot stays close to your helmet. A game rule. | Рядом монстр: робот держится поближе к шлему. Это правило игры. | GAME_RULE | `flypet-field-rules` |
 
 Checks asked of science-gate: (a) is "bitter taste activates PPL1 / drives aversive learning" right, and which source (answered 2026-12-21: supported, Das et al. 2014 Curr Biol 24:1723; Kirkhart & Scott 2015 J Neurosci 35:5950); if it had failed, the child would still get a non-shock stimulus (a puff of bad air), never a ⚡ control; (b) `sugarTaste` "the tongue comes out" for the proboscis; (c) `brakeOff` "look alike" vs the model numbers (5 % vs 16 %); (d) field skills carry no 🔬 badge.
 

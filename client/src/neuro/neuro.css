@@ -334,7 +334,7 @@ body.little .nl-main { grid-template-columns: minmax(0, 1fr); }
 .lt-now { position: absolute; left: 50%; top: 40%; transform: translate(-50%, -50%); min-width: 240px; min-height: 96px; font-size: 44px; gap: 14px; animation: ltpulse 1.2s ease-in-out infinite; }
 .lt-now .em { font: 48px var(--emoji); }
 .lt-now.reward { color: #2a1800; background: linear-gradient(90deg, #ffc23d, #ffe08a); border-color: #fff3c4; box-shadow: 0 0 40px rgba(255, 194, 61, 0.75); }
-.lt-now.punish { color: #1a0630; background: linear-gradient(90deg, #b45cff, #e2b3ff); border-color: #f3e0ff; }
+.lt-now.yuck { color: #14260a; background: linear-gradient(90deg, #b9dd8c, #e3f3cd); border-color: #f2fae6; }
 .lt-now.nudge { animation: ltnudge 0.7s ease-in-out infinite; }
 @keyframes ltpulse { 50% { transform: translate(-50%, -50%) scale(1.06); } }
 @keyframes ltnudge { 50% { transform: translate(-50%, -50%) scale(1.18); } }
@@ -436,3 +436,35 @@ body.little .nl-main { grid-template-columns: minmax(0, 1fr); }
   82% { transform: translate(260px, -160px) rotate(-390deg) scale(0.9); opacity: 1; }
   100% { transform: translate(620px, -420px) rotate(-400deg) scale(0.5); opacity: 0; }
 }
+
+/* ---- 🎓 Fly School stages 4-7 (spec §15): four more medallions, the floor hint, the puff, the brake switch, the dots.
+   Nothing here flashes: glows fade over ≥ 0.35 s; after the hatch no medallion glows at all (S5, S14, S16). */
+.lt-school .lt-extra { width: 70%; align-self: center; }
+.lt-school .lt-extra ~ .lt-notes .lt-toy { width: 100px; height: 70px; }
+.lt-xcard { flex: 1; aspect-ratio: 10 / 7; min-width: 120px; min-height: 84px; padding: 0; border-radius: 22px; border: 4px solid #fff; background: #12304f; cursor: pointer; overflow: hidden; transition: transform 0.15s; }
+.lt-xcard:hover { transform: scale(1.04); border-color: var(--gold); }
+.lt-xcard:focus-visible { outline: 4px solid var(--gold); outline-offset: 3px; }
+.lt-medal.open { border-color: #8fb3e6; }
+.lt-medal.locked { border-style: dashed; border-color: #5f7699; cursor: default; filter: grayscale(1); opacity: 0.6; }
+.lt-medal.locked:hover { transform: none; border-color: #5f7699; }
+.lt .lt-floorhint { position: absolute; left: 50%; top: 40%; transform: translate(-50%, -50%); pointer-events: none; animation: ltfloor 2s ease-in-out infinite; }
+@keyframes ltfloor { 0%, 100% { opacity: 0.6; } 50% { opacity: 1; } }
+.lt-puff, .lt-brake { position: absolute; right: 40px; bottom: 120px; width: 128px; height: 128px; padding: 0; }
+.lt-puff:disabled, .lt-brake:disabled { opacity: 0.6; cursor: default; }
+.lt-puff.ask, .lt-brake.ask { border-color: var(--gold); animation: ltglow 2s ease-in-out infinite; }
+.lt-puff.ask.nudge { animation-duration: 1.2s; }
+.lt-puff:focus-visible, .lt-brake:focus-visible { outline: 4px solid var(--gold); outline-offset: 3px; }
+.lt-brake { height: 168px; flex-direction: column; gap: 8px; }
+.lt-brake-track { display: block; width: 76px; height: 30px; border-radius: 15px; background: #16294a; border: 2px solid #8fb3e6; position: relative; }
+.lt-brake-knob { position: absolute; top: 2px; left: 2px; width: 22px; height: 22px; border-radius: 50%; background: #8fb3e6; transition: left 0.35s, background 0.35s; }
+.lt-brake.on .lt-brake-knob { left: 48px; background: var(--gold); }
+.lt-rows { position: absolute; left: 50%; top: 200px; transform: translateX(-50%); display: flex; gap: 18px; align-items: flex-start; justify-content: center; width: min(1040px, 94%); pointer-events: none; }
+.lt-row { display: flex; flex-direction: column; gap: 8px; align-items: center; flex: 0 1 500px; }
+.lt-rowpics { display: flex; gap: 8px; align-items: center; padding: 12px 16px; border-radius: 20px; background: rgba(7, 11, 22, 0.92); border: 3px solid #fff; }
+.lt-step-wide .lt-step-pic { width: 232px; height: 124px; border-radius: 22px; }
+.lt-dots circle { fill: #8fb3e6; opacity: 0.3; transition: opacity 0.45s, fill 0.45s; }
+.lt-dots circle.on { fill: #ffc23d; opacity: 1; }
+.lt-dots.calm circle.on { fill: #d9b45a; opacity: 0.75; }
+/* the "danger" step is a soft purple glow, like every other step: a slow fade, never a flash, never red */
+.lt-step-yuck.lit .lt-step-pic { border-color: #d9b8ff; box-shadow: 0 0 22px 4px rgba(180, 92, 255, 0.4); }
+.lt-xcard .lt-star { width: 36px; height: 36px; right: 6px; top: 6px; }

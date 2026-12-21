@@ -16,3 +16,7 @@ body:has(#shop:not(.hidden), #trade:not(.hidden), #crewp:not(.hidden)) .petdock 
 .petdock.little .petbtn { width: 84px; height: 84px; font-size: 44px; border-radius: 22px; border-width: 4px; }
 .petdock.little .petband { width: 60px; height: 60px; }
 .petdock.little .petbtn .key { display: none; }
+/* level 3 wing colours and the level 4 coat sit in a second row over the bands: same round picture buttons, the wing ones are leaf-shaped. No "new" dot (S14) */
+.petdock .petlooks { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.petdock .pettint { border-radius: 50% 12% 50% 12%; }
+.petdock .petshell { border-radius: 12px; background: #fff; }

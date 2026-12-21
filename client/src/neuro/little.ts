@@ -83,9 +83,12 @@ export function choiceOf(chosen: unknown, cs: OdorId): Choice {
   if (typeof chosen !== 'string' || chosen === 'none') return 'none';
   return chosen === cs ? 'cs' : 'other';
 }
-/** Always exactly `total` pictures: filled = chose the trained smell, outline = the other smell or no choice. */
-export function resultPictures(choices: readonly Choice[], total = LITTLE_CHOICES): ('filled' | 'outline')[] {
-  return Array.from({ length: total }, (_, i) => (choices[i] === 'cs' ? 'filled' : 'outline'));
+/**
+ * Always exactly `total` pictures: filled = chose the trained smell, outline = the other smell or no choice.
+ * Fly School stage `danger` counts the other way round (`fill = 'other'`): filled = walked into the other arm.
+ */
+export function resultPictures(choices: readonly Choice[], total = LITTLE_CHOICES, fill: Choice = 'cs'): ('filled' | 'outline')[] {
+  return Array.from({ length: total }, (_, i) => (choices[i] === fill ? 'filled' : 'outline'));
 }
 export const filledCount = (choices: readonly Choice[], total = LITTLE_CHOICES) => resultPictures(choices, total).filter(p => p === 'filled').length;
 

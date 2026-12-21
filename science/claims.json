@@ -258,7 +258,8 @@
     "fiction_justification": null,
     "where": [
       "client/src/neuro/i18n.ts#FACTS.en[7]",
-      "client/src/neuro/i18n.ts#FACTS.ru[7]"
+      "client/src/neuro/i18n.ts#FACTS.ru[7]",
+      "client/src/neuro/flySchoolText.ts#sugarTaste"
     ],
     "needs_human_review": false
   },
@@ -324,7 +325,8 @@
       "client/src/neuro/i18n.ts#NARR.viz.punish",
       "client/src/neuro/i18n.ts#NARR.viz.memoryPunish",
       "client/src/neuro/experiments.ts#NARRATION_EN.coach.punish",
-      "client/src/neuro/i18n.ts#NARR.ru.coach.punish"
+      "client/src/neuro/i18n.ts#NARR.ru.coach.punish",
+      "client/src/neuro/flySchoolText.ts#dangerCells"
     ],
     "needs_human_review": false
   },
@@ -352,7 +354,7 @@
     "source_url": "https://doi.org/10.1038/s41586-024-07763-9",
     "source_title": "Shiu P.K. et al. (2024) A Drosophila computational brain model reveals sensorimotor processing. Nature 634:210-219 (sugar GRN IDs and MN9 readout); Gordon M.D. & Scott K. (2009) Motor control in a Drosophila taste circuit. Neuron 61:373 (doi 10.1016/j.neuron.2008.12.033)",
     "checked_at": "2026-11-22",
-    "simplification": "MN9 is one motor neuron that helps extend the proboscis; eating needs more muscles. Sugar cells on the legs also trigger this. RU parity OK.",
+    "simplification": "MN9 is one motor neuron that helps extend the proboscis; eating needs more muscles. Sugar cells on the legs also trigger this. RU parity OK. In the lab model the sugar cells are labellar (mouth) GRNs; leg sugar cells are real but not simulated.",
     "fiction_justification": null,
     "where": [
       "client/src/neuro/i18n.ts#NARR.viz.place.sugar",
@@ -362,7 +364,8 @@
       "client/src/neuro/i18n.ts#motorFeed",
       "client/src/neuro/circuits.ts#SENSORS.sugar",
       "client/src/neuro/circuits.ts#MOTORS.mn9",
-      "client/src/neuro/little.ts#LINES.eat"
+      "client/src/neuro/little.ts#LINES.eat",
+      "client/src/neuro/flySchoolText.ts#sugarTaste"
     ],
     "needs_human_review": false
   },
@@ -450,7 +453,8 @@
       "client/src/neuro/i18n.ts#NARR.viz.place.puff",
       "client/src/neuro/experiments.ts#NARRATION_EN.groom.puff",
       "client/src/neuro/i18n.ts#NARR.ru.groom.puff",
-      "client/src/neuro/circuits.ts#SENSORS.joL"
+      "client/src/neuro/circuits.ts#SENSORS.joL",
+      "client/src/neuro/flySchoolText.ts#groomReal"
     ],
     "needs_human_review": false
   },
@@ -470,7 +474,8 @@
       "client/src/neuro/experiments.ts#NARRATION_EN.groom.done",
       "client/src/neuro/i18n.ts#grpADN1",
       "client/src/neuro/i18n.ts#motorGroom",
-      "client/src/neuro/circuits.ts#MOTORS.groom"
+      "client/src/neuro/circuits.ts#MOTORS.groom",
+      "client/src/neuro/flySchoolText.ts#groomReal"
     ],
     "needs_human_review": false
   },
@@ -508,7 +513,8 @@
     "where": [
       "client/src/neuro/i18n.ts#honestNav",
       "client/src/neuro/i18n.ts#motorModelTip",
-      "client/src/neuro/i18n.ts#motorTitle"
+      "client/src/neuro/i18n.ts#motorTitle",
+      "client/src/neuro/flySchoolText.ts#sugarModel"
     ],
     "needs_human_review": false
   },
@@ -568,7 +574,10 @@
       "client/src/neuro/i18n.ts#NARR.viz.reset",
       "client/src/neuro/experiments.ts#NARRATION_EN.mem.formed",
       "client/src/neuro/i18n.ts#mbFeel",
-      "client/src/neuro/little.ts#resultLine"
+      "client/src/neuro/little.ts#resultLine",
+      "client/src/neuro/flySchoolText.ts#dangerResult",
+      "client/src/neuro/flySchoolText.ts#brakeRow",
+      "client/src/neuro/flySchoolText.ts#brakeSame"
     ],
     "needs_human_review": false
   },
@@ -586,7 +595,8 @@
       "client/src/neuro/ui.tsx#CREDITS[3]",
       "client/src/neuro/sim.ts#opto.why.ppl1",
       "client/src/neuro/main.ts#WHY_RU.opto.why.ppl1",
-      "client/src/neuro/i18n.ts#optoL2"
+      "client/src/neuro/i18n.ts#optoL2",
+      "client/src/neuro/flySchoolText.ts#dangerCells"
     ],
     "needs_human_review": false
   },
@@ -603,7 +613,9 @@
       "client/src/neuro/i18n.ts#aplTitle",
       "client/src/neuro/i18n.ts#aplExplainOn",
       "client/src/neuro/i18n.ts#NARR.viz.aplOn",
-      "client/src/neuro/ui.tsx#CREDITS[5]"
+      "client/src/neuro/ui.tsx#CREDITS[5]",
+      "client/src/neuro/flySchoolText.ts#brakeStart",
+      "client/src/neuro/flySchoolText.ts#brakeReal"
     ],
     "needs_human_review": false
   },
@@ -614,14 +626,15 @@
     "source_url": "https://doi.org/10.1038/nn.3660",
     "source_title": "Lin A.C. et al. (2014) Nat Neurosci 17:559-568 (disrupting KC-APL feedback made KC responses less sparse, more correlated, and impaired learned discrimination of similar but not dissimilar odours)",
     "checked_at": "2026-11-22",
-    "simplification": "Lin et al. blocked the feedback loop, not 'switched APL off'; Blue/Teal/Orange are made-up stand-ins for their real odour pairs. In the model APL-off = 16% of Kenyon cells (a model choice). RU parity OK.",
+    "simplification": "Lin et al. blocked the feedback loop, not 'switched APL off'; Blue/Teal/Orange are made-up stand-ins for their real odour pairs. In the model APL-off = 16% of Kenyon cells (a model choice). RU parity OK. Approved kid wording (science-gate 2026-12-21): with the brake off, smells are \"harder to tell apart\", never \"look alike\".",
     "fiction_justification": null,
     "where": [
       "client/src/neuro/i18n.ts#aplExplainOff",
       "client/src/neuro/i18n.ts#aplOff",
       "client/src/neuro/i18n.ts#aplPreset",
       "client/src/neuro/i18n.ts#aplPresetHint",
-      "shared/neuro.ts#NEURO_LABEL.apl"
+      "shared/neuro.ts#NEURO_LABEL.apl",
+      "client/src/neuro/flySchoolText.ts#brakeOff"
     ],
     "needs_human_review": false
   },
@@ -636,7 +649,8 @@
     "fiction_justification": null,
     "where": [
       "client/src/neuro/i18n.ts#NARR.en.viz.aplOff",
-      "client/src/neuro/i18n.ts#NARR.ru.viz.aplOff"
+      "client/src/neuro/i18n.ts#NARR.ru.viz.aplOff",
+      "client/src/neuro/flySchoolText.ts#brakeOff"
     ],
     "needs_human_review": true
   },
@@ -661,7 +675,11 @@
       "client/src/neuro/i18n.ts#curveChance",
       "client/src/neuro/i18n.ts#curvePI",
       "client/src/neuro/little.ts#LINES.test",
-      "client/src/neuro/little.ts#resultLine"
+      "client/src/neuro/little.ts#resultLine",
+      "client/src/neuro/flySchoolText.ts#dangerResult",
+      "client/src/neuro/flySchoolText.ts#dangerFold",
+      "client/src/neuro/flySchoolText.ts#brakeRow",
+      "client/src/neuro/flySchoolText.ts#brakeSame"
     ],
     "needs_human_review": false
   },
@@ -715,7 +733,9 @@
       "client/src/neuro/i18n.ts#NARR.ru.odor.vinegarTooStrong",
       "client/src/neuro/experiments.ts#NARRATION_EN.goal.findFood.start",
       "client/src/neuro/odors.ts#ODORS.vinegar",
-      "client/src/neuro/ui.tsx#CREDITS[7]"
+      "client/src/neuro/ui.tsx#CREDITS[7]",
+      "client/src/neuro/flySchoolText.ts#sugarSmell",
+      "client/src/neuro/flySchoolText.ts#sniffWhy"
     ],
     "needs_human_review": false
   },
@@ -813,7 +833,8 @@
       "client/src/neuro/ui.tsx#tool title '(made-up smell)'",
       "client/src/neuro/experiments.ts#GOALS.conditionOdor",
       "client/src/neuro/experiments.ts#GOALS.avoidOdor",
-      "client/src/neuro/little.ts#LINES.teach"
+      "client/src/neuro/little.ts#LINES.teach",
+      "client/src/neuro/flySchoolText.ts#dangerStart"
     ],
     "needs_human_review": false
   },
@@ -1355,7 +1376,9 @@
     "simplification": "The connectome, the engine, the learning centre and the arena (about 33 MB) run only in the Neuro Lab tab. On the plaza the pet follows simple game rules so a MacBook Air stays fast; nothing about the pet comes from the brain model while you play.",
     "fiction_justification": null,
     "where": [
-      "client/src/flyPet.ts#pet strings"
+      "client/src/flyPet.ts#pet strings",
+      "client/src/neuro/flySchoolText.ts#sniffWhy",
+      "client/src/neuro/flySchoolText.ts#carefulWhy"
     ],
     "needs_human_review": false,
     "notes": "science-gate 2026-12-18 (docs/specs/reviews/fly-pet-science.md)"
@@ -1371,7 +1394,9 @@
     "fiction_justification": null,
     "where": [
       "client/src/neuro/flySchoolText.ts",
-      "client/src/flyPet.ts#pet strings"
+      "client/src/flyPet.ts#pet strings",
+      "client/src/neuro/flySchoolText.ts#lvl3",
+      "client/src/neuro/flySchoolText.ts#lvl4"
     ],
     "needs_human_review": false,
     "notes": "science-gate 2026-12-18 (docs/specs/reviews/fly-pet-science.md)"
@@ -1390,5 +1415,21 @@
     ],
     "needs_human_review": false,
     "notes": "science-gate 2026-12-18 (docs/specs/reviews/fly-pet-science.md)"
+  },
+  {
+    "id": "flypet-bitter-ppl1",
+    "claim": "A bitter (yucky) taste switches on PPL1 'danger' dopamine cells. A smell paired with a bitter taste teaches a fly to avoid that smell.",
+    "label": "REAL",
+    "source_url": "https://doi.org/10.1016/j.cub.2014.05.078",
+    "source_title": "Das G., Klappenbach M., Vrontou E., Perisse E., Clark C.M., Burke C.J. & Waddell S. (2014) Drosophila learn opposing components of a compound food stimulus. Curr Biol 24:1723-1730; Kirkhart C. & Scott K. (2015) Gustatory learning and processing in the Drosophila mushroom bodies. J Neurosci 35:5950-5958 (doi 10.1523/JNEUROSCI.3930-14.2015)",
+    "checked_at": "2026-12-21",
+    "simplification": "Das et al.: hungry flies drank sugar laced with a bitter compound (DEET or quinine) while smelling an odour; the aversive odour memory needed MB-MP1 (PPL1) neurons; activating Gr66a bitter cells alone also worked. Kirkhart & Scott: PPL1 neurons (MP1, V1) respond to bitter on the proboscis, not to sugar; their learning test was taste-taste (PER suppression), not odour. In Fly School the yuck drop is not eaten: the model sends a PPL1 pulse directly; the bitter-cell-to-PPL1 path is not simulated (see neuro-ppl1-model-note). The classic method is electric shock (Tully & Quinn 1985), named only under the grown-ups fold (safety L1).",
+    "fiction_justification": null,
+    "where": [
+      "client/src/neuro/flySchoolText.ts#dangerHit",
+      "client/src/neuro/flySchoolText.ts#dangerFold"
+    ],
+    "needs_human_review": true,
+    "notes": "science-gate 2026-12-21 (docs/specs/reviews/fly-pet-science-slice2.md)"
   }
 ]

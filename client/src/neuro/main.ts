@@ -19,8 +19,12 @@ import { optoPolicy as simOptoPolicy, optoPolicyReason } from './sim';
 import { speak, stopSpeaking } from '../ui/speak';
 import { isCalm, isMuted, onCalmChange, setCalm, setMuted } from '../calm';
 import { LINES, LITTLE_CARDS, LITTLE_PONG_MS, LITTLE_WINDOW_MS, STILL_LOADING_MS, choiceOf, filledCount, isLittlePath, lineForNarration, nudgeFor, resultLine, smellName, type LineId } from './little';
-import { CARD_STAGE, FlySchool, NO_FRAME, PET_SAVE_KEY, Ribbon, WIRE_BACK_TYPE, WirePad, beadNeedsHelp, beadSpot, bluePassed, hatchState, medallions, type RibbonFrame, type Wire } from './flySchool';
-import { FLY_LINES, type FlyLineId } from './flySchoolText';
+import {
+  BrakeLesson, CARD_STAGE, FlySchool, KcDots, NO_FRAME, NO_MORE, PET_SAVE_KEY, Ribbon, SugarLesson, WIRE_BACK_TYPE, WirePad, avoidedCount, beadNeedsHelp, beadSpot,
+  RIB, bluePassed, canStart, dangerPassed, groomNudge, hatchState, isExtraStage, medallions, stageLine, sugarSpot,
+  type ExtraStage, type RibbonFrame, type SchoolApi, type SchoolCard, type SchoolMore, type Wire,
+} from './flySchool';
+import { FLY_LINES, brakeRowLine, dangerResultLine, type FlyLineId } from './flySchoolText';
 import type { FlyStage } from '../../../shared/flypet';
 import { NEURO_CHANNEL, parseNeuroBus } from '../../../shared/neuro';
 import { AchievementDetector, NeuroLink, achText, starsText } from './achievements';
@@ -202,6 +206,10 @@ function start(port: BrainPort, neurons: NeuronTable, mb: MBData, hook: (h: Hook
     little: false, grown: false, scene: 'pick', choices: [], littleOdor: 'blue', littleResult: '', nudge: false, blocked: false,
     school: { medals: [], hatch: 'closed', level: 0, stage: null, wires: { fwd: false, left: false, right: false, back: false }, lit: [], firing: null, flyOut: false },
   };
+  // stages 4-7 keep their view state next to SchoolState (flySchool.ts SchoolMore): one writer for both
+  type SchoolAll = LabState['school'] & SchoolMore;
+  const setSchool = (p: Partial<SchoolAll>) => { S.school = { ...S.school, ...p } as SchoolAll; };
+  setSchool(NO_MORE);
   // U18: show the AI line only when the optional helper is on (the route is 404 without ANTHROPIC_API_KEY, 405 for GET when on)
   fetch('/api/fly-goal', { method: 'GET', cache: 'no-store' }).then(r => r.json()).then((j: { on?: unknown }) => { S.aiHelper = j?.on === true; notify(); }, () => { /* offline / mock: no helper */ });
   S.saves = listSaves();
@@ -254,7 +262,7 @@ function start(port: BrainPort, neurons: NeuronTable, mb: MBData, hook: (h: Hook
   let openSent = false; // 📊 neuro_open: once per tab, when a game tab is first linked (0 = little path via ?little=1, 1 = full)
   // ---- 🎓 Fly School (docs/specs/fly-pet.md): progress lives here + in the game tab's server state; no stars, no coins
   const pad = new WirePad(), ribbon = new Ribbon();
-  const syncSchool = () => { const v = school.view; S.school = { ...S.school, medals: medallions(v), hatch: hatchState(v), level: v.level }; notify(); };
+  const syncSchool = () => { const v = school.view; setSchool({ medals: medallions(v), hatch: hatchState(v), level: v.level }); notify(); };
   const school: FlySchool = new FlySchool({
     post: m => { if (m.t === 'neuroFly' || m.t === 'neuroFlyAct') link.fly(m); },
     clock: () => performance.now(),
@@ -293,12 +301,12 @@ function start(port: BrainPort, neurons: NeuronTable, mb: MBData, hook: (h: Hook
       S.captions = []; S.choices = [];
       loadPet(); // the Fly School fly comes back with what it learned (reserved slot, this browser only)
       showScene('pick'); littleSay('pick');
-    } else { endDrive(); setStage(null); stopSpeaking(); }
+    } else { endDrive(); endExtra(); setStage(null); stopSpeaking(); }
     notify();
   }
   // ---- 🎓 Fly School stages. Nothing here pays stars; nothing starts by itself (S5).
   const flySay = (id: FlyLineId) => littleText(FLY_LINES[id][lang], id === 'driveDone' ? 'reward' : 'info');
-  function setStage(stage: FlyStage | null) { ribbon.reset(); S.school = { ...S.school, stage, lit: [], firing: null }; }
+  function setStage(stage: FlyStage | null) { ribbon.reset(); kcDots.reset(); setSchool({ stage, lit: [], firing: null, ask: null, askNudge: false, dots: 0 }); }
   /** a stage (or a blue lesson) ended: keep the fly's memory in the reserved slot, tell the game tab */
   function stageDone(stage: FlyStage) { if (school.finish(stage) !== 'play') savePet(); }
   function savePet() {
@@ -328,7 +336,7 @@ function start(port: BrainPort, neurons: NeuronTable, mb: MBData, hook: (h: Hook
     }
     const w = S.school.wires;
     if (w.fwd !== pad.on('fwd') || w.left !== pad.on('left') || w.right !== pad.on('right') || w.back !== pad.on('back')) {
-      S.school = { ...S.school, wires: { fwd: pad.on('fwd'), left: pad.on('left'), right: pad.on('right'), back: pad.on('back') } }; notify();
+      setSchool({ wires: { fwd: pad.on('fwd'), left: pad.on('left'), right: pad.on('right'), back: pad.on('back') } }); notify();
     }
   }
   function startDrive() {
@@ -350,7 +358,7 @@ function start(port: BrainPort, neurons: NeuronTable, mb: MBData, hook: (h: Hook
       // Molly helps (GAME_RULE): the bead hops next to the fly
       drive.helped = true; world.drops = []; world.placeFoodAhead('sugar'); flySay('beadHelp');
     }
-    if (drive.doneAt >= 0 && drive.t - drive.doneAt > 4500) { endDrive(); setStage(null); showScene('again'); littleSay('more'); }
+    if (drive.doneAt >= 0 && drive.t - drive.doneAt > 4500) { endDrive(); setStage(null); showScene('again'); backLine('more'); }
   }
   function wireTap(w: Wire) {
     if (!drive.on || drive.doneAt >= 0 || S.scene !== 'play') return;
@@ -360,13 +368,131 @@ function start(port: BrainPort, neurons: NeuronTable, mb: MBData, hook: (h: Hook
   }
   function hatch() {
     if (!school.release()) return;
-    S.school = { ...S.school, flyOut: true };
+    setSchool({ flyOut: true });
     flySay('hatch'); savePet(); notify();
-    setTimeout(() => { S.school = { ...S.school, flyOut: false }; notify(); }, 3600);
+    setTimeout(() => { setSchool({ flyOut: false }); notify(); }, 3600);
   }
-  function littleStart(id: 'jump' | 'eat' | 'teach' | 'drive') {
-    endDrive();
-    setStage(CARD_STAGE[id] ?? null);
+  /** back on the strip: the level 3 / 4 line is said here, once (S14); otherwise the usual line. Never a "next lesson" line. */
+  function backLine(dflt: 'more' | 'pick') { const l = school.levelLine(); if (l) flySay(l); else littleSay(dflt); }
+
+  // ---- 🎓 stages 4-7 (spec §15.3): sugar, danger, groom, brake. Each reuses a lab goal; nothing begins by itself (S14).
+  const kcDots = new KcDots();
+  const extra = { sugar: null as SugarLesson | null, brake: null as BrakeLesson | null, groomMisses: 0, t: 0, treatAt: -1e9, base: null as Promise<Float32Array | null> | null };
+  const csNow = (): OdorId => (S.school.stage === 'danger' ? 'orange' : littleCs);
+  const brakeRows = (b: BrakeLesson) => b.runs.map(r => ({ ...r, text: brakeRowLine(lang, r.on, r.n) }));
+  function resetPlay(odor: OdorId) {
+    S.choices = []; S.littleResult = ''; S.nudge = false; S.blocked = false; S.littleOdor = odor; S.captions = [];
+    for (const k of ['pam', 'ppl1'] as const) { btn[k].held = false; btn[k].until = 0; }
+  }
+  function startExtra(stage: ExtraStage) {
+    extra.t = 0; extra.treatAt = -1e9;
+    if (stage === 'sugar') {
+      resetPlay(littleCs);
+      extra.sugar = new SugarLesson();
+      runner.start('findFood', { trials: 1, byTap: true }); api.setCoach(true); S.exp = runner.state();
+      api.setTool('sugar'); // a floor tap now lands in fly.onPlace
+      setSchool({ ask: 'floor' }); showScene('play'); flySay('sugarStart');
+    } else if (stage === 'danger') {
+      resetPlay('orange');
+      // U11 rules as in stage blue: an 8 s window, Molly helps after 2 misses; the child's button gives the "danger" signal
+      runner.start('avoidOdor', { odor: 'orange', control: 'blue', trials: 6, baseline: false, windowMs: LITTLE_WINDOW_MS });
+      api.setCoach(false); S.exp = runner.state();
+      showScene('play'); flySay('dangerStart');
+    } else if (stage === 'groom') {
+      resetPlay(littleCs);
+      extra.groomMisses = 0;
+      runner.start('groom', { trials: 1, byTap: true }); api.setCoach(true); S.exp = runner.state();
+      setSchool({ ask: 'puff' }); showScene('play'); flySay('groomStart');
+    } else {
+      resetPlay(littleCs);
+      extra.brake = new BrakeLesson(); extra.base = null;
+      runner.stop(); S.exp = runner.state();
+      world.clearObjects(); world.setLayout('arena'); world.resetFly();
+      if (!S.apl) api.setMB({ apl: true });
+      setSchool({ ask: 'brake', brake: { on: true, rows: [], running: false } }); showScene('play'); flySay('brakeStart');
+    }
+  }
+  /** leave a stage 4-7 cleanly: the floor tool, the brake and the waiting runner go back to normal */
+  function endExtra() {
+    if (extra.sugar) { extra.sugar = null; api.setTool('look'); }
+    const b = extra.brake;
+    if (b) {
+      // left half-way: the fly goes back to the memory it had before the first run (a lesson with the brake off is not kept)
+      if (!b.done && b.runs.length + (b.running === null ? 0 : 1) > 0) void extra.base?.then(w => { if (w) { port.postMessage({ t: 'loadWeights', w }); for (const k in byOdor) delete byOdor[k as OdorId]; } });
+      extra.brake = null; extra.base = null;
+      if (!S.apl) api.setMB({ apl: true });
+    }
+  }
+  /** stage sugar: the floor was tapped at (x, y) mm. The bead lands there, or 15 mm from the fly if the tap was closer. */
+  function floorTap(x: number, y: number) {
+    const L = extra.sugar;
+    if (!L || S.scene !== 'play' || !L.ask || !runner.waiting) return;
+    if (!runner.tap(world, sugarSpot(world.fly, { x, y }, world.R))) return;
+    L.place(); setSchool({ ask: null }); flySay('sugarSmell'); notify();
+  }
+  function puffTap() {
+    if (S.school.stage !== 'groom' || S.scene !== 'play' || !runner.tap(world)) return;
+    setSchool({ ask: null, askNudge: false }); notify();
+  }
+  /** stage brake: the switch flips and a run begins with that brake state. Molly gives the three treats (coach on). */
+  function brakeFlip() {
+    const b = extra.brake;
+    if (!b || S.school.stage !== 'brake' || S.scene !== 'play') return;
+    const on = b.flip();
+    if (on === null) return;
+    // both runs begin from the same memory: the fly as it was before the first run (kept in this page only)
+    if (!extra.base) extra.base = snapshot();
+    else void extra.base.then(w => { if (w && extra.brake === b && b.running === on) { port.postMessage({ t: 'loadWeights', w }); for (const k in byOdor) delete byOdor[k as OdorId]; } });
+    api.setMB({ apl: on });
+    S.choices = []; S.littleResult = ''; extra.treatAt = -1e9;
+    runner.start('conditionOdor', { odor: 'blue', control: 'teal', trials: 6, baseline: false, coach: true });
+    api.setCoach(true); S.exp = runner.state();
+    setSchool({ ask: null, brake: { on, rows: brakeRows(b), running: true } });
+    flySay(on ? 'brakeReal' : 'brakeOff'); notify();
+  }
+  /** one brain frame of a stage 4-7 (model ms), after the world's events of this frame were read */
+  function extraFrame(dt: number, mn9: boolean) {
+    extra.t += dt;
+    const L = extra.sugar;
+    if (!L) return;
+    if (L.frame(dt, mn9)) flySay('sugarTaste'); // only after eating AND the MN9 event (B1)
+    if (runner.waiting && L.help()) {
+      // Molly helps (GAME_RULE): she drops the bead right in front of the fly
+      const f = world.fly;
+      if (runner.tap(world, { x: f.x + Math.cos(f.th) * 1.6, y: f.y + Math.sin(f.th) * 1.6 })) { L.place(); setSchool({ ask: null }); flySay('beadHelp'); notify(); }
+    }
+  }
+  /** runner narration in a stage 4-7. The full lab's text never shows; only the lines of stageLine(). */
+  function extraNarration(stage: ExtraStage, key: string, vars: Record<string, string | number>) {
+    if (key === 'test.choice' || key === 'test.nochoice') {
+      if (runner.state().phase !== 'test') return;
+      S.choices = [...S.choices, key === 'test.nochoice' ? 'none' : choiceOf(vars.chosen, csNow())];
+      notify(); return;
+    }
+    if (stage === 'sugar' && key === 'trial.timeout' && extra.sugar) {
+      // no fail state: the floor asks again; after two tries Molly drops the next bead (extraFrame)
+      if (extra.sugar.timeout() === 'again') flySay('again');
+      setSchool({ ask: extra.sugar.ask ? 'floor' : null }); notify(); return;
+    }
+    if (stage === 'groom' && key === 'groom.miss') {
+      const nudge = groomNudge(++extra.groomMisses);
+      setSchool({ ask: 'puff', askNudge: nudge }); flySay(nudge ? 'groomStart' : 'again'); notify(); return;
+    }
+    const l = stageLine(stage, key);
+    if (!l) return;
+    if (key === 'train.missed') S.nudge = true;
+    if (key === 'train.hit') S.nudge = false;
+    if (key === 'groom.done') stageDone('groom'); // the wipe happened in the model
+    if (key === 'coach.reward') { if (extra.t - extra.treatAt < 3000) return; extra.treatAt = extra.t; } // once per treat
+    if (l.f) flySay(l.f); else if (l.l) littleSay(l.l);
+  }
+
+  function littleStart(id: SchoolCard | 'eat') {
+    const stage = CARD_STAGE[id] ?? null;
+    if (stage && !canStart(school.view, stage)) return; // FS-01: stages 4-7 are grey until the hatch is open
+    endDrive(); endExtra();
+    setStage(stage);
+    if (stage && isExtraStage(stage)) { startExtra(stage); return; }
     if (id === 'drive') {
       S.choices = []; S.littleResult = ''; S.nudge = false; S.blocked = false; S.captions = [];
       startDrive(); showScene('play'); flySay('wires');
@@ -383,6 +509,8 @@ function start(port: BrainPort, neurons: NeuronTable, mb: MBData, hook: (h: Hook
     if (id === 'teach') littleSay('teach'); // "show, then name": jump and eat are named AFTER they happen (U12)
   }
   function littleNarration(key: string, vars: Record<string, string | number>) {
+    const st = S.school.stage;
+    if (st && isExtraStage(st)) { extraNarration(st, key, vars); return; }
     if (key === 'test.choice' || key === 'test.nochoice') {
       if (runner.state().phase !== 'test') return;
       S.choices = [...S.choices, key === 'test.nochoice' ? 'none' : choiceOf(vars.chosen, littleCs)];
@@ -397,18 +525,43 @@ function start(port: BrainPort, neurons: NeuronTable, mb: MBData, hook: (h: Hook
   }
   /** a goal finished: the cards come back; the T-maze result is six pictures and one spoken count that matches them */
   function littleDone() {
-    if (S.exp?.goal === 'conditionOdor') {
+    const st = S.school.stage;
+    if (st === 'danger') {
+      // GAME_RULE: 4 of 6 avoid fills the medallion; the count said is the honest one, and it matches the pictures
+      const n = avoidedCount(S.choices);
+      S.littleResult = dangerResultLine(lang, n);
+      if (dangerPassed(n)) stageDone('danger'); else savePet();
+      showScene('result'); littleText(S.littleResult, 'memory');
+    } else if (st === 'brake' && extra.brake) {
+      const b = extra.brake, on = b.running ?? true, n = filledCount(S.choices);
+      const filled = b.finishRun(n);
+      runner.stop(); S.exp = runner.state();
+      const row = brakeRowLine(lang, on, n);
+      S.littleResult = row;
+      if (b.done) {
+        // the medallion fills for two finished runs, whatever the counts (FS-05); the brake goes back on
+        if (filled) stageDone('brake'); else savePet();
+        if (!S.apl) api.setMB({ apl: true });
+        setSchool({ ask: null, brake: { on: true, rows: brakeRows(b), running: false } });
+        showScene('result');
+        // about the same → the neutral line; otherwise only the honest counts (no line says the brake did it, C3)
+        littleText(b.same ? `${row} ${FLY_LINES.brakeSame[lang]}` : row, 'memory');
+      } else {
+        setSchool({ ask: 'brake', brake: { on, rows: brakeRows(b), running: false } });
+        littleText(row, 'memory'); notify();
+      }
+    } else if (S.exp?.goal === 'conditionOdor') {
       const n = filledCount(S.choices);
       S.littleResult = resultLine(lang, smellName(littleCs, lang), n);
       // 🎓 GAME_RULE: 4 of 6 fills the Blue medallion; fewer is no failure (↻ adds more pairs). The lesson is kept either way.
       if (S.school.stage === 'blue') { if (bluePassed(n)) stageDone('blue'); else savePet(); }
       showScene('result'); littleText(S.littleResult, 'memory');
-    } else { showScene('again'); littleSay('more'); }
+    } else { if (st && isExtraStage(st)) { endExtra(); setStage(null); } showScene('again'); backLine('more'); }
   }
   function littleReset() {
-    endDrive(); setStage(null);
+    endDrive(); endExtra(); setStage(null);
     runner.start('free'); S.exp = runner.state(); S.captions = []; S.choices = []; S.littleResult = ''; S.blocked = false;
-    showScene('pick'); littleSay('pick');
+    showScene('pick'); backLine('pick');
   }
 
   // ---- dopamine buttons: hold = continuous, tap = 1 s pulse
@@ -511,9 +664,12 @@ function start(port: BrainPort, neurons: NeuronTable, mb: MBData, hook: (h: Hook
       }
       const ev = world.eventsSince(worldCursor); worldCursor = ev.last;
       const goal = S.exp?.goal;
-      let choseCs = false;
+      let choseCs = false, choseOther = false;
+      const cs = csNow();
       for (const e of ev.events) {
-        if (e.name === 'choice' && e.data?.odor === littleCs) choseCs = true;
+        if (e.name === 'choice') { if (e.data?.odor === cs) choseCs = true; else if (e.data?.odor) choseOther = true; }
+        // stage sugar: the medallion fills only when the model fly EATS (MN9 fired, the proboscis is out), not on a touch
+        if (e.name === 'ateSugar' && S.school.stage === 'sugar' && extra.sugar?.ateSugar()) stageDone('sugar');
         if (drive.on && drive.doneAt < 0 && !drive.setup && e.name === 'tasted' && e.data?.kind === 'sugar') { drive.doneAt = drive.t; stageDone('drive'); flySay('driveDone'); }
         achieved(ach.worldEvent(e.name, now));
         if (e.name === 'escape' && goal !== 'escape') caption(narr('viz.escape'), 'reflex', 'viz.escape', 4000);
@@ -534,8 +690,14 @@ function start(port: BrainPort, neurons: NeuronTable, mb: MBData, hook: (h: Hook
           rb.smell = sense.conc[littleCs] ?? 0; rb.kc = f.mb.kcActive.length; rb.choseCs = choseCs;
           let da = 0; for (let k = 0; k < f.mb.da.length; k++) da = Math.max(da, f.mb.da[k]);
           rb.da = da;
-        }
-        if (ribbon.step(dt, stage, rb)) { S.school = { ...S.school, lit: [...ribbon.lit], firing: ribbon.wire }; notify(); }
+        } else if (stage === 'sugar') { rb.smell = sense.conc.vinegar ?? 0; rb.sugarHz = sense.spiking.sugar; }
+        else if (stage === 'danger') { rb.smell = sense.conc.orange ?? 0; rb.kc = f.mb.kcActive.length; rb.ppl1 = rf.ppl1; rb.choseOther = choseOther; }
+        else if (stage === 'groom') { rb.joHz = Math.max(sense.spiking.joL, sense.spiking.joR); rb.groomBody = world.fly.groom; }
+        else if (stage === 'brake') { rb.smell = Math.max(sense.conc.blue ?? 0, sense.conc.teal ?? 0); rb.kc = f.mb.kcActive.length; }
+        if (ribbon.step(dt, stage, rb)) { setSchool({ lit: [...ribbon.lit], firing: ribbon.wire }); notify(); }
+        // Kenyon-cell dots: the model's active fraction, redrawn at most every 400 ms and a few dots at a time (S16)
+        if (stage === 'brake' && kcDots.step(dt, f.mb.sparseness)) { setSchool({ dots: kcDots.lit }); notify(); }
+        if (isExtraStage(stage)) extraFrame(dt, stage === 'sugar' && (motorHz.mn9 ?? 0) > RIB.mn9Hz);
       }
       achieved(ach.frame({ now, motor: motorHz, manual, reinforce: rf, wDrop, valence: f.mb.valence, probes: Object.values(byOdor) as number[], opto: S.opto.length }));
       sendProbes(now);
@@ -553,7 +715,7 @@ function start(port: BrainPort, neurons: NeuronTable, mb: MBData, hook: (h: Hook
   };
   let optoId = 0;
   let started = false; // false while the first goal is set at load (not a pick by the player)
-  const api: LabApi = {
+  const api: LabApi & SchoolApi = {
     neurons, groups, regions, hasTeal: !!odorById('teal'),
     optoPolicy: (type, n) => optoPolicy(type, n, lang),
     setGoal(kind: GoalKind, odor?: OdorId, control?: OdorId, src: 'card' | 'parser' | 'helper' = 'card') {
@@ -670,14 +832,20 @@ function start(port: BrainPort, neurons: NeuronTable, mb: MBData, hook: (h: Hook
     set(p) {
       Object.assign(S, p);
       // a grown-up chose the full lab from the fold (U9): bring the panels back
-      if (p.grown) { schoolForced = false; endDrive(); setStage(null); }
+      if (p.grown) { schoolForced = false; endDrive(); endExtra(); setStage(null); }
       if (p.grown && !S.little) { document.body.classList.remove('little'); brain.setQuality(quality); stopSpeaking(); }
       notify();
     },
-    littleStart, littleReset, wireTap, hatch,
+    littleStart, littleReset, wireTap, hatch, puffTap, brakeFlip,
     openSchool() { schoolForced = true; S.grown = false; syncLittle(); },
   };
-  fly.onPlace = (tool) => {
+  fly.onPlace = (tool, x, y) => {
+    if (S.little) {
+      // the little path has no free tools: a floor tap is stage sugar's bead (the raw drop the arena placed is replaced by ours)
+      world.drops = world.drops.filter(d => !(d.x === x && d.y === y));
+      if (tool === 'sugar') floorTap(x, y);
+      return;
+    }
     const od = odorById(tool);
     if (od) caption(narr('viz.place.odor', { odor: od.id }), 'info', 'viz.place.odor', 8000);
     else if (['sugar', 'bitter', 'water', 'threat', 'puff'].includes(tool)) caption(narr(`viz.place.${tool}`), tool === 'threat' ? 'reflex' : 'info', `viz.place.${tool}`, 12000);
