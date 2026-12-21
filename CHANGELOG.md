@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased: no voice when the game starts
+- **The game no longer talks by itself when it starts.** The story comic is silent at first (the meteor booms still play); tap **🔇 voice off** to hear it read aloud. Toy Moon no longer says hello on its own. Read-aloud buttons (🔊) still work everywhere. No protocol change.
+
 ## Unreleased: Void Raiders find their way around the plaza
 - **Fixed: Void Raiders could get stuck on the plaza props and rocks** (between the crates and the solar post, or in a ring of big rocks) and never reach a base on the other side, so some bases were never raided. Now a raider that is blocked finds a short way around and walks on. No protocol change.
 

@@ -21,7 +21,7 @@ export function Intro() {
   useEffect(() => {
     document.body.classList.toggle('cinematic', i >= 0); // hide the HUD during the story
     if (i < 0) return;
-    if (s.introSound) speak(INTRO[i].text);
+    if (s.introSound) speak(INTRO[i].text); // the voice is off at the start (Artur): a tap on 🔇 turns it on
     const next = () => { stopSpeaking(); ui.set({ intro: i + 1 < INTRO.length ? i + 1 : -1 }); };
     const t = setTimeout(next, INTRO[i].secs * 1000);
     const key = (e: KeyboardEvent) => { if (e.code === 'Space' || e.code === 'Enter' || e.code === 'ArrowRight') { e.preventDefault(); next(); } else if (e.code === 'Escape') { stopSpeaking(); ui.set({ intro: -1 }); } };
@@ -39,7 +39,7 @@ export function Intro() {
           <small class="more">{i + 1}/{INTRO.length} · click or Space ▸</small></button>
       </div>
       <div class="intro-ctl">
-        <button class="pill" onClick={() => { const on = !s.introSound; ui.set({ introSound: on }); if (!on) stopSpeaking(); else speak(p.text); }}>{s.introSound ? '🔊 sound on' : '🔇 sound off'}</button>
+        <button class="pill" onClick={() => { const on = !s.introSound; ui.set({ introSound: on }); if (!on) stopSpeaking(); else speak(p.text); }}>{s.introSound ? '🔊 voice on' : '🔇 voice off'}</button>
         <button class="pill go" onClick={() => { stopSpeaking(); ui.set({ intro: -1 }); }}>Skip ⏭</button>
       </div>
     </div>
