@@ -1,5 +1,5 @@
 // Property test: whatever a client sends, the server stays up and money stays a sane number.
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { Client, sleep, startServer, type TestServer } from '../helpers';
 
@@ -15,7 +15,7 @@ it('survives random messages', async () => {
   const c = await Client.open(srv.port);
   await c.join('Fuzzer');
   await srv.admin('give Fuzzer 1000');
-  const samples = fc.sample(fc.array(msg, { minLength: 20, maxLength: 20 }), 40).flat();
+  const samples = (await fc.sample(fc.array(msg, { minLength: 20, maxLength: 20 }), 40)).flat();
   for (let i = 0; i < samples.length; i++) { c.send(samples[i]); if (i % 50 === 0) await sleep(60); }
   await sleep(500);
   c.send({ t: 'vault', op: 'dep', amount: 1 }); await sleep(300);
