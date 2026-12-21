@@ -68,7 +68,7 @@ export interface UIState {
 
 const listeners = new Set<() => void>();
 export const ui = {
-  state: { you: null, labOpen: false, libraryOpen: false, task: null, taskOffer: null, result: null, library: null, lab: null, node: null, rulesOpen: false, journalOpen: false, clans: [], rels: [], offers: [], race: [], clanOpen: false, board: [], myName: '', stepHint: null, hint: null, tutorial: -1, intro: -1, introSound: true, toyGame: null, toyRound: null, toyResult: null, toyAlbum: false, toyMenu: false, call: null, progressOpen: false, newsOpen: false, grownupsOpen: false, deleteOpen: false, deleteMsg: '', deleteBusy: false, arcade: null, arcadeOn: false, progress: null } as UIState,
+  state: { you: null, labOpen: false, libraryOpen: false, task: null, taskOffer: null, result: null, library: null, lab: null, node: null, rulesOpen: false, journalOpen: false, clans: [], rels: [], offers: [], race: [], clanOpen: false, board: [], myName: '', stepHint: null, hint: null, tutorial: -1, intro: -1, introSound: false, toyGame: null, toyRound: null, toyResult: null, toyAlbum: false, toyMenu: false, call: null, progressOpen: false, newsOpen: false, grownupsOpen: false, deleteOpen: false, deleteMsg: '', deleteBusy: false, arcade: null, arcadeOn: false, progress: null } as UIState,
   send: (_m: ClientMsg) => {},
   /** Called when a panel closes (to lock the mouse again etc.). */
   onClose: () => {},
