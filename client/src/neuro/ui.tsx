@@ -539,16 +539,16 @@ function Drawer() {
 }
 
 // ------------------------------------------------------------------ credits
-const CREDITS: { what: { en: string; ru: string }; who: string; lic?: string; url?: string; real: boolean; note?: boolean }[] = [
+const CREDITS: { what: { en: string; ru: string }; who: string | { en: string; ru: string }; lic?: string; url?: string; real: boolean; note?: boolean }[] = [
   { what: { en: 'The wiring diagram (connectome)', ru: 'Схема мозга (коннектом)' }, who: 'FlyWire Consortium · Dorkenwald et al. 2024, Nature; Schlegel et al. 2024, Nature · FlyWire v783', lic: 'CC-BY 4.0', url: 'https://flywire.ai', real: true },
   { what: { en: 'Neurotransmitter predictions', ru: 'Предсказания химических сигналов' }, who: 'Eckstein et al. 2024, Cell', lic: 'CC-BY 4.0', real: true },
-  { what: { en: 'Whole-brain spiking model', ru: 'Модель всего мозга с импульсами' }, who: 'Shiu et al. 2024, Nature: a leaky integrate-and-fire model of the entire fly brain', real: false },
+  { what: { en: 'Whole-brain spiking model', ru: 'Модель всего мозга с импульсами' }, who: { en: 'Shiu et al. 2024, Nature: a leaky integrate-and-fire model of the entire fly brain', ru: 'Shiu et al. 2024, Nature: модель всего мозга мушки, где нейроны копят заряд и дают импульсы (leaky integrate-and-fire)' }, real: false },
   { what: { en: 'Punishment dopamine (MODEL note)', ru: 'Дофамин наказания (заметка о МОДЕЛИ)' }, who: '', note: true, real: false },
   { what: { en: 'Browser engine, 3D fly, brain renderer', ru: 'Движок в браузере, 3D-муха, отрисовка мозга' }, who: 'FLY67 © 2026 Ruben Gexhaw', lic: 'MIT', real: false },
-  { what: { en: 'Learning centre (mushroom body) science', ru: 'Наука о центре обучения (грибовидное тело)' }, who: 'Aso et al. 2014 (MBON valence map) · Hige et al. 2015 (dopamine weakens KC→MBON synapses) · Lin et al. 2014 (APL keeps the Kenyon-cell code sparse; weaker APL makes similar smells harder to tell apart) · Li et al. 2020 (the full mushroom-body connectome)', real: false },
+  { what: { en: 'Learning centre (mushroom body) science', ru: 'Наука о центре обучения (грибовидное тело)' }, who: { en: 'Aso et al. 2014 (MBON valence map) · Hige et al. 2015 (dopamine weakens KC→MBON synapses) · Lin et al. 2014 (APL keeps the Kenyon-cell code sparse; weaker APL makes similar smells harder to tell apart) · Li et al. 2020 (the full mushroom-body connectome)', ru: 'Aso et al. 2014 (карта MBON: «к запаху» или «от запаха») · Hige et al. 2015 (дофамин ослабляет синапсы KC→MBON) · Lin et al. 2014 (APL держит код клеток Кеньона редким; при слабом APL похожие запахи труднее различить) · Li et al. 2020 (полный коннектом грибовидного тела)' }, real: false },
   { what: { en: 'T-maze and the performance index', ru: 'Т-лабиринт и индекс выбора' }, who: 'Tully & Quinn 1985', real: false },
-  { what: { en: 'Smells', ru: 'Запахи' }, who: 'Semmelhack & Wang 2009 (vinegar) · Stensmyr et al. 2012 (geosmin) · Suh et al. 2004 (CO₂). Blue and Orange are made-up training smells.', real: false },
-  { what: { en: 'Future body', ru: 'Будущее тело' }, who: 'NeuroMechFly v2 (Wang-Chen et al. 2024) is the plan for a physics fly body', real: false },
+  { what: { en: 'Smells', ru: 'Запахи' }, who: { en: 'Semmelhack & Wang 2009 (vinegar) · Stensmyr et al. 2012 (geosmin) · Suh et al. 2004 (CO₂). Banana: an approximate model of a fruity smell. Blue, Orange and Teal are made-up training smells.', ru: 'Semmelhack & Wang 2009 (уксус) · Stensmyr et al. 2012 (геосмин) · Suh et al. 2004 (CO₂). Банан: примерная модель фруктового запаха. Синий, Оранжевый и Бирюзовый — выдуманные запахи для тренировки.' }, real: false },
+  { what: { en: 'Future body', ru: 'Будущее тело' }, who: { en: 'NeuroMechFly v2 (Wang-Chen et al. 2024): a physics fly body. Not in this lab yet.', ru: 'NeuroMechFly v2 (Wang-Chen et al. 2024): физическое тело мушки. В этой лаборатории его пока нет.' }, real: false },
   { what: { en: 'Professor Dr. Molly, the game', ru: 'Профессор доктор Молли, игра' }, who: 'Leo Planet', real: false },
 ];
 function Credits() {
@@ -566,9 +566,9 @@ function Credits() {
         <div class="legendchips"><Chip kind="model" /> <span>{T('modelTip')}</span></div>
         <ul>
           {CREDITS.map(c => (
-            <li key={c.who}>
+            <li key={c.what.en}>
               <b>{c.what[s.lang]}</b>
-              <span>{c.note ? T('pplNote') : c.who}{c.lic && <em> · {c.lic}</em>}</span>
+              <span>{c.note ? T('pplNote') : typeof c.who === 'string' ? c.who : c.who[s.lang]}{c.lic && <em> · {c.lic}</em>}</span>
               {c.url && <a href={c.url} target="_blank" rel="noopener noreferrer" title={s.lang === 'ru' ? '↗ уводит из Leo Planet' : '↗ leaves Leo Planet'}>{c.url.replace('https://', '')} ↗</a>}
             </li>
           ))}

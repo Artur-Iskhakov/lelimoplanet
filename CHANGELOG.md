@@ -5,6 +5,10 @@
 - **6 new bonus missions** after the story: Supply Drop (crystals OR chests OR a meteor), Helping Hand (a gift OR a revive OR high-fives), Field Scientist (solve tasks, THEN tune a machine), Power Station (build a panel, THEN keep 2 machines running at night), Lights On All Night (your machines use 1200 W at night: how many 600 W Batteries is that?) and Perfect Greenhouse (power, water AND CO₂ for one Greenhouse: a plant grows as fast as its smallest need).
 - Players already on a bonus mission may get a different one, starting from 0. Story missions are not changed. Protocol change: the mission now carries its steps or ways, `GAME_VERSION` 36 (refresh the page once).
 
+## Unreleased: danger-zone monsters stay on dry ground; Neuro Lab science texts
+- **Fixed: some Volcano and Ice Caves pack monsters appeared in shallow water**, stood still forever and gave no ×3 coins when beaten. Every pack monster now appears (and comes back) on dry ground next to its pack. No protocol change.
+- **Neuro Lab texts made more exact** (science check of 22.11): the T-maze badge now says "the fly mostly chose as trained", the 15 million connections are explained, the lesson says "about 140,000 neurons", the smell credits say Banana is an approximate model and Teal is made up too, NeuroMechFly is "not in this lab yet", the optic lobes are the "seeing brain", the shadow raster lists LC4 and LPLC2, and the Russian texts match the English ones («мушка», credits in Russian).
+
 ## Unreleased: no voice when the game starts
 - **The game no longer talks by itself when it starts.** The story comic is silent at first (the meteor booms still play); tap **🔇 voice off** to hear it read aloud. Toy Moon no longer says hello on its own. Read-aloud buttons (🔊) still work everywhere. No protocol change.
 
