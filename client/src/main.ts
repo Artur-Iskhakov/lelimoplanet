@@ -915,7 +915,8 @@ function introCamera(dt: number) {
   if (ui.state.intro !== introPanel) { // a new comic panel: play its effect
     introPanel = ui.state.intro;
     introT = INTRO.slice(0, introPanel).reduce((s, p) => s + p.secs, 0);
-    if (ui.state.introSound) { if (introPanel === 2) { sfx.whoosh(); fx.meteor(150, heightAt(150, 60), 60, 4, () => { engine.shake(0.6); sfx.boom(1); }); } if (introPanel === 3) { engine.shake(0.8); sfx.boom(1); } }
+    if (introPanel === 2) { sfx.whoosh(); fx.meteor(150, heightAt(150, 60), 60, 4, () => { engine.shake(0.6); sfx.boom(1); }); } // the meteor storm plays even with the voice off
+    if (introPanel === 3) { engine.shake(0.8); sfx.boom(1); }
   }
   const k = Math.min(1, introT / INTRO_TOTAL);
   const e = k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2; // ease in-out

@@ -5,6 +5,9 @@
 - **6 new bonus missions** after the story: Supply Drop (crystals OR chests OR a meteor), Helping Hand (a gift OR a revive OR high-fives), Field Scientist (solve tasks, THEN tune a machine), Power Station (build a panel, THEN keep 2 machines running at night), Lights On All Night (your machines use 1200 W at night: how many 600 W Batteries is that?) and Perfect Greenhouse (power, water AND CO₂ for one Greenhouse: a plant grows as fast as its smallest need).
 - Players already on a bonus mission may get a different one, starting from 0. Story missions are not changed. Protocol change: the mission now carries its steps or ways, `GAME_VERSION` 36 (refresh the page once).
 
+## Unreleased: no voice when the game starts
+- **The game no longer talks by itself when it starts.** The story comic is silent at first (the meteor booms still play); tap **🔇 voice off** to hear it read aloud. Toy Moon no longer says hello on its own. Read-aloud buttons (🔊) still work everywhere. No protocol change.
+
 ## Unreleased: Void Raiders find their way around the plaza
 - **Fixed: Void Raiders could get stuck on the plaza props and rocks** (between the crates and the solar post, or in a ring of big rocks) and never reach a base on the other side, so some bases were never raided. Now a raider that is blocked finds a short way around and walks on. No protocol change.
 
