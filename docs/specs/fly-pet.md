@@ -292,26 +292,26 @@ The pet button panel gets a tint row (level 3) and a shell toggle (level 4), sam
 |---|---|---|---|---|
 | sugarStart | Tap the floor. Sugar and a vinegar smell drop there. | Нажми на пол. Там появятся сахар и запах уксуса. | GAME_RULE | — |
 | sugarSmell | Vinegar smell pulls a real fly in. | Запах уксуса притягивает настоящую муху. | REAL | `neuro-vinegar-attraction-dm5` |
-| sugarTaste | Flies taste with their feet. Sweet! The tongue comes out. | Мухи пробуют вкус лапками. Сладко! Язычок выходит. | REAL | `neuro-fact-taste-feet-proboscis`, `neuro-sugar-taste-mn9-feeding` |
-| sugarModel | Our model fly finds the way. The real smell map is much bigger. | Наша модель мушки находит дорогу сама. Настоящая карта запахов гораздо больше. | MODEL | `neuro-navigation-is-model` |
+| sugarTaste | Flies taste with their feet and their mouth. Sweet! Out comes the tongue. | Мухи пробуют вкус лапками и ртом. Сладко! Хоботок-язычок выдвигается. | REAL (spoken only after the `motor.mn9` event) | `neuro-fact-taste-feet-proboscis`, `neuro-sugar-taste-mn9-feeding` |
+| sugarModel | Our model fly finds the way. How it steers to a smell is our model. | Наша модель мушки находит дорогу. Как она поворачивает на запах — это наша модель. | MODEL | `neuro-navigation-is-model` |
 | dangerStart | Orange is a made-up smell. Tap the yuck drop when it comes! | Оранжевый запах выдуманный. Нажми на «фу»-каплю, когда он придёт! | FICTION + GAME_RULE | `neuro-made-up-smells` |
-| dangerHit | A yucky taste tells the fly: stay away from this! | Противный вкус говорит мушке: держись подальше! | REAL | NEW `flypet-bitter-ppl1` (TO VERIFY) |
+| dangerHit | A yucky taste with a smell teaches a fly: stay away from that smell! | Противный вкус вместе с запахом учит мушку: держись подальше от этого запаха! | REAL | NEW `flypet-bitter-ppl1` (verified, science-gate 2026-12-21) |
 | dangerCells | Another dopamine group says "danger". | Другая группа дофаминовых клеток говорит «опасно». | REAL; MODEL note | `neuro-pam-reward-ppl1-punish`, `neuro-ppl1-model-note` |
 | dangerResult | Our model fly stayed away from Orange {n} times out of 6. | Наша модель мушки обошла оранжевый запах {n} из 6 раз. | MODEL | `neuro-learning-rule-model`, `neuro-tmaze-performance-index` |
-| dangerFold | Real labs often use a mild electric shock for "danger" lessons (Tully & Quinn 1985). In Fly School it is a yucky taste. | В настоящих лабораториях для уроков «опасность» часто используют слабый удар током (Tully & Quinn 1985). В Школе мушки это противный вкус. | REAL + GAME_RULE | `neuro-pam-reward-ppl1-punish`, NEW `flypet-bitter-ppl1` |
+| dangerFold | Real labs often use an electric shock for "danger" lessons (Tully & Quinn 1985). A bitter taste works too (Das et al. 2014). In Fly School it is a yucky taste. | В настоящих лабораториях для уроков «опасность» часто используют удар током (Tully & Quinn 1985). Горький вкус тоже работает (Das et al. 2014). В Школе мушки это противный вкус. | REAL + GAME_RULE | `neuro-tmaze-performance-index`, NEW `flypet-bitter-ppl1` |
 | groomStart | Tap the puff. Air blows on the antennae. | Нажми на «пых». Воздух дует на усики. | GAME_RULE | — |
 | groomReal | Air on the antennae makes a real fly clean them. Nobody taught it. | Воздух на усиках заставляет настоящую муху их чистить. Этому её никто не учил. | REAL | `neuro-johnston-organ-puff`, `neuro-antennal-grooming-innate` |
-| brakeStart | This switch is the brake cell. Try the lesson with it off and on. | Этот переключатель — клетка-тормоз. Попробуй урок с ним и без него. | REAL + GAME_RULE | `neuro-apl-sparse-code` |
+| brakeStart | This switch turns the brake cell on and off. Try the lesson both ways. | Этот переключатель включает и выключает клетку-тормоз. Попробуй урок и так, и так. | REAL + GAME_RULE | `neuro-apl-sparse-code` |
 | brakeReal | A brake cell keeps only a few smell cells busy, so smells stay apart. | Клетка-тормоз оставляет занятыми лишь немного клеток запаха, и запахи не путаются. | REAL | `neuro-apl-sparse-code` |
-| brakeOff | Brake off: many cells light up, and Blue and Teal look alike. | Тормоз выключен: светится много клеток, и Синий с Бирюзовым похожи. | REAL; MODEL numbers | `neuro-apl-off-similar-smells`, `neuro-apl-off-thousands-kc` |
+| brakeOff | Brake off: many more cells light up, so Blue and Teal are harder for the fly to tell apart. | Тормоз выключен: светится гораздо больше клеток, и мушке труднее отличить Синий от Бирюзового. | REAL; MODEL numbers | `neuro-apl-off-similar-smells`, `neuro-apl-off-thousands-kc` |
 | brakeRow | Brake {on/off}: our model fly went to Blue {n} times out of 6. | Тормоз {вкл/выкл}: наша модель мушки пошла к Синему {n} из 6 раз. | MODEL | `neuro-learning-rule-model`, `neuro-tmaze-performance-index` |
-| brakeSame | This time our model fly did about the same both ways. Models vary, like real flies. | В этот раз наша модель мушки справилась примерно одинаково. Модели бывают разными, как и настоящие мухи. | MODEL | `neuro-learning-rule-model` |
-| lvl3 | Five lessons! New wing colours. | Пять уроков! Новые цвета крыльев. | GAME_RULE | `flypet-levels` |
+| brakeSame | This time our model fly did about the same both ways. Six tries are not many: real labs test about 100 flies at once. | В этот раз наша модель мушки справилась примерно одинаково. Шесть попыток — это мало: в настоящих лабораториях проверяют сразу около 100 мух. | MODEL | `neuro-learning-rule-model`, `neuro-tmaze-performance-index` |
+| lvl3 | Five different lessons! New wing colours. | Пять разных уроков! Новые цвета крыльев. | GAME_RULE | `flypet-levels` |
 | lvl4 | All seven lessons! A scientist's coat for your robot fly. | Все семь уроков! Халат учёного для твоей мухи-робота. | GAME_RULE | `flypet-levels` |
-| sniffWhy | Your robot points to your goal. Real flies follow smells; the robot copies the lesson. | Робот показывает на твою цель. Настоящие мухи идут на запах; робот повторяет урок. | GAME_RULE | `flypet-field-rules` |
+| sniffWhy | Your robot points to your goal. That is a game rule. Real flies follow smells to food. | Робот показывает на твою цель. Это правило игры. Настоящие мухи идут на запах к еде. | GAME_RULE + REAL | `flypet-field-rules`, `neuro-vinegar-attraction-dm5` |
 | carefulWhy | Monster near: your robot hides behind your helmet. A game rule. | Рядом монстр: робот прячется за шлем. Это правило игры. | GAME_RULE | `flypet-field-rules` |
 
-Checks asked of science-gate: (a) is "bitter taste activates PPL1 / drives aversive learning" right, and which source (candidates: Kirkhart & Scott 2015, J Neurosci 35:15396; Das et al. 2014, Curr Biol 24:1723); if not supportable, fall back to "a puff of bad air" or keep the shock under the fold only; (b) `sugarTaste` "the tongue comes out" for the proboscis; (c) `brakeOff` "look alike" vs the model numbers (5 % vs 16 %); (d) field skills carry no 🔬 badge.
+Checks asked of science-gate: (a) is "bitter taste activates PPL1 / drives aversive learning" right, and which source (answered 2026-12-21: supported, Das et al. 2014 Curr Biol 24:1723; Kirkhart & Scott 2015 J Neurosci 35:5950); if it had failed, the child would still get a non-shock stimulus (a puff of bad air), never a ⚡ control; (b) `sugarTaste` "the tongue comes out" for the proboscis; (c) `brakeOff` "look alike" vs the model numbers (5 % vs 16 %); (d) field skills carry no 🔬 badge.
 
 ### 15.6 Acceptance criteria: shared and server (tests, no sleeps)
 | id | Check |
@@ -338,3 +338,16 @@ Checks asked of science-gate: (a) is "bitter taste activates PPL1 / drives avers
 | FS-09 | S1 re-run: no pet material or instance colour changes brightness over time with tint, shell and the star on |
 | FS-10 | `perf-slice` with 12 pets out at level 4 stays inside the budget, draw calls +2 at most (FC-08 re-run) |
 | FS-11 | e2e: a released fly at level 4 (state seeded through the server test hook) shows the shell and tint on a second browser |
+
+### 15.8 Gate fixes (science-gate and safety-gate, 2026-12-21; reviews in `docs/specs/reviews/fly-pet-*-slice2.md`)
+The §15.5 table above already carries the science-gate wording. Also binding for the build:
+- **Sugar (B1):** the model's sugar cells are mouth (labellar) cells. Ribbon step 3 = "mouth touches sugar" 🔬; the medallion fills on `ateSugar` (MN9 feeding, `feed > 0.5`), not on `tasted`; `sugarTaste` is spoken only after the `motor.mn9` event. FS-02 follows this.
+- **Badges (A3, C4):** `danger` ribbon step 3 (PPL1) = 🧮 only; `brake` dot count = 🧮 only. One badge per step.
+- **Brake (C3):** when the two counts differ by 2 or more, no line says the brake "helped" or "caused" it.
+- **S12 danger:** on the yuck drop the model fly only turns away or wipes its antennae: no flinch, pain pose, shaking, harsh sound or red flash; soft comic sound at UI volume. String test bans "shock" (outside the fold), "hurt", "pain", "punish", "zap", "больно", "наказ", and the ⚡ picture.
+- **S14 natural stop:** after a medallion fills no next stage starts by itself, no countdown, no "Next lesson!" line; no "new!" dot or badge on the pet panel when tint or shell unlocks; `lvl3` / `lvl4` are said once, in the lab.
+- **S15 Careful:** tuck **to the side and down** (beside the helmet, never between player and camera), eased over ≥ 0.3 s; at most one tuck per 3 s (test); pet ≤ ~10 % of the screen.
+- **S16:** Kenyon-cell dots and the PPL1 glow update at ≤ 3 Hz, low contrast under Calm lights, never the whole field on/off at once.
+- **S17 Sniff:** local pet only, never sent, off when the 🎯 marker is hidden (key O) or not drawn; uses `pickObjective`.
+- **S18:** only stage ids reach the server; tap spot, choices, counts and brake results stay on the device, out of metrics (FP-12 extended).
+- **S19:** never show a level number, rank or "who has the coat" list next to other players.
