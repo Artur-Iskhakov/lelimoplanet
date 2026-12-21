@@ -1,7 +1,7 @@
 // World system: players (methods of World, split out of room.ts)
 import { TICK_HZ, VISOR_COLORS, VOLCANO, ICE, LAVA_Y, } from '../../shared/config';
 import { heightAt, biomeAt } from '../../shared/terrain';
-import { missionAt, } from '../../shared/missions';
+import { missionAt, wants } from '../../shared/missions';
 import { Anim, BotKind, F, ItemKind, LifeState, type BoardRow, type BotSnap, type NpcSnap, type PlayerSnap, } from '../../shared/protocol';
 import { variantOf } from '../../shared/danger';
 import { flyView, packPet } from '../../shared/flypet';
@@ -79,14 +79,14 @@ function tickPlayers(this: World) {
     }
     // exploration
     if (t >= p.biomeCheck) {
-      if (Math.hypot(p.x - VOLCANO.x, p.z - VOLCANO.z) < 19 && p.y > heightAt(VOLCANO.x + 13, VOLCANO.z) - 4) { const m = missionAt(p.profile.mission.i); if (m.event === 'volcano_rim') { this.event(p, 'volcano_rim'); this.sendYou(p); } }
+      if (Math.hypot(p.x - VOLCANO.x, p.z - VOLCANO.z) < 19 && p.y > heightAt(VOLCANO.x + 13, VOLCANO.z) - 4) { if (wants(missionAt(p.profile.mission.i), p.profile.mission, 'volcano_rim')) { this.event(p, 'volcano_rim'); this.sendYou(p); } }
       p.biomeCheck = t + 1;
       const h = heightAt(p.x, p.z);
       if (h > 1.2 && Math.hypot(p.x, p.z) > 30) {
         const b = biomeAt(p.x, p.z);
         if (!p.profile.biomes.includes(b)) { p.profile.biomes.push(b); this.event(p, 'biome_new'); this.sendYou(p); }
       }
-      if (h > 20 && p.y > 19) { const m = missionAt(p.profile.mission.i); if (m.event === 'summit') { this.event(p, 'summit'); this.sendYou(p); } }
+      if (h > 20 && p.y > 19) { if (wants(missionAt(p.profile.mission.i), p.profile.mission, 'summit')) { this.event(p, 'summit'); this.sendYou(p); } }
     }
   }
 }

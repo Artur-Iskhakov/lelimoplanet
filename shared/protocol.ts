@@ -13,7 +13,9 @@ export enum Weather { Clear = 0, Rain = 1, Storm = 2 }
 /** Player flags bitfield (sent in snapshots). */
 export const F = { Battle: 1, Invisible: 2, Hover: 4, Pet: 8, Frozen: 16, Emote: 32, Rover: 64 } as const;
 
-export interface MissionView { n: number; story: number; title: string; goal: string; prog: number; count: number; reward: number; diamond?: boolean; /** mission event (for the 🎯 objective marker) */ ev?: string; /** biomes visited */ seen?: number[]; }
+export interface MissionView { n: number; story: number; title: string; goal: string; prog: number; count: number; reward: number; diamond?: boolean; /** mission event (for the 🎯 objective marker) */ ev?: string; /** biomes visited */ seen?: number[];
+  /** mission engine v2: one part, steps in order, or any one of several ways (goal/prog/count above = the part to show now) */
+  kind?: 'one' | 'steps' | 'ways'; parts?: import('./missions').PartView[]; unit?: string; }
 export interface TeamView { title: string; goal: string; prog: number; count: number; reward: number; secsLeft: number; }
 
 export interface YouState {

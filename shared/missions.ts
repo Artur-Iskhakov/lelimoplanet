@@ -10,13 +10,26 @@ export type MissionEvent =
   | 'volcano_rim' | 'ice_crystal' | 'magma_crystal' | 'kill_ember' | 'kill_yeti' | 'boss'
   | 'research' | 'solve' | 'study' | 'review' | 'tune'
   /** state missions: the value is measured (not counted up) */
-  | 'panel_load' | 'night_machines'
+  | 'panel_load' | 'night_machines' | 'night_watts' | 'perfect_greenhouse'
   | 'shield';
 
-/** Bump when story missions are inserted, so old saves can be moved to the right mission. */
-export const STORY_VERSION = 3;
+/** Measured events: the value is the state of the world right now (machines, watts), not a count of things done. */
+export const STATE_EVENTS: ReadonlySet<MissionEvent> = new Set(['panel_load', 'night_machines', 'night_watts', 'perfect_greenhouse']);
 
-export interface MissionDef { id: string; title: string; radio: string; goal: string; event: MissionEvent; count: number; reward: number; diamond?: boolean; /** progress is a measured value (e.g. machines running), not a counter */ state?: boolean }
+/** Bump when story missions are inserted, so old saves can be moved to the right mission. */
+export const STORY_VERSION = 4;
+
+/** One part of a mission: something to do (count an event) or a state of the world to reach (measured). */
+export interface PartDef { goal: string; event: MissionEvent; count: number; /** progress is a measured value (e.g. machines running), not a counter */ state?: boolean; /** unit shown after the numbers (e.g. 'W') */ unit?: string }
+
+/** A mission. Classic missions are one part (event × count). Mission engine v2 adds:
+ *  - `steps`: parts done IN ORDER (build a panel, THEN keep machines running at night);
+ *  - `ways`: ANY ONE of the parts finishes it (several valid solutions — pick what suits you).
+ *  With steps or ways, the mission's own event/count are the first part (for old code that reads one event). */
+export interface MissionDef extends PartDef { id: string; title: string; radio: string; reward: number; diamond?: boolean; steps?: PartDef[]; ways?: PartDef[] }
+
+/** Saved progress: mission number, progress of the current part, step number (steps), progress of each way (ways). */
+export interface MissionProgress { i: number; p: number; s?: number; w?: number[] }
 
 export const STORY: MissionDef[] = [
   { id: 'm1',  title: 'Welcome, Scout!',     radio: 'Scout, this is Home Planet HQ. You landed safely! First, test the local money.', goal: 'Collect 10 Levi Coins', event: 'coin', count: 10, reward: 10 },
@@ -69,6 +82,17 @@ const REPEATABLE: Omit<MissionDef, 'id'>[] = [
   { title: 'Monster Smasher', radio: 'Siege monsters are chewing on our buildings!', goal: 'Zap away {n} siege monsters', event: 'kill_siege', count: 6, reward: 35 },
   { title: 'Golem Smasher',   radio: 'The golems are angry again.',          goal: 'Zap away {n} Rocko', event: 'kill_rocko', count: 1, reward: 60 },
   { title: 'Field Engineer',  radio: 'Dr. Molly: knowledge is for USING! Press E next to your team\'s machines and tune them with the real numbers of your base.', goal: 'Tune {n} buildings (E next to a machine)', event: 'tune', count: 2, reward: 35 },
+  // ---- mission engine v2: steps (in order), ways (any one), states of the world ----
+  { title: 'Supply Drop', radio: 'HQ: the lab needs energy samples. Bring them any way you like!', goal: 'Bring energy samples — pick ONE way', event: 'crystal', count: 4, reward: 35,
+    ways: [{ goal: 'Collect {n} Star Crystals', event: 'crystal', count: 4 }, { goal: 'Open {n} treasure chests', event: 'chest', count: 2 }, { goal: 'Grab {n} meteor crystal', event: 'meteor', count: 1 }] },
+  { title: 'Helping Hand', radio: 'HQ: colonists help each other. Do one kind thing — alone or with friends.', goal: 'Help someone — pick ONE way', event: 'gift', count: 1, reward: 30,
+    ways: [{ goal: 'Give a gift to a crew (E next to an astronaut)', event: 'gift', count: 1 }, { goal: 'Revive a knocked-out scout', event: 'revive', count: 1 }, { goal: 'High-five {n} scouts (V)', event: 'highfive', count: 2 }] },
+  { title: 'Field Scientist', radio: 'Dr. Molly: first sharpen your brain, then use it on a real machine!', goal: 'Practise, then tune a machine', event: 'solve', count: 3, reward: 40,
+    steps: [{ goal: 'Solve {n} tasks in the Molly Institute', event: 'solve', count: 3 }, { goal: 'Tune {n} of your team\'s buildings (E next to it)', event: 'tune', count: 1 }] },
+  { title: 'Power Station', radio: 'HQ: a base needs power day AND night. Build it step by step — the ⚡ planner (C) shows the watts.', goal: 'Build a panel, then keep 2 machines running at night', event: 'build_solar', count: 1, reward: 50,
+    steps: [{ goal: 'Build a Solar Panel', event: 'build_solar', count: 1 }, { goal: 'Keep 2 of your machines running at night (a Battery near a panel)', event: 'night_machines', count: 2, state: true }] },
+  { title: 'Lights On All Night', radio: 'Dr. Molly: one Battery gives 600 W at night. Your machines must use 1200 W in the dark. How many Batteries is that? Work it out, then build it!', goal: 'Your machines use 1200 W at night', event: 'night_watts', count: 1200, reward: 55, state: true, unit: 'W' },
+  { title: 'Perfect Greenhouse', radio: 'Dr. Molly: a plant grows only as fast as its SMALLEST need. Give one Greenhouse power, water (a Pump) AND CO₂ (a Habitat Dome) — all three!', goal: 'One Greenhouse with full light, water and CO₂', event: 'perfect_greenhouse', count: 1, reward: 45, state: true },
 ];
 
 /** Mission number `i` (0-based). Story first, then endless repeatables that grow a bit harder. */
@@ -77,8 +101,79 @@ export function missionAt(i: number): MissionDef {
   const k = i - STORY.length;
   const base = REPEATABLE[(k * 5 + 3) % REPEATABLE.length];
   const mul = 1 + Math.floor(k / REPEATABLE.length) * 0.5;
-  const n = Math.max(1, Math.round(base.count * mul));
-  return { ...base, id: 'r' + k, count: n, reward: Math.round(base.reward * mul), goal: base.goal.replace('{n}', String(n)) };
+  const scale = <T extends PartDef>(d: T): T => { // counters with {n} grow; fixed goals and measured states (watts, machines) stay
+    const n = d.state || !d.goal.includes('{n}') ? d.count : Math.max(1, Math.round(d.count * mul));
+    return { ...d, count: n, goal: d.goal.replace('{n}', String(n)) };
+  };
+  return { ...scale(base), id: 'r' + k, reward: Math.round(base.reward * mul), steps: base.steps?.map(scale), ways: base.ways?.map(scale) };
+}
+
+// ---------- mission engine v2 (pure: the server applies it, tests check it) ----------
+
+/** Does an event count for a part? ('kill_any' takes every kind of zap) */
+export const counts = (want: MissionEvent, ev: MissionEvent) => want === ev || (want === 'kill_any' && ev.startsWith('kill_'));
+
+/** The parts that count right now: the current step, every way, or the mission itself. */
+export function activeParts(m: MissionDef, prog: MissionProgress): PartDef[] {
+  if (m.steps) return [m.steps[Math.min(prog.s ?? 0, m.steps.length - 1)]];
+  if (m.ways) return m.ways;
+  return [m];
+}
+/** Is the mission waiting for this event right now? (cheap checks like 'summit' run only then) */
+export const wants = (m: MissionDef, prog: MissionProgress, ev: MissionEvent) => activeParts(m, prog).some(p => counts(p.event, ev));
+
+const bump = (part: PartDef, cur: number, n: number) => part.state || STATE_EVENTS.has(part.event) ? Math.max(cur, Math.min(part.count, n)) : Math.min(part.count, cur + n);
+
+/** Apply one event (a count, or a measured value for state parts). Returns what happened; `prog` is changed in place.
+ *  step = a step was finished (not the last one); done = the whole mission is finished. */
+export function advance(m: MissionDef, prog: MissionProgress, ev: MissionEvent, n = 1): { changed: boolean; step?: number; done: boolean } {
+  if (m.steps) {
+    const s = Math.min(prog.s ?? 0, m.steps.length - 1), part = m.steps[s];
+    if (!counts(part.event, ev)) return { changed: false, done: false };
+    const before = prog.p;
+    prog.p = bump(part, prog.p, n);
+    if (prog.p < part.count) return { changed: prog.p !== before, done: false };
+    if (s + 1 >= m.steps.length) return { changed: true, done: true };
+    prog.s = s + 1; prog.p = 0;
+    return { changed: true, step: s, done: false };
+  }
+  if (m.ways) {
+    const w = (prog.w = m.ways.map((_, k) => prog.w?.[k] ?? 0));
+    let changed = false, done = false;
+    m.ways.forEach((part, k) => {
+      if (!counts(part.event, ev)) return;
+      const v = bump(part, w[k], n);
+      if (v !== w[k]) { w[k] = v; changed = true; }
+      if (v >= part.count) done = true;
+    });
+    prog.p = Math.max(0, ...m.ways.map((part, k) => Math.floor((w[k] / part.count) * m.count))); // the HUD bar: the way that is furthest along
+    return { changed, done };
+  }
+  if (!counts(m.event, ev)) return { changed: false, done: false };
+  const before = prog.p;
+  prog.p = bump(m, prog.p, n);
+  return { changed: prog.p !== before, done: prog.p >= m.count };
+}
+
+/** What the HUD and the journal show about each part of the current mission. */
+export interface PartView { goal: string; prog: number; count: number; unit?: string; /** steps: finished / current / later */ at?: 'done' | 'now' | 'later' }
+export function partsView(m: MissionDef, prog: MissionProgress): { kind: 'one' | 'steps' | 'ways'; parts: PartView[] } {
+  if (m.steps) {
+    const s = prog.s ?? 0;
+    return { kind: 'steps', parts: m.steps.map((d, k) => ({ goal: d.goal, count: d.count, unit: d.unit, prog: k < s ? d.count : k === s ? prog.p : 0, at: k < s ? 'done' : k === s ? 'now' : 'later' })) };
+  }
+  if (m.ways) return { kind: 'ways', parts: m.ways.map((d, k) => ({ goal: d.goal, count: d.count, unit: d.unit, prog: prog.w?.[k] ?? 0 })) };
+  return { kind: 'one', parts: [{ goal: m.goal, count: m.count, unit: m.unit, prog: prog.p }] };
+}
+
+/** The current mission as the client sees it (HUD, journal, 🎯 marker). */
+export function missionView(prog: MissionProgress, biomes: number[]): import('./protocol').MissionView {
+  const m = missionAt(prog.i), { kind, parts } = partsView(m, prog);
+  // the part to show on the HUD: the current step; for ways the one that is furthest along (the first if none started)
+  const k = kind === 'steps' ? Math.min(prog.s ?? 0, parts.length - 1) : kind === 'ways' ? parts.reduce((b, q, j) => (q.prog / q.count > parts[b].prog / parts[b].count ? j : b), 0) : 0;
+  const now = parts[k], ev = (m.steps?.[k] ?? m.ways?.[k] ?? m).event;
+  return { n: prog.i + 1, story: STORY.length, title: m.title, goal: kind === 'ways' ? m.goal : now.goal, prog: now.prog, count: now.count, unit: now.unit, reward: m.reward, diamond: m.diamond,
+    ev, seen: ev === 'biome_new' ? biomes : undefined, kind: kind === 'one' ? undefined : kind, parts: kind === 'one' ? undefined : parts };
 }
 
 export interface TeamQuestDef { title: string; goal: string; event: MissionEvent; count: number; reward: number; }

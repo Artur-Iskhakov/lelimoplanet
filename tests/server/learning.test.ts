@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { LAB_DOOR } from '../../shared/config';
+import { missionAt, STORY } from '../../shared/missions';
 import { Client, startServer, type TestServer } from '../helpers';
 
 let srv: TestServer;
@@ -147,4 +148,19 @@ describe('task difficulty', () => {
     await c.act(() => c.send({ t: 'task', topic: 'power', mode: 'practice' }), m => m.t === 'taskOffer');
     c.close();
   }, 60_000);
+  it('mission engine v2: a steps mission (practise, THEN tune) moves to step 2 after 3 solved tasks', async () => {
+    let k = 0; while (missionAt(STORY.length + k).title !== 'Field Scientist') k++;
+    const c = await atLab('Stepper');
+    await c.act(() => c.send({ t: 'learnLevel', level: 0 }), m => m.t === 'you' && m.you.learn.level === 0);
+    await c.act(() => srv.admin(`mission Stepper r${k}`), m => m.t === 'you' && m.you.mission.title === 'Field Scientist');
+    for (let i = 0; i < 3; i++) {
+      const t = await c.act(() => c.send({ t: 'task', mode: 'practice', topic: 'power', diff: 1 }), m => m.t === 'task');
+      await c.act(() => c.send({ t: 'answer', tid: t.task.tid, resp: t.task.answer, hint: false }), m => m.t === 'result');
+    }
+    const radio = await c.wait(m => m.t === 'radio' && /Step 2 of 2/.test(m.text), 0, 3000);
+    expect(radio.done).toMatch(/Step 1 done/);
+    const you = await c.wait(m => m.t === 'you' && m.you.mission.kind === 'steps' && m.you.mission.ev === 'tune', 0, 3000);
+    expect(you.you.mission.parts.map((q: { at: string }) => q.at)).toEqual(['done', 'now']);
+    c.close();
+  });
 });

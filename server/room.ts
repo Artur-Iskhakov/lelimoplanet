@@ -6,7 +6,7 @@ import { moduleSolids, } from '../shared/buildings';
 import { CREWS, } from '../shared/crews';
 import { log } from './log';
 import { stats, } from '../shared/artifacts';
-import { missionAt, STORY, type TeamQuestDef } from '../shared/missions';
+import { missionAt, missionView, type TeamQuestDef } from '../shared/missions';
 import { BotKind, ItemKind, LifeState, type Weather, type ItemSnap, type ReadyView, type ServerMsg, type YouState } from '../shared/protocol';
 import type { Store, WorldSave } from './store';
 import { DT, rand, r2, COIN_TARGET, CRYSTAL_TARGET, CHEST_TARGET, ZONE_COINS, ZONE_CRYSTALS, type Player, type Bot, type Npc, type Item } from './world/common';
@@ -182,13 +182,12 @@ export class World {
 
   you(p: Player): YouState {
     const t = this.time;
-    const m = missionAt(p.profile.mission.i);
     return {
       coins: p.profile.coins, vault: p.profile.vault, arts: p.profile.arts, hearts: p.hearts, maxHearts: this.maxHearts(p),
       life: p.life, lifeUntil: Math.max(0, p.lifeUntil - t), battle: p.battle,
       cd: { freeze: Math.max(0, p.cdFreeze - t), cloak: Math.max(0, p.cdCloak - t), teleport: Math.max(0, p.cdTeleport - t) },
       cloakLeft: Math.max(0, p.cloakUntil - t),
-      mission: { n: p.profile.mission.i + 1, story: STORY.length, title: m.title, goal: m.goal, prog: p.profile.mission.p, count: m.count, reward: m.reward, diamond: m.diamond, ev: m.event, seen: m.event === 'biome_new' ? p.profile.biomes : undefined },
+      mission: missionView(p.profile.mission, p.profile.biomes),
       friends: p.profile.friends,
       superCharge: p.profile.superCharge,
       ride: p.ride, rover: p.rover,

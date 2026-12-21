@@ -85,6 +85,9 @@ button { font: inherit; cursor: pointer; }
 .mission .bar { margin-top: 6px; height: 4px; background: rgba(255, 255, 255, 0.1); }
 .mission .bar div { height: 100%; background: var(--cyan); box-shadow: 0 0 8px var(--cyan); transition: width 0.3s; }
 .mission .r { margin-top: 4px; font-size: 13px; color: var(--gold); }
+.mission .ways { list-style: none; margin: 6px 0 0; padding: 0; font-size: 14px; color: #c9d6ee; }
+.mission .ways li { display: flex; justify-content: space-between; gap: 8px; padding: 2px 0 2px 8px; border-left: 2px solid rgba(56, 224, 255, 0.4); margin-top: 3px; }
+.mission .ways b { color: var(--cyan); white-space: nowrap; }
 .mission.team { border-left-color: var(--green); }
 .mission.team .k { color: var(--green); } .mission.team .bar div { background: var(--green); box-shadow: 0 0 8px var(--green); }
 .mission.shieldq { border-left-color: var(--orange, #ff8a3a); } .mission.shieldq .k { color: #ff8a3a; } .mission.shieldq .bar div { background: #ff8a3a; box-shadow: 0 0 8px #ff8a3a; }
