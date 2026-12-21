@@ -1,8 +1,9 @@
 // World system: 🌋❄️ danger-zone monster packs — they hunt together, pay ×3, and a wiped pack drops a bag of coins.
-import { DANGER, PACK_ALERT, PACK_RESPAWN, ZONE_HP_MUL, type DangerZone } from '../../shared/danger';
+import { DANGER, PACK_ALERT, PACK_RESPAWN, ZONE_HP_MUL, packMemberSpot, type DangerZone } from '../../shared/danger';
 import { ItemKind, LifeState } from '../../shared/protocol';
 import { log, tag as ltag } from '../log';
 import type { World } from '../room';
+import { isSpawnable } from '../../shared/world';
 import { BOT_DEF, rand, type Bot, type Player } from './common';
 
 const HP_MUL = Number(process.env.LEO_ZONE_HP_MUL ?? ZONE_HP_MUL); // tests can make packs weak
@@ -19,12 +20,12 @@ function spawnPacks(this: World) {
       for (let tries = 0; tries < 30; tries++) {
         const a = ((k + rand(0.15, 0.85)) / D.packs) * Math.PI * 2, r = rand(D.minR, D.maxR);
         const c = this.zoneSpot({ x: D.at.x + Math.cos(a) * r, z: D.at.z + Math.sin(a) * r, r: 6 }, 0, 6);
-        if (Math.hypot(c.x - D.at.x, c.z - D.at.z) < D.maxR + 4) { home = c; break; }
+        if (Math.hypot(c.x - D.at.x, c.z - D.at.z) < D.maxR + 4 && isSpawnable(c.x, c.z)) { home = c; break; } // zoneSpot's fallback is not checked
       }
       const pack: Pack = { id: this.packs.length + 1, zone, x: home.x, z: home.z, members: [], alertUntil: 0, target: 0, respawnAt: 0 };
       const add = (kind: typeof D.leader, leader: boolean) => {
-        const a = Math.random() * 6.28, r = leader ? 0 : rand(2, 4.5);
-        const b = this.addBot(kind, home.x + Math.cos(a) * r, home.z + Math.sin(a) * r);
+        const at = packMemberSpot(home, leader); // on dry ground, never in the water
+        const b = this.addBot(kind, at.x, at.z);
         b.zone = zone; b.pack = pack.id; b.leader = leader;
         b.hp = b.maxHp = Math.max(1, Math.round(BOT_DEF[kind].hp * HP_MUL));
         pack.members.push(b);
@@ -46,8 +47,8 @@ function tickPacks(this: World, alive: Player[]) {
       if (t >= P.respawnAt && !process.env.LEO_NO_BOTS) {
         P.respawnAt = 0; P.alertUntil = 0;
         for (const b of P.members) {
-          const a = Math.random() * 6.28, r = b.leader ? 0 : rand(2, 4.5);
-          b.alive = true; b.hp = b.maxHp; b.x = b.homeX = P.x + Math.cos(a) * r; b.z = b.homeZ = P.z + Math.sin(a) * r; b.lastHp = b.hp; b.vx = b.vz = 0;
+          const at = packMemberSpot(P, !!b.leader);
+          b.alive = true; b.hp = b.maxHp; b.x = b.homeX = at.x; b.z = b.homeZ = at.z; b.lastHp = b.hp; b.vx = b.vz = 0;
         }
         this.broadcast({ t: 'poof', x: P.x, y: 1, z: P.z, color: P.zone === 'ice' ? 0x9fe8ff : 0xff5a14 });
       }

@@ -4,6 +4,7 @@
 // A wiped pack comes back together after a while (so clearing a pack really clears that spot for a bit).
 import { ICE, VOLCANO } from './config';
 import { BotKind } from './protocol';
+import { isSpawnable } from './world';
 
 export type DangerZone = 'volcano' | 'ice';
 export interface PackDef { leader: BotKind; member: BotKind; members: number; packs: number; minR: number; maxR: number; bag: number }
@@ -23,3 +24,16 @@ export const ZONE_COIN_VALUE = 3;
 export const variantOf = (zone: DangerZone | undefined, leader: boolean) => (zone === 'ice' ? 1 : zone === 'volcano' ? 2 : 0) + (zone && leader ? 4 : 0);
 /** coins a zone monster drops: [pieces, value of each] (fewer, richer coins — less clutter) */
 export function zoneDrop(base: number) { const total = base * ZONE_COIN_MUL, n = Math.min(6, Math.max(2, Math.ceil(total / 5))); return [n, Math.max(1, Math.round(total / n))] as const; }
+
+/** Where a pack member stands around its pack's home: the leader on the home spot, the others 2–4.5 m away,
+ *  always on dry, walkable ground (a monster put in shallow water could never move and dropped no coins).
+ *  If no ring spot is dry after a few tries, the member stands on the home spot itself (it is spawnable). */
+export function packMemberSpot(home: { x: number; z: number }, leader: boolean, rnd: () => number = Math.random) {
+  if (leader) return { x: home.x, z: home.z };
+  for (let k = 0; k < 24; k++) {
+    const a = rnd() * Math.PI * 2, r = 2 + rnd() * 2.5;
+    const x = home.x + Math.cos(a) * r, z = home.z + Math.sin(a) * r;
+    if (isSpawnable(x, z)) return { x, z };
+  }
+  return { x: home.x, z: home.z };
+}
