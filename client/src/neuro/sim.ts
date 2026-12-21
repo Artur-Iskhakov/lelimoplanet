@@ -60,8 +60,8 @@ export function optoPolicy(type: string, nCells: number, cellClass = ''): OptoPo
 export function optoPolicyReason(type: string, nCells: number, cellClass = ''): { key: string; en: string } | null {
   const p = optoPolicy(type, nCells, cellClass);
   if (type.startsWith('KC')) return { key: 'opto.why.kc', en: 'Kenyon cells are simulated in the learning centre: forcing them on adds them to the smell code.' };
-  if (type.startsWith('ORN_') || cellClass === 'olfactory') return { key: 'opto.why.orn', en: 'Smell neurons go to the learning centre only: switching them on is a pretend smell for that glomerulus.' };
-  if (isOlfactoryInput(type, cellClass)) return { key: 'opto.why.pn', en: 'Smell projection neurons go to the learning centre only: in the spiking brain they set off a runaway smell loop.' };
+  if (type.startsWith('ORN_') || cellClass === 'olfactory') return { key: 'opto.why.orn', en: 'In our model, smell cells act only in the learning centre: switching them on is a pretend smell for that glomerulus.' };
+  if (isOlfactoryInput(type, cellClass)) return { key: 'opto.why.pn', en: 'In our model, smell projection neurons act only in the learning centre. In the whole-brain spiking model they set off a runaway loop.' };
   if (p === 'l2' && type.startsWith('PPL1')) return { key: 'opto.why.ppl1', en: 'PPL1 works in the learning centre (punishment dopamine); in the spiking brain it would set off a runaway loop.' };
   if (p === 'blocked') return { key: 'opto.why.big', en: `Too many cells (${nCells} > ${OPTO_MAX_L1_CELLS}): the brain would run too slowly.` };
   return null;

@@ -81,7 +81,6 @@ export function ToyScreen() {
 
 /** 🧸 Little astronaut mode: big picture tiles — tap a game, no walking needed. */
 function Menu({ right }: { right: number }) {
-  useEffect(() => { speak('Hello, little astronaut! Tap a game to play.'); }, []);
   return (
     <div class="overlay toy toy-menu">
       <div class="toy-panel">

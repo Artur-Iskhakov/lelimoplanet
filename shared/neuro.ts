@@ -25,9 +25,9 @@ export const NEURO_SAME_KIND_GAP_S = 45;
 export const NEURO_NODE = 'neuro';
 
 export const NEURO_LABEL: Record<NeuroKind, { en: string; ru: string }> = {
-  reflex: { en: '⚡ Reflex seen: the Giant Fiber escape', ru: '⚡ Рефлекс: побег через Giant Fiber' },
+  reflex: { en: '⚡ Reflex seen: the Giant Fiber escape', ru: '⚡ Рефлекс: побег через гигантское волокно' },
   memory: { en: '🍬 A memory written with dopamine', ru: '🍬 Память записана дофамином' },
-  tmaze: { en: '🧭 T-maze: the fly learned (PI ≥ 0.5)', ru: '🧭 Т-лабиринт: муха научилась (PI ≥ 0,5)' },
+  tmaze: { en: '🧭 T-maze: the fly mostly chose as trained', ru: '🧭 Т-лабиринт: мушка чаще выбирала, как её учили' },
   apl: { en: '🧪 APL experiment: brake on AND off', ru: '🧪 Опыт APL: тормоз вкл. и выкл.' },
   opto: { en: '💡 Optogenetics changed the fly', ru: '💡 Оптогенетика изменила муху' },
 };

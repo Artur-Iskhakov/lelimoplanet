@@ -228,6 +228,6 @@ export function achText(kind: NeuroKind, lang: 'en' | 'ru', linked: boolean | nu
 export function starsText(m: { kind: NeuroKind; stars: number; first: boolean; text: string }, lang: 'en' | 'ru') {
   if (lang === 'en') return m.text;
   const l = NEURO_LABEL[m.kind].ru;
-  return m.stars > 0 ? `⭐ +${m.stars} Molly Stars${m.first ? ' — впервые!' : ''} ${l}` : `🪰 ${l}. Сегодня без звёзд: лимит или нужно исследование 🧠 «Как учится муха» в лаборатории Molly.`;
+  return m.stars > 0 ? `⭐ +${m.stars} Molly Stars${m.first ? ' — впервые!' : ''} ${l}` : `🪰 ${l}. Сегодня без звёзд: лимит или нужно исследование 🧠 «Как учится мушка» в лаборатории Molly.`;
 }
 export const linkHint = (lang: 'en' | 'ru') => (lang === 'ru' ? '⭐ Открой Leo Planet в другой вкладке, чтобы получать Molly Stars' : '⭐ Open Leo Planet in another tab to collect Molly Stars');

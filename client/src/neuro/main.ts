@@ -189,7 +189,7 @@ function start(port: BrainPort, neurons: NeuronTable, mb: MBData, hook: (h: Hook
   const rasterGroups = () => [
     { label: lang === 'ru' ? 'Сахар' : 'Sugar taste', color: '#ffb547', idx: sn.sugar.idx },
     { label: 'MN9', color: '#ffe08a', idx: m.mn9.idx },
-    { label: lang === 'ru' ? 'Тень (LC4)' : 'Shadow (LC4)', color: '#7aa2ff', idx: [...sn.loomL.idx, ...sn.loomR.idx] },
+    { label: lang === 'ru' ? 'Тень (LC4, LPLC2)' : 'Shadow (LC4, LPLC2)', color: '#7aa2ff', idx: [...sn.loomL.idx, ...sn.loomR.idx] },
     { label: 'Giant Fiber', color: '#ff4f6a', idx: m.gf.idx },
     { label: 'DNa02', color: '#62b7ff', idx: [...m.turnL.idx, ...m.turnR.idx] },
     { label: 'PAM 🍬', color: '#ffc23d', idx: pam },
@@ -962,7 +962,8 @@ function b64ToF32(b64: string): Float32Array {
 /** What switching a cell type ON does (sim.ts optoPolicy): spiking brain, learning centre only, or blocked (too many cells). */
 const WHY_RU: Record<string, string> = {
   'opto.why.kc': 'Клетки Кеньона живут в центре обучения: если их включить, они добавятся к коду запаха.',
-  'opto.why.orn': 'Нейроны запаха идут только в центр обучения: включить их — это «понарошку» запах для этого клубочка.',
+  'opto.why.orn': 'В нашей модели клетки запаха работают только в центре обучения: включить их — это «понарошку» запах для этого клубочка.',
+  'opto.why.pn': 'В нашей модели проекционные нейроны запаха работают только в центре обучения. В модели всего мозга они запускают «разгон».',
   'opto.why.ppl1': 'PPL1 работает в центре обучения (дофамин наказания); в модели всего мозга он запустил бы «разгон».',
   'opto.why.big': 'Слишком много клеток ({n} > 300): мозг стал бы работать слишком медленно.',
 };
