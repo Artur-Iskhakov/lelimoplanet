@@ -10,11 +10,12 @@ import type { LabApi, LabState } from './ui';
 import { LINES, LITTLE_CARDS, resultPictures, smellShape, type LittleCard } from './little';
 import type { OdorId } from './odors';
 import { FLY_CORE, FLY_EXTRA, type FlyStage } from '../../../shared/flypet';
-import { KC_DOTS, ribbonFor, SCHOOL_STAGES, STAGE_CARD, WIRE_CELL, WIRES, YUCK_SIGNAL, type Medal, type RibbonIcon, type SchoolApi, type SchoolCard, type SchoolMore, type Wire } from './flySchool';
+import { KC_DOTS, NO_MORE, ribbonFor, SCHOOL_STAGES, STAGE_CARD, WIRE_CELL, WIRES, YUCK_SIGNAL, type Medal, type RibbonIcon, type SchoolApi, type SchoolCard, type SchoolMore, type Wire } from './flySchool';
 import { FLY_LINES, FLY_NAMES, type FlyLabel, type FlyLineId } from './flySchoolText';
 
 /** stages 4-7 keep their view state and calls next to the ones of ui.tsx (flySchool.ts SchoolMore / SchoolApi; main.ts fills both) */
-const moreOf = (s: LabState) => s.school as LabState['school'] & SchoolMore;
+/** the Fly School view with the stage 4-7 fields; missing fields (a state built elsewhere) fall back to NO_MORE */
+const moreOf = (s: LabState): LabState['school'] & SchoolMore => ({ ...NO_MORE, ...s.school });
 const apiOf = (a: LabApi) => a as LabApi & SchoolApi;
 
 const COLORS: Record<string, string> = { blue: '#3b82f6', orange: '#ff9f43', teal: '#14b8a6', vinegar: '#e8d27a' };

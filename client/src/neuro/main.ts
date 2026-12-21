@@ -440,9 +440,16 @@ function start(port: BrainPort, neurons: NeuronTable, mb: MBData, hook: (h: Hook
     if (!b || S.school.stage !== 'brake' || S.scene !== 'play') return;
     const on = b.flip();
     if (on === null) return;
-    // both runs begin from the same memory: the fly as it was before the first run (kept in this page only)
-    if (!extra.base) extra.base = snapshot();
-    else void extra.base.then(w => { if (w && extra.brake === b && b.running === on) { port.postMessage({ t: 'loadWeights', w }); for (const k in byOdor) delete byOdor[k as OdorId]; } });
+    // both runs begin from the same memory: the fly as it was before the first run (kept in this page only).
+    // Run 2 starts only after the restore is posted, so no trial of run 2 can reach the worker before loadWeights.
+    if (!extra.base) { extra.base = snapshot(); brakeRun(b, on); return; }
+    void extra.base.then(w => {
+      if (extra.brake !== b || b.running !== on || S.school.stage !== 'brake' || S.scene !== 'play') return;
+      if (w) { port.postMessage({ t: 'loadWeights', w }); for (const k in byOdor) delete byOdor[k as OdorId]; }
+      brakeRun(b, on);
+    });
+  }
+  function brakeRun(b: NonNullable<typeof extra.brake>, on: boolean) {
     api.setMB({ apl: on });
     S.choices = []; S.littleResult = ''; extra.treatAt = -1e9;
     runner.start('conditionOdor', { odor: 'blue', control: 'teal', trials: 6, baseline: false, coach: true });
