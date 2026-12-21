@@ -64,25 +64,27 @@ test('picture-first entry: portraits, spoken names, E key picture, first-visit h
   // U6 / U7: first-visit hub
   await page.keyboard.press('KeyE');
   await page.locator('#lab .inst-grid').waitFor();
+  // a card that appears or shifts under the resting pointer starts a 600 ms hover dwell and speaks its name, which is
+  // right in the game but leaks into the speech checks below; moving the pointer off the cards cancels it (pointerleave)
+  const offCards = async () => { await page.mouse.move(1, 1); await expect(page.locator('#lab .labcard:hover')).toHaveCount(0); };
+  await offCards();
   await expect(page.locator('.levelpick, .levelcard, #lab .leveltip, #lab .review, #lab .say')).toHaveCount(0);
   for (const sel of ['#lab .lab-right .pill', '#lab .lab-right .x']) for (const el of await page.locator(sel).all()) { const b = (await el.boundingBox())!; expect(b.width).toBeGreaterThanOrEqual(44); expect(b.height).toBeGreaterThanOrEqual(44); }
   const neuro = page.locator('#lab .labcard[data-lab="neuro"]');
   const nb = (await neuro.boundingBox())!;
   expect(nb.width).toBeGreaterThanOrEqual(120); expect(nb.height).toBeGreaterThanOrEqual(120);
   expect(nb.y + nb.height).toBeLessThanOrEqual(720);
-  // A resting mouse pointer makes the hub speak too: a card that slides under it (the hub laying out, focus scrolling the grid)
-  // starts its 600 ms hover read-aloud. So before each listening step, park the mouse off the cards and let such a timer finish.
-  const quiet = async () => { await page.mouse.move(2, 2); await page.waitForTimeout(800); await page.evaluate(() => { (window as any).__said.length = 0; }); };
-  await quiet();
+  await page.evaluate(() => { (window as any).__said.length = 0; });
   await neuro.locator('xpath=..').locator('.lspeak').click();
   expect(await said()).toEqual(['Brain lab']);
+  await offCards(); // the click left the pointer where a neighbouring card can slide under it
   // keyboard focus speaks once after 600 ms (not at once)
-  await quiet();
+  await page.evaluate(() => { (window as any).__said.length = 0; });
   await page.keyboard.press('Shift'); await neuro.focus();
   await page.waitForTimeout(300); expect(await said()).toEqual([]);
   await page.waitForTimeout(500); expect(await said()).toEqual(['Brain lab']);
   await neuro.blur();
-  await quiet();
+  await page.evaluate(() => { (window as any).__said.length = 0; });
   await neuro.hover();
   await page.waitForTimeout(300);
   expect(await said()).toEqual([]); // not before 600 ms

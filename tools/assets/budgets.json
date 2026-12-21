@@ -9,10 +9,13 @@
   "globs": {
     "art/models/finn/*.glb": "hero",
     "art/models/barbara/*.glb": "hero",
+    "art/models/molly-v3/*.glb": "hero",
     "client/public/models/hero/*.glb": "hero",
     "art/models/_sources/*.glb": "game",
     "client/public/models/*.glb": "game",
     "client/public/models/*.gltf": "prop"
   },
-  "assets": {}
+  "assets": {
+    "art/models/molly-v3/input/molly_trellis_v1.glb": { "class": "game", "maxBytes": 1750000, "maxTris": 17000, "_why": "raw TRELLIS output kept as the build input for molly_v3.glb; never shipped" }
+  }
 }
