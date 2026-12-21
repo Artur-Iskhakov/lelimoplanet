@@ -145,7 +145,7 @@ export type ServerMsg =
   | { t: 'colony'; x: number; y: number; z: number; lv?: number; pad?: number; team?: string; tag?: string }
   | { t: 'erupt'; bombs: [number, number, number, number][] } // [x, y, z, delay seconds]
   | { t: 'boss'; state: 'incoming' | 'arrived' | 'defeated' | 'left'; x: number; y: number; z: number; eta?: number; hp?: number; maxHp?: number }
-  | { t: 'snap'; p: PlayerSnap[]; b: BotSnap[]; n: NpcSnap[] }
+  | { t: 'snap'; p: PlayerSnap[]; b: BotSnap[]; n: NpcSnap[]; /** H10: ids of far monsters that are still there but not updated in this snapshot */ k?: number[] }
   | { t: 'items'; add?: ItemSnap[]; rem?: [number, number][] }
   | { t: 'you'; you: YouState }
   | { t: 'env'; phase: number; weather: Weather }

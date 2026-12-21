@@ -49,6 +49,8 @@ export class World {
   database: Database | null = null;
   /** true while running a catch-up tick that is not the last of its batch (no snapshot then) */
   skipSnap = false;
+  /** 📡 snapshots not sent because a client's connection was still busy with older ones (this minute) */
+  snapSkips = 0;
   nextTaskId = 1;
   players = new Map<number, Player>();
   bots: Bot[] = [];
@@ -125,7 +127,8 @@ export class World {
       ticks += n; if (n > 1) behind += n - 1; busy += performance.now() - now;
       if (Date.now() - lastReport > LAG_WINDOW_MS) {
         // 📈 last minute's numbers for /health: share of late ticks and the average time one tick takes
-        this.lag = { latePct: ticks ? Math.round((behind / ticks) * 100) : 0, tickMs: ticks ? Math.round((busy / ticks) * 100) / 100 : 0 };
+        this.lag = { latePct: ticks ? Math.round((behind / ticks) * 100) : 0, tickMs: ticks ? Math.round((busy / ticks) * 100) / 100 : 0, snapSkips: this.snapSkips };
+        this.snapSkips = 0;
         if (ticks && behind / ticks > 0.2) log.warn(`[lag] the server ran ${this.lag.latePct}% of its ticks late in the last minute (slow or sleepy computer; ${this.lag.tickMs} ms per tick; ${JSON.stringify(this.counts())})`);
         behind = ticks = busy = 0; lastReport = Date.now();
         this.onLag?.(this.lag); // the in-process watchdog (server/watchdog.ts) restarts a stuck server
@@ -144,7 +147,7 @@ export class World {
   }
 
   /** 📈 tick health of the last minute (see the tick loop) */
-  lag = { latePct: 0, tickMs: 0 };
+  lag = { latePct: 0, tickMs: 0, snapSkips: 0 };
   /** called with every lag report (once per LAG_WINDOW_MS) */
   onLag?: (lag: { latePct: number; tickMs: number }) => void;
   /** called after every batch of ticks (the watchdog's heartbeat) */
