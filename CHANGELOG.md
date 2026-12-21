@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased: tasks get harder or easier by themselves (A8)
+- **Each Molly Institute topic now finds your level on its own.** The level you chose (Cadet, Engineer, Scientist) stays your start. Answer 4 of the last 5 ★★ or ★★★ tasks of a topic right the first time (with no hint) and that topic gives you tasks one level harder, with a "⬆️ you are ready for Engineer tasks!" message. Miss 3 of the last 4 ★ or ★★ tasks and it quietly gives you tasks one level easier until you are sure again. A topic is never more than one level away from the level you chose, and choosing a level again starts every topic fresh.
+- Easy ★ tasks do not move you up, and missing a hard ★★★ task does not move you down. Tuning and Molly's calls keep using your base's numbers. Protocol change: `GAME_VERSION` 38 (refresh the page once).
+
 ## Unreleased: Mission journal: steps, ways and choosing your bonus mission (D4)
 - **The Mission journal (J) now shows the current mission's steps** (done ✔, now ▶, later) **or its ways** (any one finishes it), each with its own progress.
 - **After the story you can choose your bonus mission:** the journal offers HQ's mission and two other kinds (for example a fight, a treasure hunt and a building job). Pick one; if you switch, the new one starts from 0. Rewards are the same size.

@@ -10,6 +10,7 @@ import { isBroken, maxHpOf, MODULE_BY_ID } from '../../shared/buildings';
 import { MK_BY_TOPIC, mkBlocker } from '../../shared/upgrades';
 import { GEAR_TUNABLE, gearTuneTask, isTunable, isTuned, TUNABLE, TUNE_MINUTES, tuneTask, type GearTunable } from '../../shared/learning/tune';
 import { DEPOSITS, MINE_REACH } from '../../shared/resources';
+import { adapt, counts as adaptCounts, topicLevel, type Outcome } from '../../shared/learning/adapt';
 import { instBucket } from '../../shared/telemetry';
 import { log, tag as ltag } from '../log';
 import type { World } from '../room';
@@ -33,7 +34,9 @@ function learnView(this: World, p: Player): LearnView {
   const m: Record<string, number> = {};
   for (const [t, k] of Object.entries(L.know)) m[t] = mastery(k);
   const done = L.review?.day === today() ? L.review.done : 0;
-  return { level: L.level, stars: L.stars, nodes: L.nodes, know: L.know, mastery: m, mk: { ...(L.mk ?? {}) },
+  const levels: Record<string, number> = {};
+  if (L.level >= 0) for (const [t, k] of Object.entries(L.know)) if (k.lv) levels[t] = topicLevel(L.level, k.lv);
+  return { level: L.level, stars: L.stars, nodes: L.nodes, know: L.know, mastery: m, mk: { ...(L.mk ?? {}) }, levels,
     review: { done, need: REVIEW_TASKS, available: learnedTopics(L.nodes).length > 0 },
     research: L.research ? { ...L.research, need: CHALLENGE_TASKS } : null };
 }
@@ -61,7 +64,9 @@ function onStudy(this: World, p: Player, open: boolean) {
 
 function onLearnLevel(this: World, p: Player, level: number) {
   if (![0, 1, 2].includes(level)) return;
-  p.profile.learn.level = level;
+  const L = p.profile.learn;
+  if (L.level !== level) for (const k of Object.values(L.know)) { delete k.lv; delete k.h; } // A8: a new chosen level starts every topic fresh
+  L.level = level;
   this.store.markDirty(p.profile.name);
   this.sendYou(p);
 }
@@ -105,9 +110,10 @@ function onTaskRequest(this: World, p: Player, topic: TopicId | undefined, mode:
     t = topic;
   }
   const seed = crypto.randomInt(1, 2 ** 31 - 1), opt = { avoid: p.recentGens, prefer };
+  const lv = topicLevel(L.level, L.know[t]?.lv); // A8: this topic's own level (the chosen one, moved by recent answers)
   const reveal = (v: any, task: Task) => { if (process.env.LEO_TEST_REVEAL_ANSWERS === '1') v.answer = task.answer; return v; }; // automated tests only
   if (diff) { // chosen directly: one task of that difficulty
-    const task = makeOffer(t, L.level as Level, seed, opt)[diff - 1];
+    const task = makeOffer(t, lv, seed, opt)[diff - 1];
     p.recentGens = [task.gen!, ...p.recentGens].slice(0, 3);
     const tid = this.nextTaskId++;
     p.task = { tid, task, mode, node, tries: 0, hint: false, diff }; p.taskOffer = null;
@@ -115,7 +121,7 @@ function onTaskRequest(this: World, p: Player, topic: TopicId | undefined, mode:
     return;
   }
   // ★ / ★★ / ★★★: three tasks to choose from — harder ones give more stars
-  const items = makeOffer(t, L.level as Level, seed, opt).map((task, i) => ({ tid: this.nextTaskId++, task, diff: (i + 1) as 1 | 2 | 3 }));
+  const items = makeOffer(t, lv, seed, opt).map((task, i) => ({ tid: this.nextTaskId++, task, diff: (i + 1) as 1 | 2 | 3 }));
   p.taskOffer = { mode, node, items }; p.task = null;
   this.send(p, { t: 'taskOffer', options: items.map(it => reveal({ ...toView(it.task, it.tid), diff: it.diff }, it.task)), mode, node });
 }
@@ -184,8 +190,19 @@ function onAnswer(this: World, p: Player, tid: number, resp: Answer, usedHint: b
   }
   know.at = new Date().toISOString();
   const finished = ok || cur.tries >= TRIES;
+  // A8: adaptive difficulty — Institute tasks only (tuning and calls use the base's numbers, not the topic's level)
+  let moved: { dir: 'up' | 'down'; level: number } | undefined;
+  if (finished && L.level >= 0 && (cur.mode === 'practice' || cur.mode === 'research' || cur.mode === 'review')) {
+    const o: Outcome = ok ? (cur.tries === 0 && !hinted ? 1 : 0.5) : 0;
+    const a = adapt(know.h ?? [], know.lv ?? 0, adaptCounts(o, cur.diff ?? 2), know.m ?? 0, L.level);
+    know.h = a.hist; know.lv = a.shift || undefined;
+    if (a.moved) {
+      moved = { dir: a.moved, level: topicLevel(L.level, a.shift) };
+      log.event(`[adapt] ${ltag(p.profile.name)} ${cur.task.topic} ${a.moved} → level ${moved.level}`);
+    }
+  }
   this.database?.logAttempt({ player: p.profile.name.toLowerCase(), topic: cur.task.topic, level: cur.task.level, mode: cur.mode, ok, task: cur.task, resp, stars });
-  this.send(p, { t: 'result', tid, ok, close, why, stars, steps: finished ? solution(cur.task) : undefined, triesLeft: finished ? 0 : TRIES - cur.tries, researched, mastery: Math.round(know.m ?? 0) });
+  this.send(p, { t: 'result', tid, ok, close, why, stars, steps: finished ? solution(cur.task) : undefined, triesLeft: finished ? 0 : TRIES - cur.tries, researched, mastery: Math.round(know.m ?? 0), adapt: moved });
   if (finished) p.task = null;
   this.store.markDirty(p.profile.name);
   this.sendYou(p);

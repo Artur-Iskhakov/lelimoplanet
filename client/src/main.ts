@@ -31,6 +31,7 @@ import { closeProgress, openProgress } from './ui/progress';
 import { GEAR_TUNABLE, TUNABLE } from '../../shared/learning/tune';
 import { gearBlocker, MK, TOPIC_NODE } from '../../shared/upgrades';
 import { TOPIC_BY_ID } from '../../shared/learning/topics';
+import { LEVELS } from '../../shared/learning/types';
 import { TOY_GAMES, TOY_HOME_PORTAL, TOY_PORTAL, TOY_STATIONS, onToy } from '../../shared/toymoon';
 import { clanOfName, relOf, ui } from './ui/store';
 import { closeDelete, closeGrownUps } from './ui/grownups';
@@ -386,6 +387,8 @@ function wireNet(n: Net) {
   n.on('result', m => {
     ui.set({ result: m });
     if (m.ok) { sfx.mission(); if (m.researched) { engine.shake(0.2); toast('🔬 Research complete!', 'good'); } } else sfx.err();
+    // A8: a topic moved up a level — celebrate (moving down is quiet: the next tasks are simply a bit easier)
+    if (m.adapt?.dir === 'up' && ui.state.task) toast(`⬆️ ${TOPIC_BY_ID[ui.state.task.task.topic].title}: you are ready for ${LEVELS[m.adapt.level]} tasks!`, 'good');
   });
   n.on('library', m => ui.set({ library: m.attempts }));
   // 🪰 the answer to my own flypet message (the Lab's release, the pet button, the trick, the band)
