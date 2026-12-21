@@ -7,7 +7,7 @@ import { isTuned, TUNE_MUL, TURRET_RANGE, TURRET_TUNED_RANGE } from '../../share
 import { mkTopicOf } from '../../shared/upgrades';
 import { buildPrice, greenhouseGrowth, hpOf, isBroken, maxHpOf, isModuleId, wattsOf, turretRange, MODULE_BY_ID, MODULE_INDEX, MAX_MODULES_ON_PLANET, computePowerTeams, moduleSolids, placementError, snap, type ModuleId, type Placed } from '../../shared/buildings';
 import { isHostile, } from '../../shared/crews';
-import { missionAt, wants, type MissionEvent } from '../../shared/missions';
+import { currentMission, wants, type MissionEvent } from '../../shared/missions';
 import { LifeState, type ModSnap, } from '../../shared/protocol';
 import type { World } from '../room';
 import { r2, type Player, } from './common';
@@ -47,7 +47,7 @@ const POWER_EVENTS: MissionEvent[] = ['panel_load', 'night_machines', 'night_wat
 function checkPowerMissions(this: World) {
   const want = new Map<string, Player[]>();
   for (const p of this.players.values()) {
-    const m = missionAt(p.profile.mission.i);
+    const m = currentMission(p.profile.mission);
     if (!POWER_EVENTS.some(ev => wants(m, p.profile.mission, ev))) continue;
     const k = p.profile.name.toLowerCase();
     want.set(k, [...(want.get(k) ?? []), p]);

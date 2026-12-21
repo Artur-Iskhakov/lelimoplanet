@@ -29,7 +29,7 @@ export interface PartDef { goal: string; event: MissionEvent; count: number; /**
 export interface MissionDef extends PartDef { id: string; title: string; radio: string; reward: number; diamond?: boolean; steps?: PartDef[]; ways?: PartDef[] }
 
 /** Saved progress: mission number, progress of the current part, step number (steps), progress of each way (ways). */
-export interface MissionProgress { i: number; p: number; s?: number; w?: number[] }
+export interface MissionProgress { i: number; p: number; s?: number; w?: number[]; /** bonus missions: the one the player chose in the journal (a REPEATABLE index) */ pick?: number }
 
 export const STORY: MissionDef[] = [
   { id: 'm1',  title: 'Welcome, Scout!',     radio: 'Scout, this is Home Planet HQ. You landed safely! First, test the local money.', goal: 'Collect 10 Levi Coins', event: 'coin', count: 10, reward: 10 },
@@ -95,17 +95,31 @@ const REPEATABLE: Omit<MissionDef, 'id'>[] = [
   { title: 'Perfect Greenhouse', radio: 'Dr. Molly: a plant grows only as fast as its SMALLEST need. Give one Greenhouse power, water (a Pump) AND CO₂ (a Habitat Dome) — all three!', goal: 'One Greenhouse with full light, water and CO₂', event: 'perfect_greenhouse', count: 1, reward: 45, state: true },
 ];
 
-/** Mission number `i` (0-based). Story first, then endless repeatables that grow a bit harder. */
-export function missionAt(i: number): MissionDef {
+/** The bonus mission HQ sends at number `i` (after the story), unless the player picked another one. */
+const bonusIndex = (i: number) => ((i - STORY.length) * 5 + 3) % REPEATABLE.length;
+
+/** Mission number `i` (0-based). Story first, then endless repeatables that grow a bit harder.
+ *  `pick` = a bonus mission the player chose in the journal instead (same size and reward rules). */
+export function missionAt(i: number, pick?: number): MissionDef {
   if (i < STORY.length) return STORY[i];
   const k = i - STORY.length;
-  const base = REPEATABLE[(k * 5 + 3) % REPEATABLE.length];
+  const base = REPEATABLE[pick !== undefined && pick >= 0 && pick < REPEATABLE.length ? pick : bonusIndex(i)];
   const mul = 1 + Math.floor(k / REPEATABLE.length) * 0.5;
   const scale = <T extends PartDef>(d: T): T => { // counters with {n} grow; fixed goals and measured states (watts, machines) stay
     const n = d.state || !d.goal.includes('{n}') ? d.count : Math.max(1, Math.round(d.count * mul));
     return { ...d, count: n, goal: d.goal.replace('{n}', String(n)) };
   };
   return { ...scale(base), id: 'r' + k, reward: Math.round(base.reward * mul), steps: base.steps?.map(scale), ways: base.ways?.map(scale) };
+}
+/** The mission a player is on now (their saved progress, with their journal pick). */
+export const currentMission = (prog: MissionProgress) => missionAt(prog.i, prog.pick);
+
+/** 📡 Journal: the bonus missions a player may choose from at number `i` — HQ's own, and two different kinds
+ *  (8 and 16 places further in the list, so a fight, a science job and a building job are usually all there). */
+export function bonusChoices(i: number): number[] {
+  if (i < STORY.length) return [];
+  const b = bonusIndex(i);
+  return [b, (b + 8) % REPEATABLE.length, (b + 16) % REPEATABLE.length];
 }
 
 // ---------- mission engine v2 (pure: the server applies it, tests check it) ----------
@@ -168,12 +182,13 @@ export function partsView(m: MissionDef, prog: MissionProgress): { kind: 'one' |
 
 /** The current mission as the client sees it (HUD, journal, 🎯 marker). */
 export function missionView(prog: MissionProgress, biomes: number[]): import('./protocol').MissionView {
-  const m = missionAt(prog.i), { kind, parts } = partsView(m, prog);
+  const m = currentMission(prog), { kind, parts } = partsView(m, prog);
   // the part to show on the HUD: the current step; for ways the one that is furthest along (the first if none started)
   const k = kind === 'steps' ? Math.min(prog.s ?? 0, parts.length - 1) : kind === 'ways' ? parts.reduce((b, q, j) => (q.prog / q.count > parts[b].prog / parts[b].count ? j : b), 0) : 0;
   const now = parts[k], ev = (m.steps?.[k] ?? m.ways?.[k] ?? m).event;
   return { n: prog.i + 1, story: STORY.length, title: m.title, goal: kind === 'ways' ? m.goal : now.goal, prog: now.prog, count: now.count, unit: now.unit, reward: m.reward, diamond: m.diamond,
-    ev, seen: ev === 'biome_new' ? biomes : undefined, kind: kind === 'one' ? undefined : kind, parts: kind === 'one' ? undefined : parts };
+    ev, seen: ev === 'biome_new' ? biomes : undefined, kind: kind === 'one' ? undefined : kind, parts: kind === 'one' ? undefined : parts,
+    choices: bonusChoices(prog.i).map(k => { const c = missionAt(prog.i, k); return { title: c.title, goal: c.goal, reward: c.reward, now: c.title === m.title }; }) };
 }
 
 export interface TeamQuestDef { title: string; goal: string; event: MissionEvent; count: number; reward: number; }

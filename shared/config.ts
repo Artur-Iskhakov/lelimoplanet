@@ -1,5 +1,5 @@
 // Global game constants shared by client and server. Change gameplay numbers here.
-export const GAME_VERSION = 36;
+export const GAME_VERSION = 37;
 export const WORLD_SEED = 20261025;
 export const WORLD_HALF = 310;          // world spans -310..310 on X and Z
 export const ISLAND_RADIUS = 160;       // main island ends around here, ocean beyond

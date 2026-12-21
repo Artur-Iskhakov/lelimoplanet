@@ -15,7 +15,9 @@ export const F = { Battle: 1, Invisible: 2, Hover: 4, Pet: 8, Frozen: 16, Emote:
 
 export interface MissionView { n: number; story: number; title: string; goal: string; prog: number; count: number; reward: number; diamond?: boolean; /** mission event (for the 🎯 objective marker) */ ev?: string; /** biomes visited */ seen?: number[];
   /** mission engine v2: one part, steps in order, or any one of several ways (goal/prog/count above = the part to show now) */
-  kind?: 'one' | 'steps' | 'ways'; parts?: import('./missions').PartView[]; unit?: string; }
+  kind?: 'one' | 'steps' | 'ways'; parts?: import('./missions').PartView[]; unit?: string;
+  /** 📡 journal: bonus missions you may switch to (after the story); `now` = the one you are on */
+  choices?: { title: string; goal: string; reward: number; now: boolean }[]; }
 export interface TeamView { title: string; goal: string; prog: number; count: number; reward: number; secsLeft: number; }
 
 export interface YouState {
@@ -95,6 +97,7 @@ export type ClientMsg =
   | { t: 'chat'; text: string }
   | { t: 'study'; open: boolean }
   | { t: 'learnLevel'; level: number }
+  | { t: 'missionPick'; k: number }
   | { t: 'research'; node: string }
   /** diff: ★/★★/★★★ chosen directly; without it the server offers three tasks to choose from */
   | { t: 'task'; topic?: TopicId; mode: 'practice' | 'research' | 'review'; diff?: 1 | 2 | 3 }

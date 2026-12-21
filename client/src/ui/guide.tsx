@@ -1,4 +1,5 @@
 import { STORY } from '../../../shared/missions';
+import type { MissionView } from '../../../shared/protocol';
 import { RAID_RULES } from '../../../shared/raids';
 import { SIEGE_RULES } from '../../../shared/siege';
 // Player guidance: the story intro (comic panels), the first-time tutorial, Rules & Help, and smart hints.
@@ -139,11 +140,29 @@ export function Rules() {
 }
 
 // ---------------- HQ mission journal ----------------
+/** Numbers of a mission part, with its unit when it has one (1200 W). */
+const partNum = (prog: number, count: number, unit?: string) => (unit ? `${prog} / ${count} ${unit}` : `${prog}/${count}`);
+
+/** The current mission's goal: one goal, its steps in order, or its ways (any one finishes it). */
+function MissionParts({ m }: { m: MissionView }) {
+  if (m.kind === 'steps' && m.parts) return (
+    <ol class="jparts steps">{m.parts.map(q => (
+      <li class={q.at}><span class="jm">{q.at === 'done' ? '✔' : q.at === 'now' ? '▶' : '·'}</span><span>{q.goal}</span>{q.at !== 'later' && <b>{partNum(q.prog, q.count, q.unit)}</b>}</li>
+    ))}</ol>);
+  if (m.kind === 'ways' && m.parts) return (
+    <>
+      <p class="goal">🎯 {m.goal}</p>
+      <ul class="jparts ways">{m.parts.map(q => <li><span class="jm">◇</span><span>{q.goal}</span><b>{partNum(q.prog, q.count, q.unit)}</b></li>)}</ul>
+    </>);
+  return <p class="goal">🎯 {m.goal} — {partNum(m.prog, m.count, m.unit)}</p>;
+}
+
 export function Journal() {
   const s = useUI();
-  useEffect(() => { if (s.journalOpen) setTimeout(() => document.querySelector('.journal li.now')?.scrollIntoView({ block: 'center' }), 0); }, [s.journalOpen]);
+  useEffect(() => { if (s.journalOpen) setTimeout(() => document.querySelector('.journal li.now, .jbonus')?.scrollIntoView({ block: 'center' }), 0); }, [s.journalOpen]);
   if (!s.journalOpen || !s.you) return null;
-  const cur = s.you.mission.n - 1; // index of the current mission
+  const mv = s.you.mission;
+  const cur = mv.n - 1; // index of the current mission
   const close = () => { ui.set({ journalOpen: false }); ui.onClose(); };
   return (
     <div class="overlay dim" id="journal">
@@ -154,11 +173,25 @@ export function Journal() {
           <li class={i < cur ? 'done' : i === cur ? 'now' : 'later'}>
             <span class="jm">{i < cur ? '✔' : i === cur ? '▶' : '·'}</span>
             <div><b>{i <= cur ? m.title : '???'}</b>
-              {i === cur && <><p class="say">{m.radio}</p><p class="goal">🎯 {m.goal} — {s.you!.mission.prog}/{m.count}</p></>}
+              {i === cur && <><p class="say">{m.radio}</p><MissionParts m={mv} /></>}
               {i < cur && <small>{m.goal}</small>}</div>
           </li>
         ))}</ol>
-        {cur >= STORY.length && <p class="ok">🏆 You finished the story! HQ now sends bonus missions: {s.you.mission.title} — {s.you.mission.goal}.</p>}
+        {cur >= STORY.length && (
+          <div class="jbonus">
+            <p class="ok">🏆 You finished the story! Bonus mission {cur - STORY.length + 1}:</p>
+            <div class="jnow"><b>{mv.title}</b> · {mv.diamond ? '💎' : `+${mv.reward} LEVI`}<MissionParts m={mv} /></div>
+            {!!mv.choices?.length && <>
+              <h3>Choose your bonus mission</h3>
+              <p class="say">Pick the one you like. If you switch, the new one starts from 0.</p>
+              <div class="jchoices">{mv.choices.map((c, k) => (
+                <button class={c.now ? 'jchoice on' : 'jchoice'} disabled={c.now} aria-pressed={c.now} onClick={() => ui.send({ t: 'missionPick', k })}>
+                  <b>{c.title}</b><span>{c.goal}</span><small>{c.now ? '▶ Doing it now' : `+${c.reward} LEVI`}</small>
+                </button>
+              ))}</div>
+            </>}
+          </div>
+        )}
       </div>
     </div>
   );
