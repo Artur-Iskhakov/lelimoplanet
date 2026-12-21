@@ -5,9 +5,9 @@ import { camps, setDynamicSolids } from '../../shared/world';
 import { canBuild, nodeForModule } from '../../shared/learning/tech';
 import { isTuned, TUNE_MUL, TURRET_RANGE, TURRET_TUNED_RANGE } from '../../shared/learning/tune';
 import { mkTopicOf } from '../../shared/upgrades';
-import { buildPrice, greenhouseGrowth, hpOf, maxHpOf, isModuleId, turretRange, MODULE_BY_ID, MODULE_INDEX, MAX_MODULES_ON_PLANET, computePowerTeams, moduleSolids, placementError, snap, type ModuleId, type Placed } from '../../shared/buildings';
+import { buildPrice, greenhouseGrowth, hpOf, isBroken, maxHpOf, isModuleId, wattsOf, turretRange, MODULE_BY_ID, MODULE_INDEX, MAX_MODULES_ON_PLANET, computePowerTeams, moduleSolids, placementError, snap, type ModuleId, type Placed } from '../../shared/buildings';
 import { isHostile, } from '../../shared/crews';
-import { missionAt } from '../../shared/missions';
+import { missionAt, wants, type MissionEvent } from '../../shared/missions';
 import { LifeState, type ModSnap, } from '../../shared/protocol';
 import type { World } from '../room';
 import { r2, type Player, } from './common';
@@ -41,12 +41,14 @@ function recompute(this: World, announce = true) {
   if (announce) { this.checkPowerMissions(); this.checkNovaColonies(); }
 }
 
-/** State missions about watts: "4 machines on ONE panel" (by day) and "machines running at night". */
+/** State missions about watts and machines (measured, not counted): "4 machines on ONE panel" (by day), "machines running at night",
+ *  "1200 W used at night", "a Greenhouse with full light, water and CO₂". Checked only for players whose mission waits for one. */
+const POWER_EVENTS: MissionEvent[] = ['panel_load', 'night_machines', 'night_watts', 'perfect_greenhouse'];
 function checkPowerMissions(this: World) {
   const want = new Map<string, Player[]>();
   for (const p of this.players.values()) {
-    const ev = missionAt(p.profile.mission.i).event;
-    if (ev !== 'panel_load' && ev !== 'night_machines') continue;
+    const m = missionAt(p.profile.mission.i);
+    if (!POWER_EVENTS.some(ev => wants(m, p.profile.mission, ev))) continue;
     const k = p.profile.name.toLowerCase();
     want.set(k, [...(want.get(k) ?? []), p]);
   }
@@ -54,15 +56,20 @@ function checkPowerMissions(this: World) {
   const day = this.save.data.modules.map(m => ({ ...m }));
   const rep = computePowerTeams(day, this.teamFn(), false);
   for (const [owner, ps] of want) for (const p of ps) {
-    const before = p.profile.mission.i * 1000 + p.profile.mission.p;
+    const before = JSON.stringify(p.profile.mission);
     let best = 0;
     for (const m of day) { const g = rep.get(m.id); if (m.type === 'solar' && m.owner === owner && g?.sources === 1) best = Math.max(best, g.count); }
     if (best) this.event(p, 'panel_load', best);
+    // 🌱 limiting factor: the best own greenhouse by day (growth 1 = light, water and CO₂ all full)
+    if (day.some(m => m.type === 'greenhouse' && m.owner === owner && !isBroken(m) && greenhouseGrowth(m, day).growth >= 1)) this.event(p, 'perfect_greenhouse', 1);
     if (this.night) {
-      const running = this.save.data.modules.filter(m => m.owner === owner && MODULE_BY_ID[m.type].needsPower && m.powered).length;
-      if (running) this.event(p, 'night_machines', running);
+      const running = this.save.data.modules.filter(m => m.owner === owner && MODULE_BY_ID[m.type].needsPower && m.powered);
+      if (running.length) {
+        this.event(p, 'night_machines', running.length);
+        this.event(p, 'night_watts', running.reduce((a, m) => a + wattsOf(m), 0)); // ⚡ real watts: what the machines draw from the batteries
+      }
     }
-    if (p.profile.mission.i * 1000 + p.profile.mission.p !== before) this.sendYou(p);
+    if (JSON.stringify(p.profile.mission) !== before) this.sendYou(p);
   }
 }
 

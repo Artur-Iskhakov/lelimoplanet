@@ -602,8 +602,12 @@ function applyYou(y: YouState, first = false) {
   $('h-super').innerHTML = `<div style="width:${sc}%"></div><span>${sc >= 100 ? '💥 SUPER READY — press 1' : `SUPER ${sc}%`}</span>`;
   $('h-super').classList.toggle('full', sc >= 100);
   const m = y.mission;
-  $('h-mission').innerHTML = `<div class="k">📡 HQ mission ${m.n <= m.story ? `${m.n}/${m.story}` : '· bonus'}</div><div class="t">${esc(m.title)}</div><div class="g">${esc(m.goal)}</div>
-    <div class="bar"><div style="width:${(m.prog / m.count) * 100}%"></div></div><div class="r">${m.prog}/${m.count} · Reward: ${m.diamond ? '💎 Diamond Levi Coin' : `+${m.reward} LEVI`}</div>`;
+  const num = (prog: number, count: number, unit?: string) => unit ? `${prog} / ${count} ${unit}` : `${prog}/${count}`;
+  const step = m.kind === 'steps' && m.parts ? ` · step ${m.parts.findIndex(q => q.at === 'now') + 1} of ${m.parts.length}` : '';
+  // mission engine v2: "any ONE way" missions list every way with its own little bar
+  const ways = m.kind === 'ways' && m.parts ? `<ul class="ways">${m.parts.map(q => `<li><span>${esc(q.goal)}</span><b>${num(q.prog, q.count, q.unit)}</b></li>`).join('')}</ul>` : '';
+  $('h-mission').innerHTML = `<div class="k">📡 HQ mission ${m.n <= m.story ? `${m.n}/${m.story}` : '· bonus'}${step}</div><div class="t">${esc(m.title)}</div><div class="g">${esc(m.goal)}</div>${ways}
+    ${ways ? '' : `<div class="bar"><div style="width:${Math.min(100, (m.prog / m.count) * 100)}%"></div></div>`}<div class="r">${ways ? '' : `${num(m.prog, m.count, m.unit)} · `}Reward: ${m.diamond ? '💎 Diamond Levi Coin' : `+${m.reward} LEVI`}</div>`;
   if (y.team) {
     $('h-team').classList.remove('hidden');
     $('h-team').innerHTML = `<div class="k">🤝 Team quest · ${Math.ceil(y.team.secsLeft / 60)} min left</div><div class="g">${esc(y.team.goal)}</div>

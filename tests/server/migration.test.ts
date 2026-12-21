@@ -14,6 +14,8 @@ it('imports old JSON saves into the database and repairs damage', async () => {
     scout: { name: 'Scout', salt, hash, vault: 0, mission: { i: 18, p: 0 } },
     // story v2 save on 'First Breath' (index 19): nothing was inserted before it
     breath: { name: 'Breath', salt, hash, vault: 0, mission: { i: 19, p: 0 }, storyVer: 2 },
+    // story v3 save on a bonus mission: v4 (mission engine v2) added bonus missions, so its progress starts again
+    bonus: { name: 'Bonus', salt, hash, vault: 0, mission: { i: 40, p: 7 }, storyVer: 3 },
   }));
   fs.writeFileSync(path.join(dir, 'world.json'), JSON.stringify({ modules: [{ id: 1, type: 'solar', x: 40, z: 40, rot: 0, owner: 'oldie' }, { id: 2, type: 'constructor', x: 50, z: 50, rot: 0, owner: 'x' }], nextId: 3, landed: true }));
   const srv = await startServer({}, dir);
@@ -34,6 +36,10 @@ it('imports old JSON saves into the database and repairs damage', async () => {
   expect((await s1.join('Scout', '1234')).you.mission.title).toBe('Super Scout');
   const s2 = await Client.open(srv.port, { 'cf-connecting-ip': '10.1.1.2' });
   expect((await s2.join('Breath', '1234')).you.mission.title).toBe('First Breath');
-  s1.close(); s2.close();
+  const s3 = await Client.open(srv.port, { 'cf-connecting-ip': '10.1.1.3' });
+  const b = (await s3.join('Bonus', '1234')).you.mission;
+  expect(b.n).toBe(41);
+  expect(b.prog).toBe(0);
+  s1.close(); s2.close(); s3.close();
   c.close(); await srv.stop();
 });

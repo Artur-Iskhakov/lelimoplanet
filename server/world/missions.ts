@@ -1,5 +1,5 @@
 
-import { missionAt, STORY, type MissionEvent, } from '../../shared/missions';
+import { advance, counts, missionAt, STORY, type MissionEvent, } from '../../shared/missions';
 import type { World } from '../room';
 import type { Player, } from './common';
 
@@ -7,20 +7,22 @@ import type { Player, } from './common';
 function event(this: World, p: Player, ev: MissionEvent, n = 1) {
   const prof = p.profile;
   const m = missionAt(prof.mission.i);
-  if (m.event === ev || (m.event === 'kill_any' && ev.startsWith('kill_'))) {
-    prof.mission.p = m.state ? Math.max(prof.mission.p, Math.min(m.count, n)) : Math.min(m.count, prof.mission.p + n);
-    if (prof.mission.p >= m.count) {
-      let rewardText = '';
-      if (m.reward) { prof.coins += m.reward; rewardText = `+${m.reward} Levi Coins`; }
-      if (m.diamond) { prof.vault += 100; rewardText = '💎 Diamond Levi Coin (100) sent to your Vault'; }
-      prof.mission = { i: prof.mission.i + 1, p: 0 };
-      const next = missionAt(prof.mission.i);
-      this.send(p, { t: 'radio', title: next.title, text: next.radio, goal: next.goal, done: `✅ ${m.title} complete! ${rewardText}` });
-      if (prof.mission.i === STORY.length) this.sys(`🏆 ${prof.name} finished the HQ story missions!`);
-    }
-    this.store.markDirty();
+  const r = advance(m, prof.mission, ev, n); // mission engine v2: one part, steps in order, or any one of several ways
+  if (r.step !== undefined && m.steps) { // a step is done: HQ radios the next one
+    const next = m.steps[r.step + 1];
+    this.send(p, { t: 'radio', title: m.title, text: `Step ${r.step + 2} of ${m.steps.length}: ${next.goal}`, goal: next.goal, done: `✅ Step ${r.step + 1} done!` });
   }
-  if (this.team && (this.team.def.event === ev || (this.team.def.event === 'kill_any' && ev.startsWith('kill_')))) {
+  if (r.done) {
+    let rewardText = '';
+    if (m.reward) { prof.coins += m.reward; rewardText = `+${m.reward} Levi Coins`; }
+    if (m.diamond) { prof.vault += 100; rewardText = '💎 Diamond Levi Coin (100) sent to your Vault'; }
+    prof.mission = { i: prof.mission.i + 1, p: 0 };
+    const next = missionAt(prof.mission.i);
+    this.send(p, { t: 'radio', title: next.title, text: next.radio, goal: next.goal, done: `✅ ${m.title} complete! ${rewardText}` });
+    if (prof.mission.i === STORY.length) this.sys(`🏆 ${prof.name} finished the HQ story missions!`);
+  }
+  if (r.changed) this.store.markDirty();
+  if (this.team && counts(this.team.def.event, ev)) {
     this.team.prog = Math.min(this.team.def.count, this.team.prog + n);
     this.team.who.add(p.id);
     if (this.team.prog >= this.team.def.count) {

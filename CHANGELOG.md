@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased: Missions v2 (steps, several ways, real watts)
+- **HQ missions can now have steps and several ways.** Some bonus missions are done step by step (the HUD shows "step 1 of 2" and HQ radios the next step), and some can be finished in ANY ONE of 2 or 3 ways (the HUD lists every way with its own progress; pick what suits you, alone or with friends).
+- **6 new bonus missions** after the story: Supply Drop (crystals OR chests OR a meteor), Helping Hand (a gift OR a revive OR high-fives), Field Scientist (solve tasks, THEN tune a machine), Power Station (build a panel, THEN keep 2 machines running at night), Lights On All Night (your machines use 1200 W at night: how many 600 W Batteries is that?) and Perfect Greenhouse (power, water AND CO₂ for one Greenhouse: a plant grows as fast as its smallest need).
+- Players already on a bonus mission may get a different one, starting from 0. Story missions are not changed. Protocol change: the mission now carries its steps or ways, `GAME_VERSION` 36 (refresh the page once).
+
 ## Unreleased: danger-zone monsters stay on dry ground; Neuro Lab science texts
 - **Fixed: some Volcano and Ice Caves pack monsters appeared in shallow water**, stood still forever and gave no ×3 coins when beaten. Every pack monster now appears (and comes back) on dry ground next to its pack. No protocol change.
 - **Neuro Lab texts made more exact** (science check of 22.11): the T-maze badge now says "the fly mostly chose as trained", the 15 million connections are explained, the lesson says "about 140,000 neurons", the smell credits say Banana is an approximate model and Teal is made up too, NeuroMechFly is "not in this lab yet", the optic lobes are the "seeing brain", the shadow raster lists LC4 and LPLC2, and the Russian texts match the English ones («мушка», credits in Russian).

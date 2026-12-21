@@ -1,6 +1,6 @@
 // Host commands, typed in the Terminal window of "Start Leo Planet.command".
 import { TOPIC_BY_ID } from '../shared/learning/topics';
-import { STORY } from '../shared/missions';
+import { missionAt, STORY } from '../shared/missions';
 import type { World, Player } from './room';
 import type { Database, Store } from './store';
 import type { Guard } from './guard';
@@ -56,7 +56,7 @@ const HELP = `Commands:
   stars <name> <n>        add Molly Stars (negative = take)
   mastery <name> <topic> <0-100>  set a player's mastery of a topic (tests, or after real practice outside the game)
   progress <name>         what a player has learned
-  mission <name> <id>     move a player to an HQ story mission (e.g. mission Molly m18a)
+  mission <name> <id>     move a player to an HQ mission (e.g. mission Molly m18a, or r3 = 4th bonus)
   clans                   list clans and their relations
   npcraid <name>          send Void Raiders to a player's base now (test your defenses; works at night)
   beacon <name> <coins>   set the coins stored in a player's Command Beacon
@@ -145,11 +145,12 @@ export function runAdmin(c: AdminCtx, line: string): string {
     case 'mission': {
       const m = arg.match(/^(.+?)\s+(\S+)$/); if (!m) return 'Usage: mission <name> <mission id, e.g. m17>';
       const prof = find(m[1]); if (!prof) return `No player called "${m[1]}".`;
-      const i = STORY.findIndex(s => s.id === m[2]); if (i < 0) return `Unknown mission. Choose: ${STORY.map(s => s.id).join(', ')}`;
+      const bonus = /^r(\d{1,4})$/.exec(m[2]); // r0, r1, … = the bonus missions after the story
+      const i = bonus ? STORY.length + Number(bonus[1]) : STORY.findIndex(s => s.id === m[2]); if (i < 0) return `Unknown mission. Choose: ${STORY.map(s => s.id).join(', ')} or r0, r1, …`;
       prof.mission = { i, p: 0 };
       c.store.markDirty(prof.name);
       const pl = c.online.get(prof.name.toLowerCase()); if (pl) { c.world.sendYou(pl); c.world.recompute(); }
-      return `${prof.name} is now on mission ${STORY[i].id}: ${STORY[i].title}.`;
+      return `${prof.name} is now on mission ${missionAt(i).id}: ${missionAt(i).title}.`;
     }
     case 'clans': {
       const list = c.world.clans();
