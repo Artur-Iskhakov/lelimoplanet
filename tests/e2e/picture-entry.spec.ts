@@ -70,16 +70,19 @@ test('picture-first entry: portraits, spoken names, E key picture, first-visit h
   const nb = (await neuro.boundingBox())!;
   expect(nb.width).toBeGreaterThanOrEqual(120); expect(nb.height).toBeGreaterThanOrEqual(120);
   expect(nb.y + nb.height).toBeLessThanOrEqual(720);
-  await page.evaluate(() => { (window as any).__said.length = 0; });
+  // A resting mouse pointer makes the hub speak too: a card that slides under it (the hub laying out, focus scrolling the grid)
+  // starts its 600 ms hover read-aloud. So before each listening step, park the mouse off the cards and let such a timer finish.
+  const quiet = async () => { await page.mouse.move(2, 2); await page.waitForTimeout(800); await page.evaluate(() => { (window as any).__said.length = 0; }); };
+  await quiet();
   await neuro.locator('xpath=..').locator('.lspeak').click();
   expect(await said()).toEqual(['Brain lab']);
   // keyboard focus speaks once after 600 ms (not at once)
-  await page.evaluate(() => { (window as any).__said.length = 0; });
+  await quiet();
   await page.keyboard.press('Shift'); await neuro.focus();
   await page.waitForTimeout(300); expect(await said()).toEqual([]);
   await page.waitForTimeout(500); expect(await said()).toEqual(['Brain lab']);
   await neuro.blur();
-  await page.evaluate(() => { (window as any).__said.length = 0; });
+  await quiet();
   await neuro.hover();
   await page.waitForTimeout(300);
   expect(await said()).toEqual([]); // not before 600 ms
