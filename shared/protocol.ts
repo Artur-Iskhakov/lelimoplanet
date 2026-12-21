@@ -45,7 +45,9 @@ export interface YouState {
 }
 export interface LearnView {
   level: number; stars: number; nodes: string[];
-  know: Record<string, { solved: number; tries: number; m?: number; at?: string }>;
+  know: Record<string, { solved: number; tries: number; m?: number; at?: string; h?: import('./learning/adapt').Outcome[]; lv?: number }>;
+  /** A8: topics whose level moved away from the chosen one (topic → level the tasks are made at) */
+  levels?: Record<string, number>;
   /** mastery 0–100 per topic, already faded by days without practice */
   mastery: Record<string, number>;
   /** daily review: tasks done today (3 = finished), and whether any topic can be reviewed */
@@ -196,5 +198,5 @@ export type ServerMsg =
   /** ★ / ★★ / ★★★: three tasks to choose from (easy ×1, medium ×2, hard ×3 stars) */
   | { t: 'taskOffer'; options: (TaskView & { diff: 1 | 2 | 3 })[]; mode: 'practice' | 'research' | 'review'; node?: string }
   | { t: 'hint'; tid: number; step: string }
-  | { t: 'result'; tid: number; ok: boolean; close: boolean; stars: number; steps?: string[]; triesLeft: number; researched?: string; why?: string; mastery?: number }
+  | { t: 'result'; tid: number; ok: boolean; close: boolean; stars: number; steps?: string[]; triesLeft: number; researched?: string; why?: string; mastery?: number; /** A8: this topic moved a level (up is celebrated; down is quiet) */ adapt?: { dir: 'up' | 'down'; level: number } }
   | { t: 'library'; attempts: AttemptView[] };

@@ -29,7 +29,7 @@ export interface Profile {
     level: number; stars: number; starsTotal: number; nodes: string[];
     /** ⬆️ Mk II / Mk III research upgrades bought with Molly Stars (topic → 2 or 3) */
     mk?: Partial<Record<import('../shared/learning/types').TopicId, number>>;
-    know: Record<string, { solved: number; tries: number; m?: number; at?: string }>;
+    know: Record<string, { solved: number; tries: number; m?: number; at?: string; /** A8: last answers */ h?: import('../shared/learning/adapt').Outcome[]; /** A8: topic level shift −1..1 */ lv?: number }>;
     review?: { day: string; done: number };
     research: { node: string; done: number } | null;
   };

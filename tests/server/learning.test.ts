@@ -163,4 +163,23 @@ describe('task difficulty', () => {
     expect(you.you.mission.parts.map((q: { at: string }) => q.at)).toEqual(['done', 'now']);
     c.close();
   });
+  it('A8: four clean ★★ answers move a Cadet topic up to Engineer tasks; the chosen level stays Cadet', async () => {
+    const c = await atLab('Climber');
+    await c.act(() => c.send({ t: 'learnLevel', level: 0 }), m => m.t === 'you' && m.you.learn.level === 0);
+    let last: any;
+    for (let i = 0; i < 4; i++) {
+      const t = await c.act(() => c.send({ t: 'task', mode: 'practice', topic: 'area', diff: 2 }), m => m.t === 'task');
+      expect(t.task.level).toBe(0);
+      last = await c.act(() => c.send({ t: 'answer', tid: t.task.tid, resp: t.task.answer, hint: false }), m => m.t === 'result');
+      expect(last.ok).toBe(true);
+    }
+    expect(last.adapt).toEqual({ dir: 'up', level: 1 });
+    const you = await c.wait(m => m.t === 'you' && m.you.learn.levels?.area === 1, 0, 3000);
+    expect(you.you.learn.level).toBe(0);
+    const t = await c.act(() => c.send({ t: 'task', mode: 'practice', topic: 'area', diff: 2 }), m => m.t === 'task');
+    expect(t.task.level).toBe(1);
+    const other = await c.act(() => c.send({ t: 'task', mode: 'practice', topic: 'power', diff: 2 }), m => m.t === 'task');
+    expect(other.task.level).toBe(0); // other topics keep the chosen level
+    c.close();
+  });
 });
