@@ -72,7 +72,7 @@ FACE_PX = (506.0, 188.0, 60.0, 70.0)   # concept px: centre x, y and radii of th
 PROJ_ROW_MAX = 2000                    # project down to this concept row (head, braids, collar); below it the TRELLIS colours stay
 PROJ_STRENGTH = 1.0
 FORCE_BOXES = [(426, 271, 454, 292), (566, 270, 594, 291)]   # concept px boxes projected without the material test (navy braid ties)
-STAR_GLOW = 0.25    # extra warm tint painted on the coat round the star (the projected concept already carries its own glow)
+STAR_GLOW = 0.0     # extra warm tint painted on the coat round the star (the projected concept already carries its own glow)
 
 # ---- concept views used for projection. u = screen-right axis, d = viewing direction (away from the camera), in model axes.
 # 'left' is the side view mirrored (her left side was never drawn); material gating keeps the asymmetric parts (bow, star) out.
@@ -179,3 +179,38 @@ def mouth_line(px):
     """row of the lip line at pixel columns px (a shallow smile: corners higher than the middle)"""
     t = np.clip((np.asarray(px, float) - MOUTH["lx"]) / (MOUTH["rx"] - MOUTH["lx"]), 0, 1)
     return MOUTH["cy"] + (MOUTH["mid"] - MOUTH["cy"]) * 4 * t * (1 - t)
+
+
+# ---- pass 2 -------------------------------------------------------------------------------------------------------------------
+# Back hair hem: the TRELLIS lock tips are jagged with gaps. A smooth sheet ("hem panel") replaces the lowest part of the back hair and
+# the old tips are tucked under it. Raw units, before common.warp (which later squeezes it toward the back with the rest of the hair).
+HEM_XW = 0.118                       # half width of the back hair
+HEM_TOP = 0.172                      # the panel starts here, inside the existing hair
+HEM_Z0, HEM_DZ = 0.066, 0.050        # hem row: lowest in the middle, higher at the sides (concept back view)
+HEM_TRIS = 176
+
+
+def hem_z(x):
+    t = np.abs(np.asarray(x, float)) / HEM_XW
+    return HEM_Z0 + HEM_DZ * np.minimum(t, 1.0) ** 2 + np.maximum(t - 1.0, 0) * HEM_XW * 0.8
+
+
+def hem_y(x, z):
+    """outer surface of the back hair (raw y) fitted to ray samples of the TRELLIS hair: centre line and edge line by height"""
+    yc = np.interp(z, [0.06, 0.09, 0.12, 0.14, 0.172], [0.132, 0.139, 0.143, 0.142, 0.133])
+    ye = np.interp(z, [0.06, 0.10, 0.12, 0.14, 0.172], [0.104, 0.108, 0.108, 0.103, 0.091])
+    t = np.clip(np.abs(np.asarray(x, float)) / HEM_XW, 0, 1)
+    return yc - (yc - ye) * t ** 2
+
+
+def coat_back_y(x):
+    return np.maximum(0.072 - 6.4 * np.asarray(x, float) ** 2, 0.02)
+
+
+# places where the concept is projected without the material test (front view, concept px boxes): the cream top with its navy panels
+# and the skirt down to its hem, which TRELLIS painted as blurry ovals and a ragged edge
+FORCE_BOXES += [(457, 300, 556, 676)]      # ends above the concept's skirt hem: the model's skirt is a little longer
+SHOE_Z = -0.449                      # below this height everything is shoe: painted by rule (s3_paint), no projection
+SLEEVE = ((0.095, 0.02, 0.175), (0.197, 0.005, -0.028), 0.68, 0.078)   # arm axis (her left; mirrored for the right), end of the white sleeve, radius
+# the concept's own star (and its glow) must not be projected: the model has a star mesh. (view, x, y, radius) in picture px
+STAR_SKIP = (446, 356, 36)           # front view; in the side views the star is found by its colour

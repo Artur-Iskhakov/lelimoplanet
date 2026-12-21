@@ -242,6 +242,6 @@ bpy.ops.export_scene.gltf(filepath=b("raw.glb"), export_format="GLB", export_app
                           export_animation_mode="NLA_TRACKS", export_skins=True, export_morph=True, export_yup=True,
                           export_texcoords=True, export_normals=True, export_materials="EXPORT", export_image_format="AUTO",
                           export_cameras=False, export_lights=False, export_force_sampling=True, export_def_bones=False,
-                          export_morph_normal=True, export_extras=False)
+                          export_morph_normal=False, export_extras=False)      # morph normals off: the closed-eye triangles have zero area and gave spiky shading
 bpy.ops.wm.save_as_mainfile(filepath=b("s4_rig.blend"))
 print("wrote", b("raw.glb"), os.path.getsize(b("raw.glb")))

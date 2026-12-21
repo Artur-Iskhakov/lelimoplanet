@@ -64,6 +64,86 @@ if star_faces[0].normal.dot(Vector(tuple(nrm))) < 0:
 bm.to_mesh(me); bm.free()
 print("star tris", len(sf))
 
+# ---------- back hair hem: tuck the jagged TRELLIS tips away and add a smooth sheet with a rounded hem ----------
+def raw_colour(p):
+    loc, _, idx, _ = bvh_hi.find_nearest(Vector(tuple(p)))
+    a, b_, c = HV[HT[idx]]
+    v0, v1, v2 = b_ - a, c - a, np.array(loc) - a
+    d00, d01, d11, d20, d21 = v0 @ v0, v0 @ v1, v1 @ v1, v2 @ v0, v2 @ v1
+    den = d00 * d11 - d01 * d01 + 1e-20
+    bv = (d11 * d20 - d01 * d21) / den; bw = (d00 * d21 - d01 * d20) / den
+    uv = HUV[idx][0] * (1 - bv - bw) + HUV[idx][1] * bv + HUV[idx][2] * bw
+    return RAWTEX[int(np.clip((1 - uv[1]) * RAWTEX.shape[0], 0, RAWTEX.shape[0] - 1)), int(np.clip(uv[0] * RAWTEX.shape[1], 0, RAWTEX.shape[1] - 1))]
+from paintlib import classify, HAIR, SKIN
+RAWTEX = np.asarray(Image.open(b("raw_tex.png")).convert("RGB")).astype(np.float32) / 255.0
+bm = bmesh.new(); bm.from_mesh(me)
+ntuck = 0
+for v in bm.verts:
+    x_, y_, z_ = v.co
+    if y_ < 0.0 or z_ > 0.21 or z_ < -0.05: continue
+    if abs(x_) > HEM_XW + 0.02: continue                  # arms and hands are never touched
+    inpanel = abs(x_) < HEM_XW
+    behind = y_ > 0.078                                   # behind the coat's back surface: certainly hair
+    if not behind:
+        if abs(x_) < 0.095: continue                      # the coat back itself
+        if classify(raw_colour(v.co)[None, :], 0.104)[0] != HAIR: continue    # sleeves stay; blonde locks lying on them go
+        if y_ < 0.025: continue
+    zh = float(hem_z(x_)) + 0.012
+    if z_ < zh:
+        v.co.z = zh + (z_ - zh) * 0.08; ntuck += 1         # lift the tip above the hem line (flattened)
+    if inpanel and v.co.z < 0.150:
+        lim = float(hem_y(x_, max(v.co.z, HEM_Z0))) - 0.007
+        if v.co.y > lim: v.co.y = max(lim, float(coat_back_y(x_)) + 0.002)
+    elif not inpanel and v.co.z < 0.13 and behind is False:
+        v.co.y = min(v.co.y, 0.050)
+NXH, NZH = 10, 7
+bm.verts.ensure_lookup_table(); bm.faces.ensure_lookup_table()
+bvh_tip = BVHTree.FromBMesh(bm)
+def hair_surface_y(x_, z_):
+    hit = bvh_tip.ray_cast(Vector((x_, 0.4, z_)), Vector((0, -1, 0)))
+    return hit[0].y if hit[0] is not None else None
+pv = []
+for i in range(NXH + 1):
+    x_ = -HEM_XW + 2 * HEM_XW * i / NXH
+    zb = float(hem_z(x_))
+    col = []
+    for j in range(NZH + 1):
+        t = j / NZH                                       # 0 top .. 1 hem
+        z_ = HEM_TOP + (zb - HEM_TOP) * (1 - (1 - t) ** 1.25)
+        off = -0.005 + 0.009 * min(1.0, t / 0.35)          # starts inside the hair, then just outside it
+        y_ = float(hem_y(x_, z_)) + off
+        hs = hair_surface_y(x_, z_)
+        if hs is not None and abs(hs - float(hem_y(x_, z_))) < 0.02:      # upper rows lie on the real hair, so no step shows where the panel starts
+            k_ = float(smoothstep(0.128, 0.156, z_))
+            y_ = y_ * (1 - k_) + (hs + 0.0035 * min(1.0, t / 0.15) - 0.002) * k_
+        round_ = max(0.0, (t - 0.72) / 0.28)               # the last rows curl in toward the coat: a soft rounded hem
+        y_ -= (y_ - (float(coat_back_y(x_)) + 0.012)) * (round_ ** 2) * 0.55
+        edge = abs(x_) / HEM_XW
+        y_ -= (y_ - (float(coat_back_y(x_)) + 0.010)) * max(0.0, (edge - 0.8) / 0.2) ** 2 * 0.6
+        col.append(bm.verts.new((x_, y_, z_)))
+    col.append(bm.verts.new((x_, float(coat_back_y(x_)) - 0.004, zb + 0.006)))      # wrap: the hem turns in and ends inside the coat
+    pv.append(col)
+hem_faces = []
+for i in range(NXH):
+    for j in range(NZH + 1):
+        a, b_, c, d = pv[i][j], pv[i + 1][j], pv[i + 1][j + 1], pv[i][j + 1]
+        for tri in ((a, d, c), (a, c, b_)):
+            f = bm.faces.new(tri); f.material_index = 0; f.smooth = True; hem_faces.append(f)
+# nothing of the old hair may poke through the panel: push it under the panel's surface
+pset = {v for col in pv for v in col}
+bvh_p = BVHTree.FromPolygons([tuple(v.co) for col in pv for v in col], [(i * (NZH + 2) + j, (i + 1) * (NZH + 2) + j, (i + 1) * (NZH + 2) + j + 1, i * (NZH + 2) + j + 1) for i in range(NXH) for j in range(NZH + 1)])
+npush = 0
+for v in bm.verts:
+    if v in pset or v.co.y < 0.03 or abs(v.co.x) > HEM_XW or v.co.z > HEM_TOP - 0.004: continue
+    hit = bvh_p.ray_cast(Vector((v.co.x, 0.4, v.co.z)), Vector((0, -1, 0)))
+    if hit[0] is not None and v.co.y > hit[0].y - 0.004:
+        v.co.y = hit[0].y - 0.004; npush += 1
+print("old hair vertices pushed under the panel:", npush)
+bm.normal_update()
+if sum(f.normal.y for f in hem_faces) < 0: bmesh.ops.reverse_faces(bm, faces=hem_faces)
+bm.to_mesh(me); bm.free()
+print("back hair hem: %d tips tucked, panel %d triangles" % (ntuck, len(hem_faces)))
+
 # ---------- mouth slit: a zero-area strip of "mouth interior" along the lip line, opened by the morph targets ----------
 def pxy(co):
     return CON_X0 + co.x * CON_S, CON_Y0 + (0.5 - float(warp_z(co.z))) * CON_S
@@ -195,6 +275,32 @@ for comp in isl:
         scale_faces(comp, 1.25)          # hair, bow, ears
     elif cx > 0.17 and cz < 0.0:
         scale_faces(comp, 1.25)          # hands
+# triangles the unwrap folded over their neighbours (mirrored in the atlas, so they share texels with another place: they show as
+# colour smears, e.g. on the flat shoe tops) or squashed to a sliver become their own little island at the common texel density
+ed = []
+for f in bm.faces:
+    if f.material_index == 2: continue
+    for l in f.loops:
+        d3 = (l.link_loop_next.vert.co - l.vert.co).length
+        if d3 > 1e-5: ed.append((l.link_loop_next[uvlay].uv - l[uvlay].uv).length / d3)
+d0 = float(np.median(ed)); nfix = 0
+def sarea(f):
+    a_, b_, c_ = (l[uvlay].uv for l in f.loops)
+    return (b_ - a_).cross(c_ - a_) / 2
+for comp in isl:
+    if comp[0].material_index != 0 or len(comp) < 2: continue
+    sgn = 1.0 if sum(sarea(f) for f in comp) > 0 else -1.0
+    for f in comp:
+        ls = list(f.loops)
+        sc = [(l.link_loop_next[uvlay].uv - l[uvlay].uv).length / max((l.link_loop_next.vert.co - l.vert.co).length, 1e-6) for l in ls]
+        if f.calc_area() < 2e-6 or (sarea(f) * sgn > 0 and min(sc) > 0.42 * d0): continue
+        p0, p1, p2 = (l.vert.co.copy() for l in ls)
+        ex = (p1 - p0).normalized(); nz = ex.cross(p2 - p0).normalized(); ey = nz.cross(ex)
+        k = d0 * (FACE_TEXEL_BOOST if f in facef else 1.25 if f.calc_center_median().z > 0.2 else 1.0)
+        for l, p in zip(ls, (p0, p1, p2)):
+            l[uvlay].uv = (20.0 + nfix * 0.5 + (p - p0).dot(ex) * k, 20.0 + (p - p0).dot(ey) * k)
+        nfix += 1
+print("folded / squashed triangles re-laid as own islands:", nfix, "| common density", round(d0, 3))
 # mouth strip: its own little rectangle (u along the mouth, v from the upper lip edge to the lower), same texel density as the face
 dl = bm.verts.layers.deform.verify(); gi_lo = ob.vertex_groups["mouth_lo"].index
 mw = (MOUTH["rx"] - MOUTH["lx"]) / CON_S * face_density

@@ -11,10 +11,10 @@ Drop-in for v2: same root, armature, 20 bones, 8 clips, LOD names, height and un
 | Step | Script | What it does |
 |---|---|---|
 | 1 | `s1_mesh.py` | Weld the raw mesh (11,746 to 8,036 vertices, then closed and manifold). Delete the two small shells: the broken star blob (231 vertices) and the floating fragment (10). One Catmull-Clark level removes the facets, then a collapse decimate to the budget with the face, hands, knees and elbows kept denser (eyes and mouth denser again). The lid and lip lines are cut into the face as real edges. |
-| 2 | `s2_uv_bake.py` | New 5-point star mesh (50 triangles, second material). A zero-area "mouth interior" strip along the lip line. New UVs: the face is one front-projected chart at 2.2x texel density, the rest is an angle-based unwrap. Colour transfer from the raw mesh by our own UV-space projection (each texel: nearest or ray hit on the raw surface). |
+| 2 | `s2_uv_bake.py` | New 5-point star mesh (50 triangles, second material). Back-hair hem: the jagged TRELLIS lock tips are tucked in and a smooth 160-triangle sheet with a rounded hem (lowest in the middle, as in the concept back view) is laid over the lowest part of the hair. A zero-area "mouth interior" strip along the lip line. New UVs: the face is one front-projected chart at 2.2x texel density, the rest is an angle-based unwrap. Colour transfer from the raw mesh by our own UV-space projection (each texel: nearest or ray hit on the raw surface). |
 | 3 | `s3a_register.py` | Fit the four concept views (front, back, side, mirrored side) to the model: scale and shift by silhouette overlap, then a smooth displacement field on material maps (maximum 7 to 10 px). |
-| 4 | `s3_paint.py` | Palette match of the TRELLIS colours to the concept (skin, hair, navy, white, shoes). Camera projection of the concept views onto visible, facing texels, front view first. Hand-written fixes: neck and under-chin shadow, lash band and lower lid rim on the cut lines, mouth interior, white specks in the hair, hem underside, star colour and glow. |
-| 5 | `s4_rig.py`, `morphs.py`, `retarget.py` | Head-height fix and straight back hair (`common.warp`), scale to v2's height. v2's 20-bone skeleton placed on this body. Blender automatic (bone heat) weights, then rules: rigid head, hair on Head / Neck / Torso by height, spine by height, coat hem and skirt up to 55 % on the leg of their side (as in v2). LOD1 by decimation. 8 face morph targets. 8 Quaternius clips retargeted with v2's method. |
+| 4 | `s3_paint.py` | Palette match of the TRELLIS colours to the concept (skin, hair, navy, white, shoes). Camera projection of the concept views onto visible, facing texels, front view first. The concept's own star and its glow are masked out of the projection, so the lapel under the star mesh is plain coat. Rule-based fixes for what no concept view shows or TRELLIS got wrong: neck and under-chin (a smooth skin tone fitted in 3D to the skin around), lash band and lower lid rim on the cut lines, mouth interior, strand pattern on the hair hem, inside of the coat and both hem undersides (lining shadow, navy only under the skirt), sleeve undersides and armpits (sleeve white), coat-back smudges, sock marks, the shoes (black Mary-Janes painted by rule: toe cap, thin white opening, strap), star colour. |
+| 5 | `s4_rig.py`, `morphs.py`, `retarget.py` | Head-height fix and straight back hair (`common.warp`), scale to v2's height. v2's 20-bone skeleton placed on this body. Blender automatic (bone heat) weights, then rules: rigid head, hair on Head / Neck / Torso by height, spine by height, coat hem and skirt up to 55 % on the leg of their side (as in v2). LOD1 by decimation. 8 face morph targets (exported without morph normals: the closed-eye triangles have zero area and their normals gave spiky shading). 8 Quaternius clips retargeted with v2's method. |
 | 6 | `post.mjs`, `measure.py` | Material fixes (metallic 0, emissive star), atlas as JPEG (4:4:4, quality 92), gltf-transform dedup, prune, resample, meshopt with one quantisation volume (so both LODs share one skin). `BUDGET.md` is written from the file. |
 | - | `renders.sh`, `render.cjs`, `view.html`, `compose_renders.py` | Review sheets (three.js in headless Chromium). |
 
@@ -28,7 +28,9 @@ Drop-in for v2: same root, armature, 20 bones, 8 clips, LOD names, height and un
   - the joint positions of the skeleton;
   - the star: position (concept pixel 446, 356), size, shape and colours;
   - all morph target displacement fields (`morphs.py`);
-  - the painted parts: lash band, lower lid rim, mouth interior (teeth, tongue), neck shadow, hem underside.
+  - the back-hair hem sheet (`HEM_*`, `hem_z`, `hem_y` in `common.py`): width, hem curve, surface fit;
+  - the painted parts: lash band, lower lid rim, mouth interior (teeth, tongue), shoes (cap, opening, strap), the zones and colours of the rule-based fixes in `s3_paint.py` (under the coat, sleeves, neck, socks, coat back);
+  - the box of the concept front view that is projected without the material test (cream top with its navy panels, skirt).
 - No GUI work: everything is reproducible from `input/`.
 
 ## Decisions worth knowing
@@ -37,6 +39,8 @@ Drop-in for v2: same root, armature, 20 bones, 8 clips, LOD names, height and un
 - **JPEG atlas** (about 0.3 MB instead of 1.2 MB as PNG). Swap the encoder in `post.mjs` if a lossless atlas is wanted.
 - **meshopt + quantisation**, like the other heroes in `client/public/models/`; the game loader already has the decoder. `node post.mjs raw.glb out.glb --plain` writes an uncompressed file.
 - **v2's goggles are not in v3**: the canon concept has none. The game must not look for `Molly_Goggles`.
+- **No painted glow round the star.** The glow is the star's emissive only; with the star mesh hidden the lapel is clean.
+- **Shoes are paint on the TRELLIS shoe shape**: the strap is not geometry.
 - **Rest pose**: arms hang at about 60 degrees below horizontal (the TRELLIS pose), not 45.
 
 ## Licences
@@ -48,3 +52,10 @@ Drop-in for v2: same root, armature, 20 bones, 8 clips, LOD names, height and un
 | `retarget.py` | copied unchanged from Molly v2 | own work |
 | Everything else in `src/` | own work | project |
 | Tools | Blender 5.3 as `bpy` (GPL, tool only), numpy, Pillow, gltf-transform, meshoptimizer, sharp, three.js, Playwright | free / open source |
+
+## Known defects (after polish pass 2)
+- Small white flecks on the tips of both braids, and the inner edge of the navy collar is slightly jagged (TRELLIS texture).
+- The coat opening is narrower than in the concept, so the navy side panels of the top are thinner.
+- Seen from below, the inside of the coat is a closed grey "floor" with a dark block under the skirt (visible in the last Death frame).
+- The coat hem follows the legs (55 %), so in Jump_Idle, Run and Death the hem stretches with the stride; no tearing was found in any of the 8 clips.
+- Not checked in the game itself: only in the review renderer (`renders/`).

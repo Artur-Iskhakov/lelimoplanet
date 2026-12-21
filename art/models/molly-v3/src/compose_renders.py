@@ -50,7 +50,8 @@ hstack([label(cf, "concept face"), label(L("face.png"), "v3: 0 / 30 / -30 / 90")
 
 # 4. poses
 vstack([label(L("poses1.png"), "Idle | Walk | Walk | Run | Run"), label(L("poses2.png"), "Wave | Wave | Punch | Punch | Walk (side)"),
-        label(L("poses3.png"), "Run (side) | Run (back) | Wave (back) | Punch (side) | Walk (back)")], 4).save(os.path.join(O, "molly_v3_poses.png"))
+        label(L("poses3.png"), "Run (side) | Run (back) | Wave (back) | Punch (side) | Walk (back)"),
+        label(L("poses4.png"), "Jump_Idle | Jump_Idle (side) | HitReact | Death (falling) | Death (end)")], 4).save(os.path.join(O, "molly_v3_poses.png"))
 
 # 5. morph targets
 vstack([label(L("morph1.png"), "neutral | happy | laugh | surprised | thinking"), label(L("morph2.png"), "sad | determined | blink | mouth_open | blink + happy (30 deg)")], 4).save(os.path.join(O, "molly_v3_morphs.png"))

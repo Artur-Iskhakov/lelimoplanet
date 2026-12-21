@@ -18,7 +18,8 @@ else{sc.add(new THREE.HemisphereLight(0xffffff,0xbbbbbb,o.hemi??3.2));const d=ne
 const gl=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('/m.glb');const g=gl.scene;
 const meshes=[];g.traverse(x=>{if(x.isMesh){meshes.push(x);x.frustumCulled=false;if(o.fixMetal){x.material.metalness=0;x.material.roughness=0.8;}if(o.unlit){x.material=new THREE.MeshBasicMaterial({map:x.material.map});}}});
 if(o.wire){meshes.slice().forEach(x=>{x.material=new THREE.MeshLambertMaterial({color:0xdddddd,flatShading:true,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1});const wm=new (x.isSkinnedMesh?THREE.SkinnedMesh:THREE.Mesh)(x.geometry,new THREE.MeshBasicMaterial({color:0x223355,wireframe:true}));if(x.isSkinnedMesh)wm.bind(x.skeleton,x.bindMatrix);wm.frustumCulled=false;wm.name=x.name+'_wire';x.add(wm);});}
-const setLod=l=>{meshes.forEach(m=>{const n=m.name+'|'+(m.parent?m.parent.name:'');if(/LOD0/.test(n))m.visible=(l!==1);if(/LOD1/.test(n))m.visible=(l===1);});};
+if(o.hideMat){meshes.forEach(m=>{if(m.material&&m.material.name===o.hideMat)m.userData.hide=true;});}
+const setLod=l=>{meshes.forEach(m=>{const n=m.name+'|'+(m.parent?m.parent.name:'');if(/LOD0/.test(n))m.visible=(l!==1);if(/LOD1/.test(n))m.visible=(l===1);if(m.userData.hide)m.visible=false;});};
 setLod(o.lod||0);
 g.updateMatrixWorld(true);
 // bounds from the rest pose of visible meshes
