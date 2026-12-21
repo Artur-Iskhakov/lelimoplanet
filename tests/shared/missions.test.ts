@@ -1,6 +1,6 @@
 // Mission engine v2 (D1): one part, steps in order, any one of several ways, measured states.
 import { describe, expect, it } from 'vitest';
-import { advance, missionAt, missionView, STORY, type MissionDef, type MissionProgress } from '../../shared/missions';
+import { advance, bonusChoices, currentMission, missionAt, missionView, STORY, type MissionDef, type MissionProgress } from '../../shared/missions';
 
 /** Find a bonus mission by title (its index after the story). */
 function bonus(title: string) {
@@ -89,5 +89,26 @@ describe('mission engine v2', () => {
       for (const part of [m, ...(m.steps ?? []), ...(m.ways ?? [])]) { expect(part.goal).not.toContain('{n}'); expect(part.count).toBeGreaterThan(0); }
     }
     expect(titles.size).toBe(24);
+  });
+});
+
+describe('journal: choose a bonus mission (D4)', () => {
+  it('no choices during the story; 3 different ones after it, HQ\'s own first', () => {
+    expect(missionView({ i: 3, p: 0 }, []).choices).toEqual([]);
+    for (let k = 0; k < 30; k++) {
+      const i = STORY.length + k, v = missionView({ i, p: 0 }, []);
+      expect(new Set(v.choices!.map(c => c.title)).size).toBe(3);
+      expect(v.choices![0]).toMatchObject({ title: missionAt(i).title, now: true });
+    }
+  });
+  it('a pick replaces the bonus mission at the same size, and is marked as "now"', () => {
+    const i = STORY.length + 30, idx = bonusChoices(i)[2], prog: MissionProgress = { i, p: 0, pick: idx };
+    const m = currentMission(prog);
+    expect(m.title).toBe(missionAt(i, idx).title);
+    expect(m.id).toBe('r30');
+    expect(missionView(prog, []).choices!.map(c => c.now)).toEqual([false, false, true]);
+  });
+  it('a bad pick falls back to HQ\'s own mission', () => {
+    expect(missionAt(STORY.length + 2, 999).title).toBe(missionAt(STORY.length + 2).title);
   });
 });

@@ -45,6 +45,7 @@ export const ClientMsgSchema = z.discriminatedUnion('t', [
   z.object({ t: z.literal('chat'), text: z.string().max(400) }),
   z.object({ t: z.literal('study'), open: z.boolean() }),
   z.object({ t: z.literal('learnLevel'), level: int(0, 2) }),
+  z.object({ t: z.literal('missionPick'), k: int(0, 2) }), // 📡 journal: choose a bonus mission
   z.object({ t: z.literal('research'), node: z.enum(TECH.map(n => n.id) as [string, ...string[]]) }),
   z.object({ t: z.literal('task'), topic: z.enum(TOPICS.map(t => t.id) as [string, ...string[]]).optional(), mode: z.enum(['practice', 'research', 'review']), diff: z.union([z.literal(1), z.literal(2), z.literal(3)]).optional() }),
   z.object({ t: z.literal('pick'), tid: z.number().int().nonnegative() }),

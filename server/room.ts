@@ -6,7 +6,7 @@ import { moduleSolids, } from '../shared/buildings';
 import { CREWS, } from '../shared/crews';
 import { log } from './log';
 import { stats, } from '../shared/artifacts';
-import { missionAt, missionView, type TeamQuestDef } from '../shared/missions';
+import { currentMission, missionView, type TeamQuestDef } from '../shared/missions';
 import { BotKind, ItemKind, LifeState, type Weather, type ItemSnap, type ReadyView, type ServerMsg, type YouState } from '../shared/protocol';
 import type { Store, WorldSave } from './store';
 import { DT, rand, r2, COIN_TARGET, CRYSTAL_TARGET, CHEST_TARGET, ZONE_COINS, ZONE_CRYSTALS, type Player, type Bot, type Npc, type Item } from './world/common';
@@ -233,7 +233,7 @@ export class World {
     this.send(p, { t: 'welcome', id: p.id, session, you: this.you(p), spawn: [s.x, s.y, s.z], phase: this.phase, weather: this.weather,
       mods: this.save.data.modules.map(m => this.modSnap(m)), ready: this.readyFor(p),
       items: [...this.items.values()].map(it => [it.id, it.kind, r2(it.x), r2(it.y), r2(it.z), it.value] as ItemSnap) });
-    const m = missionAt(p.profile.mission.i);
+    const m = currentMission(p.profile.mission);
     this.send(p, { t: 'radio', title: m.title, text: m.radio, goal: m.goal });
     this.trackTeams();
     this.sendClans(p); this.offersFor(p); this.sendRace(p);

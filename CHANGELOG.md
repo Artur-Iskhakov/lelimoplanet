@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased: Mission journal: steps, ways and choosing your bonus mission (D4)
+- **The Mission journal (J) now shows the current mission's steps** (done ✔, now ▶, later) **or its ways** (any one finishes it), each with its own progress.
+- **After the story you can choose your bonus mission:** the journal offers HQ's mission and two other kinds (for example a fight, a treasure hunt and a building job). Pick one; if you switch, the new one starts from 0. Rewards are the same size.
+- Protocol change: new `missionPick` message, `GAME_VERSION` 37 (refresh the page once).
+
 ## Unreleased: Missions v2 (steps, several ways, real watts)
 - **HQ missions can now have steps and several ways.** Some bonus missions are done step by step (the HUD shows "step 1 of 2" and HQ radios the next step), and some can be finished in ANY ONE of 2 or 3 ways (the HUD lists every way with its own progress; pick what suits you, alone or with friends).
 - **6 new bonus missions** after the story: Supply Drop (crystals OR chests OR a meteor), Helping Hand (a gift OR a revive OR high-fives), Field Scientist (solve tasks, THEN tune a machine), Power Station (build a panel, THEN keep 2 machines running at night), Lights On All Night (your machines use 1200 W at night: how many 600 W Batteries is that?) and Perfect Greenhouse (power, water AND CO₂ for one Greenhouse: a plant grows as fast as its smallest need).

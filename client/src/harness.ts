@@ -6,6 +6,7 @@ import type { AttemptView, ClientMsg, LearnView, ServerMsg, YouState } from '../
 import { mountUI } from './ui/app';
 import { arcadeSet } from '../../shared/arcade';
 import { ui } from './ui/store';
+import { missionView } from '../../shared/missions';
 
 const learn: LearnView = { level: -1, stars: 4, nodes: [], know: {}, mastery: {}, review: { done: 0, need: 3, available: false }, research: null, mk: {} };
 const you = { name: 'Lev', learn, studying: true, friends: [60, 0, -30], mission: { n: 21, story: 29, title: 'Smart Grid', goal: 'Run 4 machines from ONE Solar Panel', prog: 2, count: 4, reward: 40 } } as unknown as YouState;
@@ -79,5 +80,6 @@ ui.set({
 (window as any).__ui = ui;
 (window as any).__learn = learn;
 (window as any).__push = push;
+(window as any).__missionView = missionView; // 📡 journal shots: any mission's view
 mountUI(document.getElementById('ui-root')!);
 ui.set({ you, labOpen: true });

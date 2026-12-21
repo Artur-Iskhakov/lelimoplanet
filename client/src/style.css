@@ -473,6 +473,19 @@ details.att summary { cursor: pointer; font-size: 16px; }
 .journal li.now { background: rgba(56, 224, 255, 0.08); border-left: 3px solid var(--cyan); }
 .journal li.now .jm { color: var(--cyan); } .journal li.now .goal { color: var(--gold); margin: 4px 0 0; }
 .journal li.later { opacity: 0.45; }
+.jparts { list-style: none; padding: 0; margin: 6px 0 0; }
+.jparts li { display: flex; gap: 10px; align-items: baseline; padding: 4px 0; }
+.jparts li span:nth-child(2) { flex: 1; }
+.jparts li b { color: var(--gold); white-space: nowrap; }
+.jparts li.done { color: var(--dim); } .jparts li.done .jm { color: var(--green); }
+.jparts li.now .jm { color: var(--cyan); } .jparts li.later { opacity: 0.55; }
+.jbonus { margin-top: 12px; }
+.jbonus .jnow { padding: 8px 10px; background: rgba(56, 224, 255, 0.08); border-left: 3px solid var(--cyan); }
+.jchoices { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-top: 8px; }
+.jchoice { display: flex; flex-direction: column; gap: 4px; min-height: 96px; padding: 10px; text-align: left; border-radius: 8px; border: 2px solid var(--line); background: rgba(255, 255, 255, 0.04); color: inherit; font: inherit; cursor: pointer; }
+.jchoice:hover:not(:disabled), .jchoice:focus-visible { border-color: var(--cyan); }
+.jchoice b { font-size: 16px; } .jchoice span { font-size: 14px; color: #c9d6ee; } .jchoice small { color: var(--gold); }
+.jchoice.on { border-color: var(--cyan); cursor: default; }
 #intro { position: fixed; inset: 0; pointer-events: none; }
 #intro .bars { position: absolute; left: 0; right: 0; height: 11vh; background: #000; }
 #intro .bars.top { top: 0; } #intro .bars.bottom { bottom: 0; }
