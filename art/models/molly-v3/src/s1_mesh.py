@@ -1,5 +1,6 @@
 """Stage 1: clean the raw TRELLIS mesh, then rebuild it at the game budget.
-  raw glb -> weld -> drop the broken star + floating fragment (small closed shells) -> hi.npz (bake source)
+  raw glb (geometry only: its texture image is never read or written) -> weld -> drop the broken star + floating fragment
+  (small closed shells) -> hi.npz (vertices and triangles, used for the star position and the hair rules)
   hi -> Catmull-Clark x1 (removes the facets) -> collapse-decimate with the face / hands / joints protected -> low.blend
 Run: python s1_mesh.py
 """
@@ -8,7 +9,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import *
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
-bpy.ops.import_scene.gltf(filepath=RAW_GLB)
+bpy.ops.import_scene.gltf(filepath=geometry_only_glb(RAW_GLB, b("raw_geometry.glb")))
 ob = [o for o in bpy.data.objects if o.type == "MESH"][0]
 bpy.ops.object.select_all(action="DESELECT")
 ob.select_set(True); bpy.context.view_layer.objects.active = ob
@@ -49,15 +50,11 @@ print("weld", n0, "->", len(bm.verts), "verts;", len(bm.faces), "faces; non-mani
 bm.to_mesh(me); bm.free()
 np.save(b("star_raw_centre.npy"), star_c)
 
-# bake source
+# cleaned raw geometry (no UVs, no colour: the raw texture is not used anywhere in the build)
 me.calc_loop_triangles()
 V = np.empty(len(me.vertices) * 3, np.float32); me.vertices.foreach_get("co", V); V = V.reshape(-1, 3)
 T = np.empty(len(me.loop_triangles) * 3, np.int32); me.loop_triangles.foreach_get("vertices", T); T = T.reshape(-1, 3)
-TL = np.empty(len(me.loop_triangles) * 3, np.int32); me.loop_triangles.foreach_get("loops", TL); TL = TL.reshape(-1, 3)
-UV = np.empty(len(me.loops) * 2, np.float32); me.uv_layers[0].data.foreach_get("uv", UV); UV = UV.reshape(-1, 2)
-np.savez(b("hi.npz"), V=V, T=T, UV=UV[TL])
-img = bpy.data.images[0]
-img.filepath_raw = b("raw_tex.png"); img.file_format = "PNG"; img.save()
+np.savez(b("hi.npz"), V=V, T=T)
 
 # ---- smooth + reduce ----
 for m in list(me.materials): pass

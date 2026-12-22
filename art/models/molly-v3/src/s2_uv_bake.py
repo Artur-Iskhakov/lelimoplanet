@@ -1,7 +1,6 @@
-"""Stage 2: star badge mesh, new UV atlas, texture transfer from the raw TRELLIS mesh.
+"""Stage 2: star badge mesh, back-hair hem, mouth strip, new UV atlas, per-texel surface maps. No colour is made here.
   s1_low.blend -> + star (second material) -> face chart (front projection, x2.2 texel density) + angle-based unwrap of the rest
-  -> own UV-space projection bake (each texel: point on the low mesh -> nearest / ray hit on the raw mesh -> raw texture)
-  -> s2_uv.blend, bake.png, maps.npz (per-texel triangle, position, normal: used by the paint stage)
+  -> rasterise the low mesh in UV space -> s2_uv.blend, maps.npz (per-texel triangle, position, normal: used by s2b / s3a / s3)
 Run: python s2_uv_bake.py
 """
 import bpy, bmesh, numpy as np, sys, os, math
@@ -9,13 +8,12 @@ from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import *
-from PIL import Image
 
 bpy.ops.wm.open_mainfile(filepath=b("s1_low.blend"))
 ob = bpy.data.objects["Molly_LOD0"]
 me = ob.data
 hi = np.load(b("hi.npz"))
-HV, HT, HUV = hi["V"], hi["T"], hi["UV"]
+HV, HT = hi["V"], hi["T"]
 bvh_hi = BVHTree.FromPolygons([tuple(v) for v in HV], [tuple(t) for t in HT])
 
 # ---------------- materials ----------------
@@ -65,17 +63,6 @@ bm.to_mesh(me); bm.free()
 print("star tris", len(sf))
 
 # ---------- back hair hem: tuck the jagged TRELLIS tips away and add a smooth sheet with a rounded hem ----------
-def raw_colour(p):
-    loc, _, idx, _ = bvh_hi.find_nearest(Vector(tuple(p)))
-    a, b_, c = HV[HT[idx]]
-    v0, v1, v2 = b_ - a, c - a, np.array(loc) - a
-    d00, d01, d11, d20, d21 = v0 @ v0, v0 @ v1, v1 @ v1, v2 @ v0, v2 @ v1
-    den = d00 * d11 - d01 * d01 + 1e-20
-    bv = (d11 * d20 - d01 * d21) / den; bw = (d00 * d21 - d01 * d20) / den
-    uv = HUV[idx][0] * (1 - bv - bw) + HUV[idx][1] * bv + HUV[idx][2] * bw
-    return RAWTEX[int(np.clip((1 - uv[1]) * RAWTEX.shape[0], 0, RAWTEX.shape[0] - 1)), int(np.clip(uv[0] * RAWTEX.shape[1], 0, RAWTEX.shape[1] - 1))]
-from paintlib import classify, HAIR, SKIN
-RAWTEX = np.asarray(Image.open(b("raw_tex.png")).convert("RGB")).astype(np.float32) / 255.0
 bm = bmesh.new(); bm.from_mesh(me)
 ntuck = 0
 for v in bm.verts:
@@ -86,7 +73,7 @@ for v in bm.verts:
     behind = y_ > 0.078                                   # behind the coat's back surface: certainly hair
     if not behind:
         if abs(x_) < 0.095: continue                      # the coat back itself
-        if classify(raw_colour(v.co)[None, :], 0.104)[0] != HAIR: continue    # sleeves stay; blonde locks lying on them go
+        if v.normal.y > -0.5: continue                    # sleeves stay (their surface faces out, +Y); the locks lying on them face the body
         if y_ < 0.025: continue
     zh = float(hem_z(x_)) + 0.012
     if z_ < zh:
@@ -362,47 +349,26 @@ pos = (co[tv] * bc[:, :, None]).sum(1)
 nor = (vn[tv] * bc[:, :, None]).sum(1); nor /= np.linalg.norm(nor, axis=1, keepdims=True) + 1e-9
 mat = TM[tid[valid]]
 
-# ---------------- transfer colour from the raw mesh ----------------
-raw = np.asarray(Image.open(b("raw_tex.png")).convert("RGB")).astype(np.float32) / 255.0
-RH, RW = raw.shape[:2]
-hn = np.cross(HV[HT[:, 1]] - HV[HT[:, 0]], HV[HT[:, 2]] - HV[HT[:, 0]]); hn /= np.linalg.norm(hn, axis=1, keepdims=True) + 1e-12
-hit_i = np.zeros(len(pos), np.int64); hit_p = np.zeros((len(pos), 3))
-nflip = 0
-for i in range(len(pos)):
-    p = Vector(pos[i].tolist()); nn = Vector(nor[i].tolist())
-    loc, _, idx, dist = bvh_hi.find_nearest(p)
-    if hn[idx] @ nor[i] < 0.0:
-        # the nearest raw face looks the other way (thin part or inner shell): look along the normal instead
-        best = None
-        for org, dr in ((p + nn * 0.012, -nn), (p - nn * 0.004, nn)):
-            l2, n2, i2, d2 = bvh_hi.ray_cast(org, dr, 0.03)
-            if l2 is not None and hn[i2] @ nor[i] > 0.2:
-                dd = (l2 - p).length
-                if best is None or dd < best[0]: best = (dd, l2, i2)
-        if best is not None:
-            loc, idx = best[1], best[2]; nflip += 1
-    hit_i[i] = idx; hit_p[i] = loc
-print("texels", len(pos), "re-aimed by ray", nflip)
-A, B, C = HV[HT[hit_i, 0]], HV[HT[hit_i, 1]], HV[HT[hit_i, 2]]
-v0, v1, v2 = B - A, C - A, hit_p - A
-d00 = (v0 * v0).sum(1); d01 = (v0 * v1).sum(1); d11 = (v1 * v1).sum(1); d20 = (v2 * v0).sum(1); d21 = (v2 * v1).sum(1)
-den = d00 * d11 - d01 * d01 + 1e-20
-bv = (d11 * d20 - d01 * d21) / den; bw = (d00 * d21 - d01 * d20) / den; bu = 1 - bv - bw
-hb = np.clip(np.stack([bu, bv, bw], 1), 0, 1); hb /= hb.sum(1, keepdims=True)
-huv = HUV[hit_i]                                   # (N,3,2)
-uvp = (huv * hb[:, :, None]).sum(1)
-# stay 0.75 raw texel inside the raw triangle, so bilinear sampling does not pick the neighbouring chart (the visible seams of the raw file)
-cen = huv.mean(1)
-dpx = np.linalg.norm((uvp - cen) * RW, axis=1) + 1e-9
-k = np.clip((dpx - 0.75) / dpx, 0, 1)
-uvp = cen + (uvp - cen) * k[:, None]
-fx = uvp[:, 0] * RW - 0.5; fy = (1 - uvp[:, 1]) * RH - 0.5
-x0 = np.clip(np.floor(fx).astype(int), 0, RW - 1); y0 = np.clip(np.floor(fy).astype(int), 0, RH - 1)
-x1 = np.clip(x0 + 1, 0, RW - 1); y1 = np.clip(y0 + 1, 0, RH - 1)
-tx = np.clip(fx - x0, 0, 1)[:, None]; ty = np.clip(fy - y0, 0, 1)[:, None]
-col = (raw[y0, x0] * (1 - tx) + raw[y0, x1] * tx) * (1 - ty) + (raw[y1, x0] * (1 - tx) + raw[y1, x1] * tx) * ty
-img = np.zeros((S, S, 3), np.float32); img[valid] = col
-Image.fromarray((np.clip(img, 0, 1) * 255 + 0.5).astype(np.uint8)).save(b("bake.png"))
+# ---------------- ambient occlusion per vertex (geometry only): the shading of the rule-painted fills in s3a / s3 ----------------
+bvh_lo = BVHTree.FromPolygons([tuple(v) for v in co], [tuple(t) for t in T])
+NR = 64
+gold = math.pi * (3 - math.sqrt(5))
+hemi = np.array([(math.cos(gold * i) * math.sqrt(1 - ((i + 0.5) / NR)), math.sin(gold * i) * math.sqrt(1 - ((i + 0.5) / NR)), math.sqrt((i + 0.5) / NR)) for i in range(NR)])   # cosine-weighted
+ao = np.ones(n, np.float32)
+for i in range(n):
+    nz = vn[i] / (np.linalg.norm(vn[i]) + 1e-12)
+    tx_ = np.cross(nz, (0, 0, 1) if abs(nz[2]) < 0.9 else (1, 0, 0)); tx_ /= np.linalg.norm(tx_); ty_ = np.cross(nz, tx_)
+    dirs = hemi[:, :1] * tx_ + hemi[:, 1:2] * ty_ + hemi[:, 2:] * nz
+    o = Vector((co[i] + nz * 0.0015).tolist())
+    hits = sum(1 for d in dirs if bvh_lo.ray_cast(o, Vector(d.tolist()), 0.06)[0] is not None)
+    ao[i] = 1 - hits / NR
+print("ambient occlusion: mean %.3f, 5 %% %.3f" % (ao.mean(), np.percentile(ao, 5)))
+# thickness: distance from the surface inward to the next surface (small = a thin part: braid, ear, finger, bow, hem)
+thick = np.full(n, 9.0, np.float32)
+for i in range(n):
+    nz = vn[i] / (np.linalg.norm(vn[i]) + 1e-12)
+    h_ = bvh_lo.ray_cast(Vector((co[i] - nz * 0.0008).tolist()), Vector((-nz).tolist()), 0.2)
+    if h_[0] is not None: thick[i] = h_[3]
 P = np.zeros((S, S, 3), np.float32); P[valid] = pos
 N = np.zeros((S, S, 3), np.float32); N[valid] = nor
 M = -np.ones((S, S), np.int8); M[valid] = mat
@@ -411,6 +377,6 @@ for v in me.vertices:
     for g_ in v.groups:
         if g_.group == ob.vertex_groups["mouth_lo"].index: vflag[v.index] = 1
 BARY = np.zeros((S, S, 3), np.float16); BARY[valid] = bc
-np.savez_compressed(b("maps.npz"), bary=BARY, vflag=vflag, tid=tid, pos=P, nor=N, mat=M, inside=inside, co=co, T=T, TM=TM, TUV=UV[TL])
+np.savez_compressed(b("maps.npz"), ao=ao, thick=thick, bary=BARY, vflag=vflag, tid=tid, pos=P, nor=N, mat=M, inside=inside, co=co, T=T, TM=TM, TUV=UV[TL])
 bpy.ops.wm.save_as_mainfile(filepath=b("s2_uv.blend"))
 print("saved")

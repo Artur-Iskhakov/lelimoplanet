@@ -1,8 +1,7 @@
-"""Stage 3: paint the atlas.
-  bake.png (TRELLIS colours on the new UVs)
-  -> per-material colour match to the concept palette (skin, hair, navy, white, shoes)
-  -> camera projection of the concept front view onto front-facing, visible texels (the face without conditions; elsewhere only where
-     the concept pixel and the model texel are the same material, so outlines that differ keep the model's own colour)
+"""Stage 3: paint the atlas. No colour of the raw TRELLIS file is used.
+  base.png (s3a: each region's concept colour, shaded by ambient occlusion) + labels.npz (s3a: region of every texel)
+  -> camera projection of the concept views onto facing, visible texels (the face without conditions; elsewhere only where the concept
+     pixel and the texel are the same region, so outlines that differ keep the region's own colour)
   -> rule-based clean-up of what no concept view shows (under the coat, sleeve undersides, neck, shoes), star badge, island padding
   -> atlas.png
 Run: python s3_paint.py
@@ -16,51 +15,23 @@ from PIL import Image
 m = np.load(b("maps.npz"))
 tid, P, N, MAT, inside, co, T = m["tid"], m["pos"].astype(np.float64), m["nor"], m["mat"], m["inside"], m["co"].astype(np.float64), m["T"]
 valid = tid >= 0
-tex = np.asarray(Image.open(b("bake.png")).convert("RGB")).astype(np.float32) / 255.0
+tex = np.asarray(Image.open(b("base.png")).convert("RGB")).astype(np.float32) / 255.0
 con8 = np.asarray(Image.open(CONCEPT_FRONT).convert("RGB"))
 con = con8.astype(np.float32) / 255.0
 CS = con.shape[0]
 conbg = np.load(b("reg_front.npz"))["conbg"]
-ccls = classify(con); ccls[conbg] = OTHER
-mcls = classify(tex, 0.104); mcls[~valid] = OTHER      # the TRELLIS blonde is paler than the concept's: lower threshold
+L = np.load(b("labels.npz"))
+mcls = L["lab"].copy(); mcls[~valid] = OTHER
+pal = dict(zip(L["reg"].tolist(), L["pal"]))
 
-# ---------- 1. palette match ----------
+# ---------- 1. the rule-painted base (region colours) ----------
 out = tex.copy()
-for cls, name in ((SKIN, "skin"), (HAIR, "hair"), (NAVY, "navy"), (WHITE, "white"), (DARK, "dark")):
-    a = tex[(mcls == cls) & inside]; c = con[(ccls == cls)]
-    if len(a) < 100 or len(c) < 100: continue
-    mu_a, sd_a, mu_c, sd_c = a.mean(0), a.std(0) + 1e-4, c.mean(0), c.std(0) + 1e-4
-    k = np.clip(sd_c / sd_a, 0.75, 1.25)
-    sel = (mcls == cls) & valid
-    out[sel] = np.clip((tex[sel] - mu_a) * k + mu_c, 0, 1)
-    print("palette %-5s model %s -> concept %s" % (name, (mu_a * 255).round().astype(int), (mu_c * 255).round().astype(int)))
-# navy: TRELLIS made the headband and bow a saturated royal blue; the concept navy is greyer -> keep the shading, take the concept's chroma
-nv = (mcls == NAVY) & valid
-navy_con = con[ccls == NAVY].mean(0)
-lum = out @ np.array([0.3, 0.5, 0.2], np.float32)
-tgt = navy_con[None, None, :] * (lum / (navy_con @ np.array([0.3, 0.5, 0.2])))[..., None]
-out[nv] = np.clip(0.15 * out + 0.85 * tgt, 0, 1)[nv]
-# skin: TRELLIS baked dark saturated red into the creases (neck, under the hem, between fingers) -> soften toward a plain skin shadow
-sk = (mcls == SKIN) & valid
-skin_mu = out[sk & inside].mean(0); lmu = float(skin_mu @ np.array([0.3, 0.5, 0.2]))
-t = smoothstep(0.92 * lmu, 0.62 * lmu, lum)[..., None] * 0.7
-out[sk] = (out * (1 - t) + (skin_mu * 0.80) * t)[sk]
-# white leak on the head behind the headband (TRELLIS artefact): it is hair in the concept side view
-hair_mu = out[(mcls == HAIR) & inside].mean(0)
-leak = (mcls == WHITE) & valid & (P[..., 2] > 0.33)
-leak_s = nblur(leak.astype(np.float32), valid, 2.0)[..., None] * valid[..., None] * (P[..., 2] > 0.33)[..., None]
-leak_s = np.clip(leak_s * 2.5, 0, 1)
-out = out * (1 - leak_s) + hair_mu * 1.04 * leak_s
-print("white leak texels recoloured as hair:", int(leak.sum()))
-# back hair: behind the coat's back surface everything is hair (see common.warp); TRELLIS left white / grey specks on the tips
+hair_mu = pal[HAIR]
 Pw0 = warp(P)
 hz = valid & (MAT == 0) & (Pw0[..., 1] > HAIR_Y0 + 0.004) & (Pw0[..., 2] > -0.03) & (Pw0[..., 2] < 0.30)
-bad = hz & ~np.isin(classify(out, 0.10), (HAIR, SKIN))
-bad_s = np.clip(nblur(bad.astype(np.float32), valid, 1.5) * 2.5, 0, 1)[..., None] * hz[..., None]
-out = out * (1 - bad_s) + hair_mu * 0.97 * bad_s
 LUMW = np.array([0.3, 0.5, 0.2], np.float32)
-white_mu = out[(mcls == WHITE) & inside & (P[..., 2] < 0.2) & (P[..., 2] > -0.2)].mean(0)
-navy_mu = out[(mcls == NAVY) & inside & (P[..., 2] < -0.02) & (P[..., 2] > -0.19)].mean(0)       # the skirt
+white_mu = pal[WHITE]
+navy_mu = pal[NAVY]
 
 
 def fill_from(img, src, r, fallback):
@@ -111,7 +82,7 @@ def clean_under(img, hidden=None):
 
 out, junk = clean_under(out)
 mcls[junk & skirt_side] = NAVY; mcls[junk & ~skirt_side] = WHITE
-print("hair-tip specks fixed:", int(bad.sum()), "| under-coat texels repainted:", int(junk.sum()))
+print("under-coat texels repainted:", int(junk.sum()))
 # shoe zone: below SHOE_Z, plus the instep that rises in front of the leg
 shoe = valid & (MAT == 0) & ((P[..., 2] <= SHOE_Z) | ((P[..., 1] < -0.016) & (P[..., 2] < -0.428)))
 base = out.copy()
@@ -143,13 +114,15 @@ for name in ("front", "back", "right", "left"):
     ix = np.clip(cx.astype(int), 0, CS - 1); iy = np.clip(cy.astype(int), 0, CS - 1)
     not_bg = 1 - smoothstep(0.02, 0.25, sample(blur(vbg.astype(np.float32), 1.5), cx, cy))
     cmaj = soft_classes(vcls, ~vbg, 2.0).argmax(-1)
-    gate = (grp[cmaj[iy, ix]] == grp[mmaj]).astype(np.float32)
+    gate = np.where(L["strict"] & (name != "front"), cmaj[iy, ix] == mmaj, grp[cmaj[iy, ix]] == grp[mmaj]).astype(np.float32)
     if name == "front":
         fe = np.sqrt(((mx_ - FACE_PX[0]) / FACE_PX[2]) ** 2 + ((my_ - FACE_PX[1]) / FACE_PX[3]) ** 2)
         face_in = (1 - smoothstep(0.86, 1.0, fe)) * (Pw[..., 1] < -0.03)
         force = np.zeros_like(gate)
-        for x0, y0, x1, y1 in FORCE_BOXES:       # braid ties: navy in the concept, plain hair in the TRELLIS texture
-            force = np.maximum(force, ((cx > x0) & (cx < x1) & (cy > y0) & (cy < y1)).astype(np.float32))
+        for x0, y0, x1, y1 in FORCE_BOXES:       # navy braid ties (rows < 300) and the cream top with its panels / skirt (the big box)
+            box_ = ((cx > x0) & (cx < x1) & (cy > y0) & (cy < y1)).astype(np.float32)
+            if y1 < 300: box_ = box_ * (grp[mmaj] == 0)  # the ties go on the braids (hair region), never on the collar behind them
+            force = np.maximum(force, box_)
         gate = np.maximum(np.maximum(gate, face_in), force)
     # the concept's own star and its glow are not projected (the model has a star mesh; the lapel under it stays plain coat)
     if name == "front":
@@ -166,8 +139,29 @@ for name in ("front", "back", "right", "left"):
     w = w * (1 - Wt)                                       # earlier views have priority
     out = out * (1 - w[..., None]) + samp * w[..., None]
     Wt = Wt + w
+    if name == "front": Wf = Wt.copy()
     print("view %-5s painted %.1f %% of the island texels" % (name, 100 * (w > 0.5).sum() / valid.sum()))
 print("projected in total: %.1f %%" % (100 * (Wt > 0.5).sum() / valid.sum()))
+# seamless join: the rule-painted base takes the brightness of the projected picture around it (per region, ratio field smoothed in 3D)
+VOX = 0.01
+lo3 = P[valid].min(0) - VOX; dims = np.ceil((P[valid].max(0) - lo3) / VOX).astype(int) + 2
+vi = np.clip(((P - lo3) / VOX).astype(int), 0, dims - 1)
+lum_b = np.maximum(base @ LUMW, 1e-3); lum_o = out @ LUMW
+gain = np.ones(valid.shape, np.float32)
+for r in (SKIN, HAIR, NAVY, WHITE):
+    src = valid & (MAT == 0) & (mcls == r) & (Wt > 0.8)
+    acc = np.zeros(tuple(dims), np.float32); cnt = np.zeros(tuple(dims), np.float32)
+    np.add.at(acc, tuple(vi[src].T), np.clip(lum_o[src] / lum_b[src], 0.6, 1.4)); np.add.at(cnt, tuple(vi[src].T), 1.0)
+    glob = acc.sum() / max(cnt.sum(), 1)
+    for _ in range(4):                                    # box blur, about 4 cm reach
+        for ax in range(3):
+            acc = acc + np.roll(acc, 1, ax) + np.roll(acc, -1, ax); cnt = cnt + np.roll(cnt, 1, ax) + np.roll(cnt, -1, ax)
+    c_ = cnt[tuple(vi.reshape(-1, 3).T)].reshape(valid.shape); a_ = acc[tuple(vi.reshape(-1, 3).T)].reshape(valid.shape)
+    g_ = np.where(c_ > 0, a_ / np.maximum(c_, 1e-6), glob)
+    k = valid & (MAT == 0) & (mcls == r)
+    gain[k] = np.clip(g_[k], 0.75, 1.15)
+    print("   %s: base brightness x %.3f on average where projected" % ({SKIN: "skin", HAIR: "hair", NAVY: "navy", WHITE: "white"}[r], glob))
+out = out + base * ((gain - 1) * (1 - np.clip(Wt, 0, 1)))[..., None]
 
 # neck and under-chin: both sources are blotchy there (and the concept row under the chin is the dark neck) -> paint smooth shadowed skin
 row = CON_Y0 + (0.5 - Pw[..., 2]) * CON_S
@@ -190,7 +184,8 @@ ncol = np.clip(F @ coef, lo, hi)
 # soft geometric edges: down-facing under the jaw, the whole neck cylinder; the front of the chin keeps the projected picture
 w_jaw = smoothstep(-0.12, -0.45, N[..., 2]) * smoothstep(236, 246, row) * smoothstep(264, 258, row) * smoothstep(0.094, 0.078, np.abs(P[..., 0])) * ((P[..., 1] > -0.092) & (P[..., 1] < 0.035))
 w_cyl = smoothstep(0.058, 0.048, neck_r) * smoothstep(249, 256, row) * (row < 296)
-wn = (np.maximum(w_jaw, w_cyl) * (valid & (MAT == 0) & ~np.isin(ncl, (NAVY, WHITE))))[..., None]
+w_side = np.clip(nblur(L["strict"].astype(np.float32), valid, 2.0) * 1.6, 0, 1) * (1 - smoothstep(0.3, 0.9, Wf)) * 0.9   # jaw side the front view did not paint
+wn = (np.maximum(np.maximum(w_jaw, w_cyl), w_side) * (valid & (MAT == 0) & ~np.isin(ncl, (NAVY, WHITE))))[..., None]
 out = out * (1 - wn) + ncol * wn
 print("neck / under-chin texels painted:", int(neck.sum()))
 
@@ -224,7 +219,7 @@ for sg in (1, -1):
     dist = np.linalg.norm(P - (A + np.clip(tt_, 0, 1)[..., None] * ab), axis=-1)
     slv |= (tt_ > -0.12) & (tt_ < t_end) & (dist < s_rad) & (P[..., 0] * sg > 0.088) & ~((P[..., 1] > 0.055) & (P[..., 0] * sg < 0.14))
 slv &= valid & (MAT == 0)
-sbad = slv & ~np.isin(ocl, (WHITE, NAVY))
+sbad = slv & ~np.isin(ocl, (WHITE, NAVY)) & (mcls != SKIN)          # the wrist skin stays
 sfill = fill_from(out, slv & (ocl == WHITE), 6.0, white_mu * 0.9) * (0.90 + 0.08 * smoothstep(-0.6, 0.2, N[..., 2]))[..., None]
 ws = (soft(sbad, 1.2, 2.2) * slv)[..., None]
 out = out * (1 - ws) + sfill * ws
