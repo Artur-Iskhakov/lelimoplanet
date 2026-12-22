@@ -1,7 +1,7 @@
 // World system: players (methods of World, split out of room.ts)
 import { TICK_HZ, VISOR_COLORS, VOLCANO, ICE, LAVA_Y, } from '../../shared/config';
 import { heightAt, biomeAt } from '../../shared/terrain';
-import { missionAt, } from '../../shared/missions';
+import { currentMission, wants } from '../../shared/missions';
 import { Anim, BotKind, F, ItemKind, LifeState, type BoardRow, type BotSnap, type NpcSnap, type PlayerSnap, } from '../../shared/protocol';
 import { variantOf } from '../../shared/danger';
 import { flyView, packPet } from '../../shared/flypet';
@@ -79,19 +79,23 @@ function tickPlayers(this: World) {
     }
     // exploration
     if (t >= p.biomeCheck) {
-      if (Math.hypot(p.x - VOLCANO.x, p.z - VOLCANO.z) < 19 && p.y > heightAt(VOLCANO.x + 13, VOLCANO.z) - 4) { const m = missionAt(p.profile.mission.i); if (m.event === 'volcano_rim') { this.event(p, 'volcano_rim'); this.sendYou(p); } }
+      if (Math.hypot(p.x - VOLCANO.x, p.z - VOLCANO.z) < 19 && p.y > heightAt(VOLCANO.x + 13, VOLCANO.z) - 4) { if (wants(currentMission(p.profile.mission), p.profile.mission, 'volcano_rim')) { this.event(p, 'volcano_rim'); this.sendYou(p); } }
       p.biomeCheck = t + 1;
       const h = heightAt(p.x, p.z);
       if (h > 1.2 && Math.hypot(p.x, p.z) > 30) {
         const b = biomeAt(p.x, p.z);
         if (!p.profile.biomes.includes(b)) { p.profile.biomes.push(b); this.event(p, 'biome_new'); this.sendYou(p); }
       }
-      if (h > 20 && p.y > 19) { const m = missionAt(p.profile.mission.i); if (m.event === 'summit') { this.event(p, 'summit'); this.sendYou(p); } }
+      if (h > 20 && p.y > 19) { if (wants(currentMission(p.profile.mission), p.profile.mission, 'summit')) { this.event(p, 'summit'); this.sendYou(p); } }
     }
   }
 }
 
 const BOT_VIEW = 160; // m — farther than the fog on any graphics setting
+/** 📡 H10: monsters farther than this get a new position 10 times a second, not 20 (half of them on each tick) */
+const BOT_NEAR = 60;
+/** 📡 H10: a connection that still has this much to send (a slow Wi-Fi) skips a snapshot; the next one has the newest state anyway */
+export const SNAP_BACKLOG = 64 * 1024;
 
 function sendSnapshots(this: World) {
   const t = this.time;
@@ -109,13 +113,23 @@ function sendSnapshots(this: World) {
   // siege monsters and the boss always (the minimap shows them)
   const bots = this.bots.filter(b => b.alive).map(b => ({ b, always: !!b.siege || b.kind === BotKind.Overlord,
     json: JSON.stringify([b.id, b.kind, r2(b.x), r2(b.y), r2(b.z), r2(b.yaw), b.hp, b.maxHp, 1, b.carrying, b.frozenUntil > t ? 2 : b.windupUntil ? 1 : 0, variantOf(b.zone, !!b.leader)] satisfies BotSnap) }));
-  const ns: NpcSnap[] = this.npcs.map(n => [n.id, n.crew, n.name, r2(n.x), r2(n.y), r2(n.z), r2(n.yaw), n.anim, n.hp, n.maxHp, n.alive ? 1 : 0, n.carrying,
-    n.follow && n.followUntil > t ? n.follow : 0]);
-  const head = `{"t":"snap","p":${JSON.stringify(ps)},"n":${JSON.stringify(ns)},"b":[`;
+  const tick = Math.round(t * TICK_HZ), odd = tick & 1, npcAll = tick % TICK_HZ === 0;
+  // crew astronauts: near ones every tick, the far ones once a second (the client keeps every crew astronaut it has seen)
+  const npcs = this.npcs.map(n => ({ n, json: JSON.stringify([n.id, n.crew, n.name, r2(n.x), r2(n.y), r2(n.z), r2(n.yaw), n.anim, n.hp, n.maxHp, n.alive ? 1 : 0, n.carrying,
+    n.follow && n.followUntil > t ? n.follow : 0] satisfies NpcSnap) }));
+  const head = `{"t":"snap","p":${JSON.stringify(ps)},"n":[`;
   for (const p of this.players.values()) {
     if (p.ws.readyState !== 1) continue;
-    const near = bots.filter(e => e.always || Math.abs(e.b.x - p.x) < BOT_VIEW && Math.abs(e.b.z - p.z) < BOT_VIEW).map(e => e.json);
-    p.ws.send(head + near.join(',') + ']}');
+    if (p.ws.bufferedAmount > SNAP_BACKLOG) { this.snapSkips++; continue; } // backpressure: never pile snapshots up for a slow client
+    const near: string[] = [], keep: number[] = [];
+    for (const e of bots) {
+      const d = Math.max(Math.abs(e.b.x - p.x), Math.abs(e.b.z - p.z));
+      if (!e.always && d >= BOT_VIEW) continue;
+      if (!e.always && d > BOT_NEAR && (e.b.id & 1) !== odd) keep.push(e.b.id); // far: still there, new position next tick
+      else near.push(e.json);
+    }
+    const ns = npcAll ? npcs : npcs.filter(e => Math.abs(e.n.x - p.x) < BOT_VIEW && Math.abs(e.n.z - p.z) < BOT_VIEW);
+    p.ws.send(`${head}${ns.map(e => e.json).join(',')}],"b":[${near.join(',')}]${keep.length ? `,"k":[${keep.join(',')}]` : ''}}`);
   }
   if (Math.round(t * TICK_HZ) % (TICK_HZ * 2) === 0) {
     this.broadcast({ t: 'board', rows: [...this.players.values()].map(p => [p.profile.name, p.profile.coins + p.profile.vault, p.color, p.battle, this.clanOf(p.profile.name)?.id ?? 0, inSafe(p.x, p.z) ? -1 : biomeAt(p.x, p.z)] as BoardRow) });

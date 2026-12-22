@@ -31,6 +31,7 @@ import { closeProgress, openProgress } from './ui/progress';
 import { GEAR_TUNABLE, TUNABLE } from '../../shared/learning/tune';
 import { gearBlocker, MK, TOPIC_NODE } from '../../shared/upgrades';
 import { TOPIC_BY_ID } from '../../shared/learning/topics';
+import { LEVELS } from '../../shared/learning/types';
 import { TOY_GAMES, TOY_HOME_PORTAL, TOY_PORTAL, TOY_STATIONS, onToy } from '../../shared/toymoon';
 import { clanOfName, relOf, ui } from './ui/store';
 import { closeDelete, closeGrownUps } from './ui/grownups';
@@ -356,6 +357,7 @@ function wireNet(n: Net) {
       if (!v) { const view = new BotView(kind as BotKind); view.setVariant(b[11] ?? 0); engine.scene.add(view.root); v = { view, ip: new Interp(), snap: b, last: new THREE.Vector3(x, y, z) }; bots.set(id, v); }
       v.snap = b; v.ip.push({ t: now, x, y, z, yaw });
     }
+    for (const id of m.k ?? []) seenB.add(id); // H10: far monsters skip every other snapshot; they are still there
     for (const [id, v] of bots) if (!seenB.has(id)) { disposeTree(v.view.root); bots.delete(id); }
     for (const n of m.n ?? []) {
       const [id, crew, name, x, y, z, yaw] = n;
@@ -392,6 +394,8 @@ function wireNet(n: Net) {
   n.on('result', m => {
     ui.set({ result: m });
     if (m.ok) { sfx.mission(); if (m.researched) { engine.shake(0.2); toast('🔬 Research complete!', 'good'); } } else sfx.err();
+    // A8: a topic moved up a level — celebrate (moving down is quiet: the next tasks are simply a bit easier)
+    if (m.adapt?.dir === 'up' && ui.state.task) toast(`⬆️ ${TOPIC_BY_ID[ui.state.task.task.topic].title}: you are ready for ${LEVELS[m.adapt.level]} tasks!`, 'good');
   });
   n.on('library', m => ui.set({ library: m.attempts }));
   // 🪰 the answer to my own flypet message (the Lab's release, the pet button, the trick, the band)
@@ -609,8 +613,12 @@ function applyYou(y: YouState, first = false) {
   $('h-super').innerHTML = `<div style="width:${sc}%"></div><span>${sc >= 100 ? '💥 SUPER READY — press 1' : `SUPER ${sc}%`}</span>`;
   $('h-super').classList.toggle('full', sc >= 100);
   const m = y.mission;
-  $('h-mission').innerHTML = `<div class="k">📡 HQ mission ${m.n <= m.story ? `${m.n}/${m.story}` : '· bonus'}</div><div class="t">${esc(m.title)}</div><div class="g">${esc(m.goal)}</div>
-    <div class="bar"><div style="width:${(m.prog / m.count) * 100}%"></div></div><div class="r">${m.prog}/${m.count} · Reward: ${m.diamond ? '💎 Diamond Levi Coin' : `+${m.reward} LEVI`}</div>`;
+  const num = (prog: number, count: number, unit?: string) => unit ? `${prog} / ${count} ${unit}` : `${prog}/${count}`;
+  const step = m.kind === 'steps' && m.parts ? ` · step ${m.parts.findIndex(q => q.at === 'now') + 1} of ${m.parts.length}` : '';
+  // mission engine v2: "any ONE way" missions list every way with its own little bar
+  const ways = m.kind === 'ways' && m.parts ? `<ul class="ways">${m.parts.map(q => `<li><span>${esc(q.goal)}</span><b>${num(q.prog, q.count, q.unit)}</b></li>`).join('')}</ul>` : '';
+  $('h-mission').innerHTML = `<div class="k">📡 HQ mission ${m.n <= m.story ? `${m.n}/${m.story}` : '· bonus'}${step}</div><div class="t">${esc(m.title)}</div><div class="g">${esc(m.goal)}</div>${ways}
+    ${ways ? '' : `<div class="bar"><div style="width:${Math.min(100, (m.prog / m.count) * 100)}%"></div></div>`}<div class="r">${ways ? '' : `${num(m.prog, m.count, m.unit)} · `}Reward: ${m.diamond ? '💎 Diamond Levi Coin' : `+${m.reward} LEVI`}</div>`;
   if (y.team) {
     $('h-team').classList.remove('hidden');
     $('h-team').innerHTML = `<div class="k">🤝 Team quest · ${Math.ceil(y.team.secsLeft / 60)} min left</div><div class="g">${esc(y.team.goal)}</div>

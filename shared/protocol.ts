@@ -13,7 +13,11 @@ export enum Weather { Clear = 0, Rain = 1, Storm = 2 }
 /** Player flags bitfield (sent in snapshots). */
 export const F = { Battle: 1, Invisible: 2, Hover: 4, Pet: 8, Frozen: 16, Emote: 32, Rover: 64 } as const;
 
-export interface MissionView { n: number; story: number; title: string; goal: string; prog: number; count: number; reward: number; diamond?: boolean; /** mission event (for the 🎯 objective marker) */ ev?: string; /** biomes visited */ seen?: number[]; }
+export interface MissionView { n: number; story: number; title: string; goal: string; prog: number; count: number; reward: number; diamond?: boolean; /** mission event (for the 🎯 objective marker) */ ev?: string; /** biomes visited */ seen?: number[];
+  /** mission engine v2: one part, steps in order, or any one of several ways (goal/prog/count above = the part to show now) */
+  kind?: 'one' | 'steps' | 'ways'; parts?: import('./missions').PartView[]; unit?: string;
+  /** 📡 journal: bonus missions you may switch to (after the story); `now` = the one you are on */
+  choices?: { title: string; goal: string; reward: number; now: boolean }[]; }
 export interface TeamView { title: string; goal: string; prog: number; count: number; reward: number; secsLeft: number; }
 
 export interface YouState {
@@ -41,7 +45,9 @@ export interface YouState {
 }
 export interface LearnView {
   level: number; stars: number; nodes: string[];
-  know: Record<string, { solved: number; tries: number; m?: number; at?: string }>;
+  know: Record<string, { solved: number; tries: number; m?: number; at?: string; h?: import('./learning/adapt').Outcome[]; lv?: number }>;
+  /** A8: topics whose level moved away from the chosen one (topic → level the tasks are made at) */
+  levels?: Record<string, number>;
   /** mastery 0–100 per topic, already faded by days without practice */
   mastery: Record<string, number>;
   /** daily review: tasks done today (3 = finished), and whether any topic can be reviewed */
@@ -93,6 +99,7 @@ export type ClientMsg =
   | { t: 'chat'; text: string }
   | { t: 'study'; open: boolean }
   | { t: 'learnLevel'; level: number }
+  | { t: 'missionPick'; k: number }
   | { t: 'research'; node: string }
   /** diff: ★/★★/★★★ chosen directly; without it the server offers three tasks to choose from */
   | { t: 'task'; topic?: TopicId; mode: 'practice' | 'research' | 'review'; diff?: 1 | 2 | 3 }
@@ -138,7 +145,7 @@ export type ServerMsg =
   | { t: 'colony'; x: number; y: number; z: number; lv?: number; pad?: number; team?: string; tag?: string }
   | { t: 'erupt'; bombs: [number, number, number, number][] } // [x, y, z, delay seconds]
   | { t: 'boss'; state: 'incoming' | 'arrived' | 'defeated' | 'left'; x: number; y: number; z: number; eta?: number; hp?: number; maxHp?: number }
-  | { t: 'snap'; p: PlayerSnap[]; b: BotSnap[]; n: NpcSnap[] }
+  | { t: 'snap'; p: PlayerSnap[]; b: BotSnap[]; n: NpcSnap[]; /** H10: ids of far monsters that are still there but not updated in this snapshot */ k?: number[] }
   | { t: 'items'; add?: ItemSnap[]; rem?: [number, number][] }
   | { t: 'you'; you: YouState }
   | { t: 'env'; phase: number; weather: Weather }
@@ -191,5 +198,5 @@ export type ServerMsg =
   /** ★ / ★★ / ★★★: three tasks to choose from (easy ×1, medium ×2, hard ×3 stars) */
   | { t: 'taskOffer'; options: (TaskView & { diff: 1 | 2 | 3 })[]; mode: 'practice' | 'research' | 'review'; node?: string }
   | { t: 'hint'; tid: number; step: string }
-  | { t: 'result'; tid: number; ok: boolean; close: boolean; stars: number; steps?: string[]; triesLeft: number; researched?: string; why?: string; mastery?: number }
+  | { t: 'result'; tid: number; ok: boolean; close: boolean; stars: number; steps?: string[]; triesLeft: number; researched?: string; why?: string; mastery?: number; /** A8: this topic moved a level (up is celebrated; down is quiet) */ adapt?: { dir: 'up' | 'down'; level: number } }
   | { t: 'library'; attempts: AttemptView[] };

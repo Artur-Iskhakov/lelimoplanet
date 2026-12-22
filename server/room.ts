@@ -6,7 +6,7 @@ import { moduleSolids, } from '../shared/buildings';
 import { CREWS, } from '../shared/crews';
 import { log } from './log';
 import { stats, } from '../shared/artifacts';
-import { missionAt, STORY, type TeamQuestDef } from '../shared/missions';
+import { currentMission, missionView, type TeamQuestDef } from '../shared/missions';
 import { BotKind, ItemKind, LifeState, type Weather, type ItemSnap, type ReadyView, type ServerMsg, type YouState } from '../shared/protocol';
 import type { Store, WorldSave } from './store';
 import { DT, rand, r2, COIN_TARGET, CRYSTAL_TARGET, CHEST_TARGET, ZONE_COINS, ZONE_CRYSTALS, type Player, type Bot, type Npc, type Item } from './world/common';
@@ -49,6 +49,8 @@ export class World {
   database: Database | null = null;
   /** true while running a catch-up tick that is not the last of its batch (no snapshot then) */
   skipSnap = false;
+  /** 📡 snapshots not sent because a client's connection was still busy with older ones (this minute) */
+  snapSkips = 0;
   nextTaskId = 1;
   players = new Map<number, Player>();
   bots: Bot[] = [];
@@ -125,7 +127,8 @@ export class World {
       ticks += n; if (n > 1) behind += n - 1; busy += performance.now() - now;
       if (Date.now() - lastReport > LAG_WINDOW_MS) {
         // 📈 last minute's numbers for /health: share of late ticks and the average time one tick takes
-        this.lag = { latePct: ticks ? Math.round((behind / ticks) * 100) : 0, tickMs: ticks ? Math.round((busy / ticks) * 100) / 100 : 0 };
+        this.lag = { latePct: ticks ? Math.round((behind / ticks) * 100) : 0, tickMs: ticks ? Math.round((busy / ticks) * 100) / 100 : 0, snapSkips: this.snapSkips };
+        this.snapSkips = 0;
         if (ticks && behind / ticks > 0.2) log.warn(`[lag] the server ran ${this.lag.latePct}% of its ticks late in the last minute (slow or sleepy computer; ${this.lag.tickMs} ms per tick; ${JSON.stringify(this.counts())})`);
         behind = ticks = busy = 0; lastReport = Date.now();
         this.onLag?.(this.lag); // the in-process watchdog (server/watchdog.ts) restarts a stuck server
@@ -144,7 +147,7 @@ export class World {
   }
 
   /** 📈 tick health of the last minute (see the tick loop) */
-  lag = { latePct: 0, tickMs: 0 };
+  lag = { latePct: 0, tickMs: 0, snapSkips: 0 };
   /** called with every lag report (once per LAG_WINDOW_MS) */
   onLag?: (lag: { latePct: number; tickMs: number }) => void;
   /** called after every batch of ticks (the watchdog's heartbeat) */
@@ -182,13 +185,12 @@ export class World {
 
   you(p: Player): YouState {
     const t = this.time;
-    const m = missionAt(p.profile.mission.i);
     return {
       coins: p.profile.coins, vault: p.profile.vault, arts: p.profile.arts, hearts: p.hearts, maxHearts: this.maxHearts(p),
       life: p.life, lifeUntil: Math.max(0, p.lifeUntil - t), battle: p.battle,
       cd: { freeze: Math.max(0, p.cdFreeze - t), cloak: Math.max(0, p.cdCloak - t), teleport: Math.max(0, p.cdTeleport - t) },
       cloakLeft: Math.max(0, p.cloakUntil - t),
-      mission: { n: p.profile.mission.i + 1, story: STORY.length, title: m.title, goal: m.goal, prog: p.profile.mission.p, count: m.count, reward: m.reward, diamond: m.diamond, ev: m.event, seen: m.event === 'biome_new' ? p.profile.biomes : undefined },
+      mission: missionView(p.profile.mission, p.profile.biomes),
       friends: p.profile.friends,
       superCharge: p.profile.superCharge,
       ride: p.ride, rover: p.rover,
@@ -234,7 +236,7 @@ export class World {
     this.send(p, { t: 'welcome', id: p.id, session, you: this.you(p), spawn: [s.x, s.y, s.z], phase: this.phase, weather: this.weather,
       mods: this.save.data.modules.map(m => this.modSnap(m)), ready: this.readyFor(p),
       items: [...this.items.values()].map(it => [it.id, it.kind, r2(it.x), r2(it.y), r2(it.z), it.value] as ItemSnap) });
-    const m = missionAt(p.profile.mission.i);
+    const m = currentMission(p.profile.mission);
     this.send(p, { t: 'radio', title: m.title, text: m.radio, goal: m.goal });
     this.trackTeams();
     this.sendClans(p); this.offersFor(p); this.sendRace(p);

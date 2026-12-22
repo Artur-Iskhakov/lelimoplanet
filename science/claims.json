@@ -22,6 +22,38 @@
     "needs_human_review": false
   },
   {
+    "id": "world-battery-600w-night",
+    "claim": "One Battery near a Solar Panel gives 600 W at night; a Solar Panel gives 900 W by day. So 1200 W at night needs two Batteries.",
+    "label": "GAME_RULE",
+    "source_url": null,
+    "source_title": null,
+    "checked_at": "2026-12-21",
+    "simplification": "Game numbers, not real products. The real ideas kept: power is measured in watts (W), a battery stores the panel's daytime energy and gives it back at night, and the watts of the machines add up.",
+    "fiction_justification": null,
+    "where": [
+      "shared/buildings.ts#MODULES.battery",
+      "shared/missions.ts#REPEATABLE['Lights On All Night']",
+      "shared/missions.ts#REPEATABLE['Power Station']"
+    ],
+    "needs_human_review": false
+  },
+  {
+    "id": "world-greenhouse-limiting-factor",
+    "claim": "A plant grows only as fast as its smallest need allows (light, water or CO2): give it more of the others and it still waits for the one in short supply.",
+    "label": "REAL",
+    "source_url": "https://doi.org/10.1093/oxfordjournals.aob.a089000",
+    "source_title": "Blackman F.F. (1905) Optima and limiting factors. Annals of Botany 19(74):281-295",
+    "checked_at": "2026-12-21",
+    "simplification": "Blackman's limiting-factor idea, simplified: in real plants the factors also interact (co-limitation), so more of a non-limiting factor can help a little. In the game each input is full (1) or poor (0.5) and growth = the smallest one (a MODEL of the idea, shared/buildings.ts greenhouseGrowth).",
+    "fiction_justification": null,
+    "where": [
+      "shared/missions.ts#REPEATABLE['Perfect Greenhouse']",
+      "shared/buildings.ts#greenhouseGrowth"
+    ],
+    "needs_human_review": true,
+    "notes": "Added with Missions v2 (D1); science-gate to confirm the wording."
+  },
+  {
     "id": "neuro-framing-model-of-real-brain",
     "claim": "The Neuro Lab shows a model of a real fruit-fly brain (Drosophila melanogaster): the wiring comes from the FlyWire connectome v783; the spikes, learning and body are computer models.",
     "label": "MODEL",

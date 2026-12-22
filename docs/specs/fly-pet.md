@@ -251,7 +251,7 @@ Stages 4-7 and levels 3-4 (next sessions); the brain model running on the field;
 Ask: Artur picked "Fly School: stages 4-7 + levels 3-4" as the next big piece (thread 2026-12-21). Base: the MVP on main (#78, `GAME_VERSION` 35). Everything in §1-§7 still holds unless this section says otherwise. Safety review "Later" items L1 and L2 are decided here (L1: no shock button for children; L2: Blue dance stays out).
 
 ### 15.1 Scope
-In: stages `sugar`, `danger`, `groom`, `brake` in the lab; levels 3 and 4; wing tints (level 3) and the lab-coat shell (level 4); field skills Sniff, Careful, Tidy, Sharp nose; 7 medallions; new lines + claims; CHANGELOG; `GAME_VERSION` 35 → 36.
+In: stages `sugar`, `danger`, `groom`, `brake` in the lab; levels 3 and 4; wing tints (level 3) and the lab-coat shell (level 4); field skills Sniff, Careful, Tidy, Sharp nose; 7 medallions; new lines + claims; CHANGELOG; `GAME_VERSION` → 40 (36 in the draft; main had reached 39 by the merge).
 Out (later): Blue dance (safety L2), practice looks at 3 / 6 / 10 lessons (safety L3), the Saturday card, picture names, Low-preset sprite, touch input.
 
 ### 15.2 Rules (decisions, reversible; producer logs them in `DECISIONS.md`)

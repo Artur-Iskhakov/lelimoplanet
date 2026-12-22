@@ -302,6 +302,7 @@ function route(p: Player, m: ValidClientMsg) {
     case 'chat': w.onChat(p, m.text); break;
     case 'study': w.onStudy(p, m.open); if (m.open && p.studying) w.event(p, 'study'); break;
     case 'learnLevel': w.onLearnLevel(p, m.level); break;
+    case 'missionPick': w.onMissionPick(p, m.k); break;
     case 'research': w.onResearch(p, m.node); break;
     case 'task': w.onTaskRequest(p, m.topic as any, m.mode, m.diff); break;
     case 'pick': w.onPick(p, m.tid); break;

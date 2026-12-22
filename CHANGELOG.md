@@ -4,7 +4,26 @@
 - **Four new Fly School lessons open after the hatch, in any order:** Sugar (tap the floor, the fly follows the vinegar smell and eats), Danger (teach the fly to stay away from a made-up Orange smell with a yucky-taste drop), Groom (a puff of air and the fly cleans its antennae) and Brake (try the same lesson with the brake cell off and on and compare). Seven medallions in all. Every line still says if it is real science, our model or a game rule.
 - **Your robot fly shows what it learned on the field:** it points to your 🎯 goal (Sniff), stays close to your helmet when a monster is near (Careful), cleans its antennae on your shoulder (Tidy) and wears a little star (Sharp nose).
 - **Level 3** (five different lessons): 3 wing colours. **Level 4** (all seven): a scientist's white coat. A new lesson after the hatch also counts for level 2. Still no coins or stars: the fly is the reward.
-- Protocol change: pet looks in the `flypet` message, `GAME_VERSION` 36 (refresh the page once).
+- Protocol change: pet looks in the `flypet` message, `GAME_VERSION` 40 (refresh the page once).
+
+## Unreleased: lighter network traffic (H10)
+- **Monsters farther than 60 m now get a new position 10 times a second instead of 20** (the client keeps them in place between updates). Crew astronauts out of view update once a second. At the plaza with 6 players a snapshot is about 22% smaller; in the danger zones more.
+- **A slow connection no longer piles up old snapshots:** while a player's connection still has 64 KB to send, the server skips that player's snapshot (the next one has the newest state). /health shows how many were skipped in the last minute (`lag.snapSkips`).
+- Protocol change: `GAME_VERSION` 39 (refresh the page once).
+
+## Unreleased: tasks get harder or easier by themselves (A8)
+- **Each Molly Institute topic now finds your level on its own.** The level you chose (Cadet, Engineer, Scientist) stays your start. Answer 4 of the last 5 ★★ or ★★★ tasks of a topic right the first time (with no hint) and that topic gives you tasks one level harder, with a "⬆️ you are ready for Engineer tasks!" message. Miss 3 of the last 4 ★ or ★★ tasks and it quietly gives you tasks one level easier until you are sure again. A topic is never more than one level away from the level you chose, and choosing a level again starts every topic fresh.
+- Easy ★ tasks do not move you up, and missing a hard ★★★ task does not move you down. Tuning and Molly's calls keep using your base's numbers. Protocol change: `GAME_VERSION` 38 (refresh the page once).
+
+## Unreleased: Mission journal: steps, ways and choosing your bonus mission (D4)
+- **The Mission journal (J) now shows the current mission's steps** (done ✔, now ▶, later) **or its ways** (any one finishes it), each with its own progress.
+- **After the story you can choose your bonus mission:** the journal offers HQ's mission and two other kinds (for example a fight, a treasure hunt and a building job). Pick one; if you switch, the new one starts from 0. Rewards are the same size.
+- Protocol change: new `missionPick` message, `GAME_VERSION` 37 (refresh the page once).
+
+## Unreleased: Missions v2 (steps, several ways, real watts)
+- **HQ missions can now have steps and several ways.** Some bonus missions are done step by step (the HUD shows "step 1 of 2" and HQ radios the next step), and some can be finished in ANY ONE of 2 or 3 ways (the HUD lists every way with its own progress; pick what suits you, alone or with friends).
+- **6 new bonus missions** after the story: Supply Drop (crystals OR chests OR a meteor), Helping Hand (a gift OR a revive OR high-fives), Field Scientist (solve tasks, THEN tune a machine), Power Station (build a panel, THEN keep 2 machines running at night), Lights On All Night (your machines use 1200 W at night: how many 600 W Batteries is that?) and Perfect Greenhouse (power, water AND CO₂ for one Greenhouse: a plant grows as fast as its smallest need).
+- Players already on a bonus mission may get a different one, starting from 0. Story missions are not changed. Protocol change: the mission now carries its steps or ways, `GAME_VERSION` 36 (refresh the page once).
 
 ## Unreleased: danger-zone monsters stay on dry ground; Neuro Lab science texts
 - **Fixed: some Volcano and Ice Caves pack monsters appeared in shallow water**, stood still forever and gave no ×3 coins when beaten. Every pack monster now appears (and comes back) on dry ground next to its pack. No protocol change.

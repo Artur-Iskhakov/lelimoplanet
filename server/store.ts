@@ -5,6 +5,7 @@ import { promisify } from 'node:util';
 import { isArtifactId, MAX_LEVEL, type Owned } from '../shared/artifacts';
 import { isModuleId, type Placed } from '../shared/buildings';
 import { CREWS } from '../shared/crews';
+import { STORY } from '../shared/missions';
 import { openDb, type Db } from './db';
 import { log } from './log';
 import { applyTombstones, startRetention } from './retention';
@@ -16,7 +17,7 @@ export interface Profile {
   coins: number;   // carried — lost when knocked out
   vault: number;   // safe in the Vault
   arts: Owned;     // artifact -> level
-  mission: { i: number; p: number };
+  mission: import('../shared/missions').MissionProgress;
   biomes: number[];
   friends: number[]; // friendship with each rival crew
   look: { suit: number; visor: number; /** 🐸 0 = classic astronaut, then the animal astronauts (shared/species.ts) */ species?: number };
@@ -28,7 +29,7 @@ export interface Profile {
     level: number; stars: number; starsTotal: number; nodes: string[];
     /** ⬆️ Mk II / Mk III research upgrades bought with Molly Stars (topic → 2 or 3) */
     mk?: Partial<Record<import('../shared/learning/types').TopicId, number>>;
-    know: Record<string, { solved: number; tries: number; m?: number; at?: string }>;
+    know: Record<string, { solved: number; tries: number; m?: number; at?: string; /** A8: last answers */ h?: import('../shared/learning/adapt').Outcome[]; /** A8: topic level shift −1..1 */ lv?: number }>;
     review?: { day: string; done: number };
     research: { node: string; done: number } | null;
   };
@@ -376,6 +377,8 @@ export function migrateProfile(p: any): Profile {
   if ((p.storyVer ?? 1) < 2) { if (p.mission.i >= 17) p.mission.i += 2; p.storyVer = 2; }
   // story v3 inserted 'Smart Grid' + 'Night Shift' after 'First Breath' (index 19): players past it move forward by 2
   if (p.storyVer < 3) { if (p.mission.i >= 20) p.mission.i += 2; p.storyVer = 3; }
+  // v4 (mission engine v2) added bonus missions: the bonus a player is on may now be a different one, so its progress starts again
+  if (p.storyVer < 4) { if (p.mission.i >= STORY.length) p.mission = { i: p.mission.i, p: 0 }; p.storyVer = 4; }
   p.learn = { level: -1, stars: 0, starsTotal: 0, nodes: [], know: {}, research: null, ...(p.learn ?? {}) };
   if (!Number.isFinite(p.learn.stars) || p.learn.stars < 0) p.learn.stars = 0;
   p.lastSeen ??= new Date().toISOString();
