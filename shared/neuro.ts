@@ -79,7 +79,11 @@ function parseFlyView(d: unknown): FlyPetView | null {
   if (!Array.isArray(v.stages) || v.stages.length > 7 || !v.stages.every(isFlyStage)) return null;
   const level = smallInt(v.level, 4), practice = smallInt(v.practice, 1e6), band = smallInt(v.band, 7);
   if (level === null || practice === null || band === null) return null;
-  return { stages: [...v.stages] as FlyStage[], released: v.released === true, out: v.out === true, level, practice, band };
+  // tint / shell: absent on an older game tab → 0
+  const tint = v.tint === undefined ? 0 : smallInt(v.tint, 3), shell = v.shell === undefined ? 0 : smallInt(v.shell, 1);
+  if (tint === null || shell === null) return null;
+  if (new Set(v.stages).size !== v.stages.length) return null;
+  return { stages: [...v.stages] as FlyStage[], released: v.released === true, out: v.out === true, level, practice, band, tint, shell };
 }
 export type NeuroBus =
   /** Neuro Lab page → game tab: an experiment succeeded */

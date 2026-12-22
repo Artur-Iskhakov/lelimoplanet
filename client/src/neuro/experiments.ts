@@ -34,6 +34,12 @@ export interface GoalParams {
   coach?: boolean;
   /** conditioning, coach off: length of the child's dopamine window in ms (default 2500). The little path uses 8000 (U11). */
   windowMs?: number;
+  /**
+   * 🎓 Fly School (stages `sugar` and `groom`): the trial waits for the player. Nothing happens until tap(): findFood has
+   * no bead (tap drops it where the player says), groom has no puff. A trial that runs out of time waits again (no fail
+   * state). findFood then succeeds only on `ateSugar` (MN9 feeding), not on the first touch.
+   */
+  byTap?: boolean;
 }
 
 /**
@@ -181,6 +187,8 @@ export class ExperimentRunner {
   private memoryNoted = false;
   private cs: OdorId = 'blue'; private ctrl: OdorId = 'orange';
   private punish = false;
+  /** byTap: the trial is waiting for tap() */
+  private waitTap = false;
   private manual: Reinforce = NO_DA;
   // manual (coach off) dopamine windows
   private missedRow = 0; private missedTotal = 0; private hits = 0;
@@ -202,10 +210,26 @@ export class ExperimentRunner {
     this.phase = 'idle'; this.stage = { k: 'setup' }; this.t = 0; this.trialN = 0; this.round = 0;
     this.curve = []; this.nCS = 0; this.nCtrl = 0; this.narr = []; this.pending = true; this.cursor = -1;
     this.rewardUntil = 0; this.shapeUntil = 0; this.lastValue = null; this.lastSuccess = 0; this.memoryNoted = false;
-    this.punish = goal === 'avoidOdor';
+    this.punish = goal === 'avoidOdor'; this.waitTap = false;
     const o = params.odor ?? (goal === 'avoidOdor' ? 'orange' : 'blue');
     this.cs = o; this.ctrl = params.control ?? (o === 'orange' ? 'blue' : 'orange');
     this.status = 'status.starting'; this.statusVars = {};
+  }
+  /** byTap trials: true while the runner waits for the player's tap */
+  get waiting() { return this.waitTap; }
+  /**
+   * 🎓 byTap: the player's tap starts the trial. findFood: a sugar bead with its vinegar cloud drops at `at` (mm);
+   * groom: the air puffs begin. Returns false when no trial is waiting (the tap did nothing).
+   */
+  tap(world: World, at?: { x: number; y: number }): boolean {
+    if (!this.params.byTap || !this.waitTap || this.stage.k !== 'trial') return false;
+    if (this.goal === 'findFood') {
+      if (!at) return false;
+      world.addDrop(at.x, at.y, 'sugar'); world.addOdor('vinegar', at.x, at.y, P.foodOdor, 6);
+      this.target = { x: at.x, y: at.y }; this.bestDist = Math.hypot(world.fly.x - at.x, world.fly.y - at.y);
+    } else if (this.goal !== 'groom') return false;
+    this.waitTap = false; this.stage = { k: 'trial', t0: this.t };
+    return true;
   }
   stop() { this.goal = null; this.phase = 'idle'; this.status = 'status.idle'; this.pending = false; this.win = null; }
 
@@ -320,6 +344,14 @@ export class ExperimentRunner {
   private beginFoodTrial(world: World) {
     this.trialN++;
     world.clearObjects(); world.setLayout('arena'); world.setHunger(1);
+    if (this.params.byTap) {
+      // 🎓 no bead yet: the fly starts in the middle and the player's tap drops the sugar (tap())
+      world.resetFly({ x: 0, y: 3, th: -Math.PI / 2 });
+      this.target = null; this.bestDist = Infinity; this.waitTap = true;
+      this.stage = { k: 'trial', t0: this.t };
+      this.setStatus('status.food.search', { n: this.trialN, total: this.trialsInPhase });
+      return;
+    }
     const a = this.rng() * Math.PI * 2, r = 9 + this.rng() * 6;
     const fx = Math.cos(a) * r, fy = Math.sin(a) * r;
     // fly starts on the far side, at least 14 mm from the food
@@ -335,11 +367,12 @@ export class ExperimentRunner {
   private tickFood(world: World, events: { name: string; data?: Record<string, unknown> }[], out: Reinforce) {
     const s = this.stage;
     if (s.k === 'trial') {
-      const el = this.t - s.t0;
+      if (this.waitTap) { s.t0 = this.t; return; }
+      const el = this.t - s.t0, byTap = this.params.byTap === true;
       let found = false;
       for (const e of events) {
         if (e.name === 'ateSugar') this.rewardUntil = Math.max(this.rewardUntil, this.t + P.naturalPulse); // natural reward
-        if ((e.name === 'tasted' && e.data?.kind === 'sugar') || e.name === 'ateSugar') found = true;
+        if ((!byTap && e.name === 'tasted' && e.data?.kind === 'sugar') || e.name === 'ateSugar') found = true;
       }
       if (found) {
         const sec = el / 1000;
@@ -361,7 +394,8 @@ export class ExperimentRunner {
         this.curve.push({ n: this.curve.length + 1, value: P.foodTimeout / 1000, phase: 'trial', ok: false });
         this.lastValue = P.foodTimeout / 1000; this.lastSuccess = 0;
         this.say('trial.timeout', { n: this.trialN });
-        this.stage = { k: 'gap', t0: this.t, len: 1000 };
+        if (byTap) { world.clearObjects(); this.target = null; this.waitTap = true; s.t0 = this.t; } // 🎓 no fail state: wait for the next tap
+        else this.stage = { k: 'gap', t0: this.t, len: 1000 };
       }
     } else if (s.k === 'gap' && this.t - s.t0 >= s.len) {
       if (this.trialN >= this.trialsInPhase) this.finish(); else this.beginFoodTrial(world);
@@ -528,13 +562,15 @@ export class ExperimentRunner {
   private beginGroomTrial(world: World) {
     this.trialN++;
     world.clearObjects(); world.setLayout('arena'); world.resetFly({ x: 0, y: 2, th: this.rng() * Math.PI * 2 });
-    this.stage = { k: 'trial', t0: this.t }; this.lastPuff = -1e9; this.puffs = 0;
+    this.stage = { k: 'trial', t0: this.t }; this.lastPuff = -1e9; this.puffs = 0; this.waitTap = this.params.byTap === true;
     this.setStatus('status.groom.puff', { n: this.trialN, total: this.trialsInPhase });
     this.say('trial.start', { n: this.trialN, total: this.trialsInPhase });
   }
   private tickGroom(world: World, events: { name: string; data?: Record<string, unknown> }[]) {
     const s = this.stage;
     if (s.k === 'trial') {
+      if (this.waitTap) { s.t0 = this.t; return; }
+      // (byTap: the player's tap moved t0, so the first puff comes 0.6 s after the tap)
       const el = this.t - s.t0;
       if (el > 600 && el < 3600 && this.t - this.lastPuff >= P.groomPuffEvery) {
         this.lastPuff = this.t; world.touchAntenna(this.puffs % 2 === 0 ? 'L' : 'R'); this.puffs++;
@@ -549,7 +585,8 @@ export class ExperimentRunner {
       } else if (el > P.groomTimeout) {
         this.curve.push({ n: this.curve.length + 1, value: P.groomTimeout / 1000, phase: 'trial', ok: false });
         this.lastValue = P.groomTimeout / 1000; this.lastSuccess = 0; this.say('groom.miss');
-        this.stage = { k: 'gap', t0: this.t, len: 500 };
+        if (this.params.byTap) { this.waitTap = true; this.lastPuff = -1e9; this.puffs = 0; s.t0 = this.t; } // 🎓 wait for the next tap
+        else this.stage = { k: 'gap', t0: this.t, len: 500 };
       }
     } else if (s.k === 'gap' && this.t - s.t0 >= s.len) {
       if (this.trialN >= this.trialsInPhase) this.finish(); else this.beginGroomTrial(world);

@@ -133,6 +133,26 @@ describe('Fly School: every science line stands on registry claims (FP-15)', () 
       if (l.labels.some(x => x === 'REAL' || x === 'MODEL' || x === 'FICTION')) expect(l.claims.length + (l.planned?.length ?? 0), k).toBeGreaterThan(0);
     }
   });
+  it('FS-07: every stage 4-7 line names the claims of spec §15.5; the new id flypet-bitter-ppl1 is in the registry', () => {
+    const want: Record<string, string[]> = {
+      sugarStart: [], sugarSmell: ['neuro-vinegar-attraction-dm5'], sugarTaste: ['neuro-fact-taste-feet-proboscis', 'neuro-sugar-taste-mn9-feeding'],
+      sugarModel: ['neuro-navigation-is-model'], dangerStart: ['neuro-made-up-smells'], dangerHit: ['flypet-bitter-ppl1'],
+      dangerCells: ['neuro-pam-reward-ppl1-punish', 'neuro-ppl1-model-note'], dangerResult: ['neuro-learning-rule-model', 'neuro-tmaze-performance-index'],
+      dangerFold: ['neuro-tmaze-performance-index', 'flypet-bitter-ppl1'], groomStart: [], groomReal: ['neuro-johnston-organ-puff', 'neuro-antennal-grooming-innate'],
+      brakeStart: ['neuro-apl-sparse-code'], brakeReal: ['neuro-apl-sparse-code'], brakeOff: ['neuro-apl-off-similar-smells', 'neuro-apl-off-thousands-kc'],
+      brakeRow: ['neuro-learning-rule-model', 'neuro-tmaze-performance-index'], brakeSame: ['neuro-learning-rule-model', 'neuro-tmaze-performance-index'],
+      lvl3: ['flypet-levels'], lvl4: ['flypet-levels'], sniffWhy: ['flypet-field-rules', 'neuro-vinegar-attraction-dm5'], carefulWhy: ['flypet-field-rules'],
+    };
+    const T = FLY_LINES as Record<string, { claims: readonly string[]; planned?: readonly string[] }>;
+    for (const [k, c] of Object.entries(want)) {
+      expect([...T[k].claims, ...(T[k].planned ?? [])], k).toEqual(c);
+      for (const id of T[k].claims) expect(ids.has(id), `${k}: ${id}`).toBe(true); // in the registry today
+      for (const id of T[k].planned ?? []) expect(id, k).toBe('flypet-bitter-ppl1'); // the only id not in the registry yet
+    }
+    expect(PLANNED_CLAIMS).not.toContain('flypet-bitter-ppl1'); // added to the registry by the producer (science-gate 2026-12-21)
+    // the result lines of the two new mazes stand on the same claims as the Blue one
+    expect([...FLY_LINES.dangerResult.claims]).toEqual([...RESULT_CLAIMS]); expect([...FLY_LINES.brakeRow.claims]).toEqual([...RESULT_CLAIMS]);
+  });
   it('lines reused from the little path keep the little path claims', () => {
     for (const k of ['jump', 'teach', 'hit', 'help', 'test'] as const) {
       expect(FLY_LINES[k].en).toBe(LINES[k].en); expect(FLY_LINES[k].ru).toBe(LINES[k].ru);

@@ -246,3 +246,108 @@ Stages 4-7 and levels 3-4 (next sessions); the brain model running on the field;
 - **Q3. Звёзды за Fly School.** A) не платим, награда = сам питомец (рекомендую, по J0); B) платим как за обычные опыты. Позже: A/B на двух субботах.
 - **Q4. Имя питомца.** A) без имени в MVP (рекомендую); B) выбор из готового списка картинок-имён; свободный ввод не предлагаю (данные детей, модерация).
 - **Q5. Сценарий Льва.** Этапы 4-7 и трюки открыты для его идей: спросить его в субботу, что муха должна уметь на поле.
+
+## 15. Slice 2: stages 4-7 and levels 3-4 (Artur, 2026-12-21)
+Ask: Artur picked "Fly School: stages 4-7 + levels 3-4" as the next big piece (thread 2026-12-21). Base: the MVP on main (#78, `GAME_VERSION` 35). Everything in §1-§7 still holds unless this section says otherwise. Safety review "Later" items L1 and L2 are decided here (L1: no shock button for children; L2: Blue dance stays out).
+
+### 15.1 Scope
+In: stages `sugar`, `danger`, `groom`, `brake` in the lab; levels 3 and 4; wing tints (level 3) and the lab-coat shell (level 4); field skills Sniff, Careful, Tidy, Sharp nose; 7 medallions; new lines + claims; CHANGELOG; `GAME_VERSION` → 40 (36 in the draft; main had reached 39 by the merge).
+Out (later): Blue dance (safety L2), practice looks at 3 / 6 / 10 lessons (safety L3), the Saturday card, picture names, Low-preset sprite, touch input.
+
+### 15.2 Rules (decisions, reversible; producer logs them in `DECISIONS.md`)
+1. Stages 4-7 open together right after release, in any order. Before release they are refused with `why: 'order'` (unchanged). A new stage 4-7 after release appends to `stages` and replies `up: 'stage'` (or `up: 'level'` when the level rises). A stage already in `stages` counts as practice (unchanged).
+2. Levels (GAME_RULE, `flypet-levels`): 0 = not released; 1 = released; **2 = at least one lesson after release** (a practice lesson OR a new stage 4-7; so a child who only does new stages is never stuck at 1); **3 = 5 or more stages done**; **4 = all 7 done**. `FLY_MAX_LEVEL = 4` replaces `FLY_MVP_MAX_LEVEL`. Levels never go down.
+3. Looks (GAME_RULE): band 1-3 at level 2 (unchanged, 4-7 stay unused); **tint 1-3 at level 3** (wing tint; 0 = clear); **shell 1 at level 4** (lab-coat white; 0 = the normal shell). New acts `tint` (field `tint`, int 0-3) and `shell` (field `shell`, int 0-1). A refused look → `why: 'level'`.
+4. Field skills follow the **stages**, not the level: Sniff needs `sugar`, Careful needs `danger`, Tidy needs `groom`, Sharp nose needs `brake`. They show information the player already has (§6 rule holds).
+5. Natural stop (S5) holds: after release **nothing pulses** on the strip; stages 4-7 show as open outlines (a picture each) that the child may tap. No badge, dot or pulse in the game calls the child back to the lab.
+6. Snapshot number (`PlayerSnap[16]`, still one integer, 0 = no pet out): `level | band << 3 | tint << 6 | shell << 8 | skills << 9`, where `skills` = sugar 1, danger 2, groom 4, brake 8. `packPet` / `unpackPet` in `shared/flypet.ts` are the only encoder and decoder. Outbound data stays exactly `PlayerSnap[16]` + `flytrick {id}` (S11).
+
+### 15.3 The four lab stages
+Same frame as §4: one pulsing control inside the stage, chain ribbon driven by model events only, Molly speaks every line, no fail state, Molly helps after 2 misses or 90 s of model time, Calm lights by default, no text input (S6).
+
+| Stage | Existing lab goal reused | The player does | Success (fills the medallion) | Ribbon steps (event → badge) |
+|---|---|---|---|---|
+| `sugar` | `findFood` (little card `eat`) | Taps the arena floor: a sugar bead with a vinegar cloud drops there (at least 15 mm from the fly; a closer tap is pushed out to 15 mm) | The `findFood` trial succeeds (the fly reaches the bead and the proboscis comes out) | antenna smells vinegar (smell > thr, 🔬) → walk and turn (speed or omega > thr, 🧮) → feet touch sugar (contact, 🔬) → MN9 proboscis out (`motor.mn9` > thr, 🔬) |
+| `danger` | `avoidOdor` with odor Orange (triangle) | **Yuck drop** (picture: a drop with a wrinkled face), tapped while Orange is at the antennae, 3 rounds; then the T-maze, 6 choices | 4 or more of 6 choices avoid Orange (GAME_RULE, same threshold and honest count line as `blue`) | antenna (smell, 🔬) → mushroom body (KC active, 🔬) → PPL1 "danger" (purple, `reinforce.ppl1` > thr, 🔬 cells / 🧮 learning layer) → walks away (chose the other arm, 🧮) |
+| `groom` | `groom` | Taps the **puff** button: air on the antennae | The `groom` trial succeeds (the front legs wipe the antennae, `motor.groom` over its threshold) | antenna (Johnston's organ, puff on, 🔬) → aDN1 (`motor.groom` cells firing, 🔬) → front legs wipe (🧮 animation) |
+| `brake` | `conditionOdor` Blue vs Teal (square) with the APL switch | Flips the **brake switch** (2 pictures: brake on / off). Run A with the brake one way, run B the other way. Each run: Molly gives the 3 treats herself (coach on: the lesson is the brake, not the timing), then 6 T-maze choices Blue vs Teal | **Both runs finished** (any result). The medallion never depends on the model's numbers here | Kenyon cells: dot count (few lit = brake on, many = brake off, from `kc`), 🔬 sparse code / 🧮 our numbers |
+
+- `brake` result screen: two rows of 6 pictures side by side, each with its honest count ("Brake on: our model fly went to Blue n times out of 6."). If the model happens not to show the difference, Molly says the neutral line `brakeSame` (below); nothing is hidden or retried silently.
+- **Why "yuck", not ⚡** (safety L1): real labs teach "danger" with a mild electric shock (Tully & Quinn 1985) but bitter taste also drives PPL1 "danger" dopamine cells (to be confirmed by science-gate, §15.5). Children see and hear only the yuck drop; the shock method is named once, under the grown-ups fold, with its source.
+
+### 15.4 Field skills (game tab, `client/src/flyPet.ts`)
+| Skill | Rule (GAME_RULE, `flypet-field-rules`) | Who sees it | Cost |
+|---|---|---|---|
+| Sniff (`sugar`) | Every 20 s, if the HUD shows a 🎯 objective, the pet turns its nose towards it for 1.5 s. No marker → nothing | Owner only (others do not know your objective) | no allocation per frame |
+| Careful (`danger`) | A monster within 12 m of the owner → the pet moves behind the helmet (back offset 0.5 m, lower 0.3 m) until 3 s after none is within 14 m. Replaces Startle while tucked | Everyone (it moves by the owner's position, which all clients have) | uses the monster list the client already has |
+| Tidy (`groom`) | While perched on the shoulder (idle), every 8 s the front legs wipe the antennae for 1.2 s (geometry pose, no brightness change, S1) | Everyone near | none |
+| Sharp nose (`brake`) | A small star shape on the antenna light; a static shape, never blinks (S1) | Everyone | +0 draw calls (part of the body mesh or instance colour) |
+| Wing tint (level 3) | Instance colour of the wing blades, 3 tints, alpha unchanged | Everyone | +0 draw calls |
+| Lab-coat shell (level 4) | Instance colour of the body shell (white with the band) | Everyone | +0 draw calls |
+
+The pet button panel gets a tint row (level 3) and a shell toggle (level 4), same picture-only style as the band row. All pets together stay at 2 draw calls (§6) and ≤ 300 triangles each.
+
+### 15.5 New lines and claims (for science-gate)
+| id | On-screen (EN) | RU | Label | Claims |
+|---|---|---|---|---|
+| sugarStart | Tap the floor. Sugar and a vinegar smell drop there. | Нажми на пол. Там появятся сахар и запах уксуса. | GAME_RULE | — |
+| sugarSmell | Vinegar smell pulls a real fly in. | Запах уксуса притягивает настоящую муху. | REAL | `neuro-vinegar-attraction-dm5` |
+| sugarTaste | Flies taste with their feet and their mouth. Sweet! Out comes the tongue. | Мухи пробуют вкус лапками и ртом. Сладко! Хоботок-язычок выдвигается. | REAL (spoken only after the `motor.mn9` event) | `neuro-fact-taste-feet-proboscis`, `neuro-sugar-taste-mn9-feeding` |
+| sugarModel | Our model fly finds the way. How it steers to a smell is our model. | Наша модель мушки находит дорогу. Как она поворачивает на запах — это наша модель. | MODEL | `neuro-navigation-is-model` |
+| dangerStart | Orange is a made-up smell. Tap the yuck drop when it comes! | Оранжевый запах выдуманный. Нажми на «фу»-каплю, когда он придёт! | FICTION + GAME_RULE | `neuro-made-up-smells` |
+| dangerHit | A yucky taste with a smell teaches a fly: stay away from that smell! | Противный вкус вместе с запахом учит мушку: держись подальше от этого запаха! | REAL | NEW `flypet-bitter-ppl1` (verified, science-gate 2026-12-21) |
+| dangerCells | Another dopamine group says "danger". | Другая группа дофаминовых клеток говорит «опасно». | REAL; MODEL note | `neuro-pam-reward-ppl1-punish`, `neuro-ppl1-model-note` |
+| dangerResult | Our model fly stayed away from Orange {n} times out of 6. | Наша модель мушки обошла оранжевый запах {n} из 6 раз. | MODEL | `neuro-learning-rule-model`, `neuro-tmaze-performance-index` |
+| dangerFold | Real labs often use an electric shock for "danger" lessons (Tully & Quinn 1985). A bitter taste works too (Das et al. 2014). In Fly School it is a yucky taste. | В настоящих лабораториях для уроков «опасность» часто используют удар током (Tully & Quinn 1985). Горький вкус тоже работает (Das et al. 2014). В Школе мушки это противный вкус. | REAL + GAME_RULE | `neuro-tmaze-performance-index`, NEW `flypet-bitter-ppl1` |
+| groomStart | Tap the puff. Air blows on the antennae. | Нажми на «пых». Воздух дует на усики. | GAME_RULE | — |
+| groomReal | Air on the antennae makes a real fly clean them. Nobody taught it. | Воздух на усиках заставляет настоящую муху их чистить. Этому её никто не учил. | REAL | `neuro-johnston-organ-puff`, `neuro-antennal-grooming-innate` |
+| brakeStart | This switch turns the brake cell on and off. Try the lesson both ways. | Этот переключатель включает и выключает клетку-тормоз. Попробуй урок и так, и так. | REAL + GAME_RULE | `neuro-apl-sparse-code` |
+| brakeReal | A brake cell keeps only a few smell cells busy, so smells stay apart. | Клетка-тормоз оставляет занятыми лишь немного клеток запаха, и запахи не путаются. | REAL | `neuro-apl-sparse-code` |
+| brakeOff | Brake off: many more cells light up, so Blue and Teal are harder for the fly to tell apart. | Тормоз выключен: светится гораздо больше клеток, и мушке труднее отличить Синий от Бирюзового. | REAL; MODEL numbers | `neuro-apl-off-similar-smells`, `neuro-apl-off-thousands-kc` |
+| brakeRow | Brake {on/off}: our model fly went to Blue {n} times out of 6. | Тормоз {вкл/выкл}: наша модель мушки пошла к Синему {n} из 6 раз. | MODEL | `neuro-learning-rule-model`, `neuro-tmaze-performance-index` |
+| brakeSame | This time our model fly did about the same both ways. Six tries are not many: real labs test about 100 flies at once. | В этот раз наша модель мушки справилась примерно одинаково. Шесть попыток — это мало: в настоящих лабораториях проверяют сразу около 100 мух. | MODEL | `neuro-learning-rule-model`, `neuro-tmaze-performance-index` |
+| lvl3 | Five different lessons! New wing colours. | Пять разных уроков! Новые цвета крыльев. | GAME_RULE | `flypet-levels` |
+| lvl4 | All seven lessons! A scientist's coat for your robot fly. | Все семь уроков! Халат учёного для твоей мухи-робота. | GAME_RULE | `flypet-levels` |
+| sniffWhy | Your robot points to your goal. That is a game rule. Real flies follow smells to food. | Робот показывает на твою цель. Это правило игры. Настоящие мухи идут на запах к еде. | GAME_RULE + REAL | `flypet-field-rules`, `neuro-vinegar-attraction-dm5` |
+| carefulWhy | Monster near: your robot stays close to your helmet. A game rule. | Рядом монстр: робот держится поближе к шлему. Это правило игры. | GAME_RULE | `flypet-field-rules` |
+
+Checks asked of science-gate: (a) is "bitter taste activates PPL1 / drives aversive learning" right, and which source (answered 2026-12-21: supported, Das et al. 2014 Curr Biol 24:1723; Kirkhart & Scott 2015 J Neurosci 35:5950); if it had failed, the child would still get a non-shock stimulus (a puff of bad air), never a ⚡ control; (b) `sugarTaste` "the tongue comes out" for the proboscis; (c) `brakeOff` "look alike" vs the model numbers (5 % vs 16 %); (d) field skills carry no 🔬 badge.
+
+### 15.6 Acceptance criteria: shared and server (tests, no sleeps)
+| id | Check |
+|---|---|
+| FP-17 | Before release, `stage` with `sugar` / `danger` / `groom` / `brake` → `why: 'order'`, state unchanged |
+| FP-18 | After release each of the four is accepted once in any order (`up: 'stage'` or `'level'`), appended once; the same one again counts as practice |
+| FP-19 | Levels: released + nothing else = 1; + one practice OR one new stage = 2; 5 stages = 3; 7 stages = 4; never above 4, never down. Table test over every subset of stages 4-7 |
+| FP-20 | `tint` 1-3 below level 3 and `shell` 1 below level 4 → `why: 'level'`; 0 always allowed; schema refuses `tint` outside 0-3, `shell` outside 0-1 and both on the wrong act is harmless (ignored) |
+| FP-21 | `packPet` / `unpackPet` round-trip every (level, band, tint, shell, skills) combination; 0 = no pet; the number fits in 13 bits |
+| FP-22 | FP-10 economy invariant re-run with the new acts and stages |
+| FP-23 | Persistence + reconnect keep `tint`, `shell` and the new stages (FP-11 extended); `parseNeuroBus` accepts views with the new fields and stages (FP-14 extended) |
+
+### 15.7 Acceptance criteria: lab and field
+| id | Check |
+|---|---|
+| FS-01 | 7 medallions. Before release: stages 1-3 behave as in FC-01 and 4-7 are grey outlines that cannot be started. After release: no medallion pulses (S5); 4-7 open on tap; a finished one stays filled after reload |
+| FS-02 | `sugar`: a floor tap places the bead ≥ 15 mm from the fly; the medallion fills only from the `findFood` success event (unit test with a stubbed experiment) |
+| FS-03 | `danger`: the yuck drop sends a PPL1 pulse (not PAM); pass = 4 of 6 avoid; the result line is the honest count; no ⚡ picture and no "shock" word outside the grown-ups fold (string test) |
+| FS-04 | `groom`: the puff starts the `groom` trial; the medallion fills on its success event |
+| FS-05 | `brake`: the medallion fills after two finished runs with different switch states, whatever the counts; `brakeSame` plays when the two counts differ by less than 2 |
+| FS-06 | Every ribbon step of the 4 stages lights only from model events (FC-03 extended: stubbed frames, no event → no light) |
+| FS-07 | Every new line is in `flySchoolText.ts` with EN + RU, labels and claim ids that exist in `science/claims.json` (FP-15 extended); no guilt words (S4) |
+| FS-08 | Field: Careful tucks within 0.5 s of a monster at 11 m and returns 3 s after it leaves 14 m; Sniff turns only for the owner and only when a 🎯 marker exists; Tidy only while perched; no per-frame allocation (unit tests on `PetSim` with a fake clock) |
+| FS-09 | S1 re-run: no pet material or instance colour changes brightness over time with tint, shell and the star on |
+| FS-10 | `perf-slice` with 12 pets out at level 4 stays inside the budget, draw calls +2 at most (FC-08 re-run) |
+| FS-11 | e2e: a released fly at level 4 (state seeded through the server test hook) shows the shell and tint on a second browser |
+
+### 15.8 Gate fixes (science-gate and safety-gate, 2026-12-21; reviews in `docs/specs/reviews/fly-pet-*-slice2.md`)
+The §15.5 table above already carries the science-gate wording. Also binding for the build:
+- **Sugar (B1):** the model's sugar cells are mouth (labellar) cells. Ribbon step 3 = "mouth touches sugar" 🔬; the medallion fills on `ateSugar` (MN9 feeding, `feed > 0.5`), not on `tasted`; `sugarTaste` is spoken only after the `motor.mn9` event. FS-02 follows this.
+- **Badges (A3, C4):** `danger` ribbon step 3 (PPL1) = 🧮 only; `brake` dot count = 🧮 only. One badge per step.
+- **Brake (C3):** when the two counts differ by 2 or more, no line says the brake "helped" or "caused" it.
+- **S12 danger:** on the yuck drop the model fly only turns away or wipes its antennae: no flinch, pain pose, shaking, harsh sound or red flash; soft comic sound at UI volume. String test bans "shock" (outside the fold), "hurt", "pain", "punish", "zap", "больно", "наказ", and the ⚡ picture.
+- **S14 natural stop:** after a medallion fills no next stage starts by itself, no countdown, no "Next lesson!" line; no "new!" dot or badge on the pet panel when tint or shell unlocks; `lvl3` / `lvl4` are said once, in the lab.
+- **S15 Careful:** tuck **to the side and down** (beside the helmet, never between player and camera), eased over ≥ 0.3 s; at most one tuck per 3 s (test); pet ≤ ~10 % of the screen.
+- **S16:** Kenyon-cell dots and the PPL1 glow update at ≤ 3 Hz, low contrast under Calm lights, never the whole field on/off at once.
+- **S17 Sniff:** local pet only, never sent, off when the 🎯 marker is hidden (key O) or not drawn; uses `pickObjective`.
+- **S18:** only stage ids reach the server; tap spot, choices, counts and brake results stay on the device, out of metrics (FP-12 extended).
+- **S19:** never show a level number, rank or "who has the coat" list next to other players.

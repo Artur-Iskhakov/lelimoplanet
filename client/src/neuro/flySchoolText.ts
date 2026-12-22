@@ -6,8 +6,11 @@
 import { LINES } from './little';
 
 export type FlyLabel = 'REAL' | 'MODEL' | 'GAME_RULE' | 'FICTION';
-/** spoken = Molly says it (and it is captioned); pad / strip / result = always visible there; fold = under "For grown-ups" */
-export type FlyWhere = 'spoken' | 'pad' | 'strip' | 'result' | 'fold';
+/**
+ * spoken = Molly says it (and it is captioned); pad / strip / result = always visible there; fold = under "For grown-ups";
+ * field = shown in the game tab next to the pet, not in the lab (kept here so every Fly School line is in one table)
+ */
+export type FlyWhere = 'spoken' | 'pad' | 'strip' | 'result' | 'fold' | 'field';
 export interface FlyLine { en: string; ru: string; labels: readonly FlyLabel[]; where: FlyWhere; claims: readonly string[]; planned?: readonly string[] }
 
 /** Registry ids that do not exist yet (spec §10 "NEW"); the producer adds them before the merge. */
@@ -44,8 +47,46 @@ export const FLY_LINES = {
   practiceRule: { en: 'In our game one more lesson is enough for level 2.', ru: 'В нашей игре для уровня 2 хватит ещё одного урока.', labels: ['GAME_RULE'], where: 'strip', claims: [], planned: ['flypet-levels'] },
   hatch: { en: 'Your fly is ready. Go back to the game!', ru: 'Твоя мушка готова. Возвращайся в игру!', labels: ['GAME_RULE'], where: 'spoken', claims: [] },
   again: { en: LINES.again.en, ru: LINES.again.ru, labels: ['GAME_RULE'], where: 'spoken', claims: [] },
+  // ---- stages 4-7 (spec §15.5; wording fixed by science-gate 2026-12-21, do not reword here)
+  // stage sugar: the floor tap, the little card's findFood goal
+  sugarStart: { en: 'Tap the floor. Sugar and a vinegar smell drop there.', ru: 'Нажми на пол. Там появятся сахар и запах уксуса.', labels: ['GAME_RULE'], where: 'spoken', claims: [] },
+  sugarSmell: { en: 'Vinegar smell pulls a real fly in.', ru: 'Запах уксуса притягивает настоящую муху.', labels: ['REAL'], where: 'spoken', claims: ['neuro-vinegar-attraction-dm5'] },
+  // said only after the motor.mn9 event (B1)
+  sugarTaste: { en: 'Flies taste with their feet and their mouth. Sweet! Out comes the tongue.', ru: 'Мухи пробуют вкус лапками и ртом. Сладко! Хоботок-язычок выдвигается.', labels: ['REAL'], where: 'spoken', claims: ['neuro-fact-taste-feet-proboscis', 'neuro-sugar-taste-mn9-feeding'] },
+  sugarModel: { en: 'Our model fly finds the way. How it steers to a smell is our model.', ru: 'Наша модель мушки находит дорогу. Как она поворачивает на запах — это наша модель.', labels: ['MODEL'], where: 'pad', claims: ['neuro-navigation-is-model'] },
+  // stage danger: the yuck drop (never a ⚡; the lab method is named once, under the fold)
+  dangerStart: { en: 'Orange is a made-up smell. Tap the yuck drop when it comes!', ru: 'Оранжевый запах выдуманный. Нажми на «фу»-каплю, когда он придёт!', labels: ['FICTION', 'GAME_RULE'], where: 'spoken', claims: ['neuro-made-up-smells'] },
+  dangerHit: { en: 'A yucky taste with a smell teaches a fly: stay away from that smell!', ru: 'Противный вкус вместе с запахом учит мушку: держись подальше от этого запаха!', labels: ['REAL'], where: 'spoken', claims: ['flypet-bitter-ppl1'] },
+  dangerCells: { en: 'Another dopamine group says "danger".', ru: 'Другая группа дофаминовых клеток говорит «опасно».', labels: ['REAL', 'MODEL'], where: 'result', claims: ['neuro-pam-reward-ppl1-punish', 'neuro-ppl1-model-note'] },
+  // the count itself is dangerResultLine(): the honest number of choices that avoided Orange
+  dangerResult: { en: 'Our model fly stayed away from Orange {n} times out of 6.', ru: 'Наша модель мушки обошла оранжевый запах {n} из 6 раз.', labels: ['MODEL'], where: 'spoken', claims: ['neuro-learning-rule-model', 'neuro-tmaze-performance-index'] },
+  dangerFold: { en: 'Real labs often use an electric shock for "danger" lessons (Tully & Quinn 1985). A bitter taste works too (Das et al. 2014). In Fly School it is a yucky taste.', ru: 'В настоящих лабораториях для уроков «опасность» часто используют удар током (Tully & Quinn 1985). Горький вкус тоже работает (Das et al. 2014). В Школе мушки это противный вкус.', labels: ['REAL', 'GAME_RULE'], where: 'fold', claims: ['neuro-tmaze-performance-index', 'flypet-bitter-ppl1'] },
+  // stage groom: the puff
+  groomStart: { en: 'Tap the puff. Air blows on the antennae.', ru: 'Нажми на «пых». Воздух дует на усики.', labels: ['GAME_RULE'], where: 'spoken', claims: [] },
+  groomReal: { en: 'Air on the antennae makes a real fly clean them. Nobody taught it.', ru: 'Воздух на усиках заставляет настоящую муху их чистить. Этому её никто не учил.', labels: ['REAL'], where: 'spoken', claims: ['neuro-johnston-organ-puff', 'neuro-antennal-grooming-innate'] },
+  // stage brake: the APL switch. No line may say the brake "helped" or "caused" a result (C3)
+  brakeStart: { en: 'This switch turns the brake cell on and off. Try the lesson both ways.', ru: 'Этот переключатель включает и выключает клетку-тормоз. Попробуй урок и так, и так.', labels: ['REAL', 'GAME_RULE'], where: 'spoken', claims: ['neuro-apl-sparse-code'] },
+  brakeReal: { en: 'A brake cell keeps only a few smell cells busy, so smells stay apart.', ru: 'Клетка-тормоз оставляет занятыми лишь немного клеток запаха, и запахи не путаются.', labels: ['REAL'], where: 'spoken', claims: ['neuro-apl-sparse-code'] },
+  brakeOff: { en: 'Brake off: many more cells light up, so Blue and Teal are harder for the fly to tell apart.', ru: 'Тормоз выключен: светится гораздо больше клеток, и мушке труднее отличить Синий от Бирюзового.', labels: ['REAL', 'MODEL'], where: 'spoken', claims: ['neuro-apl-off-similar-smells', 'neuro-apl-off-thousands-kc'] },
+  // the rows themselves are brakeRowLine(): {state} = on / off
+  brakeRow: { en: 'Brake {state}: our model fly went to Blue {n} times out of 6.', ru: 'Тормоз {state}: наша модель мушки пошла к Синему {n} из 6 раз.', labels: ['MODEL'], where: 'result', claims: ['neuro-learning-rule-model', 'neuro-tmaze-performance-index'] },
+  brakeSame: { en: 'This time our model fly did about the same both ways. Six tries are not many: real labs test about 100 flies at once.', ru: 'В этот раз наша модель мушки справилась примерно одинаково. Шесть попыток — это мало: в настоящих лабораториях проверяют сразу около 100 мух.', labels: ['MODEL'], where: 'spoken', claims: ['neuro-learning-rule-model', 'neuro-tmaze-performance-index'] },
+  // ---- levels 3 and 4: said once, in the lab (S14)
+  lvl3: { en: 'Five different lessons! New wing colours.', ru: 'Пять разных уроков! Новые цвета крыльев.', labels: ['GAME_RULE'], where: 'spoken', claims: ['flypet-levels'] },
+  lvl4: { en: "All seven lessons! A scientist's coat for your robot fly.", ru: 'Все семь уроков! Халат учёного для твоей мухи-робота.', labels: ['GAME_RULE'], where: 'spoken', claims: ['flypet-levels'] },
+  // ---- field skills: shown in the game tab ("?" chip of the pet), never in the lab
+  sniffWhy: { en: 'Your robot points to your goal. That is a game rule. Real flies follow smells to food.', ru: 'Робот показывает на твою цель. Это правило игры. Настоящие мухи идут на запах к еде.', labels: ['GAME_RULE', 'REAL'], where: 'field', claims: ['flypet-field-rules', 'neuro-vinegar-attraction-dm5'] },
+  carefulWhy: { en: 'Monster near: your robot stays close to your helmet. A game rule.', ru: 'Рядом монстр: робот держится поближе к шлему. Это правило игры.', labels: ['GAME_RULE'], where: 'field', claims: ['flypet-field-rules'] },
 } as const satisfies Record<string, FlyLine>;
 export type FlyLineId = keyof typeof FLY_LINES;
+
+/** The spoken count of stage `danger`: n = the choices that went to the other arm, so it matches the pictures. */
+export function dangerResultLine(lang: 'en' | 'ru', n: number): string { return FLY_LINES.dangerResult[lang].replace('{n}', String(n)); }
+/** One result row of stage `brake`: the switch state of that run and its honest count. */
+export function brakeRowLine(lang: 'en' | 'ru', on: boolean, n: number): string {
+  const state = lang === 'ru' ? (on ? 'вкл' : 'выкл') : on ? 'on' : 'off';
+  return FLY_LINES.brakeRow[lang].replace('{state}', state).replace('{n}', String(n));
+}
 
 /** Names of the controls (aria-label / tooltip only; a child needs no text to finish, FC-02). */
 export const FLY_NAMES = {
@@ -53,6 +94,16 @@ export const FLY_NAMES = {
   jump: { en: 'Lesson 1: the fly jumps', ru: 'Урок 1: мушка прыгает' },
   drive: { en: 'Lesson 2: steer the fly to the sugar', ru: 'Урок 2: приведи мушку к сахару' },
   blue: { en: 'Lesson 3: teach the fly Blue', ru: 'Урок 3: научи мушку Синему' },
+  sugar: { en: 'Lesson: the fly finds sugar by smell', ru: 'Урок: мушка находит сахар по запаху' },
+  danger: { en: 'Lesson: stay away from Orange', ru: 'Урок: держись подальше от Оранжевого' },
+  groom: { en: 'Lesson: the fly cleans its antennae', ru: 'Урок: мушка чистит усики' },
+  brake: { en: 'Lesson: the brake cell', ru: 'Урок: клетка-тормоз' },
+  locked: { en: 'Opens after the hatch', ru: 'Откроется после люка' },
+  floor: { en: 'Tap the floor', ru: 'Нажми на пол' },
+  yuck: { en: 'Yuck drop', ru: '«Фу»-капля' },
+  puff: { en: 'Puff of air', ru: '«Пых» воздуха' },
+  brakeOn: { en: 'Brake on', ru: 'Тормоз включён' },
+  brakeOff: { en: 'Brake off', ru: 'Тормоз выключен' },
   hatch: { en: 'Open the hatch', ru: 'Открой люк' },
   hatchOpen: { en: 'The hatch is open', ru: 'Люк открыт' },
   fwd: { en: 'P9: forward', ru: 'P9: вперёд' },
@@ -68,3 +119,9 @@ export const FLY_NAMES = {
 /** S4: words a Fly School line must never use (guilt, waiting, need). Checked by tests/neuro/flyschool.test.ts. */
 export const GUILT_EN = /waiting|waits|misses|miss you|lonely|alone|forgot|hungry|sad\b|cry|tired|come back soon/i;
 export const GUILT_RU = /жд|скуча|одинок|забыл|голод|груст|плач|устал/i;
+/**
+ * S12 (stage `danger`): words and pictures a child must never meet. "shock" may appear only under the grown-ups fold.
+ * Checked on every line, control name and on the view source by tests/neuro/flyschool.test.ts.
+ */
+export const HARM_EN = /shock|hurt|pain|punish|zap/i;
+export const HARM_RU = /больно|наказ|удар током/i;
