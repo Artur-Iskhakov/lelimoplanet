@@ -118,6 +118,8 @@ export interface ExperimentState {
 const P = {
   /** findFood: give up after this, ms */
   foodTimeout: 25_000,
+  /** 🎓 byTap (Fly School `sugar`): a longer try. With the real brain 65 % of flies eat within 25 s, more within 40 s (tests/neuro/sugarreach.test.ts) */
+  foodTimeoutTap: 40_000,
   foodGap: 2000,
   /** findFood: shaping reward when the distance shrinks by more than this, mm */
   shapeStep: 3, shapePulse: 700, shapeLevel: 0.5,
@@ -368,7 +370,7 @@ export class ExperimentRunner {
     const s = this.stage;
     if (s.k === 'trial') {
       if (this.waitTap) { s.t0 = this.t; return; }
-      const el = this.t - s.t0, byTap = this.params.byTap === true;
+      const el = this.t - s.t0, byTap = this.params.byTap === true, limit = byTap ? P.foodTimeoutTap : P.foodTimeout;
       let found = false;
       for (const e of events) {
         if (e.name === 'ateSugar') this.rewardUntil = Math.max(this.rewardUntil, this.t + P.naturalPulse); // natural reward
@@ -378,7 +380,7 @@ export class ExperimentRunner {
         const sec = el / 1000;
         this.rewardUntil = Math.max(this.rewardUntil, this.t + P.naturalPulse);
         this.curve.push({ n: this.curve.length + 1, value: sec, phase: 'trial', ok: true });
-        this.lastValue = sec; this.lastSuccess = Math.max(0, 1 - el / P.foodTimeout);
+        this.lastValue = sec; this.lastSuccess = Math.max(0, 1 - el / limit);
         this.say('trial.success', { n: this.trialN, seconds: Math.round(sec * 10) / 10 });
         this.say('coach.reward', { why: 'natural' });
         this.stage = { k: 'gap', t0: this.t, len: P.foodGap }; this.setStatus('status.food.eating', { seconds: Math.round(sec * 10) / 10 });
@@ -390,9 +392,9 @@ export class ExperimentRunner {
         // (the goal odour is present within about 3 sigma = 18 mm of the food; the fly can only be rewarded for what it can smell)
         if (d < 20 && d < this.bestDist - P.shapeStep) { this.bestDist = d; this.shapeUntil = this.t + P.shapePulse; this.say('coach.reward', { why: 'shaping' }); }
       }
-      if (el > P.foodTimeout) {
-        this.curve.push({ n: this.curve.length + 1, value: P.foodTimeout / 1000, phase: 'trial', ok: false });
-        this.lastValue = P.foodTimeout / 1000; this.lastSuccess = 0;
+      if (el > limit) {
+        this.curve.push({ n: this.curve.length + 1, value: limit / 1000, phase: 'trial', ok: false });
+        this.lastValue = limit / 1000; this.lastSuccess = 0;
         this.say('trial.timeout', { n: this.trialN });
         if (byTap) { world.clearObjects(); this.target = null; this.waitTap = true; s.t0 = this.t; } // 🎓 no fail state: wait for the next tap
         else this.stage = { k: 'gap', t0: this.t, len: 1000 };

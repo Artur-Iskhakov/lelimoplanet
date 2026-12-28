@@ -1422,7 +1422,7 @@
     "source_url": null,
     "source_title": null,
     "checked_at": "2026-12-18",
-    "simplification": "Levels count real lab work done in Fly School; nothing is bought; no time component; the pet has no economic value (FP-10). Startle and Moonwalk on the field are game animations (Moonwalk is a backward walk, named after the real MDN behaviour shown in the lab).",
+    "simplification": "Levels count real lab work done in Fly School; nothing is bought; no time component; the pet has no economic value (FP-10). Startle and Moonwalk on the field are game animations (Moonwalk is a backward walk, named after the real MDN behaviour shown in the lab; the Blue dance is a circle around the owner, named after the Blue lesson, not a real fly dance).",
     "fiction_justification": null,
     "where": [
       "client/src/neuro/flySchoolText.ts",

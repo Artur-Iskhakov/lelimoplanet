@@ -1,5 +1,6 @@
 // VS-12 picture-first entry: hero portraits with spoken names, the E key picture at the Institute door, the first-visit hub.
 import { expect, test } from '@playwright/test';
+import { HOVER_DWELL_MS } from '../../shared/picture';
 import { startServer } from '../helpers';
 
 test('picture-first entry: portraits, spoken names, E key picture, first-visit hub', async ({ page }) => {
@@ -12,7 +13,7 @@ test('picture-first entry: portraits, spoken names, E key picture, first-visit h
     (window as any).__pause = true; (window as any).__steps = 3;
     const said: string[] = []; (window as any).__said = said;
     const ss: any = window.speechSynthesis;
-    ss.speak = (u: SpeechSynthesisUtterance) => { said.push(u.text); };
+    ss.speak = (u: SpeechSynthesisUtterance) => { said.push(u.text); (window as any).__saidAt = performance.now(); };
     ss.cancel = () => {};
   });
   await page.setViewportSize({ width: 1280, height: 720 });
@@ -78,18 +79,18 @@ test('picture-first entry: portraits, spoken names, E key picture, first-visit h
   await neuro.locator('xpath=..').locator('.lspeak').click();
   expect(await said()).toEqual(['Brain lab']);
   await offCards(); // the click left the pointer where a neighbouring card can slide under it
-  // keyboard focus speaks once after 600 ms (not at once)
-  await page.evaluate(() => { (window as any).__said.length = 0; });
-  await page.keyboard.press('Shift'); await neuro.focus();
-  await page.waitForTimeout(300); expect(await said()).toEqual([]);
-  await page.waitForTimeout(500); expect(await said()).toEqual(['Brain lab']);
+  // keyboard focus and hover speak once, 600 ms after they began and not before. The page's own clock measures the wait:
+  // a slow CI runner may answer late, and then sleeping in the test and looking at `said` would fail for no reason.
+  await neuro.evaluate(el => { for (const ev of ['focus', 'pointerenter']) el.addEventListener(ev, () => { (window as any).__beganAt = performance.now(); }); });
+  const speaksAfterDwell = async (begin: () => Promise<void>) => {
+    await page.evaluate(() => { const w = window as any; w.__said.length = 0; w.__beganAt = w.__saidAt = Number.NaN; });
+    await begin();
+    await expect.poll(said, { timeout: 15_000 }).toEqual(['Brain lab']);
+    expect(await page.evaluate(() => (window as any).__saidAt - (window as any).__beganAt)).toBeGreaterThanOrEqual(HOVER_DWELL_MS - 20);
+  };
+  await speaksAfterDwell(async () => { await page.keyboard.press('Shift'); await neuro.focus(); });
   await neuro.blur();
-  await page.evaluate(() => { (window as any).__said.length = 0; });
-  await neuro.hover();
-  await page.waitForTimeout(300);
-  expect(await said()).toEqual([]); // not before 600 ms
-  await page.waitForTimeout(500);
-  expect(await said()).toEqual(['Brain lab']);
+  await speaksAfterDwell(() => neuro.hover());
   expect(errors).toEqual([]);
   await srv.stop();
 });
