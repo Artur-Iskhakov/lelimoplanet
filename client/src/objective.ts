@@ -4,6 +4,8 @@ import * as THREE from 'three';
 import { heightAt } from '../../shared/terrain';
 import { ARRIVED, type Target } from '../../shared/objective';
 
+/** the map and the mission cards take this much of the right side: an off-screen marker stops before them */
+const HUD_R = 330;
 const hexCss = (c: number) => '#' + c.toString(16).padStart(6, '0');
 
 function beamTexture() {
@@ -56,13 +58,14 @@ export class ObjectiveView {
   update(me: { x: number; y: number; z: number }, time: number, hidden: boolean) {
     const t = this.target;
     const d = t ? Math.hypot(t.x - me.x, t.z - me.z) : 0;
-    const show = !!t && !this.off && !hidden && d > ARRIVED;
+    const near0 = t?.kind === 'coin' ? 2.5 : ARRIVED; // a coin is small: its light stays until you almost touch it
+    const show = !!t && !this.off && !hidden && d > near0;
     this.group.visible = show; this.marker.classList.toggle('hidden', !show); this.pill.classList.toggle('hidden', !show);
     if (!show || !t) return;
     const gy = Math.max(heightAt(t.x, t.z), -0.5);
     this.group.position.set(t.x, gy, t.z);
     const pulse = 0.75 + Math.sin(time * 3) * 0.25;
-    const near = Math.min(1, (d - ARRIVED) / 25); // fades as you arrive
+    const near = Math.min(1, (d - near0) / 25); // fades as you arrive
     this.mats[0].opacity = 0.85 * pulse * (0.3 + 0.7 * near);
     this.mats[1].opacity = 0.32 * pulse * (0.3 + 0.7 * near);
     this.mats[2].opacity = 0.7 * pulse;
@@ -84,7 +87,7 @@ export class ObjectiveView {
       const cx = W / 2, cy = (M + H - MB) / 2, dx = x - cx, dy = y - cy;
       ang = Math.atan2(dx, -dy);
       const k = Math.min((W / 2 - M) / Math.max(1e-3, Math.abs(dx)), ((H - MB - M) / 2) / Math.max(1e-3, Math.abs(dy)));
-      x = cx + dx * Math.min(1, k); y = cy + dy * Math.min(1, k);
+      x = Math.min(cx + dx * Math.min(1, k), W > 900 ? W - HUD_R : W); y = cy + dy * Math.min(1, k);
     }
     this.marker.classList.toggle('off', off);
     this.marker.style.transform = `translate(${x.toFixed(0)}px, ${y.toFixed(0)}px)`;

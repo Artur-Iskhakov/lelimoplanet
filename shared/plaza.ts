@@ -28,6 +28,25 @@ export const CRATES = [{ x: -4.2, z: -12.6, rot: 0.25, s: 1 }, { x: -5.5, z: -12
 export const CHARGER = { x: -6.3, z: -6.4, rot: 0.8 };
 export const SOLAR = [{ x: -9.4, z: -10.2, rot: 0.9 }, { x: -6.8, z: -12.0, rot: 0.9 }]; // panel facing the sun side, post at the centre
 
+/** Where a scout lands: spots (degrees on the 7 m landing circle) whose first camera view is clear. From the rest of the circle the
+ *  shop's awning, the landing pod or a pylon stands between the camera and the scout (tests/shared/plaza.test.ts checks these). */
+export const LANDING_DEG = [305, 309, 313, 317, 321];
+export function landingSpot(rnd: () => number) {
+  const a = (LANDING_DEG[Math.min(LANDING_DEG.length - 1, Math.floor(rnd() * LANDING_DEG.length))] * Math.PI) / 180;
+  return { x: Math.cos(a) * 7, z: Math.sin(a) * 7 + 3 };
+}
+
+/** The awning of the Levi Shop is a wide roof with a dark ceiling: a chase camera that ends under it (or behind it) sees only black.
+ *  Returns how far behind the player the camera may be. Under the roof itself (at the counter) nothing changes. */
+export const SHOP_ROOF_R = 6;
+export function camClearOfShop(x: number, z: number, yaw: number, dist: number, flat = 1) {
+  const ox = x - SHOP_POS.x, oz = z - SHOP_POS.z, c = ox * ox + oz * oz - SHOP_ROOF_R * SHOP_ROOF_R;
+  if (c <= 0) return dist; // the player is under the roof
+  const b = -(ox * Math.sin(yaw) + oz * Math.cos(yaw)), d = b * b - c; // the ray goes backwards from the player
+  if (b >= 0 || d <= 0) return dist;
+  return Math.min(dist, Math.max(2.2, (-b - Math.sqrt(d)) / Math.max(0.2, flat)));
+}
+
 /** Solid circles of the plaza props (pod and shop keep their old ones in world.ts). */
 export const PLAZA_SOLIDS: { x: number; z: number; r: number }[] = [
   ...PYLONS.map(p => ({ x: p.x, z: p.z, r: 0.3 })),

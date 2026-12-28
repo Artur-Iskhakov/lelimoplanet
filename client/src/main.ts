@@ -12,7 +12,7 @@ import { Net } from './net';
 import { Fx } from './fx';
 import { CALM_LOCK_HINT, isCalmLocked, isCalm, isMuted, onCalmChange, setCalm, setMuted } from './calm';
 import { initAudio, music, sfx, toggleMute } from './audio';
-import { GAME_VERSION, INPUT_HZ, PLAYER, RANGE, SHOP_POS, INTRO_CAM, CAM_DEFAULT, introCamYaw, labDist, WORLD_HALF, SAFE_RADIUS, SUIT_COLORS, VISOR_COLORS, VOLCANO, ICE, LAVA_Y } from '../../shared/config';
+import { GAME_VERSION, INPUT_HZ, PLAZA_HEIGHT, PLAYER, RANGE, SHOP_POS, INTRO_CAM, CAM_DEFAULT, introCamYaw, labDist, WORLD_HALF, SAFE_RADIUS, SUIT_COLORS, VISOR_COLORS, VOLCANO, ICE, LAVA_Y } from '../../shared/config';
 import { SPECIES } from '../../shared/species';
 import { speak } from './ui/speak';
 import { GROWNUP_LINE, PORTRAIT_HEROES, REAL_NAME_HINT, heroSpeech, newEPrompt, stepEPrompt, E_VOICE } from '../../shared/picture';
@@ -35,7 +35,7 @@ import { LEVELS } from '../../shared/learning/types';
 import { TOY_GAMES, TOY_HOME_PORTAL, TOY_PORTAL, TOY_STATIONS, onToy } from '../../shared/toymoon';
 import { clanOfName, relOf, ui } from './ui/store';
 import { closeDelete, closeGrownUps } from './ui/grownups';
-import { INTRO, NEWS_VERSION, closeNews } from './ui/guide';
+import { INTRO, NEWS_VERSION, TUTORIAL, closeNews, nextTutorial } from './ui/guide';
 import { MODULE_BY_ID, REINFORCE_ORE, repairCost } from '../../shared/buildings';
 import { levelRules, rocketLevel } from '../../shared/levels';
 import { TECH } from '../../shared/learning/tech';
@@ -44,6 +44,8 @@ import { ARRIVED, pickObjective, type Pt } from '../../shared/objective';
 import { buildingCard } from '../../shared/buildingInfo';
 import { ObjectiveView } from './objective';
 import { forgetLabFly, startNeuroBridge } from './neuroBridge';
+import { POD_POS, camClearOfShop } from '../../shared/plaza';
+import { IntroSpace, SPACE_PANELS } from './introSpace';
 import { FlyPets, PET_BAND_KEY, PET_KEY, PET_TRICK_KEY, petText } from './flyPet';
 import { petBandNext, petToggle, petTrick } from './ui/flypet';
 import { packPet } from '../../shared/flypet';
@@ -91,6 +93,9 @@ setPassable(id => { const e = base.mods.get(id); if (e?.p.type !== 'gate') retur
 models.onReady(() => { const t0 = performance.now(); base.batch.rebuildAll(); const t1 = performance.now(); world.useModels(); console.log(`models applied: buildings ${Math.round(t1 - t0)} ms, trees ${Math.round(performance.now() - t1)} ms`); });
 base.clanTag = id => { const c = ui.state.clans.find(x => x.id === id); return c ? { tag: c.tag, color: c.color } : undefined; };
 let myName = '';
+/** title screen: where the hero stands (the Institute is behind it) and how long it still waves after a pick */
+const TITLE_HERO = { x: 4, z: 9.2 };
+let titleWave = 1.6;
 /** ☠️ where a monster siege is going on (for the minimap) */
 let siegeAt: { x: number; z: number } | null = null;
 /** 🔭 where the next siege wave comes from; ⏩ bonus for calling it now (0 = can't) */
@@ -208,7 +213,7 @@ let species = Math.min(SPECIES.length - 1, Math.max(0, parseInt(store.get('speci
   const box = $('f-species'), label = $('f-species-name'), pbox = $('f-portraits');
   const say = () => { label.textContent = SPECIES[species].name + (species && engine.preset === 'low' ? ' (shown on Medium/High graphics)' : ''); };
   const mark = () => { for (const el of [...box.querySelectorAll<HTMLElement>('button'), ...pbox.querySelectorAll<HTMLElement>('button')]) el.classList.toggle('on', +el.dataset.i! === species); pbox.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(+(b as HTMLElement).dataset.i! === species))); };
-  const pick = (i: number, voice: boolean) => { species = i; store.set('species', String(species)); mark(); myAvatar.setSpecies(species); say(); whyWorldSpecies(species); if (voice) speak(heroSpeech(species)); };
+  const pick = (i: number, voice: boolean) => { species = i; if (voice) titleWave = 1.6; store.set('species', String(species)); mark(); myAvatar.setSpecies(species); say(); whyWorldSpecies(species); if (voice) speak(heroSpeech(species)); };
   const hint = $('f-name-hint'); hint.textContent = REAL_NAME_HINT;
   // spoken for non-readers when the callsign box gets focus (once per focus)
   $('f-name').addEventListener('focus', () => speak(GROWNUP_LINE + ' ' + REAL_NAME_HINT));
@@ -246,8 +251,8 @@ async function join() {
   const btn = $<HTMLButtonElement>('f-join');
   $('f-err').textContent = '';
   const name = fName.value.trim(), pin = fPin.value.trim(), pass = fPass.value.trim();
-  if (!/^[A-Za-z0-9_ -]{2,16}$/.test(name)) { $('f-err').textContent = 'Callsign: 2–16 letters or numbers.'; return; }
-  if (!/^\d{4,6}$/.test(pin)) { $('f-err').textContent = 'PIN must be 4–6 digits. Remember it — it protects your coins!'; return; }
+  if (!/^[A-Za-z0-9_ -]{2,16}$/.test(name)) { $('f-err').textContent = 'Callsign: 2–16 letters or numbers.'; fName.focus(); return; }
+  if (!/^\d{4,6}$/.test(pin)) { $('f-err').textContent = 'PIN must be 4–6 digits. Remember it — it protects your coins!'; fPin.focus(); return; }
   btn.disabled = true; btn.textContent = 'CONNECTING…';
   try {
     await connect({ t: 'join', name, pin, pass, ver: GAME_VERSION, suit, visor, species, little: fLittle.checked });
@@ -329,7 +334,7 @@ function wireNet(n: Net) {
     applyYou(m.you, true);
     $('login').classList.add('hidden'); $('hud').classList.remove('hidden');
     music?.setVolume(parseFloat(store.get('music') || '0.5')); music?.start();
-    engine.renderer.domElement.requestPointerLock?.();
+    if (ui.state.intro < 0) lock(); // during the story the mouse stays free: its bubble and buttons are clicked
   });
   n.on('snap', m => {
     const now = performance.now();
@@ -613,6 +618,7 @@ function applyYou(y: YouState, first = false) {
   $('h-super').innerHTML = `<div style="width:${sc}%"></div><span>${sc >= 100 ? '💥 SUPER READY — press 1' : `SUPER ${sc}%`}</span>`;
   $('h-super').classList.toggle('full', sc >= 100);
   const m = y.mission;
+  document.body.classList.toggle('newbie', isNewbie(y));
   const num = (prog: number, count: number, unit?: string) => unit ? `${prog} / ${count} ${unit}` : `${prog}/${count}`;
   const step = m.kind === 'steps' && m.parts ? ` · step ${m.parts.findIndex(q => q.at === 'now') + 1} of ${m.parts.length}` : '';
   // mission engine v2: "any ONE way" missions list every way with its own little bar
@@ -628,6 +634,9 @@ function applyYou(y: YouState, first = false) {
   if (!$('trade').classList.contains('hidden')) renderTrade();
   if (crewOpen) renderCrew();
 }
+
+/** 🐣 The first three missions: only what a new scout needs is on the screen (no colony plan, team quest, battle or trade yet). */
+const isNewbie = (y: YouState) => y.mission.n <= 3;
 
 // ---------------- UI helpers ----------------
 function esc(s: string) { return s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!)); }
@@ -763,7 +772,7 @@ function openPanel(id: 'shop' | 'menu' | 'trade' | 'crewp') {
   if (document.pointerLockElement) document.exitPointerLock();
 }
 function closePanels() { $('m-delete-note').classList.add('hidden'); ['shop', 'menu', 'trade', 'crewp'].forEach(i => $(i).classList.add('hidden')); crewOpen = 0; lock(); }
-function lock() { engine.renderer.domElement.requestPointerLock?.(); }
+function lock() { const r = engine.renderer.domElement.requestPointerLock?.() as Promise<void> | undefined; r?.catch?.(() => { /* no click yet: the next click on the game locks the mouse */ }); }
 $('shop-close').onclick = closePanels;
 $('m-resume').onclick = closePanels;
 $('m-progress').onclick = () => { closePanels(); openProgress(); if (document.pointerLockElement) document.exitPointerLock(); };
@@ -823,9 +832,9 @@ function renderAbilities() {
   if (lv('hoverboard')) html += slot('🛹', 'H', { on: !!(myFlags & F.Hover), level: lv('hoverboard') });
   if (lv('rover')) html += slot('🚙', 'Z', { on: me.driving || !!riding, level: lv('rover') });
   if (lv('teleport')) html += slot('🔮', 'X', { cdEnd: cdEnds.teleport, cdTotal: me.st.teleportCd, level: lv('teleport') });
-  html += slot('⚔️', 'B', { on: you.battle, red: true });
+  if (!isNewbie(you) || you.battle) html += slot('⚔️', 'B', { on: you.battle, red: true });
   html += slot('✋', 'V');
-  html += slot('🤝', 'T');
+  if (!isNewbie(you)) html += slot('🤝', 'T');
   const el = $('abilities'); if (el.innerHTML !== html) el.innerHTML = html;
   const safe = Math.hypot(me.x, me.z) < SAFE_RADIUS;
   const st: string[] = [];
@@ -913,26 +922,31 @@ let introT = 0, introPanel = -1, tutorialPending = false;
  *  0 = off (the player took the camera), 1 = waiting for the first step, 2 = easing in. */
 let introEase = 0, introLift = 0, introWait = 0;
 const INTRO_TOTAL = INTRO.reduce((s, p) => s + p.secs, 0);
+const INTRO_SPACE = INTRO.slice(0, SPACE_PANELS).reduce((s, p) => s + p.secs, 0);
+/** the story's first panels play in space (introSpace.ts); it exists only while they are shown */
+let introSpace: IntroSpace | null = null;
 const introPath = new THREE.CatmullRomCurve3([
-  new THREE.Vector3(260, 420, 620), new THREE.Vector3(120, 260, 380), new THREE.Vector3(180, 120, 120),
-  new THREE.Vector3(60, 40, 70), new THREE.Vector3(24, 10, 26), new THREE.Vector3(8, 4.5, 16),
+  new THREE.Vector3(46, 30, 44), new THREE.Vector3(32, 13, 28), new THREE.Vector3(24, 7, 21), new THREE.Vector3(12, 5, 18), new THREE.Vector3(8, 4.5, 16),
 ]);
 const introLook = new THREE.CatmullRomCurve3([
-  new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 0, 0), new THREE.Vector3(228, 20, -132),
-  new THREE.Vector3(11, 2, 9), new THREE.Vector3(11, 3, 9), new THREE.Vector3(0, 3, 0),
+  new THREE.Vector3(11, 4, 9), new THREE.Vector3(11, 4, 9), new THREE.Vector3(8, 4, 6), new THREE.Vector3(0, 3.6, 2), new THREE.Vector3(-2, 3.6, 2),
 ]);
 function introCamera(dt: number) {
   introT += dt;
   if (ui.state.intro !== introPanel) { // a new comic panel: play its effect
     introPanel = ui.state.intro;
     introT = INTRO.slice(0, introPanel).reduce((s, p) => s + p.secs, 0);
-    if (introPanel === 2) { sfx.whoosh(); fx.meteor(150, heightAt(150, 60), 60, 4, () => { engine.shake(0.6); sfx.boom(1); }); } // the meteor storm plays even with the voice off
-    if (introPanel === 3) { engine.shake(0.8); sfx.boom(1); }
+    if (introPanel === 2) { sfx.whoosh(); setTimeout(() => { if (ui.state.intro === 2) sfx.boom(1); }, 3000); } // the meteor storm plays even with the voice off
+    if (introPanel === 3) { engine.shake(0.8); sfx.boom(1); fx.impact(POD_POS.x, heightAt(POD_POS.x, POD_POS.z), POD_POS.z); }
   }
-  const k = Math.min(1, introT / INTRO_TOTAL);
+  if (introPanel < SPACE_PANELS) {
+    introSpace ??= new IntroSpace();
+    introSpace.update(introPanel, introT - INTRO.slice(0, introPanel).reduce((s, p) => s + p.secs, 0), engine.camera.aspect, isCalm());
+    return;
+  }
+  const k = Math.max(0, Math.min(1, (introT - INTRO_SPACE) / (INTRO_TOTAL - INTRO_SPACE)));
   const e = k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2; // ease in-out
   engine.camera.position.copy(introPath.getPoint(e));
-  if (introPanel === 2) engine.camera.position.x += Math.sin(introT * 40) * 0.6;
   engine.camera.lookAt(introLook.getPoint(e));
 }
 let tut0 = { x: 0, z: 0, coins: 0, zaps: 0 };
@@ -951,9 +965,13 @@ function showHint(id: string, text: string) {
 function guideTick(dt: number) {
   // tutorial steps that finish by themselves
   const st = ui.state.tutorial;
-  if (st === 0 && Math.hypot(me.x - tut0.x, me.z - tut0.z) > 8) { ui.set({ tutorial: 1 }); tut0.coins = you?.coins ?? 0; }
+  if (st === 0 && Math.hypot(me.x - tut0.x, me.z - tut0.z) > 8) { ui.set({ tutorial: 1, tutCoins: 0 }); } // coins picked up on these first steps count too
+
+  if (st === 1) { const n = Math.max(0, Math.min(3, (you?.coins ?? 0) - tut0.coins)); if (n !== ui.state.tutCoins) ui.set({ tutCoins: n }); }
   if (st === 1 && (you?.coins ?? 0) - tut0.coins >= 3) { ui.set({ tutorial: 2 }); tut0.zaps = zapsSent; }
   if (st === 2 && zapsSent > tut0.zaps) ui.set({ tutorial: 3 });
+  if (st === 3 && !$('shop').classList.contains('hidden')) ui.set({ tutorial: 4 });
+  if (st === 4 && ui.state.labOpen) ui.set({ tutorial: 5 });
   // smart hints
   if (ui.state.hint && performance.now() - hintShownAt > 12_000) ui.set({ hint: null });
   hintAcc += dt; if (hintAcc < 2) return; hintAcc = 0;
@@ -1046,6 +1064,7 @@ window.addEventListener('keydown', e => {
   if (e.code === 'KeyP') { openProgress(); if (document.pointerLockElement) document.exitPointerLock(); keys.clear(); return; } // 📈 progress and goals
   if (e.code === 'KeyT') { if (!$('trade').classList.contains('hidden')) closePanels(); else if (!panelOpen()) openPanel('trade'); return; }
   if (panelOpen()) return;
+  if (e.code === 'Enter' && ui.state.intro < 0 && TUTORIAL[ui.state.tutorial]?.enter) { e.preventDefault(); if (!e.repeat) nextTutorial(); return; } // the mouse is locked in the game: the tutorial goes on with a key
   if (e.code === 'Enter') { chatOpen = true; chatIn.classList.remove('hidden'); setTimeout(() => chatIn.focus(), 0); keys.clear(); return; }
   if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) jumpPressed = true; }
   if (!e.repeat) {
@@ -1188,7 +1207,10 @@ function pickTarget() {
   if (ev === 'chest' || ev === 'crystal') for (const it of items.values()) { if (it.kind === ItemKind.Chest) chests.push(it); else if (it.kind === ItemKind.Crystal) crystals.push(it); }
   const players: Pt[] = [];
   if (ev === 'highfive') for (const r of remotes.values()) if (!(r.snap[10] & F.Invisible)) players.push({ x: r.av.root.position.x, z: r.av.root.position.z });
-  return pickObjective({ me, planet, ev, seen: you?.mission.seen, siege: siegeAt, alarm, meteor, boss, bots: bl, chests, crystals, camps, players, peaks: PEAKS, biomes: AREAS, biomeNames: BIOME_NAMES });
+  const coinList: Pt[] = [];
+  if (ev === 'coin' && you && isNewbie(you)) for (const it of items.values()) if (it.kind === ItemKind.Coin && biomeAt(it.x, it.z) <= 2) coinList.push(it);
+  const guide = ui.state.tutorial === 3 ? 'shop' : ui.state.tutorial === 4 ? 'lab' : null;
+  return pickObjective({ me, planet, ev, guide, coins: coinList, seen: you?.mission.seen, siege: siegeAt, alarm, meteor, boss, bots: bl, chests, crystals, camps, players, peaks: PEAKS, biomes: AREAS, biomeNames: BIOME_NAMES });
 }
 function drawMinimap() {
   mm.save(); mm.clearRect(0, 0, MAP, MAP);
@@ -1338,10 +1360,11 @@ function frame(ts?: number) {
     // camera: smooth follow, FOV kick when fast
     const target = new THREE.Vector3(me.x, me.y + 1.65, me.z);
     const cp = Math.cos(me.camPitch);
+    const camD = target.y + Math.sin(me.camPitch) * me.camDist < PLAZA_HEIGHT + 7 ? camClearOfShop(me.x, me.z, me.camYaw, me.camDist, cp) : me.camDist; // above the roof the view is free
     const want = new THREE.Vector3(
-      target.x - Math.sin(me.camYaw) * cp * me.camDist,
-      target.y + Math.sin(me.camPitch) * me.camDist,
-      target.z - Math.cos(me.camYaw) * cp * me.camDist);
+      target.x - Math.sin(me.camYaw) * cp * camD,
+      target.y + Math.sin(me.camPitch) * camD,
+      target.z - Math.cos(me.camYaw) * cp * camD);
     want.y = Math.max(want.y, heightAt(want.x, want.z) + 0.6, 0.5);
     camPos.lerp(want, 1 - Math.exp(-dt * 16));
     engine.camera.position.copy(camPos);
@@ -1354,6 +1377,9 @@ function frame(ts?: number) {
     engine.camera.updateProjectionMatrix();
     focus.set(me.x, me.y, me.z);
     if (ui.state.intro >= 0) introCamera(dt);
+    else if (introPanel >= 0) { introPanel = -1; if (!panelOpen()) lock(); } // the story is over: the mouse turns the camera now
+    if (introSpace && (ui.state.intro < 0 || ui.state.intro >= SPACE_PANELS)) { introSpace.dispose(); introSpace = null; }
+    if (ui.state.intro >= 0) { /* the tutorial waits */ }
     else if (tutorialPending) { tutorialPending = false; startTutorial(); }
     guideTick(dt);
 
@@ -1416,10 +1442,16 @@ function frame(ts?: number) {
       music.setMood(danger ? 'fight' : env.dayFactor < 0.3 ? 'night' : 'day');
     }
   } else {
-    const a = t * 0.05;
-    engine.camera.position.set(Math.sin(a) * 46, 14 + Math.sin(t * 0.2) * 2, Math.cos(a) * 46);
-    engine.camera.lookAt(0, 5, 0);
-    focus.set(0, 2, 0);
+    // title screen: YOUR hero stands on the plaza next to the form, so every colour and hero is seen at once
+    const hy = heightAt(TITLE_HERO.x, TITLE_HERO.z), sway = isCalm() ? 0 : Math.sin(t * 0.25) * 0.35;
+    myAvatar.root.visible = true;
+    myAvatar.root.position.set(TITLE_HERO.x, hy, TITLE_HERO.z);
+    myAvatar.root.rotation.y = Math.PI / 2 - 0.12 + sway * 0.3;
+    titleWave = Math.max(0, titleWave - dt);
+    myAvatar.animate(Anim.Idle, t, dt, 0, 0, titleWave, 0);
+    engine.camera.position.set(TITLE_HERO.x + 4.3, hy + 1.75, TITLE_HERO.z + 1.9 + sway);
+    engine.camera.lookAt(TITLE_HERO.x, hy + 1.35, TITLE_HERO.z + 1.75);
+    focus.set(TITLE_HERO.x, hy, TITLE_HERO.z);
   }
   env.update(dt, engine.camera, focus);
   engine.followLight(focus.x, focus.y, focus.z, env.lightDir);
@@ -1508,10 +1540,11 @@ function frame(ts?: number) {
       if (perfHud) perfTargets.push({ renderer: engine.renderer, scene: built.scene });
     }).catch(e => { console.error('Institute interior failed to load; the hub stays over the plaza', e); interiorLoading = false; });
   }
-  engine.interior = inInstitute && interior ? interior : null;
-  engine.renderer.domElement.dataset.view = engine.interior ? 'institute' : 'plaza';
-  document.body.classList.toggle('in-interior', !!engine.interior);
-  if (engine.interior && interior) { const pr = document.querySelector('#lab .panel.lab'); interior.update(t, isCalm(), pr ? pr.getBoundingClientRect().left : undefined); }
+  engine.interior = introSpace ?? (inInstitute && interior ? interior : null);
+  if (introSpace) engine.renderer.toneMappingExposure = 0.85; // space looks the same at any time of day
+  engine.renderer.domElement.dataset.view = introSpace ? 'space' : engine.interior ? 'institute' : 'plaza';
+  document.body.classList.toggle('in-interior', !!engine.interior && !introSpace);
+  if (engine.interior && interior && !introSpace) { const pr = document.querySelector('#lab .panel.lab'); interior.update(t, isCalm(), pr ? pr.getBoundingClientRect().left : undefined); }
   perfHud?.begin();
   engine.render(dt);
   perfHud?.frame(performance.now());
