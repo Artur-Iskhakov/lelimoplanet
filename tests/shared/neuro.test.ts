@@ -64,6 +64,7 @@ describe('🧠 How a Fly Learns — lesson', () => {
     const n = TECH_BY_ID.neuro;
     expect(n).toMatchObject({ title: 'How a Fly Learns', icon: '🧠', branch: 'neuro', topic: 'neuro', cost: 0, requires: [], unlocks: [] });
     expect(n.perk).toMatch(/Neuro Lab/);
+    expect(neuroText('wormcase', { stars: 3, first: true, why: 'first', left: 5 })).toMatch(/Worm Lab.*\+3/);
     expect(TOPIC_NODE.neuro).toBe('neuro');
   });
   it('uses the real FlyWire numbers', () => {
@@ -118,8 +119,9 @@ describe('🪰 Neuro Lab → Molly Stars rules', () => {
     expect(neuroAward(S, 'tmaze', true, '2026-11-21')).toMatchObject({ stars: 0, why: 'cap', left: 0 });
     expect(neuroAward(S, 'tmaze', true, '2026-11-22')).toMatchObject({ stars: 1, why: 'repeat', left: NEURO_DAILY_CAP - 1 }); // a new day
     expect(S.kinds).toEqual([...NEURO_KINDS]);
-    expect(S.n).toBe(5 + 1 + 8 + 2);
+    expect(S.n).toBe(NEURO_KINDS.length + 1 + 8 + 2);
     for (const why of ['first', 'repeat', 'cap', 'research'] as const) expect(neuroText('apl', { stars: 1, first: why === 'first', why, left: 2 })).toMatch(/Neuro Lab/);
+    expect(neuroText('wormcase', { stars: 3, first: true, why: 'first', left: 5 })).toMatch(/Worm Lab.*\+3/);
   });
   it('the client message is validated', () => {
     expect(parseClientMsg('{"t":"neuro","kind":"tmaze","ts":1763750000000}')).toEqual({ t: 'neuro', kind: 'tmaze', ts: 1763750000000 });

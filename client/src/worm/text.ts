@@ -87,6 +87,7 @@ export const CHALFIE: readonly ChalfieRow[] = [
   { kill: ['AVB', 'PVC'], head: ['back'], tail: ['none'], real: { en: 'no forward wave along the body', ru: 'волна вперёд по телу не идёт' } },
   { kill: ['AVD'], head: ['back'], tail: ['faster'], misses: 'head', real: { en: 'an adult still answers at the front, but soon stops answering', ru: 'взрослый ещё отвечает спереди, но быстро перестаёт' } },
   { kill: ['ALM'], head: ['none', 'stop'], tail: ['faster'], misses: 'head', real: { en: 'only a weak answer at the front', ru: 'спереди отвечает слабо' } },
+  { kill: ['AVM'], head: ['back'], tail: ['faster'], misses: 'head', real: { en: 'still answers at the front (ALM is enough)', ru: 'спереди всё ещё отвечает (хватает ALM)' } },
 ];
 
 /** the "For grown-ups" fold */

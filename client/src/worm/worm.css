@@ -101,3 +101,12 @@ button:focus-visible, .wl-about:focus-visible { outline: 3px solid #ffd54a; outl
   .wl-node { width: 74px; min-height: 70px; } .wl-node svg { width: 30px; height: 30px; } .wl-node b { font-size: 12px; }
   .wl-says img { width: 40px; height: 40px; } .wl-says p { font-size: 16px; } .wl-btn { min-width: 98px; min-height: 74px; padding: 6px 8px; font-size: 15px; } .wl-btn svg { max-width: 66px; } .wl-seen { width: 84px; font-size: 13px; } .wl-seen svg { width: 52px; }
 }
+/* a phone on its side: the card stays right, the buttons go to the left of it */
+@media (max-height: 480px) {
+  .wl-top { top: 6px; } .wl-mode { min-height: 50px; font-size: 13px; } .wl-mode svg:first-child { width: 26px; height: 26px; }
+  .wl-side { width: 236px; top: 64px; } .wl-zoom { top: 64px; } .wl-node { width: 72px; min-height: 66px; } .wl-node svg { width: 28px; height: 28px; } .wl-node b { font-size: 12px; }
+  .wl-bottom { left: 12px; right: 260px; transform: none; width: auto; max-width: none; bottom: 8px; gap: 6px; }
+  .wl-says { padding: 3px 6px; } .wl-says img { width: 38px; height: 38px; } .wl-says p { font-size: 16px; }
+  .wl-btn { min-width: 90px; min-height: 66px; padding: 4px 8px; font-size: 14px; } .wl-btn svg { max-width: 58px; max-height: 32px; } .wl-row { min-height: 70px; gap: 6px; flex-wrap: nowrap; } .wl-seen { width: 74px; font-size: 12px; } .wl-seen svg { width: 42px; height: 27px; }
+  .wl-cell { min-height: 150px; padding: 8px 12px; } .wl-cell h2 { font-size: 24px; } .wl-cell li { min-height: 20px; }
+}

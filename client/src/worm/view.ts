@@ -99,9 +99,9 @@ export class WormView {
         float n(vec2 q){ vec2 i = floor(q), f = fract(q); f = f*f*(3.-2.*f); return mix(mix(h(i), h(i+vec2(1,0)), f.x), mix(h(i+vec2(0,1)), h(i+vec2(1,1)), f.x), f.y); }
         void main(){
           float r = length(p) / R, a = n(p*.35)*.6 + n(p*1.3)*.3 + n(p*5.)*.1;
-          vec3 c = mix(vec3(.030,.075,.115), vec3(.055,.125,.165), a);
-          c += vec3(.03,.075,.085) * smoothstep(1., .2, r);
-          c += vec3(.10,.24,.28) * smoothstep(.955, 1., r);
+          vec3 c = mix(vec3(.0035,.0095,.019), vec3(.007,.020,.034), a);
+          c += vec3(.002,.009,.013) * smoothstep(1., .2, r);
+          c += vec3(.03,.09,.12) * smoothstep(.955, 1., r);
           gl_FragColor = vec4(c, 1.);
           #include <colorspace_fragment>
         }`,
@@ -147,7 +147,8 @@ export class WormView {
         }`,
       fragmentShader: /* glsl */`
         uniform vec3 col; uniform float fill, rim; varying vec3 vN, vV;
-        void main(){ float f = 1. - abs(dot(normalize(vN), normalize(vV))); gl_FragColor = vec4(col, .5 * (fill + rim * f * f * f)); #include <colorspace_fragment>
+        void main(){ float f = 1. - abs(dot(normalize(vN), normalize(vV))); gl_FragColor = vec4(col, .5 * (fill + rim * f * f * f));
+          #include <colorspace_fragment>
         }`,
     }));
     m.frustumCulled = false; m.renderOrder = order;
@@ -159,12 +160,12 @@ export class WormView {
     return g;
   }
   private cellMaterial(vs: string, fs: string) {
-    return new THREE.ShaderMaterial({ uniforms: this.uni, transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, vertexShader: vs, fragmentShader: fs });
+    return new THREE.ShaderMaterial({ uniforms: this.uni, transparent: true, depthWrite: false, depthTest: false, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, side: THREE.DoubleSide, vertexShader: vs, fragmentShader: fs });
   }
   private makeFibres(data: WormData) {
     const a: number[] = [], b: number[] = [], id: number[] = [], col: number[] = [], c = new THREE.Color();
     data.neurons.forEach((n, i) => {
-      c.set(COLORS[family(n.n)]);
+      c.set(COLORS[family(n.n)]).convertLinearToSRGB();
       for (const l of n.l) for (let k = 0; k + 5 < l.length; k += 3) {
         const cut = Math.max(1, Math.ceil(Math.abs(l[k + 3] - l[k]) / 0.02)); // short pieces, so a fibre bends with the body
         const at = (f: number, o: number) => l[k + o] + (l[k + 3 + o] - l[k + o]) * f;
@@ -181,25 +182,25 @@ export class WormView {
         vec4 q = texelFetch(act, ivec2(int(id + .5), 0), 0); // r = glow, g = base light
         vec4 A = projectionMatrix * viewMatrix * vec4(bodyPos(a), 1.), B = projectionMatrix * viewMatrix * vec4(bodyPos(b), 1.);
         vec2 d = (B.xy / B.w - A.xy / A.w) * res; d = length(d) > .001 ? normalize(d) : vec2(1., 0.);
-        float w = px * (1.7 + 3.2 * q.r); vec4 P = position.x < 0. ? A : B;
+        float w = px * (1.5 + 4. * q.r); vec4 P = position.x < 0. ? A : B;
         P.xy += (vec2(-d.y, d.x) * position.y * w) / res * 2. * P.w * .5;
-        vC = mix(col, vec3(1.), q.r * .35); vA = q.g + q.r * .75; vS = position.y; gl_Position = P;
-      }`, 'varying vec3 vC; varying float vS, vA; void main(){ float s = 1. - abs(vS); gl_FragColor = vec4(vC, vA * (s * s * .7 + smoothstep(.45, .9, s) * .6));\n#include <colorspace_fragment>\n}'));
+        vC = mix(col, vec3(1.), q.r * .35); vA = q.g + q.r * .8; vS = position.y; gl_Position = P;
+      }`, 'varying vec3 vC; varying float vS, vA; void main(){ float s = 1. - abs(vS), k = min(1., vA * smoothstep(0., .8, s)); gl_FragColor = vec4(vC * k, k * .55);\n}'));
     m.frustumCulled = false; m.renderOrder = 4;
     return m;
   }
   private makeSomas(data: WormData) {
     const g = this.quad(), n = data.neurons.length, p = new Float32Array(n * 3), id = new Float32Array(n), col = new Float32Array(n * 3), c = new THREE.Color();
-    data.neurons.forEach((x, i) => { p.set(x.p, 3 * i); id[i] = i; c.set(COLORS[family(x.n)]); col.set([c.r, c.g, c.b], 3 * i); });
+    data.neurons.forEach((x, i) => { p.set(x.p, 3 * i); id[i] = i; c.set(COLORS[family(x.n)]).convertLinearToSRGB(); col.set([c.r, c.g, c.b], 3 * i); });
     g.setAttribute('a', new THREE.InstancedBufferAttribute(p, 3)); g.setAttribute('id', new THREE.InstancedBufferAttribute(id, 1)); g.setAttribute('col', new THREE.InstancedBufferAttribute(col, 3));
     g.instanceCount = n;
     const m = new THREE.Mesh(g, this.cellMaterial(`${POSE}
       attribute vec3 a, col; attribute float id; uniform sampler2D act; varying vec3 vC; varying vec2 vP; varying float vA, vG;
       void main(){
         vec4 q = texelFetch(act, ivec2(int(id + .5), 0), 0); vec4 P = viewMatrix * vec4(bodyPos(a), 1.);
-        float s = .085 * (1. + 1.5 * q.r + 1.2 * q.b); P.xy += position.xy * s * 2.2;
-        vP = position.xy * 2.2; vC = mix(col, vec3(1.), .15 + q.r * .35); vA = q.g; vG = q.r; gl_Position = projectionMatrix * P;
-      }`, 'varying vec3 vC; varying vec2 vP; varying float vA, vG; void main(){ float d = length(vP); float core = smoothstep(1., .72, d), halo = exp(-d * d * 1.1) * step(d, 2.2); gl_FragColor = vec4(vC, core * min(1., vA * 1.6 + vG) + halo * vG * .8);\n#include <colorspace_fragment>\n}'));
+        float s = .052 * (1. + .9 * q.r); P.xy += position.xy * s * 2.2;
+        vP = position.xy * 2.2; vC = mix(col * (.45 + 1.2 * q.g), mix(col, vec3(1.), .4), q.r); vA = q.g; vG = q.r; gl_Position = projectionMatrix * P;
+      }`, 'varying vec3 vC; varying vec2 vP; varying float vA, vG; void main(){ float d = length(vP), core = smoothstep(1., .85, d) * min(1., .25 + vA * 2.5 + vG), halo = max(0., exp(-d * d * .9) - .013) * vG * .75; vec3 c = vC * (1. - .55 * smoothstep(.55, .95, d)); gl_FragColor = vec4(c * core + vC * halo * (1. - core), core);\n}'));
     m.frustumCulled = false; m.renderOrder = 5;
     return m;
   }
@@ -256,7 +257,7 @@ export class WormView {
     this.straight += ((this.wantStraight ? 1 : 0) - this.straight) * Math.min(1, dt * 4);
     if (Math.abs((this.wantStraight ? 1 : 0) - this.straight) < 0.001) this.straight = this.wantStraight ? 1 : 0;
     const s = this.straight * this.straight * (3 - 2 * this.straight);
-    let mx = 0, mz = 0, span = 0;
+    let mx = 0, mz = 0, ex = 0, ez = 0;
     for (let i = 0; i < POINTS; i++) { mx += B.x[i]; mz += B.y[i]; }
     mx = mx * L / POINTS; mz = mz * L / POINTS;
     for (let i = 0; i < POINTS; i++) {
@@ -264,7 +265,7 @@ export class WormView {
       D[4 * i] = x + (mx + (i / n - 0.5) * L - x) * s; D[4 * i + 1] = z + (mz - z) * s;
       const nx = B.nx[i] * (1 - s), nz = B.ny[i] * (1 - s) - s, l = Math.hypot(nx, nz) || 1; // straight: back side up on the screen
       D[4 * i + 2] = nx / l; D[4 * i + 3] = nz / l;
-      span = Math.max(span, Math.hypot(D[4 * i] - mx, D[4 * i + 1] - mz));
+      ex = Math.max(ex, Math.abs(D[4 * i] - mx)); ez = Math.max(ez, Math.abs(D[4 * i + 1] - mz));
     }
     this.poseTex.needsUpdate = true;
     // glow of every cell. Calm lights: the glow is capped and changes slowly
@@ -273,9 +274,8 @@ export class WormView {
       const dead = this.brain.dead[i], on = i === this.picked || this.partners.includes(i);
       const goal = focus ? (i === this.picked ? cap : on ? cap * 0.45 : 0) : dead ? 0 : Math.min(cap, Math.max(0, this.brain.v[i]) * 1.15);
       this.act[4 * i] += (goal - this.act[4 * i]) * k;
-      this.act[4 * i + 1] = dead ? 0.035 : focus && !on ? 0.07 : 0.2;
-      this.act[4 * i + 2] = this.straight;
-    }
+      this.act[4 * i + 1] = dead ? 0.04 : focus && !on ? 0.08 : 0.26;
+          }
     this.actTex.needsUpdate = true;
     // track on the agar
     const c = B.track(this.trailPts), P = this.trail.geometry.getAttribute('position') as THREE.BufferAttribute, w = 0.16;
@@ -285,7 +285,7 @@ export class WormView {
     }
     P.needsUpdate = true; this.trail.geometry.setDrawRange(0, Math.max(0, c - 1) * 6); this.trail.visible = s < 0.5;
     this.animateTools(dt);
-    this.moveCamera(dt, mx, mz, span);
+    this.moveCamera(dt, mx, mz, ex, ez);
     this.renderer.render(this.scene, this.camera);
   }
   private animateTools(dt: number) {
@@ -304,14 +304,14 @@ export class WormView {
       if (this.beamT >= 1) this.beam.visible = false;
     }
   }
-  private moveCamera(dt: number, mx: number, mz: number, span: number) {
+  private moveCamera(dt: number, mx: number, mz: number, ex: number, ez: number) {
     const W = this.canvas.clientWidth || 1, H = this.canvas.clientHeight || 1, tan = Math.tan((this.camera.fov * Math.PI) / 360);
     const freeW = Math.max(200, W - this.inset.right), freeH = Math.max(160, H - this.inset.bottom - this.inset.top);
-    const distFor = (r: number) => Math.max(r / (tan * (freeH / H)), r / (tan * this.camera.aspect * (freeW / W)));
+    const distFor = (x: number, z: number) => Math.max(z / (tan * (freeH / H)), x / (tan * this.camera.aspect * (freeW / W)));
     let tx = mx, tz = mz, want: number;
     if (this.wantStraight) { const half = this.mapNear ? 1.35 : 5.4; tx = mx + (this.mapNear ? (this.mapT - 0.5) * L : 0); want = half / (tan * this.camera.aspect * (freeW / W)); }
-    else if (this.zoom === 'dish') { tx = 0; tz = 0; want = distFor(DISH_R * L * 1.02); }
-    else want = distFor(Math.max(3.4, span) + 1);
+    else if (this.zoom === 'dish') { tx = 0; tz = 0; want = distFor(DISH_R * L * 1.02, DISH_R * L * 1.02); }
+    else want = distFor(Math.max(4, ex) + 1.1, Math.max(2.2, ez) + 1.1);
     const k = this.first ? 1 : Math.min(1, dt * (this.wantStraight ? 4 : 1.8)); this.first = false;
     this.look.x += (tx - this.look.x) * k; this.look.z += (tz - this.look.z) * k; this.dist += (want - this.dist) * k;
     // keep the worm in the middle of the free part of the screen

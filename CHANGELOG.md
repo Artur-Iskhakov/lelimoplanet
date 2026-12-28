@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased: Worm Lab, a tiny worm with 302 nerve cells (J2)
+- **New page in the Molly Institute: 🪱 Worm Lab.** Meet C. elegans, a worm about 1 mm long. You see its nerve cells glow as it crawls. **Touch** it at the front and at the back; pick up the **Laser**, switch cells off, say what will happen and check; be a **Detective** and find out what is switched off in a mystery worm; open the **Nerve map** and meet the cells by name.
+- The wiring is real (Varshney et al. 2011). How strong the signals are is our model, and the "For grown-ups" page shows where the model and real experiments agree and where they do not.
+- Three laser experiments and two solved mysteries can pay Molly Stars, by the same rules as Neuro Lab. English and Russian, calm mode, read aloud, works on a phone.
+- Protocol change: two new experiment kinds, `GAME_VERSION` 41 (refresh the page once).
+
 ## Unreleased: Fly School lessons 4-7 and pet levels 3-4 (J1)
 - **Four new Fly School lessons open after the hatch, in any order:** Sugar (tap the floor, the fly follows the vinegar smell and eats), Danger (teach the fly to stay away from a made-up Orange smell with a yucky-taste drop), Groom (a puff of air and the fly cleans its antennae) and Brake (try the same lesson with the brake cell off and on and compare). Seven medallions in all. Every line still says if it is real science, our model or a game rule.
 - **Your robot fly shows what it learned on the field:** it points to your 🎯 goal (Sniff), stays close to your helmet when a monster is near (Careful), cleans its antennae on your shoulder (Tidy) and wears a little star (Sharp nose).

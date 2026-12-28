@@ -93,7 +93,7 @@ function Top({ s, a }: P) {
       <div class="wl-tools">
         <button class="wl-ic" onClick={a.mute} aria-pressed={!s.muted} aria-label={tx(s, 'sound')} title={tx(s, 'sound')} data-testid="wl-sound"><Icon d={s.muted ? 'M8 18 H16 L26 9 V39 L16 30 H8 Z M34 18 L44 30 M44 18 L34 30' : 'M8 18 H16 L26 9 V39 L16 30 H8 Z M33 17 a10 10 0 0 1 0 14 M38 11 a18 18 0 0 1 0 26'} /></button>
         <button class="wl-ic" onClick={a.calm} aria-pressed={s.calm} disabled={s.calmLocked} aria-label={tx(s, 'calm')} title={tx(s, 'calm')} data-testid="wl-calm"><Icon d="M38 28 A17 17 0 1 1 20 9 A13 13 0 0 0 38 28 Z" fill={s.calm} /></button>
-        <button class="wl-ic wl-lang" onClick={a.lang} aria-label={tx(s, 'lang')} title={tx(s, 'lang')} data-testid="wl-lang">{s.lang === 'en' ? 'RU' : 'EN'}</button>
+        <button class="wl-ic wl-lang" onClick={a.lang} aria-label={`${s.lang === 'en' ? 'RU' : 'EN'} ${tx(s, 'lang')}`} title={tx(s, 'lang')} data-testid="wl-lang">{s.lang === 'en' ? 'RU' : 'EN'}</button>
         <button class="wl-ic" onClick={() => a.about(true)} aria-label={tx(s, 'about')} title={tx(s, 'about')} data-testid="wl-about">i</button>
       </div>
     </header>
@@ -130,7 +130,7 @@ function Card({ s, a }: P) {
         return (
           <button key={x} class={`wl-node ${can ? 'can' : ''} ${off(x) ? 'off' : ''} ${tried || wrong ? 'used' : ''}`} data-group={x} data-off={off(x) ? '1' : '0'} disabled={!can}
             style={{ left: `${(cx / 300) * 100}%`, top: `${(cy / 280) * 100}%`, '--c': COLOR[x], '--g': lit(G[x]) }}
-            onClick={() => (g.mode === 'laser' ? a.zap(x) : a.accuse(x))} aria-label={GROUP_NAME[x][s.lang]} title={GROUP_NAME[x][s.lang]}>
+            onClick={() => (g.mode === 'laser' ? a.zap(x) : a.accuse(x))}>
             <GroupPic g={x} off={off(x) || wrong} /><b>{GROUP_NAME[x][s.lang]}</b><small>{GROUP_NAME[x].cells}</small>
           </button>
         );
@@ -228,7 +228,7 @@ function About({ s, a }: P) {
         {ABOUT.map(l => <p key={l.en}>{l[s.lang]} <WhyChip claims={l.claims} line={l[s.lang]} lang={s.lang} /></p>)}
         <h3>{ru ? 'Проверка: наша модель и опыты с живыми червями (Chalfie и др. 1985)' : 'The check: our model next to laser experiments on real worms (Chalfie et al. 1985)'}</h3>
         <table>
-          <thead><tr><th>{ru ? 'Убрали' : 'Removed'}</th><th>{ru ? 'Живой червь' : 'Real worm'}</th><th>{ru ? 'Модель' : 'Model'}</th></tr></thead>
+          <thead><tr><th>{ru ? 'Убрали' : 'Removed'}</th><th>{ru ? 'Живой червь' : 'Real worm'}</th><th>{ru ? 'Модель: ответ на касание' : 'Model: answer to the touch'}</th></tr></thead>
           <tbody>{CHALFIE.map(r => <tr key={r.kill.join()} class={r.misses ? 'miss' : ''}><td>{r.kill.join(' + ') || (ru ? 'ничего' : 'nothing')}</td><td>{r.real[s.lang]}</td><td>{r.misses ? (ru ? '✗ не совпало' : '✗ does not match') : (ru ? '✓ совпало' : '✓ matches')}</td></tr>)}</tbody>
         </table>
         <p>{ru ? 'Строки с ✗ мы оставили специально: карта и простая модель объясняют не всё.' : 'We keep the ✗ rows on purpose: a map and a simple model do not explain everything.'}</p>

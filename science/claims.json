@@ -1463,5 +1463,203 @@
     ],
     "needs_human_review": true,
     "notes": "science-gate 2026-12-21 (docs/specs/reviews/fly-pet-science-slice2.md)"
+  },
+  {
+    "id": "worm-302-neurons",
+    "claim": "An adult C. elegans worm (hermaphrodite) has exactly 302 nerve cells, and each one has its own name.",
+    "label": "REAL",
+    "source_url": "https://doi.org/10.1371/journal.pcbi.1001066",
+    "source_title": "Varshney L.R., Chen B.L., Paniagua E., Hall D.H. & Chklovskii D.B. (2011) Structural properties of the Caenorhabditis elegans neuronal network. PLoS Comput Biol 7:e1001066 (CC BY); White J.G., Southgate E., Thomson J.N. & Brenner S. (1986) The structure of the nervous system of the nematode Caenorhabditis elegans. Phil Trans R Soc Lond B 314:1-340, doi 10.1098/rstb.1986.0056",
+    "checked_at": "2026-12-29",
+    "simplification": "True for the hermaphrodite, the usual sex; males have more (385). Every healthy worm has the same cells in nearly the same places.",
+    "fiction_justification": null,
+    "where": [
+      "client/src/worm/text.ts#sub",
+      "client/src/worm/text.ts#mapStart",
+      "client/src/worm/text.ts#ABOUT"
+    ],
+    "needs_human_review": false,
+    "notes": "J2 Worm Lab (docs/specs/worm-lab.md)"
+  },
+  {
+    "id": "worm-wiring-map",
+    "claim": "The Worm Lab wiring is the real map of who connects to whom in C. elegans: 279 nerve cells, 6,394 chemical synapse contacts and 890 gap junctions.",
+    "label": "REAL",
+    "source_url": "https://doi.org/10.1371/journal.pcbi.1001066",
+    "source_title": "Varshney L.R., Chen B.L., Paniagua E., Hall D.H. & Chklovskii D.B. (2011) Structural properties of the Caenorhabditis elegans neuronal network. PLoS Comput Biol 7:e1001066 (CC BY); first drawn by White J.G., Southgate E., Thomson J.N. & Brenner S. (1986) The structure of the nervous system of the nematode Caenorhabditis elegans. Phil Trans R Soc Lond B 314:1-340, doi 10.1098/rstb.1986.0056",
+    "checked_at": "2026-12-29",
+    "simplification": "Put together from electron-microscope pictures of a few worms, about 90% complete by the authors' own estimate. The paper gives 6,393 chemical synapses; the public table adds up to 6,394. 20 pharynx cells and 3 cells without synapses (CANL, CANR, VC06) are not in this table: 302 - 279 = 23. Read from the Python packages cect 0.3.5 (MIT) by tools/worm/build_data.py.",
+    "fiction_justification": null,
+    "where": [
+      "client/src/worm/text.ts#mapLinks",
+      "client/src/worm/text.ts#mapNone",
+      "client/src/worm/text.ts#ABOUT"
+    ],
+    "needs_human_review": false,
+    "notes": "J2 Worm Lab (docs/specs/worm-lab.md)"
+  },
+  {
+    "id": "worm-touch-reflex",
+    "claim": "A real C. elegans that is gently touched at the front backs up; touched at the back it moves forward.",
+    "label": "REAL",
+    "source_url": "https://doi.org/10.1523/JNEUROSCI.05-04-00956.1985",
+    "source_title": "Chalfie M., Sulston J.E., White J.G., Southgate E., Thomson J.N. & Brenner S. (1985) The neural circuit for touch sensitivity in Caenorhabditis elegans. J Neurosci 5:956-964",
+    "checked_at": "2026-12-29",
+    "simplification": "The experimenters stroked the body with a fine hair. A real worm often turns after it backs up; it also gets used to repeated touches, which our model does not show.",
+    "fiction_justification": null,
+    "where": [
+      "client/src/worm/text.ts#sawBack",
+      "client/src/worm/text.ts#sawFaster"
+    ],
+    "needs_human_review": false,
+    "notes": "J2 Worm Lab (docs/specs/worm-lab.md)"
+  },
+  {
+    "id": "worm-touch-cells",
+    "claim": "A few touch cells feel a gentle touch: ALM and AVM at the front, PLM at the back. Without them the worm does not feel a gentle touch there.",
+    "label": "REAL",
+    "source_url": "https://doi.org/10.1523/JNEUROSCI.05-04-00956.1985",
+    "source_title": "Chalfie M., Sulston J.E., White J.G., Southgate E., Thomson J.N. & Brenner S. (1985) The neural circuit for touch sensitivity in Caenorhabditis elegans. J Neurosci 5:956-964",
+    "checked_at": "2026-12-29",
+    "simplification": "ALM and PLM are left-right pairs. AVM alone gives only a very weak answer. A sixth cell, PVM, is built like a touch cell but gave no answer on its own, so the game does not name it. The worm still feels a hard poke through other cells.",
+    "fiction_justification": null,
+    "where": [
+      "client/src/worm/text.ts#touchDone",
+      "client/src/worm/text.ts#whyFront",
+      "client/src/worm/text.ts#whyRear",
+      "client/src/worm/text.ts#GROUP_NAME"
+    ],
+    "needs_human_review": false,
+    "notes": "J2 Worm Lab (docs/specs/worm-lab.md)"
+  },
+  {
+    "id": "worm-switch-cells",
+    "claim": "Middle cells pass the touch on to the movement cells: AVA and AVD are needed to back up, AVB and PVC to go forward.",
+    "label": "REAL",
+    "source_url": "https://doi.org/10.1523/JNEUROSCI.05-04-00956.1985",
+    "source_title": "Chalfie M., Sulston J.E., White J.G., Southgate E., Thomson J.N. & Brenner S. (1985) The neural circuit for touch sensitivity in Caenorhabditis elegans. J Neurosci 5:956-964",
+    "checked_at": "2026-12-29",
+    "simplification": "'Switch' is a picture word: these interneurons drive the motor cells (DA, VA backward; DB, VB forward). In the real experiments worms without AVA and AVD could not back up from a front touch, though the touch could stop them; worms without AVB and PVC had no forward body wave and moved only with the head. AVE is also in the backward team and is left out of the buttons.",
+    "fiction_justification": null,
+    "where": [
+      "client/src/worm/text.ts#touchDone",
+      "client/src/worm/text.ts#whyBackward",
+      "client/src/worm/text.ts#whyForward",
+      "client/src/worm/text.ts#GROUP_NAME"
+    ],
+    "needs_human_review": false,
+    "notes": "J2 Worm Lab (docs/specs/worm-lab.md)"
+  },
+  {
+    "id": "worm-laser-method",
+    "claim": "Scientists learned what single worm nerve cells do by removing them with a laser microbeam and watching how the worm moves.",
+    "label": "REAL",
+    "source_url": "https://doi.org/10.1523/JNEUROSCI.05-04-00956.1985",
+    "source_title": "Chalfie M., Sulston J.E., White J.G., Southgate E., Thomson J.N. & Brenner S. (1985) The neural circuit for touch sensitivity in Caenorhabditis elegans. J Neurosci 5:956-964",
+    "checked_at": "2026-12-29",
+    "simplification": "In the real experiments the cells were killed in young worms and the grown worm was tested later. In the lab the cells of a computer model are switched off, and a new model worm is one tap away.",
+    "fiction_justification": null,
+    "where": [
+      "client/src/worm/text.ts#laserStart"
+    ],
+    "needs_human_review": false,
+    "notes": "J2 Worm Lab (docs/specs/worm-lab.md)"
+  },
+  {
+    "id": "worm-graded-model",
+    "claim": "The signals on the screen are a computer model: every cell follows one simple equation with a smooth activity, not spikes.",
+    "label": "MODEL",
+    "source_url": "https://doi.org/10.1016/S0896-6273(00)81014-4",
+    "source_title": "Goodman M.B., Hall D.H., Avery L. & Lockery S.R. (1998) Active currents regulate sensitivity and dynamic range in C. elegans neurons. Neuron 20:763-772; wiring from Varshney et al. 2011",
+    "checked_at": "2026-12-29",
+    "simplification": "Smooth signals are a fair simplification for most worm neurons; some, such as AWA, can fire action potentials (Liu et al. 2018, Cell 175:57-70). The strengths were tuned by us so that the healthy worm and the laser table come out right, so agreement with that table is a fit, not a prediction. Rows that do not match are shown in 'For grown-ups'. The model's body is moved by the average of the DB/VB and DA/VA cells; muscles are not simulated.",
+    "fiction_justification": null,
+    "where": [
+      "client/src/worm/text.ts#sawBack",
+      "client/src/worm/text.ts#sawFaster",
+      "client/src/worm/text.ts#ABOUT",
+      "client/src/worm/brain.ts"
+    ],
+    "needs_human_review": false,
+    "notes": "J2 Worm Lab (docs/specs/worm-lab.md)"
+  },
+  {
+    "id": "worm-model-signs",
+    "claim": "Which contacts excite and which calm a cell is our choice in the model; the wiring map does not say it.",
+    "label": "MODEL",
+    "source_url": "https://doi.org/10.1523/JNEUROSCI.05-04-00956.1985",
+    "source_title": "Chalfie M., Sulston J.E., White J.G., Southgate E., Thomson J.N. & Brenner S. (1985) The neural circuit for touch sensitivity in Caenorhabditis elegans. J Neurosci 5:956-964 (suggests that gap junctions of the touch cells switch the right pathway on and their chemical synapses may switch the wrong one off)",
+    "checked_at": "2026-12-29",
+    "simplification": "GABA cells calm; touch cells excite through gap junctions and calm through chemical synapses; the backward and forward teams push each other down. Connections outside the touch circuit count 50 times less.",
+    "fiction_justification": null,
+    "where": [
+      "client/src/worm/text.ts#ABOUT",
+      "client/src/worm/brain.ts#gainOf"
+    ],
+    "needs_human_review": false,
+    "notes": "J2 Worm Lab (docs/specs/worm-lab.md)"
+  },
+  {
+    "id": "worm-map-not-territory",
+    "claim": "Signals measured in living worms often differ from what the wiring map alone predicts.",
+    "label": "REAL",
+    "source_url": "https://doi.org/10.1038/s41586-023-06683-4",
+    "source_title": "Randi F., Sharma A.K., Dvali S. & Leifer A.M. (2023) Neural signal propagation atlas of Caenorhabditis elegans. Nature 623:406-414",
+    "checked_at": "2026-12-29",
+    "simplification": "One reason is signalling without wires: cells also release messenger molecules (neuropeptides) that reach cells they do not touch.",
+    "fiction_justification": null,
+    "where": [
+      "client/src/worm/text.ts#ABOUT"
+    ],
+    "needs_human_review": false,
+    "notes": "J2 Worm Lab (docs/specs/worm-lab.md)"
+  },
+  {
+    "id": "worm-cell-shapes",
+    "claim": "The shapes and places of the nerve cells are a 3D drawing based on the real anatomy, from the open OpenWorm project.",
+    "label": "MODEL",
+    "source_url": "https://doi.org/10.1098/rstb.2017.0379",
+    "source_title": "Gleeson P., Lung D., Grosu R., Hasani R. & Larson S.D. (2018) c302: a multiscale framework for modelling the nervous system of Caenorhabditis elegans. Phil Trans R Soc B 373:20170379 (shapes: package c302 0.12.1, MIT)",
+    "checked_at": "2026-12-29",
+    "simplification": "Shapes come from an atlas worm drawn by people from anatomy, not from a scan of one worm; fine branches are simplified for speed and the dots are larger than the real cell bodies.",
+    "fiction_justification": null,
+    "where": [
+      "client/src/worm/text.ts#mapStart",
+      "client/src/worm/text.ts#ABOUT"
+    ],
+    "needs_human_review": false,
+    "notes": "J2 Worm Lab (docs/specs/worm-lab.md)"
+  },
+  {
+    "id": "worm-size",
+    "claim": "A grown C. elegans is about 1 mm long and see-through.",
+    "label": "REAL",
+    "source_url": "https://doi.org/10.1534/genetics.115.176099",
+    "source_title": "Corsi A.K., Wightman B. & Chalfie M. (2015) A transparent window into biology: a primer on Caenorhabditis elegans. Genetics 200:387-407",
+    "checked_at": "2026-12-29",
+    "simplification": "On the screen it is drawn 1.6 times thicker for its length than the atlas worm, and its gut and throat are simple shapes. The colours are ours: real nerve cells are not blue, pink or green.",
+    "fiction_justification": null,
+    "where": [
+      "client/src/worm/text.ts#ABOUT",
+      "client/src/worm/view.ts"
+    ],
+    "needs_human_review": false,
+    "notes": "J2 Worm Lab (docs/specs/worm-lab.md)"
+  },
+  {
+    "id": "worm-lab-rules",
+    "claim": "The laser works on a computer worm only. Tries, mysteries, medals and Molly Stars are game rules.",
+    "label": "GAME_RULE",
+    "source_url": null,
+    "source_title": null,
+    "checked_at": "2026-12-29",
+    "simplification": "Three laser experiments or two solved mysteries can pay Molly Stars; a wrong guess pays the same. No animal is used.",
+    "fiction_justification": null,
+    "where": [
+      "client/src/worm/text.ts#laserSafe",
+      "client/src/worm/game.ts"
+    ],
+    "needs_human_review": false,
+    "notes": "J2 Worm Lab (docs/specs/worm-lab.md)"
   }
 ]
