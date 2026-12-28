@@ -50,7 +50,7 @@ export function Intro() {
 // ---------------- Tutorial (first game) ----------------
 /** `keys` are drawn as big key pictures; `enter`: the step can also be passed with Enter (in the game the mouse is locked and cannot click a button). */
 export const TUTORIAL: { title: string; text: string; goal: string; keys: (string | string[])[]; img?: string; enter?: boolean }[] = [
-  { title: 'Move', text: 'Walk with W A S D. Hold Shift to run. Move the mouse to look around.', goal: 'Walk a few steps', keys: [['W', 'A', 'S', 'D']] },
+  { title: 'Move', text: 'Walk with W A S D. Hold Shift to run. Click once, then move the mouse to look around.', goal: 'Walk a few steps', keys: [['W', 'A', 'S', 'D']] },
   { title: 'Collect Levi Coins', text: 'Follow the golden light. Walk into a coin to take it.', goal: 'Collect 3 coins', keys: [], img: '/assets/levi-coin-icon.png' },
   { title: 'Zap!', text: 'Slimy bots attack scouts. Click the mouse or press F to zap them.', goal: 'Zap once', keys: ['F'] },
   { title: 'Keep your coins safe', text: 'You drop your coins when you are knocked out. Coins in the Vault are always safe. Follow the light to the Levi Shop and press E.', goal: 'Open the shop', keys: ['E'], enter: true },

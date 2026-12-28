@@ -222,8 +222,11 @@ export class World {
 
 
   /** 🐣 A brand-new scout sees a line of coins right in front: walking straight on is the first success. Never more than one line lies on the plaza. */
-  private firstCoins(from: { x: number; z: number }) {
+  private firstCoinsFor = new Set<string>(); // once per scout: rejoining gives no second line
+  private firstCoins(name: string, from: { x: number; z: number }) {
+    if (this.firstCoinsFor.has(name)) return;
     for (const it of this.items.values()) if (it.kind === ItemKind.Coin && Math.hypot(it.x, it.z) < SAFE_RADIUS) return;
+    this.firstCoinsFor.add(name);
     const yaw = introCamYaw(from.x, from.z);
     for (let d = 6, n = 0; d < 22 && n < 5; d += 2) {
       const x = from.x + Math.sin(yaw) * d, z = from.z + Math.cos(yaw) * d, c = resolveCollision(x, z, 0.8);
@@ -250,7 +253,7 @@ export class World {
       items: [...this.items.values()].map(it => [it.id, it.kind, r2(it.x), r2(it.y), r2(it.z), it.value] as ItemSnap) });
     const m = currentMission(p.profile.mission);
     this.send(p, { t: 'radio', title: m.title, text: m.radio, goal: m.goal });
-    if (p.profile.mission.i === 0 && p.profile.mission.p === 0) this.firstCoins(s);
+    if (p.profile.mission.i === 0 && p.profile.mission.p === 0) this.firstCoins(p.profile.name, s);
     this.trackTeams();
     this.sendClans(p); this.offersFor(p); this.sendRace(p);
     if (this.shield) this.send(p, this.shieldView(p));

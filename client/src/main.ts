@@ -1065,7 +1065,7 @@ window.addEventListener('keydown', e => {
   if (e.code === 'KeyT') { if (!$('trade').classList.contains('hidden')) closePanels(); else if (!panelOpen()) openPanel('trade'); return; }
   if (panelOpen()) return;
   if (e.code === 'Enter' && ui.state.intro < 0 && TUTORIAL[ui.state.tutorial]?.enter) { e.preventDefault(); if (!e.repeat) nextTutorial(); return; } // the mouse is locked in the game: the tutorial goes on with a key
-  if (e.code === 'Enter') { chatOpen = true; chatIn.classList.remove('hidden'); setTimeout(() => chatIn.focus(), 0); keys.clear(); return; }
+  if (e.code === 'Enter' && ui.state.intro < 0) { chatOpen = true; chatIn.classList.remove('hidden'); setTimeout(() => chatIn.focus(), 0); keys.clear(); return; }
   if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) jumpPressed = true; }
   if (!e.repeat) {
     if (e.code === 'KeyC') { base.setActive(!base.active); document.body.classList.toggle('building', base.active); $('abilities').classList.toggle('hidden', base.active); $('palette').classList.toggle('hidden', !base.active); if (base.active) toast('Build Mode: aim with the camera, click to build.'); }
