@@ -48,28 +48,37 @@ export function Intro() {
 }
 
 // ---------------- Tutorial (first game) ----------------
-export const TUTORIAL = [
-  { title: 'Move', text: 'Walk with W A S D. Hold Shift to run, Space to jump. Click the game and move the mouse (or trackpad) to look around.', goal: 'Walk a few steps' },
-  { title: 'Collect Levi Coins', text: 'Golden Levi Coins are everywhere. Walk into them to collect them.', goal: 'Collect 3 coins' },
-  { title: 'Zap bots', text: 'Slimy bots attack scouts. Aim at one and click (or press F) to zap it. Q = quick dash.', goal: 'Zap once' },
-  { title: 'Keep your coins safe', text: 'Coins you CARRY drop when you are knocked out. Put them in the VAULT at the Levi Shop (stand next to it and press E). Coins in the Vault are always safe.', goal: 'Press Next' },
-  { title: 'Learn and build', text: 'The Molly Institute (the golden star on the plaza) teaches you how things work. Pick one of its 8 labs, research a topic to unlock a building, then press C to build your colony.', goal: 'Press Next' },
-  { title: 'Missions and help', text: 'HQ sends missions (top right). J = mission journal, L = your Library, Tab = players, Enter = chat, Esc = menu with the Rules. Have fun, Scout!', goal: 'Press Finish' },
+/** `keys` are drawn as big key pictures; `enter`: the step can also be passed with Enter (in the game the mouse is locked and cannot click a button). */
+export const TUTORIAL: { title: string; text: string; goal: string; keys: (string | string[])[]; img?: string; enter?: boolean }[] = [
+  { title: 'Move', text: 'Walk with W A S D. Hold Shift to run. Click once, then move the mouse to look around.', goal: 'Walk a few steps', keys: [['W', 'A', 'S', 'D']] },
+  { title: 'Collect Levi Coins', text: 'Follow the golden light. Walk into a coin to take it.', goal: 'Collect 3 coins', keys: [], img: '/assets/levi-coin-icon.png' },
+  { title: 'Zap!', text: 'Slimy bots attack scouts. Click the mouse or press F to zap them.', goal: 'Zap once', keys: ['F'] },
+  { title: 'Keep your coins safe', text: 'You drop your coins when you are knocked out. Coins in the Vault are always safe. Follow the light to the Levi Shop and press E.', goal: 'Open the shop', keys: ['E'], enter: true },
+  { title: 'Learn and build', text: 'Learn how things work in the Molly Institute. Then you can build them! Follow the light to the golden door and press E.', goal: 'Go in', keys: ['E'], enter: true },
+  { title: 'You are ready!', text: 'Missions are on the right. Esc opens the menu with the Rules. Have fun, Scout!', goal: 'Press Enter', keys: ['Esc'], enter: true },
 ];
+export const nextTutorial = () => { const i = ui.state.tutorial; ui.set({ tutorial: i + 1 < TUTORIAL.length ? i + 1 : -1 }); };
 
 export function Tutorial() {
   const s = useUI();
   const i = s.tutorial;
+  // the voice is off at the start (Artur): the steps are read aloud only if it was turned on in the story
+  useEffect(() => { if (i >= 0 && s.intro < 0 && s.introSound) speak(TUTORIAL[i].text); }, [i, s.intro < 0]);
   if (i < 0 || s.intro >= 0) return null;
   const st = TUTORIAL[i];
-  const manual = st.goal.startsWith('Press');
   return (
     <div id="tutorial" class="glass">
       <div class="tut-head"><img src="/assets/molly/molly-avatar-256.png" alt="" /><b>{i + 1}/{TUTORIAL.length} · {st.title}</b>
         <button class="x" title="Skip the tutorial" onClick={() => ui.set({ tutorial: -1 })}>✕</button></div>
-      <p>{st.text}</p>
-      <div class="tut-foot"><span>🎯 {st.goal}</span>
-        {manual && <button class="pill go" onClick={() => ui.set({ tutorial: i + 1 < TUTORIAL.length ? i + 1 : -1 })}>{i + 1 < TUTORIAL.length ? 'Next →' : 'Finish ✔'}</button>}</div>
+      <div class="tut-body">
+        {(st.keys.length > 0 || st.img) && <div class="tut-pic" aria-hidden="true">
+          {st.img && <img src={st.img} alt="" />}
+          {st.keys.map(k => (Array.isArray(k) ? <div class="wasd">{k.map(x => <kbd class={`k${x}`}>{x}</kbd>)}</div> : <kbd>{k}</kbd>))}
+        </div>}
+        <p>{st.text}</p>
+      </div>
+      <div class="tut-foot"><span>🎯 {st.goal}{i === 1 && <b class="tut-n"> {s.tutCoins}/3</b>}</span>
+        {st.enter && <button class="pill go" onClick={nextTutorial}>{i + 1 < TUTORIAL.length ? 'Next' : 'Finish'} <kbd>Enter ⏎</kbd></button>}</div>
     </div>
   );
 }
