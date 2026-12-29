@@ -42,6 +42,8 @@ export interface Player {
   /** 🧸 joined as a little astronaut (games from the tap menu) */
   little?: boolean;
   toy?: { id: number; game: import('../../shared/toymoon').ToyGame; answer: number; at: number } | null;
+  /** 🐣 new scouts: the one monster that may hunt them now */
+  hunter?: number;
   battle: boolean; lastHitAt: number; lastHitBy: number;
   cloakUntil: number; frozenUntil: number; hover: boolean; emoteUntil: number;
   /** 🏃 a Gym workout going on: the gym and when it is done (game seconds) */
