@@ -3,7 +3,7 @@
 // shows a dot (safety S5; S14: also not when a wing colour or the coat unlocks), and no line here is a reminder. It shows
 // MY fly only: no level number, rank or list of other players' looks anywhere (S19). All strings come from the one table in ../flyPet.ts.
 import './flypet.css';
-import { bandAllowed, shellAllowed, tintAllowed } from '../../../shared/flypet';
+import { FLY_BANDS, FLY_DANCE_GAP_S, bandAllowed, shellAllowed, tintAllowed } from '../../../shared/flypet';
 import { BAND_COLORS, PET_TEXT, TINT_COLORS, petText, type PetTextKey } from '../flyPet';
 import { WhyChip } from '../whySo';
 import { ui, useUI } from './store';
@@ -19,15 +19,29 @@ function send(m: Parameters<typeof ui.send>[0]) {
 const pet = () => ui.state.you?.pet;
 /** FC-06: the pet button and its key: send the fly home / call it back. */
 export function petToggle() { const p = pet(); return !!p?.released && send({ t: 'flypet', act: p.out ? 'home' : 'out' }); }
-/** FC-07: level 2: ask for the Moonwalk (it plays when the server says ok). */
-export function petTrick() { const p = pet(); return !!p?.released && p.out && p.level >= 2 && send({ t: 'flypet', act: 'trick' }); }
-export function petBand(band: number) { const p = pet(); return !!p?.released && bandAllowed(band, p.level) && p.band !== band && send({ t: 'flypet', act: 'band', band }); }
+/** FC-07: level 2: ask for a trick (it plays when the server says ok). Another player close by -> the Blue dance, at most once per 10 s; else the Moonwalk. */
+let danceAt = -1e9, someoneNear: () => boolean = () => false;
+export const setPetNear = (f: () => boolean) => { someoneNear = f; };
+export function petTrick() {
+  const p = pet(); if (!p?.released || !p.out || p.level < 2) return false;
+  const now = performance.now();
+  if (now - danceAt < FLY_DANCE_GAP_S * 1000 + 100 || !someoneNear()) return send({ t: 'flypet', act: 'trick' });
+  if (!send({ t: 'flypet', act: 'dance' })) return false;
+  danceAt = now; return true;
+}
+/** Band colours this fly has right now: 0-3 at level 2, more with practice at level 4. */
+const bandsOf = (level: number, practice: number) => Array.from({ length: FLY_BANDS }, (_, b) => b).filter(b => b < BAND_COLORS.length && bandAllowed(b, level, practice));
+export function petBand(band: number) { const p = pet(); return !!p?.released && bandAllowed(band, p.level, p.practice) && p.band !== band && send({ t: 'flypet', act: 'band', band }); }
 /** Level 3: wing tint (0 = clear). Level 4: the lab-coat shell on / off. Pictures only, like the bands. */
 export function petTint(tint: number) { const p = pet(); return !!p?.released && tintAllowed(tint, p.level) && p.tint !== tint && send({ t: 'flypet', act: 'tint', tint }); }
 export function petShell(shell: number) { const p = pet(); return !!p?.released && shellAllowed(shell, p.level) && p.shell !== shell && send({ t: 'flypet', act: 'shell', shell }); }
 
-/** The band key: the next colour (no band -> teal -> orange -> violet -> no band). */
-export function petBandNext() { const p = pet(); return !!p?.released && p.out && p.level >= 2 && petBand((p.band + 1) % BAND_COLORS.length); }
+/** The band key: the next colour this fly has (no band -> teal -> orange -> violet -> ... -> no band). */
+export function petBandNext() {
+  const p = pet(); if (!p?.released || !p.out || p.level < 2) return false;
+  const have = bandsOf(p.level, p.practice);
+  return petBand(have[(have.indexOf(p.band) + 1) % have.length]);
+}
 
 const isLittle = () => { try { return localStorage.getItem('leo.little') === '1'; } catch { return false; } };
 const hex = (c: number) => '#' + c.toString(16).padStart(6, '0');
@@ -60,9 +74,9 @@ export function FlyPetDock() {
               )}
             </fieldset>
           )}
-          <fieldset class="petbands" aria-label={petText('band')}>
+          <fieldset class="petbands petcolors" aria-label={petText('band')}>
             <span class="key" aria-hidden="true">4</span>
-            {[0, 1, 2, 3].map(b => (
+            {bandsOf(p.level, p.practice).map(b => (
               <button type="button" class="petband" data-band={b} aria-pressed={p.band === b} aria-label={petText(`band${b}` as PetTextKey)} title={petText(`band${b}` as PetTextKey)}
                 style={b ? { background: hex(BAND_COLORS[b]) } : undefined} onClick={() => petBand(b)}>{b ? '' : '✕'}</button>
             ))}

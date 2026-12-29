@@ -115,6 +115,10 @@ describe('server: pet fly', () => {
     expect(await b.wait(m => m.t === 'flytrick', bAt)).toEqual({ t: 'flytrick', id });
     expect(await c.wait(m => m.t === 'flytrick', cAt)).toEqual({ t: 'flytrick', id });
     expect(await go({ act: 'trick' })).toMatchObject({ ok: true }); // gap scale 0: never "slow" on this server
+    // FD-01 the Blue dance: the others get exactly t and id, never who stood near
+    const dAt = b.mark();
+    expect(await go({ act: 'dance' })).toEqual({ t: 'flypet', ok: true, act: 'dance', pet: { ...core, level: 2, practice: 4, band: 3 } });
+    expect(await b.wait(m => m.t === 'flydance', dAt)).toEqual({ t: 'flydance', id });
     expect(await go({ act: 'home' })).toMatchObject({ ok: true, pet: { out: false, band: 3 } });
 
     await a.flush(); await b.flush(); await c.flush();

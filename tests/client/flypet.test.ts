@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { LAB_DOOR } from '../../shared/config';
 import { FLY_CORE, FLY_STAGES, FLY_TRICK_GAP_S, packPet, unpackPet, type FlyPetView, type FlyStage } from '../../shared/flypet';
-import { BAND_COLORS, COAT_COLOR, FlyPets, PET, PET_TEXT, TINT_COLORS, camScale, followSpot, newPetSim, newPetWorld, screenShare, sendPetHome, shoulderSpot, startlePet, stepPet, trickPet, tuckSpot, type PetOwner, type PetSim, type PetWorld } from '../../client/src/flyPet';
+import { BAND_COLORS, COAT_COLOR, FlyPets, PET, PET_TEXT, TINT_COLORS, camScale, dancePet, followSpot, newPetSim, newPetWorld, screenShare, sendPetHome, shoulderSpot, startlePet, stepPet, trickPet, tuckSpot, type PetOwner, type PetSim, type PetWorld } from '../../client/src/flyPet';
 
 const DT = 1 / 60;
 const owner = (x = 0, z = 0, yaw = 0, speed = 0): PetOwner => ({ x, y: 2, z, yaw, speed });
@@ -112,6 +112,30 @@ describe('pet fly: follow, idle, startle, trick (client-side game rules)', () =>
     s.o.speed = 2; run(s, 3);
     expect(s.trickT).toBe(0);
     expect(Math.abs(s.y - (s.o.y + PET.followH))).toBeLessThan(0.15);
+  });
+
+  it('FD-01: the Blue dance circles its OWN owner under the blue hoop, never more than about 1 m away, then flies on', () => {
+    for (const calm of [false, true]) {
+      const s1 = newPetSim(1, 0, owner(), false);
+      expect(dancePet(s1)).toBe(false); // level 2 like the Moonwalk
+      const s = newPetSim(2, 0, owner(3, -2, 0.6), false);
+      run(s, 1);
+      expect(dancePet(s)).toBe(true);
+      expect(dancePet(s)).toBe(false); expect(trickPet(s)).toBe(false); // one at a time
+      let turn = 0, a0 = Math.atan2(s.x - s.o.x, s.z - s.o.z), far = 0, maxStep = 0, x = s.x, z = s.z;
+      for (let t = 0; t < PET.trickS; t += DT) {
+        stepPet(s, DT, t, calm);
+        const a = Math.atan2(s.x - s.o.x, s.z - s.o.z); turn += Math.atan2(Math.sin(a - a0), Math.cos(a - a0)); a0 = a;
+        far = Math.max(far, Math.hypot(s.x - s.o.x, s.z - s.o.z)); maxStep = Math.max(maxStep, Math.hypot(s.x - x, s.z - z)); x = s.x; z = s.z;
+      }
+      expect(far).toBeLessThan(1.1);
+      expect(maxStep / DT).toBeLessThan(calm ? 5 : 8); // a glide, no jumps
+      expect(Math.abs(turn) / (Math.PI * 2)).toBeGreaterThan(calm ? 0.85 : 1.7);
+      run(s, 1);
+      expect(s.trickT).toBe(0);
+      expect(dist(s, followSpot(s.o, P3()))).toBeLessThan(0.15);
+      expect(trickPet(s)).toBe(true); expect(s.dance).toBe(false); // the next trick is the Moonwalk again
+    }
   });
 
   it('S4: going home is a neutral exit (flies to the door and shrinks), then the pet is dropped', () => {
@@ -499,6 +523,23 @@ describe('pet fly: view (2 draw calls for all pets)', () => {
     expect(pets.startle(2)).toBe(true);
   });
 
+  it('FD-01 / FD-02: the hoop is only on while dancing (at most one change each way); "other flies: hidden" draws only my own', () => {
+    const pets = new FlyPets(null);
+    pets.localId = 1;
+    pets.sync(1, 2, owner(), false); pets.sync(2, 2, owner(4, 0), false); pets.sync(3, 2, owner(8, 0), false);
+    let t = 0; const step = (secs: number, each?: () => void) => { for (const end = t + secs; t < end; t += DT) { pets.update(t, DT, cam); each?.(); } };
+    step(1);
+    expect(pets.look.array[3]).toBe(0);
+    expect(pets.dance(1)).toBe(true); expect(pets.dance(99)).toBe(false);
+    let changes = 0, was = 0;
+    step(PET.trickS + 1, () => { if (pets.look.array[3] !== was) { changes++; was = pets.look.array[3]; } });
+    expect(changes).toBe(2); expect(was).toBe(0);
+    pets.hideOthers = true; step(0.1);
+    expect(pets.stats()).toMatchObject({ pets: 3, drawn: 1 }); // the others still exist, so showing them again needs no message
+    pets.hideOthers = false; step(0.1);
+    expect(pets.stats().drawn).toBe(3);
+  });
+
   it('S1 / FS-09: no pet material and no per-pet colour changes brightness more than 3 times a second, with tint, coat, star and every skill on', () => {
     const pets = new FlyPets(null);
     pets.localId = 1;
@@ -564,9 +605,10 @@ describe('pet fly: view (2 draw calls for all pets)', () => {
     expect(COAT_COLOR).toBe(0xffffff);
   });
 
-  it('band colours: 3 colours, each different from the shell', () => {
-    expect(BAND_COLORS.length).toBe(4);
-    expect(new Set(BAND_COLORS).size).toBe(4);
+  it('band colours: 3 colours + 3 practice colours, all different, each with a name', () => {
+    expect(BAND_COLORS.length).toBe(7);
+    expect(new Set(BAND_COLORS).size).toBe(7);
+    BAND_COLORS.forEach((_, b) => expect(PET_TEXT).toHaveProperty(`band${b}`));
   });
 });
 

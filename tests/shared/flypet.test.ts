@@ -2,7 +2,7 @@
 // The clock is injected (`now` in ms), so nothing here waits or reads the real time.
 import { describe, expect, it } from 'vitest';
 import {
-  FLY_ACTS, FLY_CORE, FLY_EXTRA, FLY_MAX_LEVEL, FLY_MIN_GAP_S, FLY_SKILL_BIT, FLY_STAGES, FLY_TRICK_GAP_S, FLY_TS_KEEP,
+  FLY_ACTS, FLY_CORE, FLY_DANCE_GAP_S, FLY_EXTRA, FLY_MAX_LEVEL, FLY_MIN_GAP_S, FLY_SKILL_BIT, FLY_STAGES, FLY_TRICK_GAP_S, FLY_TS_KEEP,
   bandAllowed, flyLevel, flyPetApply, flySkills, flyView, newFlyGuard, newFlyPet, packPet, shellAllowed, tintAllowed, unpackPet,
   type FlyGuard, type FlyMsg, type FlyPetState, type FlyPetView, type FlyStage,
 } from '../../shared/flypet';
@@ -188,7 +188,7 @@ describe('fly pet rules', () => {
     expect(f.S.practice).toBe(1); // a trick is not practice
   });
 
-  it('FP-09 band: 0 always; 1-3 need level 2; 4-7 not in the MVP', () => {
+  it('FP-09 band: 0 always; 1-3 need level 2; 4-6 not before level 4; 7 unused', () => {
     expect(pet().go({ act: 'band', band: 0 })).toEqual({ ok: true });
     for (const f of [pet(), released()]) for (let band = 1; band <= 7; band++) {
       expect(f.go({ act: 'band', band }), `band ${band}`).toEqual({ ok: false, why: 'level' });
@@ -202,6 +202,32 @@ describe('fly pet rules', () => {
     }
     expect(f.go({ act: 'band' })).toEqual({ ok: false, why: 'level' });
     expect(bandAllowed(0, 0)).toBe(true); expect(bandAllowed(3, 1)).toBe(false); expect(bandAllowed(3, 2)).toBe(true); expect(bandAllowed(4, 2)).toBe(false);
+  });
+
+  it('FD-03 practice colours: at level 4, 3 / 6 / 10 lessons done again open bands 4 / 5 / 6, one at a time; a chosen colour stays', () => {
+    const opens = (practice: number, level = 4) => [4, 5, 6, 7].filter(b => bandAllowed(b, level, practice));
+    expect([0, 2, 3, 5, 6, 9, 10, 999].map(n => opens(n))).toEqual([[], [], [4], [4], [4, 5], [4, 5], [4, 5, 6], [4, 5, 6]]);
+    expect(opens(999, 3)).toEqual([]); // practice alone is not enough
+    const f = released();
+    for (const stage of FLY_EXTRA) expect(f.go({ act: 'stage', stage })).toMatchObject({ ok: true });
+    for (let i = 0; i < 3; i++) { expect(f.go({ act: 'band', band: 4 })).toEqual({ ok: false, why: 'level' }); expect(f.go({ act: 'stage', stage: 'jump' })).toEqual({ ok: true }); }
+    expect(f.go({ act: 'band', band: 4 })).toEqual({ ok: true });
+    expect(f.go({ act: 'band', band: 5 })).toEqual({ ok: false, why: 'level' });
+    expect(unpackPet(packPet(flyView(f.S)))).toMatchObject({ level: 4, band: 4 });
+  });
+
+  it('FD-01 Blue dance: level 2, changes nothing saved, shares the trick gap and has its own 10 s gap (L2: not repeatable at someone)', () => {
+    const G = () => newFlyGuard(), st = (practice: number): FlyPetState => ({ stages: [...FLY_CORE], released: true, out: true, practice, band: 0, ts: [] });
+    expect(flyPetApply(st(0), G(), { act: 'dance' }, 0)).toEqual({ ok: false, why: 'level' });
+    const S = st(1), g = G(), before = JSON.stringify(S), at = (act: 'dance' | 'trick', s: number) => flyPetApply(S, g, { act }, s * 1000);
+    expect(at('dance', 0)).toEqual({ ok: true });
+    expect(at('trick', FLY_TRICK_GAP_S - 1)).toEqual({ ok: false, why: 'slow' });
+    expect(at('trick', FLY_TRICK_GAP_S)).toEqual({ ok: true });
+    expect(at('dance', FLY_DANCE_GAP_S - 1)).toEqual({ ok: false, why: 'slow' });
+    expect(at('dance', FLY_DANCE_GAP_S)).toEqual({ ok: true });
+    let danced = 0; for (let s = 20; s < 80; s++) if (at('dance', s).ok) danced++;
+    expect(danced).toBe(6);
+    expect(JSON.stringify(S)).toBe(before);
   });
 
   it('FP-13 guard: a message closer than 1 s to the one before → slow, nothing changes; the gap scale shrinks it', () => {

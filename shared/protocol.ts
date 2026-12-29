@@ -178,6 +178,8 @@ export type ServerMsg =
   | { t: 'flypet'; ok: boolean; act: import('./flypet').FlyAct; why?: import('./flypet').FlyWhy; up?: import('./flypet').FlyUp; pet: import('./flypet').FlyPetView }
   /** 🪰 another player's pet does a trick (id = player id) */
   | { t: 'flytrick'; id: number }
+  /** 🪰 a player's pet does the Blue dance around its OWN owner (safety L2: only the id, never who stood near) */
+  | { t: 'flydance'; id: number }
   | { t: 'toyRound'; round: import('./toymoon').ToyRound }
   | { t: 'toyResult'; ok: boolean; answer: number; sticker?: string; hat?: number; turbo?: boolean }
   /** 📦 a cargo rocket takes off from a Cargo Launcher on Libi Planet */

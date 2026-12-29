@@ -47,8 +47,8 @@ import { forgetLabFly, startNeuroBridge } from './neuroBridge';
 import { POD_POS, camClearOfShop } from '../../shared/plaza';
 import { IntroSpace, SPACE_PANELS } from './introSpace';
 import { FlyPets, PET_BAND_KEY, PET_KEY, PET_TRICK_KEY, petText } from './flyPet';
-import { petBandNext, petToggle, petTrick } from './ui/flypet';
-import { packPet } from '../../shared/flypet';
+import { petBandNext, petToggle, petTrick, setPetNear } from './ui/flypet';
+import { FLY_DANCE_NEAR_M, packPet } from '../../shared/flypet';
 import { quietRandom } from './quietRandom';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -410,8 +410,10 @@ function wireNet(n: Net) {
     if (!m.ok) return; // refused (too fast, not yet): nothing to show, the button simply did nothing
     if (m.up === 'release') { const line = `${petText('first1')} ${petText('first2')}`; toast(`🪰 ${line}`); speak(line); }
     if (m.act === 'trick') flyPets.trick(myId);
+    if (m.act === 'dance') flyPets.dance(myId);
   });
   n.on('flytrick', m => { flyPets.trick(m.id); }); // another player's pet does the Moonwalk (only the id travels)
+  n.on('flydance', m => { flyPets.dance(m.id); }); // ...or the Blue dance, around its own owner
   n.on('neuro', m => { toast(m.text, m.stars > 0 ? 'good' : ''); if (m.stars > 0) sfx.mission(); neuroBridge.reply(m); });
   n.on('env', m => env.set(m.phase, m.weather));
   n.on('gain', m => {
@@ -799,6 +801,19 @@ const paintCalm = () => {
 $('m-calm').onclick = () => setCalm(!isCalm());
 $('m-mute').onclick = () => setMuted(!isMuted());
 onCalmChange(paintCalm); paintCalm();
+// 🪰 other players' pet flies on / off (safety L2). Kept on this device; the others never learn about it
+const paintPets = () => {
+  const b = $('m-pets');
+  b.textContent = flyPets.hideOthers ? '🙈 Other flies: hidden' : '🪰 Other flies: shown'; b.setAttribute('aria-pressed', String(flyPets.hideOthers));
+};
+flyPets.hideOthers = store.get('hidepets') === '1';
+$('m-pets').onclick = () => { flyPets.hideOthers = !flyPets.hideOthers; store.set('hidepets', flyPets.hideOthers ? '1' : '0'); paintPets(); };
+paintPets();
+// the trick key is the Blue dance while a player I can see (never a cloaked one: that would give them away) is close
+setPetNear(() => {
+  for (const r of remotes.values()) if (!(r.snap[10] & F.Invisible) && Math.hypot(r.av.root.position.x - me.x, r.av.root.position.y - me.y, r.av.root.position.z - me.z) < FLY_DANCE_NEAR_M) return true;
+  return false;
+});
 ($('m-hints') as HTMLInputElement).checked = store.get('hints') !== 'off';
 $('m-hints').onchange = (e) => { store.set('hints', (e.target as HTMLInputElement).checked ? 'on' : 'off'); if (!(e.target as HTMLInputElement).checked) ui.set({ hint: null }); };
 $('m-grownups').onclick = () => { $('menu').classList.add('hidden'); ui.set({ grownupsOpen: true }); };

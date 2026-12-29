@@ -1,6 +1,6 @@
 # Leo Planet — Backlog
 
-Last update: 2026-11-22 (vision and big bets J1–J7; v2.9 🪰 Neuro Lab; Molly Institute with 8 labs). Earlier: 2026-10-29 (v2.1 Libi Planet; v2.0 Rocket Race; v1.6 Dr. Molly's Lab). Sources: the new requirements from Artur (learning, clans, base defense, library, onboarding, hints, rules), the game design doc, and a full code audit (every file in `shared/`, `server/` and `client/`, with the worst issues reproduced on a test server).
+Last update: 2026-12-29 (statuses checked against `main` up to #92 + the Fly School leftovers). Earlier: 2026-11-22 (vision and big bets J1–J7; v2.9 🪰 Neuro Lab; Molly Institute with 8 labs). Earlier: 2026-10-29 (v2.1 Libi Planet; v2.0 Rocket Race; v1.6 Dr. Molly's Lab). Sources: the new requirements from Artur (learning, clans, base defense, library, onboarding, hints, rules), the game design doc, and a full code audit (every file in `shared/`, `server/` and `client/`, with the worst issues reproduced on a test server).
 
 **Priorities:** P0 = must have for the sprint / blocks other work; P1 = should have; P2 = later.
 **Sprints:** S4 "Learn" → S5 "Clans & Defense" → S6 "Invent" → S7 Heroes → S8 Pets & home life → S9 Blocks.
@@ -55,7 +55,7 @@ Last update: 2026-11-22 (vision and big bets J1–J7; v2.9 🪰 Neuro Lab; Molly
 
 | ID | Idea (Artur) | What it means in practice | Depends on |
 |---|---|---|---|
-| J1 | **Raise your creature in Neuro Lab.** The more you develop it, the cooler it is. A trained creature that can live and react to stimuli can be released into the world. | A "creature level" made of real learned skills (memories written, T-maze PI, reflexes mastered, foods found). Saved weights (exist since v1) travel with the creature. Release = the fly as an NPC pet in Leo Planet (the v2 "fly in the world"). | Neuro Lab v1 ✅, saved flies ✅, v2 fly-in-world |
+| J1 | **Raise your creature in Neuro Lab.** ✅ Fly School 1–7 and the pet robot fly, levels 1–4 (#78, #88), Blue dance, practice colours and "Other flies: hidden" (2026-12-29). Open: Saturday card (no design yet), picture names, touch input. The more you develop it, the cooler it is. A trained creature that can live and react to stimuli can be released into the world. | A "creature level" made of real learned skills (memories written, T-maze PI, reflexes mastered, foods found). Saved weights (exist since v1) travel with the creature. Release = the fly as an NPC pet in Leo Planet (the v2 "fly in the world"). | Neuro Lab v1 ✅, saved flies ✅, v2 fly-in-world |
 | J2 | **More animals in Neuro Lab, only with real data** (e.g. a worm). Every model shows where it comes from, what it is built on, the dates, and links to the key papers. | Candidates: *C. elegans* (302 neurons; connectome White et al. 1986, Cook et al. 2019; OpenWorm models) and the larval fruit fly (Winding et al. 2023). A **Model card** for every animal: data source and version, method, dates, licence, key papers, what is real vs model. | Neuro Lab architecture (layers + honesty chips) |
 | J3 | **"Upside Down" mode.** Travel to another world with something special (inspired by Stranger Things). | Our own concept and names (not the show's, for IP). Give it a science twist so it teaches something, e.g. a mirror world with inverted gravity or mirror chemistry, or a "night biology" ecosystem. | World/planet system (Libi, Nova) |
 | J4 | **A real map of space.** Fly a rocket to real objects and study them. Realism is the value. | Real positions and orbits (e.g. NASA JPL Horizons/SPICE ephemerides, Gaia stars, NASA Exoplanet Archive; licences to check). Honest scale with any compression explained. Missions to real bodies with their real data. | Rocket levels ✅, planets ✅ |
@@ -89,7 +89,7 @@ Last update: 2026-11-22 (vision and big bets J1–J7; v2.9 🪰 Neuro Lab; Molly
 | A5 | **⭐ Molly Stars** (knowledge currency, star with Molly's portrait) earned by solving tasks; spent in the tech tree | Only Levi Coins | P0 | ✅ v1.6 |
 | A6 | **Tech tree**: branches ⚡ Energy, 🧪 Chemistry, 🌱 Life, 📐 Engineering, 🧠 Mind → 🚀 Space. Blueprints unlock modules (old buildings stay) | All modules are free to build | P0 | ✅ v1.6 |
 | A7 | **Tune a building** (E): optional task → +25% output for the day | — | P1 | S5 |
-| A8 | **Adaptive difficulty** (start level chosen, then auto-adjust by success rate) | Mastery 0–100% per topic exists (v1.7); numbers don't scale with it yet | P1 | S5 |
+| A8 | **Adaptive difficulty** (start level chosen, then auto-adjust by success rate) | Mastery 0–100% per topic exists (v1.7); numbers don't scale with it yet | P1 | ✅ #90 (2026-12-21) |
 | A9 | First 6 topics (British KS2–KS4): electric power, electrolysis, photosynthesis, heat & melting, area & volume, projectile motion | — | P0 | ✅ v1.6 |
 | A10 | **MECE**: sector search & rescue, greenhouse diagnosis tree, Mission Planner | — | P1 | S4 |
 | A11 | **Game theory** via clans and crews: repeated dilemma with hidden crew strategies, stag hunt (boss), public good (meteor shield), auctions (Vickrey), BATNA in trade | Lab topic + Meteor Shield + stag-hunt boss ✅ v1.8; crew strategies, auctions, BATNA open | P1 | S5 → S6 |
@@ -128,10 +128,10 @@ Last update: 2026-11-22 (vision and big bets J1–J7; v2.9 🪰 Neuro Lab; Molly
 ## D. Missions
 | ID | Item | Gap today | Pri | Sprint |
 |---|---|---|---|---|
-| D1 | **Mission engine v2**: goals checked against world state (e.g., "base survives the night with ≥1200 W"), multi-step, branches, several valid solutions | Missions are only "count event N times" | P0 | S4 |
+| D1 | **Mission engine v2**: goals checked against world state (e.g., "base survives the night with ≥1200 W"), multi-step, branches, several valid solutions | Missions are only "count event N times" | P0 | ✅ #87 (2026-12-21) |
 | D2 | **Solo-or-team scaling**: every mission doable alone; teams finish faster (split sub-goals, shared progress, bigger rewards per hour, not per person) | Team quests need many players; boss HP scales but solo boss is very hard | P0 | S4–S5 |
-| D3 | Science missions tied to buildings (night power, oxygen for N colonists, melt ice for water) | — | P0 | S4 |
-| D4 | Mission log / journal (current, done, available) | Only the current mission is shown | P1 | S4 |
+| D3 | Science missions tied to buildings (night power, oxygen for N colonists, melt ice for water) | — | P0 | part: night power in real watts ✅ #87; the rest open |
+| D4 | Mission log / journal (current, done, available) | Only the current mission is shown | P1 | ✅ #89 (2026-12-21) |
 
 ## E. Player journey
 | ID | Item | Gap today | Pri | Sprint |
@@ -180,12 +180,12 @@ Last update: 2026-11-22 (vision and big bets J1–J7; v2.9 🪰 Neuro Lab; Molly
 | H2 | **Safe saving**: fsync, keep last N hourly/daily backups; a broken file must not silently reset all accounts (today it does → anyone can take old names) | Code | P0 | ✅ v1.5 |
 | H3 | **Split the server god file** (`room.ts`, 1 270 lines) into systems: economy, combat, bots, crews, building, missions, learning, clans | Hard to extend safely | P0 | ✅ v1.6 |
 | H4 | **Client UI layer** (Preact, 3 KB) for panels: tech tree, lessons with simulations, library, clans/diplomacy, rules, tutorial. `main.ts` builds HTML from strings | Will not scale to the new panels | P0 | ✅ v1.6 |
-| H5 | **Mission engine v2** (state checks, steps, branches, solo/team scaling) — see D1 | Counter-only missions | P0 | S4 |
+| H5 | **Mission engine v2** (state checks, steps, branches, solo/team scaling) — see D1 | Counter-only missions | P0 | ✅ #87 (= D1) |
 | H6 | **Content as data** (topics, lessons, missions, rules text) in checked files that Lev can edit, with a validator | Content is inside code | P1 | S4 |
 | H7 | **Tests in the repo + GitHub Actions**: economy invariants (coins finite, ≥0), message fuzzing, movement validator, problem generators, a browser smoke test | 22 test scripts exist only outside the repo | P0 | ✅ v1.5 |
 | H8 | **Heartbeat** (ping/pong) and session takeover with the right PIN; a dead connection today blocks the name ("already playing") | Code | P0 | ✅ v1.5 |
 | H9 | **Auto-reconnect** with backoff and a session token; today a drop reloads the page and asks for the PIN again; if the socket closes before "welcome" the button stays on "CONNECTING…" | Code | P1 | ✅ v1.5 |
-| H10 | **Bandwidth**: every snapshot sends every player/bot/NPC (≈35 KB/s per client before compression); dead temporary bots stay in it; no backpressure for slow clients → filter by distance, send deltas, skip when the buffer is full | Measured | P1 | S5 |
+| H10 | **Bandwidth**: every snapshot sends every player/bot/NPC (≈35 KB/s per client before compression); dead temporary bots stay in it; no backpressure for slow clients → filter by distance, send deltas, skip when the buffer is full | Measured | P1 | ✅ #91 (2026-12-21) |
 | H11 | **GPU memory leaks**: removed players, bots, items, buildings, craters are never disposed; every avatar/bot creates its own geometry and materials → shared assets + `dispose()` | Code | P0 | ✅ v1.5 |
 | H12 | **Draw calls**: ~45 meshes per avatar, 15–40 per bot, all casting shadows; MSAA on top of antialias → merge/instance parts, lower MSAA on Air | Estimated | P1 | S5 |
 | H13 | Per-frame garbage (new Color/Vector3/arrays each frame) | Code | P2 | S5 |
@@ -199,11 +199,11 @@ Last update: 2026-11-22 (vision and big bets J1–J7; v2.9 🪰 Neuro Lab; Molly
 | I1 | **Admin commands** for the host: kick, ban, reset PIN, remove a building, rotate the room password, reset the world | Today only by editing JSON | P0 | ✅ v1.5 |
 | I2 | **Logs**: buys, trades, gives, errors, joins — to a rotating file | Only join/leave in the Terminal | P1 | ✅ v1.5 |
 | I3 | **Permanent link**: a named Cloudflare tunnel on your own domain (needs a free Cloudflare account + domain) instead of a new random link every start | Quick tunnel URL changes | P2 | S5 |
-| I4 | The server lives only while the Mac is awake; consider a small cloud server later if friends play without you | Architecture | P2 | later |
+| I4 | The server lives only while the Mac is awake; consider a small cloud server later if friends play without you | Architecture | P2 | ✅ runs on Fly.io (docs/DEPLOY.md) |
 | I5 | Verify checksums of downloaded Bun and cloudflared in the start script | No checksum check | P1 | ✅ v1.5 |
-| I6 | Accessibility: reduce motion/flashes (shake, red hit flash, lightning), key remapping, colour-blind-safe cues, remember mute | Missing | P1 | S5 |
+| I6 | Accessibility: reduce motion/flashes (shake, red hit flash, lightning), key remapping, colour-blind-safe cues, remember mute | Missing | P1 | part: Calm lights, flash cap, remembered mute ✅ #46; key remapping open |
 | I7 | Touch controls (tablets/phones) | Keyboard + trackpad only (as decided) | P2 | later |
-| I8 | Commit and publish the repo in GitHub Desktop (nothing is committed on the Mac yet) | Not done | P0 | now |
+| I8 | Commit and publish the repo in GitHub Desktop (nothing is committed on the Mac yet) | Not done | P0 | ✅ public repo, PRs + CI |
 
 ## Lev's request (2026-11-04): danger zones
 "Make the ice and volcano islands much harder and more profitable — swarming with monsters attacking in groups, giving coins."

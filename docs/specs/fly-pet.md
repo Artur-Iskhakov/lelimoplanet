@@ -351,3 +351,30 @@ The §15.5 table above already carries the science-gate wording. Also binding fo
 - **S17 Sniff:** local pet only, never sent, off when the 🎯 marker is hidden (key O) or not drawn; uses `pickObjective`.
 - **S18:** only stage ids reach the server; tap spot, choices, counts and brake results stay on the device, out of metrics (FP-12 extended).
 - **S19:** never show a level number, rank or "who has the coat" list next to other players.
+
+
+## 16. Leftovers of slices 1-2 (2026-12-29)
+Decides what §15 left as "later". Everything above still holds. **Still out:** the Saturday card (it has no design), picture names, Low-preset sprite, touch input.
+
+### 16.1 Blue dance (safety L2) and "hide others' pets"
+- The trick button / key 3 sends `dance` when a player this client can **see** (never a cloaked one: that would give them away) is within 6 m and the last dance was over 10 s ago; otherwise `trick` (Moonwalk).
+- The pet makes two circles around its **own owner** (0.95 m, 2.8 s) under a still blue hoop. It never flies to, faces or names another player. Calm lights: one slow circle.
+- Server: act `dance`, level 2, shares the 3 s trick gap and has its own 10 s gap; the others get `flydance { id }` only. Metric `fly_trick` with info `dance`.
+- Esc menu → "Other flies: shown / hidden" (`leo.hidepets`, this device only, never sent).
+
+### 16.2 Practice colours (safety L3)
+At level 4, 3 / 6 / 10 lessons done again (all practice since release counts) open bands 4 / 5 / 6 (pink, green, gold). No countdown, no "3 more to go", no "new" dot (S14): the button is simply there. L3 (a soft close if telemetry shows grinding) stays open until there is data.
+
+### 16.3 Sugar with the real brain
+Measured with `tests/neuro/sugarreach.test.ts` (real connectome, random taps on the floor, `LEO_SLOW=1`): with 25 s a try the fly fed on the first tap in 39 of 60 runs (65 %) and within two taps in 51 of 60 (85 %). A wider vinegar cloud did not help. With **40 s** a try: 149 of 180 (83 %) and 174 of 180 (97 %), median about 13 s. So the try is 40 s in Fly School only; the full lab keeps 25 s.
+
+### 16.4 Yuck drop sound (S12)
+Two quiet sine slides (about 0.4 s), no buzz and no noise; follows the shared mute.
+
+### 16.5 Acceptance criteria
+| id | Check |
+|---|---|
+| FD-01 | Dance: level 2, both gaps, nothing saved; others receive only `t` and `id`; the pet stays within 1.1 m of its owner; hoop on once, off once |
+| FD-02 | "Other flies: hidden" draws only my own pet; showing them again needs no message |
+| FD-03 | Practice colours open at 3 / 6 / 10 and only at level 4 |
+| FD-04 | Real brain: first tap ≥ 70 % (slow test, run by hand) |

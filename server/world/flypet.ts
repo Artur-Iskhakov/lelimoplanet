@@ -1,7 +1,7 @@
 // World system: 🪰 Fly School → pet fly (spec: docs/specs/fly-pet.md §9). The rules are shared/flypet.ts; this file only
 // keeps the state in the profile, answers EVERY message with exactly one `flypet` reply (so clients and tests never wait
 // for "nothing happened"), and tells the others about a trick. The pet has no economic value: nothing here touches coins,
-// stars, items or missions (FP-10). Other players see only PlayerSnap[16] and `flytrick { id }` (safety review S11).
+// stars, items or missions (FP-10). Other players see only PlayerSnap[16], `flytrick { id }` and `flydance { id }` (safety review S11).
 import { flyLevel, flyPetApply, flyView, newFlyGuard, newFlyPet, type FlyMsg } from '../../shared/flypet';
 import type { World } from '../room';
 import type { Player } from './common';
@@ -28,6 +28,7 @@ function onFlyPet(this: World, p: Player, m: FlyMsg) {
   if (pet.level > was.level && m.act === 'stage') this.metric(p, 'fly_level', pet.level);
   if ((m.act === 'out' || m.act === 'home') && S.out !== was.out) this.metric(p, 'fly_out', S.out ? 1 : 0);
   if (m.act === 'trick') { this.metric(p, 'fly_trick'); this.broadcast({ t: 'flytrick', id: p.id }, p.id); }
+  if (m.act === 'dance') { this.metric(p, 'fly_trick', 1, 'dance'); this.broadcast({ t: 'flydance', id: p.id }, p.id); } // never says who stood near
   if (changed) { this.store.markDirty(p.profile.name); this.sendYou(p); }
 }
 

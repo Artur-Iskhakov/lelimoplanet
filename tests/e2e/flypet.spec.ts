@@ -76,14 +76,26 @@ test('pet fly: door -> follow -> shoulder; home / out and the Moonwalk on two br
     await waitLeo(a, 'pets.sims.size === 1');
     await waitLeo(b, 'pets.sims.size === 1 && [...pets.sims.values()][0].level === 1');
 
-    // FC-07: level 1 has no trick button; one practice lesson -> level 2 -> the button plays the Moonwalk on both browsers
+    // FC-07: level 1 has no trick button; one practice lesson -> level 2 -> the button plays a trick on both browsers.
+    // FD-01: Ben stands 3 m away, so the first one is the Blue dance; inside its 10 s gap the next one is the Moonwalk
     await expect(a.getByTestId('pet-trick')).toHaveCount(0);
     await fly(a, { act: 'stage', stage: 'jump', ts: 14 }, 'p.level === 2');
     await waitLeo(b, '[...pets.sims.values()][0].level === 2');
     await a.waitForTimeout(1100);
     await a.getByTestId('pet-trick').click();
-    await waitLeo(a, '[...pets.sims.values()][0].trickT > 0', 5000);
-    await waitLeo(b, '[...pets.sims.values()][0].trickT > 0', 5000);
+    await waitLeo(a, '(s => s.trickT > 0 && s.dance)([...pets.sims.values()][0])', 5000);
+    await waitLeo(b, '(s => s.trickT > 0 && s.dance)([...pets.sims.values()][0])', 5000);
+    // FD-02: "Other flies: hidden" in the Esc menu: Ben's screen draws no other pet, Ann's own stays; and back
+    const menu = (p: Page, open: boolean) => p.evaluate(o => document.getElementById('menu')!.classList.toggle('hidden', !o), open);
+    await waitLeo(b, 'pets.stats().drawn === 1');
+    await menu(b, true);
+    const petsBtn = () => b.locator('#m-pets').evaluate(el => (el as HTMLElement).click()); // (this tiny test window puts the tutorial card over the menu)
+    await petsBtn();
+    await expect(b.locator('#m-pets')).toHaveAttribute('aria-pressed', 'true');
+    await waitLeo(b, 'pets.sims.size === 1 && pets.stats().drawn === 0');
+    expect(await b.evaluate(() => localStorage.getItem('leo.hidepets'))).toBe('1');
+    await petsBtn(); await menu(b, false);
+    await waitLeo(b, 'pets.stats().drawn === 1');
     // a band colour reaches the other browser as part of PlayerSnap[16]
     await a.waitForTimeout(1100);
     await a.locator('.petband[data-band="2"]').click();
