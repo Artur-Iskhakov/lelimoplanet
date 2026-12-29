@@ -61,7 +61,8 @@ test('Molly Institute hub and Neuroscience Lab', async ({ page }) => {
     await hub.locator('.labcard', { hasText: 'Neuroscience Lab' }).click();
     await expect(page.locator('.labhero h3')).toHaveText('Neuroscience Lab');
     await expect(page.locator('.labpage .neurocard')).toBeVisible();
-    await expect(page.locator('.labpage .arcadecard:not(.neurocard)')).toHaveCount(0); // the Arcade lives in Math & Engineering
+    await expect(page.locator('.labpage .wormcard')).toBeVisible(); // J2
+    await expect(page.locator('.labpage .arcadecard:not(.neurocard):not(.wormcard)')).toHaveCount(0); // the Arcade lives in Math & Engineering
     await expect(page.locator('.labpage .node')).toHaveCount(1); // 'How a Fly Learns' — the real node, or "coming soon" until it lands
     await expect(page.locator('.labpage .node b')).toContainText('How a Fly Learns');
     await shot(page, 'neuroscience-lab');
