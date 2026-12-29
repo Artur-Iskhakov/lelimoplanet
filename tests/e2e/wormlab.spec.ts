@@ -58,7 +58,7 @@ test('touch, laser, detective and nerve map; the stars arrive in the game tab', 
   for (let i = 0; i < 2; i++) {
     await touch(p, 'head'); await touch(p, 'tail');
     const group = await p.evaluate(() => (window as any).__worm.game.mystery.group as string);
-    await p.locator(`[data-group=${group}]`).click();
+    await p.locator(`[data-pick=${group}]`).click(); // the big pictures at the bottom work like the card
     await expect(p.locator('[data-testid=wl-actions]')).toHaveAttribute('data-solved', String(i + 1));
     if (i < 1) await p.getByTestId('wl-nextcase').click();
   }
@@ -95,15 +95,30 @@ test('axe clean and no small buttons: touch, laser, map, for grown-ups; phone an
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
-  await page.click('.wl-mode[data-mode=laser]');
-  await page.locator('[data-group=backward]').click();
-  for (const [width, height] of [[390, 780], [844, 390]]) {
-    await page.setViewportSize({ width, height });
-    await expect(page.locator('[data-guess=stay]')).toBeVisible();
-    const hidden = await page.evaluate(() => [...document.querySelectorAll('button:not(:disabled)')].filter(b => {
-      const r = b.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, at = document.elementFromPoint(x, y);
-      return r.left < 0 || r.top < 0 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1 || !(at && b.contains(at));
-    }).map(b => b.textContent || b.getAttribute('aria-label')));
-    expect(hidden, `${width}x${height}`).toEqual([]);
+  // every button can really be hit (nothing lies over it) on small screens, when choosing a group, guessing and naming the suspect
+  const covered = () => page.evaluate(() => [...document.querySelectorAll('button:not(:disabled)')].filter(b => {
+    const r = b.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, at = document.elementFromPoint(x, y);
+    if (!r.width) return false; // not shown on this size
+    return r.width < 44 || r.height < 44 || r.left < 0 || r.top < 0 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1 || !(at && b.contains(at));
+  }).map(b => b.textContent || b.getAttribute('aria-label')));
+  const sizes = [[390, 780], [320, 568], [844, 390], [667, 375], [1024, 768]] as const;
+  async function sweep(step: string) {
+    for (const [width, height] of sizes) for (const lang of ['EN', 'RU']) {
+      await page.setViewportSize({ width, height });
+      await page.getByTestId('wl-lang').click();
+      await expect(page.getByTestId('wl-lang')).toHaveText(lang);
+      expect(await covered(), `${step} ${width}x${height} ${lang}`).toEqual([]);
+      expect(await page.locator('[data-group=front]:not(:disabled):visible, [data-pick=front]:not(:disabled):visible, [data-guess=stay]:visible').count(), `${step} ${width}x${height}: something to choose`).toBeGreaterThan(0);
+    }
   }
+  await page.click('.wl-mode[data-mode=laser]');
+  await sweep('laser pick');
+  await page.locator('[data-pick=backward]').click();
+  await expect(page.locator('[data-guess=stay]')).toBeVisible();
+  await sweep('laser guess');
+  await page.click('.wl-mode[data-mode=detective]');
+  await touch(page, 'head'); await touch(page, 'tail');
+  await expect(page.locator('[data-pick=front]')).toBeEnabled();
+  await sweep('detective');
+  await check('detective');
 });

@@ -26,7 +26,7 @@ import {
 } from './flySchool';
 import { FLY_LINES, brakeRowLine, dangerResultLine, type FlyLineId } from './flySchoolText';
 import type { FlyStage } from '../../../shared/flypet';
-import { NEURO_CHANNEL, parseNeuroBus } from '../../../shared/neuro';
+import { NEURO_CHANNEL, labOf, parseNeuroBus } from '../../../shared/neuro';
 import { AchievementDetector, NeuroLink, achText, starsText } from './achievements';
 import type { NeuroKind } from '../../../shared/neuro';
 import { goalTm } from '../../../shared/telemetry';
@@ -272,7 +272,7 @@ function start(port: BrainPort, neurons: NeuronTable, mb: MBData, hook: (h: Hook
   });
   syncSchool();
   const onPet = (pet: Parameters<FlySchool['onServer']>[0], why?: Parameters<FlySchool['onServer']>[1]) => { school.onServer(pet, why); setTimeout(() => school.pump(), FlySchool.SEND_GAP_MS + 50); };
-  const link = new NeuroLink({ onPet, onLinked: () => { if (!openSent) { openSent = true; link.tm('neuro_open', S.little || qs.get('little') === '1' ? 0 : 1); } }, onChange: () => { S.starLink = link.linked; if (link.linked === false) school.onUnlinked(); syncLittle(); notify(); }, onStars: m => starToast(starsText(m, lang), m.stars > 0 ? 'stars' : 'none') });
+  const link = new NeuroLink({ onPet, onLinked: () => { if (!openSent) { openSent = true; link.tm('neuro_open', S.little || qs.get('little') === '1' ? 0 : 1); } }, onChange: () => { S.starLink = link.linked; if (link.linked === false) school.onUnlinked(); syncLittle(); notify(); }, onStars: m => labOf(m.kind) === '🪰 Neuro Lab' && starToast(starsText(m, lang), m.stars > 0 ? 'stars' : 'none') });
   const achieved = (kinds: NeuroKind[]) => { for (const k of kinds) { starToast(achText(k, lang, link.linked), link.linked ? 'sent' : 'wait'); link.achieve(k); } };
 
   // ---- VS-13 little path (U9–U15): pictures first, voice + captions, untimed NOW!, a 6-picture result

@@ -1471,7 +1471,7 @@
     "source_url": "https://doi.org/10.1371/journal.pcbi.1001066",
     "source_title": "Varshney L.R., Chen B.L., Paniagua E., Hall D.H. & Chklovskii D.B. (2011) Structural properties of the Caenorhabditis elegans neuronal network. PLoS Comput Biol 7:e1001066 (CC BY); White J.G., Southgate E., Thomson J.N. & Brenner S. (1986) The structure of the nervous system of the nematode Caenorhabditis elegans. Phil Trans R Soc Lond B 314:1-340, doi 10.1098/rstb.1986.0056",
     "checked_at": "2026-12-29",
-    "simplification": "True for the hermaphrodite, the usual sex; males have more (385). Every healthy worm has the same cells in nearly the same places.",
+    "simplification": "True for the hermaphrodite, the usual sex; males have more. Every healthy worm has the same cells in nearly the same places.",
     "fiction_justification": null,
     "where": [
       "client/src/worm/text.ts#sub",
@@ -1488,7 +1488,7 @@
     "source_url": "https://doi.org/10.1371/journal.pcbi.1001066",
     "source_title": "Varshney L.R., Chen B.L., Paniagua E., Hall D.H. & Chklovskii D.B. (2011) Structural properties of the Caenorhabditis elegans neuronal network. PLoS Comput Biol 7:e1001066 (CC BY); first drawn by White J.G., Southgate E., Thomson J.N. & Brenner S. (1986) The structure of the nervous system of the nematode Caenorhabditis elegans. Phil Trans R Soc Lond B 314:1-340, doi 10.1098/rstb.1986.0056",
     "checked_at": "2026-12-29",
-    "simplification": "Put together from electron-microscope pictures of a few worms, about 90% complete by the authors' own estimate. The paper gives 6,393 chemical synapses; the public table adds up to 6,394. 20 pharynx cells and 3 cells without synapses (CANL, CANR, VC06) are not in this table: 302 - 279 = 23. Read from the Python packages cect 0.3.5 (MIT) by tools/worm/build_data.py.",
+    "simplification": "Put together from electron-microscope pictures of several worms (one part comes from a male), about 90% complete by the authors' own estimate. The paper gives 6,393 chemical synapses; the public table adds up to 6,394. 20 pharynx cells and 3 cells with no synapses to other nerve cells (CANL, CANR, VC06) are not in this table: 302 - 279 = 23. Read from the Python packages cect 0.3.5 (MIT) by tools/worm/build_data.py.",
     "fiction_justification": null,
     "where": [
       "client/src/worm/text.ts#mapLinks",
@@ -1521,7 +1521,7 @@
     "source_url": "https://doi.org/10.1523/JNEUROSCI.05-04-00956.1985",
     "source_title": "Chalfie M., Sulston J.E., White J.G., Southgate E., Thomson J.N. & Brenner S. (1985) The neural circuit for touch sensitivity in Caenorhabditis elegans. J Neurosci 5:956-964",
     "checked_at": "2026-12-29",
-    "simplification": "ALM and PLM are left-right pairs. AVM alone gives only a very weak answer. A sixth cell, PVM, is built like a touch cell but gave no answer on its own, so the game does not name it. The worm still feels a hard poke through other cells.",
+    "simplification": "ALM and PLM are left-right pairs. That the front is numb without both ALM and AVM is stated in the review Bozorgmehr et al. 2013 (Front Physiol 4:88, doi 10.3389/fphys.2013.00088). AVM alone gives only a very weak answer. A sixth cell, PVM, is built like a touch cell but gave no answer on its own, so the game does not name it. The worm still feels a hard poke through other cells.",
     "fiction_justification": null,
     "where": [
       "client/src/worm/text.ts#touchDone",
@@ -1529,17 +1529,17 @@
       "client/src/worm/text.ts#whyRear",
       "client/src/worm/text.ts#GROUP_NAME"
     ],
-    "needs_human_review": false,
+    "needs_human_review": true,
     "notes": "J2 Worm Lab (docs/specs/worm-lab.md)"
   },
   {
     "id": "worm-switch-cells",
-    "claim": "Middle cells pass the touch on to the movement cells: AVA and AVD are needed to back up, AVB and PVC to go forward.",
+    "claim": "Middle cells pass the touch on to the movement cells. Without both AVA and AVD an adult worm cannot back up from a touch; without both AVB and PVC its body makes no forward wave.",
     "label": "REAL",
     "source_url": "https://doi.org/10.1523/JNEUROSCI.05-04-00956.1985",
     "source_title": "Chalfie M., Sulston J.E., White J.G., Southgate E., Thomson J.N. & Brenner S. (1985) The neural circuit for touch sensitivity in Caenorhabditis elegans. J Neurosci 5:956-964",
     "checked_at": "2026-12-29",
-    "simplification": "'Switch' is a picture word: these interneurons drive the motor cells (DA, VA backward; DB, VB forward). In the real experiments worms without AVA and AVD could not back up from a front touch, though the touch could stop them; worms without AVB and PVC had no forward body wave and moved only with the head. AVE is also in the backward team and is left out of the buttons.",
+    "simplification": "'Switch' is a picture word: these interneurons drive the motor cells (DA, VA backward; DB, VB forward). In the real experiments worms without AVA and AVD could not back up from a front touch, though the touch could stop them; worms without AVB and PVC had no forward body wave, but waves made by the head could still move them forward (our model worm stays in place). With only one of the pair removed adults still answer: without AVD strongly at first, without AVA with an uncoordinated backing up. AVE is also in the backward team and is left out of the buttons.",
     "fiction_justification": null,
     "where": [
       "client/src/worm/text.ts#touchDone",
@@ -1547,7 +1547,7 @@
       "client/src/worm/text.ts#whyForward",
       "client/src/worm/text.ts#GROUP_NAME"
     ],
-    "needs_human_review": false,
+    "needs_human_review": true,
     "notes": "J2 Worm Lab (docs/specs/worm-lab.md)"
   },
   {
@@ -1557,7 +1557,7 @@
     "source_url": "https://doi.org/10.1523/JNEUROSCI.05-04-00956.1985",
     "source_title": "Chalfie M., Sulston J.E., White J.G., Southgate E., Thomson J.N. & Brenner S. (1985) The neural circuit for touch sensitivity in Caenorhabditis elegans. J Neurosci 5:956-964",
     "checked_at": "2026-12-29",
-    "simplification": "In the real experiments the cells were killed in young worms and the grown worm was tested later. In the lab the cells of a computer model are switched off, and a new model worm is one tap away.",
+    "simplification": "In the real experiments most cells were killed in embryos or young larvae, often as the parent cell, and the worms were tested later. In the lab the cells of a computer model are switched off, and a new model worm is one tap away.",
     "fiction_justification": null,
     "where": [
       "client/src/worm/text.ts#laserStart"
@@ -1572,7 +1572,7 @@
     "source_url": "https://doi.org/10.1016/S0896-6273(00)81014-4",
     "source_title": "Goodman M.B., Hall D.H., Avery L. & Lockery S.R. (1998) Active currents regulate sensitivity and dynamic range in C. elegans neurons. Neuron 20:763-772; wiring from Varshney et al. 2011",
     "checked_at": "2026-12-29",
-    "simplification": "Smooth signals are a fair simplification for most worm neurons; some, such as AWA, can fire action potentials (Liu et al. 2018, Cell 175:57-70). The strengths were tuned by us so that the healthy worm and the laser table come out right, so agreement with that table is a fit, not a prediction. Rows that do not match are shown in 'For grown-ups'. The model's body is moved by the average of the DB/VB and DA/VA cells; muscles are not simulated.",
+    "simplification": "Smooth signals are a fair simplification for most worm neurons; some, such as AWA, can fire action potentials (Liu et al. 2018, Cell 175:57-70). The strengths were tuned by us so that the healthy worm and most of the laser table come out right, so agreement with that table is a fit, not a prediction. Rows that do not match are shown in 'For grown-ups'. The model's body is moved by the average of the DB/VB and DA/VA cells; muscles are not simulated.",
     "fiction_justification": null,
     "where": [
       "client/src/worm/text.ts#sawBack",

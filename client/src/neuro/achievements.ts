@@ -2,7 +2,7 @@
 // (AchievementDetector, pure logic, unit-tested) and posts it on a BroadcastChannel (NeuroLink). The game tab
 // (client/src/neuroBridge.ts) forwards it to the server and sends the answer back the same way.
 import type { TmKind } from '../../../shared/telemetry';
-import { NEURO_CHANNEL, NEURO_LABEL, parseNeuroBus, type NeuroBus, type NeuroKind } from '../../../shared/neuro';
+import { labOf, NEURO_CHANNEL, NEURO_LABEL, parseNeuroBus, type NeuroBus, type NeuroKind } from '../../../shared/neuro';
 import type { FlyPetView, FlyWhy } from '../../../shared/flypet';
 import type { MotorKey, Reinforce } from './types';
 
@@ -228,6 +228,6 @@ export function achText(kind: NeuroKind, lang: 'en' | 'ru', linked: boolean | nu
 export function starsText(m: { kind: NeuroKind; stars: number; first: boolean; text: string }, lang: 'en' | 'ru') {
   if (lang === 'en') return m.text;
   const l = NEURO_LABEL[m.kind].ru;
-  return m.stars > 0 ? `⭐ +${m.stars} Molly Stars${m.first ? ' — впервые!' : ''} ${l}` : `🪰 ${l}. Сегодня без звёзд: лимит или нужно исследование 🧠 «Как учится мушка» в лаборатории Molly.`;
+  return m.stars > 0 ? `⭐ +${m.stars} Molly Stars${m.first ? ' — впервые!' : ''} ${l}` : `${labOf(m.kind)}: ${l}. Сегодня без звёзд: лимит или нужно исследование 🧠 «Как учится мушка» в лаборатории Molly.`;
 }
 export const linkHint = (lang: 'en' | 'ru') => (lang === 'ru' ? '⭐ Открой Leo Planet в другой вкладке, чтобы получать Molly Stars' : '⭐ Open Leo Planet in another tab to collect Molly Stars');

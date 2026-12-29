@@ -37,8 +37,8 @@ function NeuroLabCard() {
 function WormLabCard() {
   return (
     <div class="arcadecard neurocard">
-      <div><b>🪱 Worm Lab</b> <small>NEW! Meet a tiny worm with only 302 nerve cells. Touch it, switch cells off with a laser and solve the mystery worm.</small></div>
-      <button class="pill go" title="Opens in a new tab — the game keeps running" onClick={() => { window.open('/wormlab.html', '_blank', 'noopener'); }}>OPEN WORM LAB ↗</button>
+      <div><b>🪱 Worm Lab</b> <small>NEW! Meet a tiny computer worm with 302 nerve cells, wired like a real one. Touch it, switch cells off and solve the mystery.</small></div>
+      <button class="pill go" title="Opens in a new tab — the game keeps running" onClick={() => { window.open(isLittle() ? '/wormlab.html?path=little' : '/wormlab.html', '_blank', 'noopener'); }}>OPEN WORM LAB ↗</button>
     </div>
   );
 }

@@ -23,13 +23,14 @@ const tx = (s: WormState, id: LineId) => T[id][s.lang];
 // ------------------------------------------------------------------ pictures
 const WORM = 'M10 34 C22 12 36 12 46 28 S70 46 82 26 S104 16 110 24';
 /** a small worm with an arrow: ← backs up, → hurries, ✋ stops, … no answer. The head (dot) is on the right. */
-export function WhatPic({ what, size = 72 }: { what: What | Guess | 'ask'; size?: number }) {
+export function WhatPic({ what, size = 72 }: { what: What | Guess | 'ask' | 'crawl'; size?: number }) {
   const w = what === 'stay' ? 'none' : what;
   return (
     <svg viewBox="0 0 120 76" width={size} height={(size * 76) / 120} aria-hidden="true" focusable="false" data-what={what}>
       <path d={WORM} fill="none" stroke="#bfe6ff" stroke-width="10" stroke-linecap="round" /><circle cx="109" cy="23" r="2.6" fill="#06101f" />
       {w === 'back' && <path d="M74 62 H30 M42 52 L30 62 L42 72" stroke="#ff8fbd" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round" />}
       {w === 'faster' && <path d="M30 62 H88 M58 52 L70 62 L58 72 M78 52 L90 62 L78 72" stroke="#4dff8f" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round" />}
+      {w === 'crawl' && <path d="M34 62 H82 M72 52 L84 62 L72 72" stroke="#4dff8f" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round" />}
       {w === 'stop' && <rect x="50" y="52" width="20" height="20" rx="4" fill="#ffc23d" />}
       {w === 'none' && <g fill="#9fb4d6"><circle cx="44" cy="62" r="5" /><circle cx="60" cy="62" r="5" /><circle cx="76" cy="62" r="5" /></g>}
       {w === 'ask' && <text x="60" y="73" text-anchor="middle" font-size="26" font-weight="800" fill="#9fb4d6">?</text>}
@@ -46,14 +47,14 @@ function EndPic({ end }: { end: End }) {
   );
 }
 const COLOR: Record<Group, string> = { front: '#ffc23d', rear: '#ffc23d', backward: '#ff6fa8', forward: '#4dff8f' };
-/** group picture: an ear-like feeler at the front or back, or a switch with an arrow */
+/** group picture: a hair touching the front or the back, or a switch with an arrow */
 export function GroupPic({ g, off = false, size = 44 }: { g: Group; off?: boolean; size?: number }) {
   const c = off ? '#6f7f9c' : COLOR[g];
   return (
     <svg viewBox="0 0 48 48" width={size} height={size} aria-hidden="true" focusable="false">
       {(g === 'front' || g === 'rear') && <g transform={g === 'rear' ? 'matrix(-1 0 0 1 48 0)' : undefined}>
         <path d="M4 34 C12 22 20 22 28 30 S42 34 44 28" fill="none" stroke="#bfe6ff" stroke-width="7" stroke-linecap="round" opacity=".55" />
-        <circle cx="36" cy="31" r="7" fill={c} /><path d="M28 14 a11 11 0 0 1 16 0 M31.5 19 a6 6 0 0 1 9 0" fill="none" stroke={c} stroke-width="3" stroke-linecap="round" />
+        <circle cx="36" cy="31" r="7" fill={c} /><path d="M26 5 Q35 12 36 23" fill="none" stroke={off ? c : '#ffe9c2'} stroke-width="3.5" stroke-linecap="round" />
       </g>}
       {(g === 'backward' || g === 'forward') && <>
         <rect x="4" y="12" width="40" height="24" rx="12" fill="none" stroke={c} stroke-width="3.5" />
@@ -144,6 +145,14 @@ function TouchButton({ s, a, end, glow }: P & { end: End; glow?: boolean }) {
   const can = s.game.canTouch(end) && !s.busy;
   return <button class={`wl-btn wl-touch ${glow && can ? 'glow' : ''}`} data-touch={end} disabled={!can} onClick={() => a.touch(end)}><EndPic end={end} /><span>{tx(s, end === 'head' ? 'touchHead' : 'touchTail')}</span></button>;
 }
+/** the four cell groups as big picture buttons, the same pictures as on the wiring card */
+function Picks({ s, a }: P) {
+  const g = s.game, laser = g.mode === 'laser';
+  return <div class="wl-picks" data-testid="wl-picks">{GROUPS.map(x => {
+    const used = laser ? g.laser.tried.includes(x) : g.mystery.wrong.includes(x);
+    return <button key={x} class={`wl-btn wl-pick ${used ? '' : 'glow'}`} data-pick={x} disabled={used || s.busy} onClick={() => (laser ? a.zap(x) : a.accuse(x))}><GroupPic g={x} off={used} /><span>{GROUP_NAME[x][s.lang]}</span></button>;
+  })}</div>;
+}
 const Seen = ({ s, name, what }: { s: WormState; name: string; what: What | null }) => (
   <div class={`wl-seen ${what ? 'got' : ''}`}><b>{name}</b><WhatPic what={what ?? 'ask'} /><span>{what ? WHAT_NAME[what][s.lang] : '…'}</span></div>
 );
@@ -160,25 +169,27 @@ function Actions({ s, a }: P) {
     return (
       <div class="wl-row" data-testid="wl-actions" data-tries={L.hits.length}>
         <div class="wl-tries" role="img" aria-label={`${L.hits.length} / ${LASER_TRIES}`}>{Array.from({ length: LASER_TRIES }, (_, i) => <i key={i} class={i < L.hits.length ? (L.hits[i] ? 'hit' : 'did') : ''} />)}</div>
+        {!L.group && <Picks s={s} a={a} />}
         {L.group && !L.saw && !s.busy && GUESSES.map(x => (
           <button key={x} class={`wl-btn wl-guess ${L.guess === x ? 'picked' : ''} ${L.guess && L.guess !== x ? 'faded' : ''}`} data-guess={x} disabled={L.guess !== null} onClick={() => a.guess(x)}><WhatPic what={x} /><span>{GUESS_NAME[x][s.lang]}</span></button>
         ))}
         {L.guess && !L.saw && <TouchButton s={s} a={a} end={L.ask} glow />}
-        {L.saw && <><Seen s={s} name={tx(s, L.ask === 'head' ? 'clueHead' : 'clueTail')} what={L.saw} /><button class="wl-btn wl-next" data-testid="wl-fresh" onClick={a.fresh}><WhatPic what="faster" /><span>{tx(s, 'fresh')}</span></button></>}
+        {L.saw && <><Seen s={s} name={tx(s, L.ask === 'head' ? 'clueHead' : 'clueTail')} what={L.saw} /><button class="wl-btn wl-next" data-testid="wl-fresh" onClick={a.fresh}><WhatPic what="crawl" /><span>{tx(s, 'fresh')}</span></button></>}
       </div>
     );
   }
   if (g.mode === 'detective') {
-    const M = g.mystery;
+    const M = g.mystery, ask = g.canAccuse && !s.busy;
     return (
-      <div class="wl-row" data-testid="wl-actions" data-solved={M.solved}>
+      <div class={`wl-row ${ask ? 'ask' : ''}`} data-testid="wl-actions" data-solved={M.solved}>
         <div class="wl-tries" role="img" aria-label={`${M.solved} / ${MYSTERIES}`}>{Array.from({ length: MYSTERIES }, (_, i) => <i key={i} class={i < M.solved ? 'hit' : ''} />)}</div>
         {M.done
           ? <button class="wl-btn wl-next" data-testid="wl-nextcase" onClick={a.nextCase}><ModePic m="detective" /><span>{tx(s, 'caseNext')}</span></button>
           : <><TouchButton s={s} a={a} end="tail" glow={!M.clues.tail} /><TouchButton s={s} a={a} end="head" glow={!M.clues.head} /></>}
+        {ask && <Picks s={s} a={a} />}
         <div class="wl-seens">
           <Seen s={s} name={tx(s, 'clueTail')} what={M.clues.tail} /><Seen s={s} name={tx(s, 'clueHead')} what={M.clues.head} />
-          <div class={`wl-seen ${M.clues.crawls !== null ? 'got' : ''}`} data-crawls={String(M.clues.crawls)}><b>{tx(s, 'clueCrawl')}</b><WhatPic what={M.clues.crawls === null ? 'ask' : M.clues.crawls ? 'faster' : 'stop'} /><span>{M.clues.crawls === null ? '…' : tx(s, M.clues.crawls ? 'crawlsYes' : 'crawlsNo')}</span></div>
+          <div class={`wl-seen ${M.clues.crawls !== null ? 'got' : ''}`} data-crawls={String(M.clues.crawls)}><b>{tx(s, 'clueCrawl')}</b><WhatPic what={M.clues.crawls === null ? 'ask' : M.clues.crawls ? 'crawl' : 'stop'} /><span>{M.clues.crawls === null ? '…' : tx(s, M.clues.crawls ? 'crawlsYes' : 'crawlsNo')}</span></div>
         </div>
       </div>
     );
@@ -229,7 +240,7 @@ function About({ s, a }: P) {
         <h3>{ru ? 'Проверка: наша модель и опыты с живыми червями (Chalfie и др. 1985)' : 'The check: our model next to laser experiments on real worms (Chalfie et al. 1985)'}</h3>
         <table>
           <thead><tr><th>{ru ? 'Убрали' : 'Removed'}</th><th>{ru ? 'Живой червь' : 'Real worm'}</th><th>{ru ? 'Модель: ответ на касание' : 'Model: answer to the touch'}</th></tr></thead>
-          <tbody>{CHALFIE.map(r => <tr key={r.kill.join()} class={r.misses ? 'miss' : ''}><td>{r.kill.join(' + ') || (ru ? 'ничего' : 'nothing')}</td><td>{r.real[s.lang]}</td><td>{r.misses ? (ru ? '✗ не совпало' : '✗ does not match') : (ru ? '✓ совпало' : '✓ matches')}</td></tr>)}</tbody>
+          <tbody>{CHALFIE.map(r => <tr key={r.kill.join()} class={r.misses ? 'miss' : ''}><td>{r.kill.join(' + ') || (ru ? 'ничего' : 'nothing')}</td><td>{r.real[s.lang]}</td><td>{r.misses ? (ru ? '✗ ответ не совпал' : '✗ answer differs') : (ru ? '✓ ответ совпал' : '✓ answer matches')}</td></tr>)}</tbody>
         </table>
         <p>{ru ? 'Строки с ✗ мы оставили специально: карта и простая модель объясняют не всё.' : 'We keep the ✗ rows on purpose: a map and a simple model do not explain everything.'}</p>
       </div>

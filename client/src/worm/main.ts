@@ -1,11 +1,13 @@
 // 🪱 Worm Lab: page boot and the loop. Brain (brain.ts) → motor drive → body (body.ts) → 3D view (view.ts) + panels (ui.tsx).
 // No server connection: finished experiments go to the game tab over the same BroadcastChannel as the Neuro Lab.
 import { isCalm, isCalmLocked, isMuted, onCalmChange, setCalm, setMuted } from '../calm';
+import { WORM_KEY } from '../../../shared/neuro';
 import { achText, NeuroLink, starsText } from '../neuro/achievements';
 import { speak } from '../ui/speak';
 import { WormBody } from './body';
 import { WormBrain, type WormData } from './brain';
 import { GROUP_CELLS, GROUP_ASKS, TouchWatch, WormGame, guessOf, loadMedals, saveMedals, type End, type Mode } from './game';
+import { sound } from './sound';
 import { T, WHY, type Lang, type Line, type LineId } from './text';
 import { mount, paint, type WormApi, type WormState } from './ui';
 import { WormView } from './view';
@@ -72,7 +74,7 @@ function start(data: WormData) {
   const link = new NeuroLink({ onChange: () => paint(), onStars: m => { if (m.kind === 'wormlaser' || m.kind === 'wormcase') toast(starsText(m, S.lang)); } });
   link.start();
   function won(m: Mode) {
-    saveMedals(game.medals);
+    saveMedals(game.medals); sound.win();
     S.won = m; paint(); setTimeout(() => { if (S.won === m) { S.won = null; paint(); } }, 2600);
     award(m);
   }
@@ -84,7 +86,8 @@ function start(data: WormData) {
   function touch(end: End, t?: number) {
     if (S.busy || !game.canTouch(end) || game.mode === 'map') return;
     if (!watch.start(end)) return;
-    S.busy = true; view.touch(end, t); paint();
+    // answered at once: a sound, the hair on the skin, a new line (not spoken: the real answer is spoken 1.5 s later)
+    S.busy = true; S.line = T.watch; S.say = 'plain'; sound.touch(); view.touch(end, t); paint();
   }
   function answered(r: { end: End; what: Parameters<WormGame['saw']>[1]; crawls: boolean }) {
     const medal = game.saw(r.end, r.what, r.crawls);
@@ -101,20 +104,22 @@ function start(data: WormData) {
 
   const api: WormApi = {
     enter(m) {
+      if (m === game.mode) return; // a second tap on the open activity must not wipe its progress
       turn++; watch.cancel(); S.busy = false; S.cell = null; S.won = null; view.picked = -1; view.partners = [];
       game.enter(m);
       view.wantStraight = m === 'map'; S.zoom = view.zoom = 'near';
       if (m === 'map') { game.met.clear(); api.part('head'); }
-      say(m === 'touch' ? 'touchStart' : m === 'laser' ? both(T.laserStart, T.laserSafe) : m === 'detective' ? 'caseStart' : 'mapStart');
+      say(m === 'touch' ? 'touchStart' : m === 'laser' ? 'laserSafe' : m === 'detective' ? 'caseStart' : 'mapStart');
+      if (m === 'laser') later(8000, () => { if (!game.laser.group) say('laserPick'); });
     },
     touch: e => touch(e),
     zap(g) {
       if (S.busy || !game.canZap(g)) return;
-      S.busy = true; view.zap(cells(GROUP_CELLS[g])); paint();
+      S.busy = true; sound.zap(); view.zap(cells(GROUP_CELLS[g])); paint();
       later(900, () => { game.zap(g); S.busy = false; say(GROUP_ASKS[g] === 'head' ? 'askHead' : 'askTail', 'think'); });
     },
     guess(x) { if (game.guess(x)) say(game.laser.ask === 'head' ? 'nowHead' : 'nowTail'); },
-    fresh() { turn++; watch.cancel(); S.busy = false; game.fresh(); say(both(T.laserStart, T.laserSafe)); },
+    fresh() { turn++; watch.cancel(); S.busy = false; const n = game.laser.hits.length; game.fresh(); say(n === 1 ? 'laserStart' : 'laserPick'); },
     accuse(g) {
       const ok = game.accuse(g);
       if (ok === null) return;
@@ -130,9 +135,13 @@ function start(data: WormData) {
     calm() { setCalm(!isCalm()); },
     about(on) { S.about = on; paint(); if (!on) (document.querySelector('[data-testid="wl-about"]') as HTMLElement | null)?.focus(); },
     back() { try { window.close(); } catch { /* blocked */ } setTimeout(() => { if (!window.closed) { S.blocked = true; voice(T.blocked); paint(); setTimeout(() => { S.blocked = false; paint(); }, 5000); } }, 350); },
-    hear() { voice(S.line); },
+    hear() { if (isMuted()) api.mute(); else voice(S.line); },
   };
   onCalmChange(() => { S.calm = view.calm = isCalm(); S.muted = isMuted(); paint(); });
+
+  // "Delete my player" in the game tab removes the medals: forget them here too, or the next medal would write them back
+  addEventListener('storage', e => { if ((e.key === WORM_KEY || e.key === null) && e.newValue === null) { game.medals.clear(); paint(); } });
+  addEventListener('pagehide', () => { if (typeof speechSynthesis !== 'undefined') speechSynthesis.cancel(); });
 
   /** a nerve cell was picked on the map */
   function pick(i: number) {
@@ -142,7 +151,7 @@ function start(data: WormData) {
     for (let k = 0; k < data.chem.length; k += 3) add(data.chem[k], data.chem[k + 1], data.chem[k + 2]);
     for (let k = 0; k < data.gap.length; k += 3) add(data.gap[k], data.gap[k + 1], data.gap[k + 2]);
     const top = [...w].sort((a, b) => b[1] - a[1]);
-    S.cell = { name: n.n, kind: n.k, partners: top.slice(0, 5).map(([o, k]) => ({ name: data.neurons[o].n, n: k })) };
+    S.cell = { name: n.n, kind: /^CAN/.test(n.n) ? '' : n.k, partners: top.slice(0, 5).map(([o, k]) => ({ name: data.neurons[o].n, n: k })) };
     view.picked = i; view.partners = top.slice(0, 5).map(x => x[0]);
     const done = game.met.size < 5 && game.meet(n.n);
     if (done) won('map');

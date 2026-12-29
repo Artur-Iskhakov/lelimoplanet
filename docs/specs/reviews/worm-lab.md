@@ -1,0 +1,13 @@
+# Worm Lab (J2) slice 1: gate reviews, 2026-12-29
+
+| Gate | Verdict | What changed because of it |
+|---|---|---|
+| science-gate | PASS WITH FIXES | "most of the laser experiments" (not all); the signal on screen is named as our model; `worm-switch-cells` and `worm-laser-method` made exact; the map is "pieced together from several worms"; AVA, AVB and AVB+PVC rows say what really happened; no "passes signals on" for CANL/CANR; a hair instead of sound-like arcs on the feelers |
+| safety-gate | PASS WITH FIXES | "Never point a real laser at eyes, people or animals!"; "computer worm" in Detective and on the plaza card; Calm lights by default for little profiles; "Delete my player" also clears an open Worm Lab tab; the speaker button works when muted; "Switch all cells on" instead of "New worm" |
+| code-reviewer | fix before merge | phone on its side under 761 px and 320x568 (now in the e2e sweep: 5 sizes, EN and RU); a second tap on the open activity no longer wipes progress; Neuro Lab ignores worm toasts |
+| ux5-gate | CONDITIONAL PASS | the four answers are big pictures at the bottom in Laser and Detective; a sound and a new line at the moment of the touch; shorter lines; "crawls" has its own picture |
+
+Not changed: dots on the nerve map stay small to look at, but a tap within 30 px picks the nearest one. The link counts stay numbers.
+
+**Open for a person** (`needs_human_review` in `science/claims.json`): read Table III of Chalfie et al. 1985 in the printed paper for `worm-switch-cells`
+(it was read through a text extractor), and confirm the ALM+AVM row for `worm-touch-cells` (stated in the review Bozorgmehr et al. 2013).

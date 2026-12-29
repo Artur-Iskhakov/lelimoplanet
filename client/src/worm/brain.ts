@@ -30,7 +30,7 @@ export const TAIL_TOUCH = ['PLM', 'PVM'] as const;
 const has = (l: readonly string[], c: string) => l.includes(c);
 const isTouch = (c: string) => has(HEAD_TOUCH, c) || has(TAIL_TOUCH, c);
 
-/** The free numbers of the model (MODEL). Fitted once so that the healthy worm and the Chalfie table come out right. */
+/** The free numbers of the model (MODEL). Fitted once so that the healthy worm and most of the Chalfie table come out right. */
 export const P = {
   /** ms */ tau: 60,
   /** strength of the chemical synapses / of the gap junctions */ chem: 5.9, gap: 2.8,
