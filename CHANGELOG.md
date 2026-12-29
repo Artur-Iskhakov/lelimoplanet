@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased: Worm Lab, a tiny worm with 302 nerve cells (J2)
+- **New page in the Molly Institute: 🪱 Worm Lab.** Meet C. elegans, a worm about 1 mm long. You see its nerve cells glow as it crawls. **Touch** it at the front and at the back; pick up the **Laser**, switch cells off, say what will happen and check; be a **Detective** and find out what is switched off in a mystery worm; open the **Nerve map** and meet the cells by name.
+- The wiring is real (Varshney et al. 2011). How strong the signals are is our model, and the "For grown-ups" page shows where the model and real experiments agree and where they do not.
+- Three laser experiments and two solved mysteries can pay Molly Stars, by the same rules as Neuro Lab. English and Russian, calm mode, read aloud, works on a phone.
+- Protocol change: two new experiment kinds, `GAME_VERSION` 42 (refresh the page once).
+
 ## Unreleased: gentler first nights and a shorter Mission journal
 - **New scouts have more time at night.** Until the "Night Watch" mission, only one ordinary monster hunts you at a time, it notices you from half as far, and it winds up and rests longer. One shadow used to knock a new scout out in about 6 seconds. HQ also tells you on the radio when it gets dark that the plaza is safe. The Volcano, the Ice Caves, sieges and the boss are as hard as before.
 - **The Mission journal (J) shows what comes next** instead of a long list of "???": your finished missions, the one you do now, the next one, and how many more there are. No protocol change.

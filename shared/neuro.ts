@@ -5,12 +5,15 @@
 import { isFlyStage, type FlyPetView, type FlyStage, type FlyWhy } from './flypet';
 import { tmValid, type TmKind } from './telemetry';
 
-export const NEURO_KINDS = ['reflex', 'memory', 'tmaze', 'apl', 'opto'] as const;
+export const NEURO_KINDS = ['reflex', 'memory', 'tmaze', 'apl', 'opto', 'wormlaser', 'wormcase'] as const;
 export type NeuroKind = (typeof NEURO_KINDS)[number];
 export const isNeuroKind = (k: unknown): k is NeuroKind => typeof k === 'string' && (NEURO_KINDS as readonly string[]).includes(k);
 
 /** The BroadcastChannel both tabs open (same origin). */
 export const NEURO_CHANNEL = 'leo-neuro';
+
+/** localStorage key of the 🪱 Worm Lab medals (this browser only; removed by "Delete my player"). */
+export const WORM_KEY = 'worm.medals';
 
 /** Stars for the first time a player ever achieves a kind (always paid, not counted against the daily cap). */
 export const NEURO_FIRST_STARS = 3;
@@ -30,6 +33,8 @@ export const NEURO_LABEL: Record<NeuroKind, { en: string; ru: string }> = {
   tmaze: { en: '🧭 T-maze: the fly mostly chose as trained', ru: '🧭 Т-лабиринт: мушка чаще выбирала, как её учили' },
   apl: { en: '🧪 APL experiment: brake on AND off', ru: '🧪 Опыт APL: тормоз вкл. и выкл.' },
   opto: { en: '💡 Optogenetics changed the fly', ru: '💡 Оптогенетика изменила муху' },
+  wormlaser: { en: '🔦 Three laser experiments on the worm model', ru: '🔦 Три опыта с лазером на модели червя' },
+  wormcase: { en: '🔎 Two worm mysteries solved', ru: '🔎 Две загадки червя решены' },
 };
 
 /** What the server keeps per player (persistent). */
@@ -58,14 +63,17 @@ export function neuroAward(S: NeuroState, kind: NeuroKind, hasNode: boolean, day
   return { stars, first: false, why: stars > 0 ? 'repeat' : 'cap', left: left() };
 }
 
+/** Which lab page a kind comes from (🪱 Worm Lab: docs/specs/worm-lab.md). */
+export const labOf = (kind: NeuroKind) => (kind === 'wormlaser' || kind === 'wormcase' ? '🪱 Worm Lab' : '🪰 Neuro Lab');
+
 /** The line the player sees (game toast + Neuro Lab toast). */
 export function neuroText(kind: NeuroKind, a: NeuroAward): string {
-  const what = NEURO_LABEL[kind].en;
+  const what = NEURO_LABEL[kind].en, lab = labOf(kind);
   switch (a.why) {
-    case 'first': return `🪰 Neuro Lab — first time! ${what}. +${a.stars} ⭐ Molly Stars`;
-    case 'repeat': return `🪰 Neuro Lab: ${what}. +${a.stars} ⭐`;
-    case 'cap': return `🪰 Neuro Lab: ${what}. You did it! Stars are full for now. Experiments are still fun.`;
-    case 'research': return `🪰 Neuro Lab: ${what}. Research 🧠 How a Fly Learns in Dr. Molly's Lab to earn ⭐ for repeat experiments.`;
+    case 'first': return `${lab} — first time! ${what}. +${a.stars} ⭐ Molly Stars`;
+    case 'repeat': return `${lab}: ${what}. +${a.stars} ⭐`;
+    case 'cap': return `${lab}: ${what}. You did it! Stars are full for now. Experiments are still fun.`;
+    case 'research': return `${lab}: ${what}. Research 🧠 How a Fly Learns in Dr. Molly's Lab to earn ⭐ for repeat experiments.`;
   }
 }
 

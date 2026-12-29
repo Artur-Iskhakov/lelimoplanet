@@ -691,7 +691,7 @@ body:has(#shop:not(.hidden)) #tutorial, body:has(#menu:not(.hidden)) #tutorial {
 .arcade.done .top { display: inline-block; text-align: left; margin: 8px auto; padding: 8px 14px; border-radius: 6px; background: rgba(255, 255, 255, 0.05); }
 .arcade.done .top .me { color: #5cff9d; font-weight: 700; }
 .arcade.done .row { display: flex; gap: 10px; justify-content: center; margin-top: 12px; }
-.arcadecard.neurocard { border-color: rgba(120, 220, 255, 0.55); background: linear-gradient(90deg, rgba(90, 200, 255, 0.12), rgba(255, 196, 64, 0.08)); }
+.arcadecard.neurocard, .arcadecard.wormcard { border-color: rgba(120, 220, 255, 0.55); background: linear-gradient(90deg, rgba(90, 200, 255, 0.12), rgba(255, 196, 64, 0.08)); }
 
 /* VS-12 picture-first entry */
 .name-hint { margin: 0 0 8px; font-size: 13px; color: var(--dim); }

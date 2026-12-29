@@ -33,6 +33,15 @@ function NeuroLabCard() {
     </div>
   );
 }
+/** 🪱 Worm Lab: the real wiring of C. elegans to touch and experiment with (docs/specs/worm-lab.md). */
+function WormLabCard() {
+  return (
+    <div class="arcadecard wormcard">
+      <div><b>🪱 Worm Lab</b> <small>NEW! Meet a tiny computer worm with 302 nerve cells, wired like a real one. Touch it, switch cells off and solve the mystery.</small></div>
+      <button class="pill go" title="Opens in a new tab — the game keeps running" onClick={() => { window.open(isLittle() ? '/wormlab.html?path=little' : '/wormlab.html', '_blank', 'noopener'); }}>OPEN WORM LAB ↗</button>
+    </div>
+  );
+}
 
 const STAR = '/assets/molly/molly-star-48.png';
 /** Mastery bar 0–100% (fades slowly without practice). */
@@ -219,7 +228,7 @@ function LabPage({ lab: id }: { lab: string }) {
         </div>
       )}
       {lab.special.includes('arcade') && <ArcadeCard />}
-      {lab.special.includes('neurolab') && <NeuroLabCard />}
+      {lab.special.includes('neurolab') && <><NeuroLabCard /><WormLabCard /></>}
       {lab.future && <p class="labfuture">🔭 Coming next: {lab.future}</p>}
     </div>
   );
