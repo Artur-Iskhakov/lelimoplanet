@@ -44,6 +44,8 @@ export interface Player {
   toy?: { id: number; game: import('../../shared/toymoon').ToyGame; answer: number; at: number } | null;
   /** 🐣 new scouts: the one monster that may hunt them now */
   hunter?: number;
+  /** 🐣 a new scout at night: no Void Raider zaps before this time (all raiders share it) */
+  raiderRestUntil?: number;
   battle: boolean; lastHitAt: number; lastHitBy: number;
   cloakUntil: number; frozenUntil: number; hover: boolean; emoteUntil: number;
   /** 🏃 a Gym workout going on: the gym and when it is done (game seconds) */

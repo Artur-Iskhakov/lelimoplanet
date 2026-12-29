@@ -115,7 +115,7 @@ function killBot(this: World, b: Bot, by?: Player) {
 
 /** 🐣 New scouts (before the Night Watch mission): ONE ordinary monster at a time, it sees them from nearer, winds up longer and rests longer.
  *  Danger zones, sieges and the boss stay as hard as for everyone. */
-const EASY = { sight: 0.5, wind: 2, rest: 2.4 };
+export const EASY = { sight: 0.5, wind: 2, rest: 2.4 };
 const ordinary = (b: Bot) => !b.zone && !b.siege && b.kind !== BotKind.Zip && b.kind !== BotKind.Overlord;
 const sees = (b: Bot, p: Player, nightMul: number) => Math.hypot(p.x - b.x, p.z - b.z) < BOT_DEF[b.kind].sight * nightMul * EASY.sight;
 function pickHunters(this: World, alive: Player[], nightMul: number) {
