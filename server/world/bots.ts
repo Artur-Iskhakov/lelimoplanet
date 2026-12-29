@@ -3,6 +3,7 @@ import { ISLAND_RADIUS, VOLCANO } from '../../shared/config';
 import { inBounds, onNova } from '../../shared/planets';
 import { heightAt, } from '../../shared/terrain';
 import { resolveCollision, } from '../../shared/world';
+import { isNewScout } from '../../shared/missions';
 import { BotKind, ItemKind, LifeState, } from '../../shared/protocol';
 import type { World } from '../room';
 import { DANGER, ZONE_SIGHT_MUL, zoneDrop } from '../../shared/danger';
@@ -112,6 +113,24 @@ function killBot(this: World, b: Bot, by?: Player) {
   if (b.zone) this.packMemberDied(b, by);
 }
 
+/** 🐣 New scouts (before the Night Watch mission): ONE ordinary monster at a time, it sees them from nearer, winds up longer and rests longer.
+ *  Danger zones, sieges and the boss stay as hard as for everyone. */
+const EASY = { sight: 0.5, wind: 2, rest: 2.4 };
+const ordinary = (b: Bot) => !b.zone && !b.siege && b.kind !== BotKind.Zip && b.kind !== BotKind.Overlord;
+const sees = (b: Bot, p: Player, nightMul: number) => Math.hypot(p.x - b.x, p.z - b.z) < BOT_DEF[b.kind].sight * nightMul * EASY.sight;
+function pickHunters(this: World, alive: Player[], nightMul: number) {
+  for (const p of alive) {
+    if (!isNewScout(p.profile.mission)) { p.hunter = undefined; continue; }
+    let best: Bot | undefined, bd = Infinity;
+    for (const b of this.bots) {
+      if (!b.alive || !ordinary(b) || !sees(b, p, nightMul)) continue;
+      if (b.id === p.hunter) { best = b; break; } // the same monster keeps hunting: no taking turns
+      const d = Math.hypot(p.x - b.x, p.z - b.z); if (d < bd) { bd = d; best = b; }
+    }
+    p.hunter = best?.id;
+  }
+}
+
 function tickBots(this: World) {
   const t = this.time;
   const nightMul = this.night ? 1.3 : 1;
@@ -119,6 +138,7 @@ function tickBots(this: World) {
   const coins = [...this.items.values()].filter(i => i.kind === ItemKind.Coin);
   const scale = 1 + Math.max(0, this.players.size - 2) * 0.15;
   this.tickPacks(alive);
+  pickHunters.call(this, alive, nightMul);
   for (const b of this.bots) {
     const d = BOT_DEF[b.kind];
     if (!b.alive) {
@@ -127,7 +147,7 @@ function tickBots(this: World) {
     }
     if (b.frozenUntil > t) continue;
     let target: Player | null = null, td = Infinity;
-    for (const p of alive) { const dd = Math.hypot(p.x - b.x, p.z - b.z); if (dd < td) { td = dd; target = p; } }
+    for (const p of alive) { if (ordinary(b) && isNewScout(p.profile.mission) && p.hunter !== b.id) continue; const dd = Math.hypot(p.x - b.x, p.z - b.z); if (dd < td) { td = dd; target = p; } }
     const homeD = Math.hypot(b.x - b.homeX, b.z - b.homeZ);
     let speed: number = d.speed;
     let gx = b.tx, gz = b.tz;
@@ -146,7 +166,7 @@ function tickBots(this: World) {
             if (b.kind === BotKind.Yeti && tp.life === LifeState.Alive) { tp.frozenUntil = this.time + 1.2; this.send(tp, { t: 'freeze', secs: 1.2 }); }
           }
         }
-        b.attackReadyAt = t + (b.kind === BotKind.Overlord ? 2.4 : b.kind === BotKind.Rocko || b.kind === BotKind.Yeti ? 1.8 : 1.1);
+        b.attackReadyAt = t + (tp && ordinary(b) && isNewScout(tp.profile.mission) ? EASY.rest : b.kind === BotKind.Overlord ? 2.4 : b.kind === BotKind.Rocko || b.kind === BotKind.Yeti ? 1.8 : 1.1);
       } else { // lunge toward the target during the wind-up
         const tp = this.players.get(b.windTarget);
         if (tp && b.kind !== BotKind.Rocko && b.kind !== BotKind.Yeti) { const ox = tp.x - b.x, oz = tp.z - b.z, l = Math.hypot(ox, oz) || 1; b.vx += (ox / l) * 1.2; b.vz += (oz / l) * 1.2; b.yaw = Math.atan2(ox, oz); }
@@ -174,7 +194,7 @@ function tickBots(this: World) {
       const chasing = target && (pt ? true : td < d.sight * nightMul) && (zone ? Math.hypot(b.x - zone.at.x, b.z - zone.at.z) < leash : homeD < d.leash) && !inSafe(target.x, target.z);
       if (chasing && target) {
         gx = target.x; gz = target.z; speed = d.chase * (b.kind === BotKind.Shadow ? 1 : nightMul > 1 ? 1.1 : 1);
-        if (td < d.reach && t >= b.attackReadyAt && !b.windupUntil) { b.windupUntil = t + d.wind; b.windTarget = target.id; }
+        if (td < d.reach && t >= b.attackReadyAt && !b.windupUntil) { b.windupUntil = t + d.wind * (ordinary(b) && isNewScout(target.profile.mission) ? EASY.wind : 1); b.windTarget = target.id; }
       } else if (homeD > (zone ? 12 : d.leash)) { gx = b.homeX; gz = b.homeZ; }
       else if (t > b.retargetAt) {
         b.retargetAt = t + rand(2, 6);

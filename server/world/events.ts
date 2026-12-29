@@ -2,7 +2,7 @@
 import { TICK_HZ, ISLAND_RADIUS, isNight, VOLCANO, } from '../../shared/config';
 import { heightAt, } from '../../shared/terrain';
 import { isSpawnable, } from '../../shared/world';
-import { TEAM_QUESTS, } from '../../shared/missions';
+import { TEAM_QUESTS, isNewScout, } from '../../shared/missions';
 import { BotKind, ItemKind, LifeState, Weather, } from '../../shared/protocol';
 import type { World } from '../room';
 import { rand, r2, } from './common';
@@ -17,6 +17,7 @@ function updateEnv(this: World) {
     if (night) {
       this.sys('🌙 Night falls… Shadow creatures are coming out!');
       for (const p of this.players.values()) p.nightWatch = p.life === LifeState.Alive;
+      for (const p of this.players.values()) if (isNewScout(p.profile.mission) && !p.little) this.send(p, { t: 'radio', title: 'It is getting dark', text: 'Shadow creatures come out at night. They cannot enter the plaza.', goal: 'Stay on the plaza until morning, or be brave and careful!' });
       for (let i = 0; i < 8; i++) { const s = this.randomSpot(35, ISLAND_RADIUS - 15); this.addBot(BotKind.Shadow, s.x, s.z, true); }
       this.startNpcRaids();
       this.nightMeteors();
