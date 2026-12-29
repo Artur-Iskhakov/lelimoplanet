@@ -63,5 +63,7 @@ export const sfx = {
   hitBot: () => { tone(520, 0.08, 'square', 0.18, 260); noise(0.06, 0.25); },
   alarm: () => { [880, 660, 880, 660].forEach((f, i) => tone(f, 0.16, 'square', 0.2, undefined, i * 0.18)); },
   ping: (danger = false) => { tone(danger ? 740 : 1175, 0.12, 'sine', 0.3); tone(danger ? 554 : 1568, 0.2, 'sine', 0.25, undefined, 0.12); },
+  /** Fly School yuck drop: a soft, silly "bloop-blep" (safety S12: comic, quiet, no buzz, no noise burst) */
+  yuck: () => { tone(420, 0.16, 'sine', 0.22, 210); tone(260, 0.2, 'sine', 0.2, 390, 0.17); },
   mission: () => { [659, 784, 988, 1319].forEach((f, i) => tone(f, 0.35, 'triangle', 0.3, undefined, i * 0.09)); },
 };

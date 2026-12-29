@@ -10,14 +10,16 @@ export const FLY_CORE: readonly FlyStage[] = ['jump', 'drive', 'blue'];
 export const FLY_EXTRA: readonly FlyStage[] = ['sugar', 'danger', 'groom', 'brake'];
 /** Levels 0-4 (spec §15.2.2). */
 export const FLY_MAX_LEVEL = 4;
-export const FLY_ACTS = ['stage', 'release', 'out', 'home', 'trick', 'band', 'tint', 'shell'] as const;
+export const FLY_ACTS = ['stage', 'release', 'out', 'home', 'trick', 'dance', 'band', 'tint', 'shell'] as const;
 export type FlyAct = (typeof FLY_ACTS)[number];
 export type FlyWhy = 'order' | 'dup' | 'early' | 'level' | 'slow';
 export type FlyUp = 'stage' | 'release' | 'level';
 
 export const FLY_MIN_GAP_S = 1; // between two flypet messages of one player
 export const FLY_TRICK_GAP_S = 3; // between two tricks
-export const FLY_BANDS = 8; // 0 = no band; 1-3 unlock at level 2; 4-7 unused
+export const FLY_DANCE_GAP_S = 10; // between two Blue dances (safety L2: it cannot be repeated at someone)
+export const FLY_DANCE_NEAR_M = 6; // the trick button is the Blue dance while another player you can see is this near, else the Moonwalk
+export const FLY_BANDS = 8; // 0 = no band; 1-3 unlock at level 2; 4-6 with practice at level 4; 7 unused
 export const FLY_TINTS = 4; // wing tint: 0 = clear; 1-3 unlock at level 3
 export const FLY_SHELLS = 2; // 0 = normal shell; 1 = lab-coat white, unlocks at level 4
 /** Field skills in PlayerSnap[16] (spec §15.2.4/6): bit per stage 4-7. */
@@ -29,14 +31,14 @@ export const FLY_PRACTICE_MAX = 999; // practice counter cap: keeps the saved nu
 export interface FlyPetState { stages: FlyStage[]; released: boolean; out: boolean; practice: number; band: number; tint?: number; shell?: number; ts: number[] }
 /** What clients see. `level` is derived, never stored. */
 export interface FlyPetView { stages: FlyStage[]; released: boolean; out: boolean; level: number; practice: number; band: number; tint: number; shell: number }
-/** Per-session guard (not saved): when the last flypet message and the last trick were accepted (ms). */
-export interface FlyGuard { at: number; trickAt: number }
+/** Per-session guard (not saved): when the last flypet message, the last trick and the last Blue dance were accepted (ms). */
+export interface FlyGuard { at: number; trickAt: number; danceAt: number }
 export interface FlyMsg { act: FlyAct; stage?: FlyStage; ts?: number; band?: number; tint?: number; shell?: number }
 export interface FlyResult { ok: boolean; why?: FlyWhy; up?: FlyUp }
 
 export const isFlyStage = (s: unknown): s is FlyStage => typeof s === 'string' && (FLY_STAGES as readonly string[]).includes(s);
 export const newFlyPet = (): FlyPetState => ({ stages: [], released: false, out: false, practice: 0, band: 0, ts: [] });
-export const newFlyGuard = (): FlyGuard => ({ at: -Infinity, trickAt: -Infinity });
+export const newFlyGuard = (): FlyGuard => ({ at: -Infinity, trickAt: -Infinity, danceAt: -Infinity });
 
 /**
  * GAME_RULE (flypet-levels, spec §15.2.2): 0 = not released; 1 = released; 2 = one lesson after release (a practice
@@ -71,8 +73,11 @@ export function unpackPet(n: number | undefined): PetLook | null {
   return { level: n & 7, band: (n >> 3) & 7, tint: (n >> 6) & 3, shell: (n >> 8) & 1, sugar: !!(k & 1), danger: !!(k & 2), groom: !!(k & 4), brake: !!(k & 8) };
 }
 
-/** Band colours a level unlocks (index = band). */
-export const bandAllowed = (band: number, level: number): boolean => band === 0 || (Number.isInteger(band) && band >= 1 && band <= 3 && level >= 2);
+/** Practice lessons that open band colours 4, 5 and 6 once the fly is at level 4 (spec §16.3). No clock, no streak: the count only grows. */
+export const FLY_PRACTICE_BANDS: Readonly<Record<number, number>> = { 4: 3, 5: 6, 6: 10 };
+/** Band colours a level (1-3) and practice at level 4 (4-6) unlock (index = band). */
+export const bandAllowed = (band: number, level: number, practice = 0): boolean =>
+  band === 0 || (Number.isInteger(band) && ((band >= 1 && band <= 3 && level >= 2) || (band in FLY_PRACTICE_BANDS && level >= 4 && practice >= FLY_PRACTICE_BANDS[band])));
 /** Wing tints (1-3) unlock at level 3. */
 export const tintAllowed = (tint: number, level: number): boolean => tint === 0 || (Number.isInteger(tint) && tint >= 1 && tint < FLY_TINTS && level >= 3);
 /** The lab-coat shell (1) unlocks at level 4. */
@@ -119,8 +124,13 @@ export function flyPetApply(S: FlyPetState, G: FlyGuard, m: FlyMsg, now: number,
       if (now - G.trickAt < FLY_TRICK_GAP_S * 1000 * gapScale) return { ok: false, why: 'slow' };
       G.trickAt = now;
       return { ok: true };
+    case 'dance': // a Blue dance is a trick too: both gaps apply, and it holds back the next Moonwalk
+      if (level < 2) return { ok: false, why: 'level' };
+      if (now - G.trickAt < FLY_TRICK_GAP_S * 1000 * gapScale || now - G.danceAt < FLY_DANCE_GAP_S * 1000 * gapScale) return { ok: false, why: 'slow' };
+      G.trickAt = G.danceAt = now;
+      return { ok: true };
     case 'band':
-      if (m.band === undefined || !bandAllowed(m.band, level)) return { ok: false, why: 'level' };
+      if (m.band === undefined || !bandAllowed(m.band, level, S.practice)) return { ok: false, why: 'level' };
       S.band = m.band;
       return { ok: true };
     case 'tint':

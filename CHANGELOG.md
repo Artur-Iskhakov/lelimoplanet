@@ -18,6 +18,14 @@
 - **The tutorial has pictures of the keys** and shorter words, points at the Levi Shop and the Institute, and goes on with Enter (the mouse pointer is locked in the game, so its Next button could not be clicked).
 - **Molly Institute:** the third task card is no longer cut off, and the mission cards no longer shine through the text. No protocol change.
 
+## Unreleased: Blue dance, practice colours, a yuck sound (J1 leftovers)
+- **Blue dance:** press 3 when another player is close and your robot fly circles around you under a blue hoop (once per 10 seconds). Alone, or right after a dance, it still does the Moonwalk.
+- **Three more band colours for practice:** with a level 4 fly, doing lessons again opens pink (3 times), green (6) and gold (10).
+- **"Other flies: shown / hidden" in the Esc menu:** see only your own fly. The choice stays on your computer.
+- **Fly School, Sugar:** the fly now has 40 seconds to find the drop, not 25. With the real brain model it finds the first drop in 83% of tries (it was 65%).
+- **Fly School, Danger:** the yucky drop has a soft, silly sound.
+- Protocol change: the `dance` act and `flydance`, `GAME_VERSION` 41 (refresh the page once).
+
 ## Unreleased: Fly School lessons 4-7 and pet levels 3-4 (J1)
 - **Four new Fly School lessons open after the hatch, in any order:** Sugar (tap the floor, the fly follows the vinegar smell and eats), Danger (teach the fly to stay away from a made-up Orange smell with a yucky-taste drop), Groom (a puff of air and the fly cleans its antennae) and Brake (try the same lesson with the brake cell off and on and compare). Seven medallions in all. Every line still says if it is real science, our model or a game rule.
 - **Your robot fly shows what it learned on the field:** it points to your 🎯 goal (Sniff), stays close to your helmet when a monster is near (Careful), cleans its antennae on your shoulder (Tidy) and wears a little star (Sharp nose).

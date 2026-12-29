@@ -563,7 +563,7 @@ describe('stage sugar (FS-02): the floor tap, 15 mm, and the medallion only when
     const keys: string[] = [];
     const run = (ms: number) => { for (let t = 0; t < ms; t += 33) { w.update(33, still); r.tick(33, w, null); keys.push(...r.drainNarration().map(n => n.key)); } };
     run(100); expect(r.tap(w, { x: 0, y: -15 })).toBe(true);
-    run(26_000);
+    run(41_000);
     expect(keys.filter(k => k === 'trial.timeout')).toHaveLength(1);
     expect(r.waiting).toBe(true); expect(r.state().done).toBe(false); expect(w.drops).toHaveLength(0);
     expect(stageLine('sugar', 'trial.success')).toBeNull(); // the little card's "eat" line is not used here

@@ -17,6 +17,7 @@ import { resolveCircuits } from './circuits';
 import { MockBrain, type BrainPort } from './mock';
 import { optoPolicy as simOptoPolicy, optoPolicyReason } from './sim';
 import { speak, stopSpeaking } from '../ui/speak';
+import { initAudio, sfx } from '../audio';
 import { isCalm, isMuted, onCalmChange, setCalm, setMuted } from '../calm';
 import { LINES, LITTLE_CARDS, LITTLE_PONG_MS, LITTLE_WINDOW_MS, STILL_LOADING_MS, choiceOf, filledCount, isLittlePath, lineForNarration, nudgeFor, resultLine, smellName, type LineId } from './little';
 import {
@@ -485,6 +486,7 @@ function start(port: BrainPort, neurons: NeuronTable, mb: MBData, hook: (h: Hook
       const nudge = groomNudge(++extra.groomMisses);
       setSchool({ ask: 'puff', askNudge: nudge }); flySay(nudge ? 'groomStart' : 'again'); notify(); return;
     }
+    if (stage === 'danger' && key === 'coach.helps') { initAudio(); sfx.yuck(); } // Molly gives this drop
     const l = stageLine(stage, key);
     if (!l) return;
     if (key === 'train.missed') S.nudge = true;
@@ -760,6 +762,7 @@ function start(port: BrainPort, neurons: NeuronTable, mb: MBData, hook: (h: Hook
       if (down) {
         if (b.held) return;
         b.held = true; b.down = now;
+        if (kind === 'ppl1' && S.little) { initAudio(); sfx.yuck(); } // Fly School yuck drop (a tap, so the browser allows sound)
         caption(narr(kind === 'pam' ? 'viz.reward' : 'viz.punish'), kind === 'pam' ? 'reward' : 'punish', `viz.${kind}`, 5000);
       } else {
         if (!b.held) return;

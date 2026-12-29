@@ -28,11 +28,16 @@ export const PET_TEXT = {
   call: { en: 'Call my fly', ru: 'Позвать муху', claims: [] },
   home: { en: 'Send my fly home', ru: 'Отправить муху домой', claims: [] },
   trick: { en: 'Moonwalk', ru: 'Лунная походка', claims: [] },
+  dance: { en: 'Blue dance', ru: 'Синий танец', claims: [] },
   band: { en: 'Band colour', ru: 'Цвет ленточки', claims: [] },
   band0: { en: 'No band', ru: 'Без ленточки', claims: [] },
   band1: { en: 'Teal band', ru: 'Бирюзовая ленточка', claims: [] },
   band2: { en: 'Orange band', ru: 'Оранжевая ленточка', claims: [] },
   band3: { en: 'Violet band', ru: 'Фиолетовая ленточка', claims: [] },
+  // level 4 + practice (3 / 6 / 10 lessons done again)
+  band4: { en: 'Pink band', ru: 'Розовая ленточка', claims: [] },
+  band5: { en: 'Green band', ru: 'Зелёная ленточка', claims: [] },
+  band6: { en: 'Gold band', ru: 'Золотая ленточка', claims: [] },
   // level 3: wing tints; level 4: the lab-coat shell (pictures on the buttons, these are the spoken names)
   tint: { en: 'Wing colour', ru: 'Цвет крыльев', claims: [] },
   tint0: { en: 'Clear wings', ru: 'Прозрачные крылья', claims: [] },
@@ -75,8 +80,10 @@ export const PET_TEXT = {
 export type PetTextKey = keyof typeof PET_TEXT;
 export const petText = (k: PetTextKey, lang: PetLang = 'en'): string => PET_TEXT[k][lang];
 
-/** Band colours (index = band; 0 = no band). 1-3 unlock at level 2 (shared/flypet bandAllowed). */
-export const BAND_COLORS: readonly number[] = [0x000000, 0x2fc4b2, 0xff9f43, 0x9b7bff];
+/** Band colours (index = band; 0 = no band). 1-3 unlock at level 2, 4-6 with practice at level 4 (shared/flypet bandAllowed). */
+export const BAND_COLORS: readonly number[] = [0x000000, 0x2fc4b2, 0xff9f43, 0x9b7bff, 0xff5fa2, 0x5fbf3f, 0xe8b800];
+/** The hoop over the robot while it does the Blue dance: the blue of the "Blue" lesson. A still shape and colour (S1). */
+export const HOOP_COLOR = 0x3b82f6;
 /** Wing tints (index = tint; 0 = clear). 1-3 unlock at level 3 (shared/flypet tintAllowed). The wing's alpha never changes. */
 export const TINT_COLORS: readonly number[] = [0xffffff, 0xff6fae, 0x4fb4ff, 0xffd24a];
 /** The lab-coat shell (level 4): the whole shell plain white, like a scientist's coat. */
@@ -105,6 +112,7 @@ export const PET = {
   startleGapS: 6,     // at most one startle per this many seconds
   trickS: 2.8,        // Moonwalk duration (< FLY_TRICK_GAP_S, so two tricks never overlap)
   trickWalk: 0.45,    // backward walking speed (m/s)
+  danceTurns: 2, danceR: 0.95, // Blue dance: circles around its OWN owner (never another player, safety L2) in trickS seconds
   appearS: 0.4, leaveS: 1.2, // grow in / fly home and shrink out
   doorH: 1.4,         // appears this high at the Institute door
   minCamDist: 1.0,    // S3: closer than this to the camera the pet shrinks (never more than ~10 % of the screen)
@@ -125,6 +133,8 @@ export interface PetSim {
   hopY: number; roll: number;
   level: number; band: number;
   still: number; startleT: number; startleCd: number;
+  /** the running trick is the Blue dance (else the Moonwalk) and the angle it started at */
+  dance: boolean; danceA: number;
   trickT: number; tx: number; ty: number; tz: number; tyaw: number;
   /** 0 = wings out (a blur fan), 1 = folded over the back */
   fold: number;
@@ -182,7 +192,7 @@ export function setPetLook(s: PetSim, v: PetLook) {
 export function newPetSim(level: number, band: number, o: PetOwner, atDoor: boolean, ph = 0): PetSim {
   const s: PetSim = {
     x: 0, y: 0, z: 0, yaw: o.yaw, hopY: 0, roll: 0, level, band, still: 0, startleT: 0, startleCd: 0,
-    trickT: 0, tx: 0, ty: 0, tz: 0, tyaw: 0, fold: 0, show: 0, leaving: false, perched: false, hidden: false, ph,
+    dance: false, danceA: 0, trickT: 0, tx: 0, ty: 0, tz: 0, tyaw: 0, fold: 0, show: 0, leaving: false, perched: false, hidden: false, ph,
     o: { x: o.x, y: o.y, z: o.z, yaw: o.yaw, speed: o.speed },
     tint: 0, shell: 0, sugar: false, danger: false, groom: false, brake: false,
     tucked: false, tuck: 0, tuckSide: 1, tuckCd: 0, tuckClear: 0,
@@ -216,8 +226,18 @@ export function startlePet(s: PetSim): boolean {
 export function trickPet(s: PetSim): boolean {
   if (s.leaving || s.level < 2 || s.trickT > 0) return false;
   const o = s.o, sn = Math.sin(o.yaw), c = Math.cos(o.yaw);
-  s.trickT = PET.trickS; s.startleT = 0;
+  s.trickT = PET.trickS; s.startleT = 0; s.dance = false;
   s.tx = o.x + sn * 1.3 + c * 0.6; s.tz = o.z + c * 1.3 - sn * 0.6; s.ty = o.y + 0.1; s.tyaw = o.yaw;
+  return true;
+}
+/**
+ * Level 2 trick "Blue dance": two circles around its OWN owner at chest height, under a blue hoop. It never flies to,
+ * looks at or names another player (safety L2). Calm lights: one slow circle.
+ */
+export function dancePet(s: PetSim): boolean {
+  if (s.leaving || s.level < 2 || s.trickT > 0) return false;
+  s.trickT = PET.trickS; s.startleT = 0; s.dance = true;
+  s.danceA = Math.atan2(s.x - s.o.x, s.z - s.o.z);
   return true;
 }
 /** Send it home: it flies towards the Institute door and shrinks away (a neutral exit, S4). */
@@ -268,7 +288,14 @@ export function stepPet(s: PetSim, dt: number, t: number, calm = false, w?: PetW
   let tx: number, ty: number, tz: number, rate: number = PET.rate, wantYaw = o.yaw, wantFold = 0;
   const trick = s.trickT > 0;
   s.roll = 0;
-  if (s.trickT > 0) {
+  if (s.trickT > 0 && s.dance) {
+    // Blue dance: a smooth loop around the owner (ease in and out), nose along the circle
+    const u = 1 - s.trickT / PET.trickS, a = s.danceA + u * u * (3 - 2 * u) * Math.PI * 2 * (calm ? 1 : PET.danceTurns);
+    tx = o.x + Math.sin(a) * PET.danceR; tz = o.z + Math.cos(a) * PET.danceR; ty = o.y + PET.followH + (calm ? 0 : Math.sin(u * Math.PI * 4) * 0.08);
+    rate = 14; wantYaw = a + Math.PI / 2;
+    s.trickT = Math.max(0, s.trickT - dt);
+    s.perched = false;
+  } else if (s.trickT > 0) {
     // Moonwalk: stand on the ground, facing the way the owner faced, and walk BACKWARD
     const el = PET.trickS - s.trickT, walk = Math.max(0, el - 0.5) * PET.trickWalk;
     tx = s.tx - Math.sin(s.tyaw) * walk; tz = s.tz - Math.cos(s.tyaw) * walk; ty = s.ty;
@@ -373,7 +400,7 @@ export function makePetBodyGeometry(): THREE.BufferGeometry {
   const parts: THREE.BufferGeometry[] = [];
   // abdomen: ceramic shell with two amber panels (vertex colours, no texture)
   parts.push(piece(new THREE.SphereGeometry(1, 8, 5), (_x, _y, z) => (z < -0.17 || (z > -0.125 && z < -0.085) ? PANEL : SHELL), PART_SHELL, TRS(0, 0, -0.11, 0.075, 0.12, 0.068, Math.PI / 2)));
-  parts.push(piece(new THREE.SphereGeometry(1, 7, 4), THORAX, PART_SHELL, TRS(0, 0.015, 0.02, 0.07, 0.07, 0.08)));
+  parts.push(piece(new THREE.SphereGeometry(1, 6, 4), THORAX, PART_SHELL, TRS(0, 0.015, 0.02, 0.07, 0.07, 0.08)));
   parts.push(piece(new THREE.SphereGeometry(1, 6, 4), SHELL, PART_BODY, TRS(0, 0.02, 0.115, 0.06)));
   for (const sx of [-1, 1]) {
     parts.push(piece(new THREE.SphereGeometry(1, 5, 3), EYE, PART_BODY, TRS(sx * 0.04, 0.036, 0.135, 0.036))); // red eyes, matte
@@ -385,8 +412,9 @@ export function makePetBodyGeometry(): THREE.BufferGeometry {
   }
   // the band (a ring between thorax and abdomen): hidden per pet unless a band colour is chosen
   parts.push(piece(new THREE.CylinderGeometry(1, 1, 1, 6, 1, true), 0xffffff, PART_BAND, TRS(0, 0.006, -0.035, 0.074, 0.03, 0.072, Math.PI / 2)));
-  // the "!" shape of the startle (bar + dot): hidden per pet unless it is startled
-  parts.push(piece(new THREE.CylinderGeometry(0.024, 0.013, 0.11, 5, 1, true), BANG, PART_BANG, TRS(0, 0.33, 0)));
+  // the "!" shape of the startle (bar + dot): hidden per pet unless it is startled. The shader opens the bar into the blue
+  // hoop of the Blue dance (the same triangles: top rim = outer edge, bottom rim = inner edge)
+  parts.push(piece(new THREE.CylinderGeometry(0.024, 0.013, 0.11, 9, 1, true), BANG, PART_BANG, TRS(0, 0.33, 0)));
   parts.push(piece(new THREE.TetrahedronGeometry(0.024), BANG, PART_BANG, TRS(0, 0.235, 0)));
   // the Sharp-nose star over the antennae: hidden per pet unless the `brake` lesson is done
   parts.push(piece(starGeometry(0.03), BANG, PART_STAR, TRS(0, 0.085, 0.172)));
@@ -409,12 +437,14 @@ export class FlyPets {
   readonly sims = new Map<number, PetSim>();
   /** per-pet colour + flags, read by the body shader: rgb = band colour, w = (band on ? 1 : 0) + (startled ? 2 : 0) */
   readonly fx: THREE.InstancedBufferAttribute;
-  /** per-pet look, read by the body shader: x = lab-coat shell (0/1), y = Sharp-nose star (0/1), z = Tidy pose 0..1 (geometry only) */
+  /** per-pet look, read by the body shader: x = lab-coat shell (0/1), y = Sharp-nose star (0/1), z = Tidy pose 0..1 (geometry only), w = Blue dance hoop (0/1) */
   readonly look: THREE.InstancedBufferAttribute;
   /** what the pets may know of the world; the game loop fills it in place every frame */
   readonly world: PetWorld = newPetWorld();
   /** my own player id: Sniff is for the local pet only (S17) */
   localId = -1;
+  /** Esc menu "Other flies: hidden" (safety L2): on this device only my own pet is drawn. Nothing is sent. */
+  hideOthers = false;
   private order: PetSim[] = [];
   private gone: number[] = [];
   private m = new THREE.Matrix4(); private mw = new THREE.Matrix4(); private ml = new THREE.Matrix4();
@@ -435,18 +465,24 @@ export class FlyPets {
     this.look.setUsage(THREE.DynamicDrawUsage);
     bodyGeo.setAttribute('aLook', this.look);
     const coat = new THREE.Color(COAT_COLOR);
-    const bodyMat = new THREE.MeshLambertMaterial({ vertexColors: true }); // matte: no glossy eyes (S3)
+    const hoop = new THREE.Color(HOOP_COLOR);
+    const bodyMat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }); // matte: no glossy eyes (S3)
     bodyMat.onBeforeCompile = sh => {
       sh.vertexShader = 'attribute float aPart;\nattribute vec4 aFx;\nattribute vec4 aLook;\n' + sh.vertexShader
         .replace('#include <color_vertex>', `#include <color_vertex>
           if (aPart > 0.5 && aPart < 1.5) vColor.rgb = aFx.rgb;
-          if (aPart > 2.5 && aPart < 3.5 && aLook.x > 0.5) vColor.rgb = vec3(${coat.r.toFixed(4)}, ${coat.g.toFixed(4)}, ${coat.b.toFixed(4)});`)
+          if (aPart > 2.5 && aPart < 3.5 && aLook.x > 0.5) vColor.rgb = vec3(${coat.r.toFixed(4)}, ${coat.g.toFixed(4)}, ${coat.b.toFixed(4)});
+          if (aPart > 1.5 && aPart < 2.5 && aLook.w > 0.5) vColor.rgb = vec3(${hoop.r.toFixed(4)}, ${hoop.g.toFixed(4)}, ${hoop.b.toFixed(4)});`)
         .replace('#include <begin_vertex>', `#include <begin_vertex>
           bool petBand = mod(aFx.w, 2.0) > 0.5; bool petBang = aFx.w > 1.5;
           if ((aPart > 0.5 && aPart < 1.5 && !petBand) || (aPart > 1.5 && aPart < 2.5 && !petBang) || (aPart > 3.5 && aPart < 4.5 && aLook.y < 0.5)) transformed = vec3(0.0);
+          if (aPart > 1.5 && aPart < 2.5 && aLook.w > 0.5) { // the "!" bar becomes a flat blue ring; its dot stays hidden
+            float rim = position.y > 0.33 ? 0.15 : 0.105;
+            transformed = position.y > 0.27 ? vec3(normalize(position.xz) * rim, 0.0).xzy + vec3(0.0, 0.2, 0.0) : vec3(0.0);
+          }
           if (aPart > 4.5) transformed += aLook.z * vec3(-sign(position.x) * 0.045, 0.07, 0.1);`);
     };
-    bodyMat.customProgramCacheKey = () => 'fly-pet-body-2';
+    bodyMat.customProgramCacheKey = () => 'fly-pet-body-3';
     this.body = new THREE.InstancedMesh(bodyGeo, bodyMat, max);
     const wingMat = new THREE.MeshLambertMaterial({ color: 0xf4f6f8, transparent: true, opacity: 0.3, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true }); // single pass: three would draw a two-sided transparent mesh twice (3 calls)
     this.wings = new THREE.InstancedMesh(makePetWingGeometry(), wingMat, max * WINGS_PER_PET);
@@ -484,6 +520,7 @@ export class FlyPets {
   clear() { this.sims.clear(); this.body.count = this.wings.count = 0; this.body.visible = this.wings.visible = false; }
   has(id: number) { const s = this.sims.get(id); return !!s && !s.leaving; }
   trick(id: number) { const s = this.sims.get(id); return !!s && trickPet(s); }
+  dance(id: number) { const s = this.sims.get(id); return !!s && dancePet(s); }
   startle(id: number) { const s = this.sims.get(id); return !!s && startlePet(s); }
 
   /** Step every pet and write the instances of the nearest `max`. */
@@ -497,7 +534,7 @@ export class FlyPets {
     for (const [id, s] of this.sims) {
       s.local = id === this.localId;
       if (!stepPet(s, step, t, calm, this.world)) { this.gone.push(id); continue; }
-      if (!s.hidden) order.push(s);
+      if (!s.hidden && (s.local || !this.hideOthers)) order.push(s);
     }
     if (this.gone.length) { for (const id of this.gone) this.sims.delete(id); this.gone.length = 0; }
     this.cam.copy(camera);
@@ -511,7 +548,7 @@ export class FlyPets {
       this.body.setMatrixAt(i, this.m);
       const on = s.band > 0 && s.band < this.bandCol.length, bc = this.bandCol[on ? s.band : 0];
       fx[i * 4] = bc.r; fx[i * 4 + 1] = bc.g; fx[i * 4 + 2] = bc.b; fx[i * 4 + 3] = (on ? 1 : 0) + (s.startleT > 0 ? 2 : 0);
-      look[i * 4] = s.shell ? 1 : 0; look[i * 4 + 1] = s.brake ? 1 : 0; look[i * 4 + 2] = s.wipe;
+      look[i * 4] = s.shell ? 1 : 0; look[i * 4 + 1] = s.brake ? 1 : 0; look[i * 4 + 2] = s.wipe; look[i * 4 + 3] = s.trickT > 0 && s.dance ? 1 : 0;
       const tc = this.tintCol[s.tint > 0 && s.tint < this.tintCol.length ? s.tint : 0];
       // wings: out = three still ghost blades per side (the blur of a beating wing); folded = all blades together over the back
       const sweep = 0.25 + (1.3 - 0.25) * s.fold;

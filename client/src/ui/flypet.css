@@ -11,6 +11,9 @@ body:has(#shop:not(.hidden), #trade:not(.hidden), #crewp:not(.hidden)) .petdock 
 .petdock .petbtn .st { position: absolute; right: 2px; bottom: 0; font-size: 16px; }
 .petdock .petbtn:focus-visible, .petdock .petband:focus-visible { outline: 3px solid #ffd54a; outline-offset: 2px; }
 .petdock .petbands { display: flex; gap: 6px; align-items: center; border: 0; margin: 0; padding: 0; min-width: 0; }
+/* practice colours (4-6) wrap into their own row: seven in one line would cover the action bar */
+.petdock .petcolors { flex-wrap: wrap-reverse; justify-content: flex-end; max-width: 224px; }
+.petdock.little .petcolors { max-width: 264px; }
 .petdock .petband { width: 44px; height: 44px; border-radius: 50%; border: 3px solid rgba(255, 255, 255, 0.35); background: var(--glass); font-size: 18px; line-height: 1; display: flex; align-items: center; justify-content: center; }
 .petdock .petband[aria-pressed="true"] { border-color: #fff; box-shadow: 0 0 0 2px #101a33; }
 .petdock.little .petbtn { width: 84px; height: 84px; font-size: 44px; border-radius: 22px; border-width: 4px; }
