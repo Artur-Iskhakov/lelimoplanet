@@ -24,6 +24,14 @@ describe('🎯 objective marker', () => {
     expect(pickObjective({ me, planet: 0, ev: 'kill_zip', bots })).toMatchObject({ x: 40 });
     expect(pickObjective({ me, planet: 0, ev: 'kill_any', bots })).toMatchObject({ x: 5 });
   });
+  it('shows a new scout the nearest coin, and the place the tutorial asks for first', () => {
+    const coins = [{ x: 30, z: 0 }, { x: 9, z: 0 }];
+    expect(pickObjective({ me, planet: 0, ev: 'coin', coins, meteor: { x: 60, z: 0 } })).toMatchObject({ kind: 'coin', x: 9 });
+    expect(pickObjective({ me, planet: 0, ev: 'coin' })).toBeNull(); // later coin missions: no marker
+    expect(pickObjective({ me, planet: 0, ev: 'coin', coins, guide: 'shop' })).toMatchObject({ kind: 'shop' });
+    expect(pickObjective({ me, planet: 0, ev: 'coin', coins, guide: 'lab' })).toMatchObject({ kind: 'lab' });
+    expect(pickObjective({ me, planet: 0, ev: 'coin', coins, guide: 'lab', alarm: { x: 1, z: 1 } })?.kind).toBe('alarm');
+  });
   it('visit-every-area skips the areas I have seen', () => {
     const biomes = [{ x: 10, z: 0, b: 0 }, { x: 30, z: 0, b: 1 }, { x: 60, z: 0, b: 2 }];
     expect(pickObjective({ me, planet: 0, ev: 'biome_new', seen: [0], biomes, biomeNames: ['A', 'B', 'C'] })).toMatchObject({ x: 30, label: 'B' });

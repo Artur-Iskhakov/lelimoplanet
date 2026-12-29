@@ -3,7 +3,7 @@
 import { SHOP_POS, LAB_DOOR, VOLCANO, ICE } from './config';
 import { BotKind } from './protocol';
 
-export type TargetKind = 'siege' | 'alarm' | 'boss' | 'meteor' | 'shop' | 'lab' | 'volcano' | 'ice' | 'chest' | 'crystal' | 'bot' | 'camp' | 'peak' | 'biome' | 'player';
+export type TargetKind = 'siege' | 'alarm' | 'boss' | 'meteor' | 'shop' | 'lab' | 'volcano' | 'ice' | 'chest' | 'crystal' | 'bot' | 'camp' | 'peak' | 'biome' | 'player' | 'coin';
 export interface Target { x: number; z: number; label: string; icon: string; kind: TargetKind; color: number }
 export interface Pt { x: number; z: number }
 
@@ -15,6 +15,10 @@ export interface ObjInput {
   ev?: string;
   /** biomes I have already visited (for "visit every area") */
   seen?: number[];
+  /** the tutorial asks for this place right now: it goes before the mission */
+  guide?: 'shop' | 'lab' | null;
+  /** Levi Coins lying around: given only for the first mission, so a new scout sees where to go */
+  coins?: Pt[];
   siege?: Pt | null;
   alarm?: Pt | null;
   meteor?: Pt | null;
@@ -53,6 +57,7 @@ export function pickObjective(o: ObjInput): Target | null {
   if (o.alarm) return { ...o.alarm, label: 'Base under attack', icon: '🚨', kind: 'alarm', color: 0xff2a4a };
   if (o.planet !== 0) return null;
   if (o.boss) return { ...o.boss, label: 'Meteor Overlord', icon: '☄️', kind: 'boss', color: 0xff2a10 };
+  if (o.guide) return missionTarget(o, o.guide === 'shop' ? 'deposit' : 'study');
   const ev = o.ev ?? '';
   const t = missionTarget(o, ev);
   if (t) return t;
@@ -69,6 +74,7 @@ function missionTarget(o: ObjInput, ev: string): Target | null {
     case 'ice_crystal': return { x: ICE.x, z: ICE.z, label: 'Ice Caves', icon: '❄️', kind: 'ice', color: 0x9fe8ff };
     case 'meteor': return o.meteor ? { ...o.meteor, label: 'Fallen meteor', icon: '☄️', kind: 'meteor', color: 0xff7a2a } : null;
     case 'boss': return o.meteor ? { ...o.meteor, label: 'Overlord meteor', icon: '☄️', kind: 'meteor', color: 0xff2a10 } : null;
+    case 'coin': { const c = nearest(o.me, o.coins, FAR); return c ? { x: c.x, z: c.z, label: 'Levi Coin', icon: '🪙', kind: 'coin', color: gold } : null; }
     case 'chest': { const c = nearest(o.me, o.chests, FAR); return c ? { x: c.x, z: c.z, label: 'Treasure chest', icon: '🧰', kind: 'chest', color: gold } : null; }
     case 'crystal': { const c = nearest(o.me, o.crystals, FAR); return c ? { x: c.x, z: c.z, label: 'Star Crystal', icon: '💎', kind: 'crystal', color: 0xff5fd8 } : null; }
     case 'kill_any': case 'kill_zip': case 'kill_rocko': {
