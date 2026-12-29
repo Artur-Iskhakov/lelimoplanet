@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased: Void Raiders go easy on new scouts
+- **Until the "Night Watch" mission, Void Raiders are gentler at night too:** they notice a new scout from half as far (11 m), zap less than half as often, and leave the scout alone while a monster is hunting them. For everyone else nothing changes. No protocol change.
+
 ## Unreleased: Worm Lab, a tiny worm with 302 nerve cells (J2)
 - **New page in the Molly Institute: 🪱 Worm Lab.** Meet C. elegans, a worm about 1 mm long. You see its nerve cells glow as it crawls. **Touch** it at the front and at the back; pick up the **Laser**, switch cells off, say what will happen and check; be a **Detective** and find out what is switched off in a mystery worm; open the **Nerve map** and meet the cells by name.
 - The wiring is real (Varshney et al. 2011). How strong the signals are is our model, and the "For grown-ups" page shows where the model and real experiments agree and where they do not.

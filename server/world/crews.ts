@@ -9,6 +9,11 @@ import { Anim, ItemKind, LifeState, } from '../../shared/protocol';
 import type { World } from '../room';
 import { DT, rand, r2, inSafe, type Player, type Npc, type Item } from './common';
 import { npcStep } from './npcpath';
+import { EASY } from './bots';
+import { isNewScout } from '../../shared/missions';
+
+/** 🐣 Void Raiders at night go easy on new scouts, like the monsters do (bots.ts): seen from half as far, fewer zaps, and never while a monster hunts the scout. */
+const RAIDER_SIGHT = 22, RAIDER_ZAP = 1.4;
 
 // ---------- rival crews ----------
 function changeFriend(this: World, p: Player, crew: number, delta: number) {
@@ -80,11 +85,14 @@ function tickNpcs(this: World) {
     const leader = n.follow ? this.players.get(n.follow) : undefined;
     if (n.follow && (!leader || t > n.followUntil || leader.life === LifeState.KO)) { n.follow = 0; }
     // who is an enemy nearby?
-    let enemy: Player | null = null, ed = 22;
+    const gentle = (p: Player) => n.crew === 2 && this.night && isNewScout(p.profile.mission);
+    let enemy: Player | null = null, ed = RAIDER_SIGHT;
     for (const p of this.players.values()) {
       if (p.life !== LifeState.Alive || p.cloakUntil > t || p.studying || inSafe(p.x, p.z)) continue;
       if (!isHostile(n.crew, p.profile.friends[n.crew], this.night)) continue;
-      const d = Math.hypot(p.x - n.x, p.z - n.z); if (d < ed) { ed = d; enemy = p; }
+      const d = Math.hypot(p.x - n.x, p.z - n.z);
+      if (gentle(p) && (p.hunter !== undefined || d > RAIDER_SIGHT * EASY.sight)) continue;
+      if (d < ed) { ed = d; enemy = p; }
     }
     const raidOn = n.raid ? this.npcRaidTarget(n) : null;
     if (n.follow && leader) {
@@ -106,8 +114,9 @@ function tickNpcs(this: World) {
     } else if (enemy) {
       const d = ed;
       if (d > 9) { gx = enemy.x; gz = enemy.z; speed = 8; } else { gx = n.x; gz = n.z; }
-      if (d < 14 && t >= n.nextZap) {
-        n.nextZap = t + (n.crew === 2 ? 1.4 : 1.8);
+      if (d < 14 && t >= n.nextZap && !(gentle(enemy) && t < (enemy.raiderRestUntil ?? 0))) {
+        n.nextZap = t + (n.crew === 2 ? RAIDER_ZAP : 1.8);
+        if (gentle(enemy)) enemy.raiderRestUntil = t + RAIDER_ZAP * EASY.rest;
         n.yaw = Math.atan2(enemy.x - n.x, enemy.z - n.z);
         const miss = Math.random() < 0.3; // they are not perfect shots
         const to: [number, number, number] = miss ? [r2(enemy.x + (Math.random() - 0.5) * 3), r2(enemy.y + 1), r2(enemy.z + (Math.random() - 0.5) * 3)] : [r2(enemy.x), r2(enemy.y + 1), r2(enemy.z)];
