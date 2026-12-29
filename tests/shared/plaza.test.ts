@@ -2,7 +2,7 @@
 // the Toy Moon portal and the landing pod.
 import { describe, expect, it } from 'vitest';
 import { LAB_DOOR, INTRO_CAM, LAB_POS, PLAYER, introCamYaw, PLAZA_RADIUS, SAFE_RADIUS, SHOP_POS } from '../../shared/config';
-import { CHARGER, CRATES, PLAZA_SOLIDS, POD_POS, PYLONS, SAFE_BOLLARDS, SOLAR } from '../../shared/plaza';
+import { CHARGER, CRATES, LANDING_DEG, PLAZA_SOLIDS, POD_POS, PYLONS, SAFE_BOLLARDS, SHOP_ROOF_R, SOLAR, camClearOfShop, landingSpot } from '../../shared/plaza';
 import { TOY_PORTAL } from '../../shared/toymoon';
 import { resolveCollision } from '../../shared/world';
 
@@ -71,5 +71,38 @@ describe('intro camera (5A)', () => {
       expect((Math.sin(yaw) * dx + Math.cos(yaw) * dz) / d).toBeGreaterThan(Math.cos(0.75));
       expect(Math.sin(yaw) * dx + Math.cos(yaw) * dz).toBeCloseTo(d * Math.cos(INTRO_CAM.yawOffset), 6);
     }
+  });
+});
+
+describe('landing spots: the first view of a new scout is clear', () => {
+  const spots = LANDING_DEG.map((_, k) => landingSpot(() => (k + 0.5) / LANDING_DEG.length));
+  const near = (p: { x: number; z: number }, a: { x: number; z: number }, b: { x: number; z: number }) => {
+    const dx = b.x - a.x, dz = b.z - a.z, t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.z - a.z) * dz) / (dx * dx + dz * dz)));
+    return Math.hypot(a.x + dx * t - p.x, a.z + dz * t - p.z);
+  };
+  it('the shop roof, the pod and the pylons are not between the camera and the scout', () => {
+    for (const s of spots) {
+      const yaw = introCamYaw(s.x, s.z), cam = { x: s.x - Math.sin(yaw) * INTRO_CAM.dist, z: s.z - Math.cos(yaw) * INTRO_CAM.dist };
+      expect(near(SHOP_POS, s, cam)).toBeGreaterThan(SHOP_ROOF_R + 1);
+      expect(near(POD_POS, s, cam)).toBeGreaterThan(3);
+      for (const p of PLAZA_SOLIDS) expect(near(p, s, cam) - p.r).toBeGreaterThan(1);
+    }
+  });
+  it('a random number at the very end still gives a spot', () => { expect(landingSpot(() => 0.999999999)).toEqual(spots.at(-1)); });
+});
+
+describe('the chase camera stays out from under the shop roof', () => {
+  it('comes closer when the roof is behind the player, and never ends under it', () => {
+    for (let deg = 0; deg < 360; deg += 5) for (const r of [6.5, 8, 10, 12.5]) for (const dist of [3, 7, 12]) {
+      const a = (deg * Math.PI) / 180, x = SHOP_POS.x + Math.cos(a) * r, z = SHOP_POS.z + Math.sin(a) * r, yaw = Math.atan2(Math.cos(a), Math.sin(a)); // looking away from the shop
+      const d = camClearOfShop(x, z, yaw, dist);
+      expect(d).toBeLessThanOrEqual(dist);
+      expect(d).toBeCloseTo(Math.min(dist, Math.max(2.2, r - SHOP_ROOF_R)), 6);
+    }
+  });
+  it('changes nothing when the shop is in front, far away, or the player is at the counter', () => {
+    expect(camClearOfShop(SHOP_POS.x, SHOP_POS.z + 9, Math.PI, 7)).toBe(7);
+    expect(camClearOfShop(SHOP_POS.x + 40, SHOP_POS.z, Math.PI / 2, 7)).toBe(7);
+    expect(camClearOfShop(SHOP_POS.x + 1, SHOP_POS.z, 0, 7)).toBe(7);
   });
 });

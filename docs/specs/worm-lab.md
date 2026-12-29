@@ -40,7 +40,7 @@ The game never asks about these single cells: its four groups are the ones where
 ## 5. Technical
 - Separate page: no server connection, about 45 KB of worm data (gzip), works on weak machines (`?quality=low`). Fibres, dots and skin bend in the vertex shader from one pose texture.
 - `tools/worm/build_data.py` rebuilds `client/public/worm/worm.json` from the PyPI packages `cect` 0.3.5 and `c302` 0.12.1.
-- Stars go to the game tab over the existing `leo-neuro` BroadcastChannel. New kinds: `GAME_VERSION` 41.
+- Stars go to the game tab over the existing `leo-neuro` BroadcastChannel. New kinds: `GAME_VERSION` 42.
 - `brain.ts`, `body.ts`, `game.ts` are pure and unit-tested; `tests/e2e/wormlab.spec.ts` plays all four activities by clicks.
 
 ## 6. Later (not in this slice)

@@ -14,21 +14,23 @@
   <!-- Title / login -->
   <div id="login" class="overlay">
     <div class="login-card">
+      <div class="login-body">
       <div class="brand">
         <img class="spin-coin" src="/assets/levi-coin.png" alt="Levi Coin" />
         <div><h1>LEO PLANET</h1><p class="tag">Scout · Survive · Build · Colonize</p></div>
       </div>
-      <div class="grownup" aria-hidden="true"><span class="gu-pic">🧑‍🤝‍🧑</span><span>A grown-up helps with the typing</span></div>
-      <label>Callsign<input id="f-name" maxlength="16" autocomplete="nickname" placeholder="e.g. Levi" /></label>
-      <p class="name-hint" id="f-name-hint"></p>
-      <label>PIN <small>(4–6 digits — protects your coins)</small><input id="f-pin" type="password" inputmode="numeric" maxlength="6" placeholder="••••" /></label>
-      <label>Room password<input id="f-pass" autocomplete="off" placeholder="from the host" /></label>
+      <div class="look hero-look"><span>Hero</span><div id="f-portraits" class="portraits" role="group" aria-label="Pick your hero"></div>
+        <div class="hero-side"><div id="f-species-name" class="species-name" aria-live="polite"></div><div id="why-barbara"></div></div></div>
+      <details class="more-heroes"><summary>More heroes</summary><div id="f-species" class="species"></div></details>
       <div class="look"><span>Suit <span id="why-suit"></span></span><div id="f-suit" class="swatches"></div></div>
       <div class="look"><span>Visor</span><div id="f-visor" class="swatches"></div></div>
-      <div class="look hero-look"><span>Hero</span><div id="f-portraits" class="portraits" role="group" aria-label="Pick your hero"></div></div>
-      <div id="f-species-name" class="species-name" aria-live="polite"></div>
-      <details class="more-heroes"><summary>More heroes</summary><div id="f-species" class="species"></div></details>
-      <div id="why-barbara"></div>
+      <div class="grownup" aria-hidden="true"><span class="gu-pic">🧑‍🤝‍🧑</span><span>A grown-up helps with the typing</span></div>
+      <div class="row2 login-row">
+        <label>Callsign<input id="f-name" maxlength="16" autocomplete="nickname" placeholder="e.g. Levi" /></label>
+        <label>PIN <small>(4–6 digits)</small><input id="f-pin" type="password" inputmode="numeric" maxlength="6" placeholder="••••" /></label>
+      </div>
+      <p class="name-hint" id="f-name-hint"></p>
+      <label>Room password<input id="f-pass" autocomplete="off" placeholder="from the host" /></label>
       <label class="little"><input type="checkbox" id="f-little" /> 🧸 Little astronaut (5–7 years): play picture games on Toy Moon — just tap, no keyboard</label>
       <label>Graphics
         <select id="f-preset">
@@ -37,10 +39,13 @@
           <option value="high">High — MacBook Pro / gaming PC</option>
         </select>
       </label>
-      <button id="f-join" class="big">LAND ON LEO PLANET</button>
-      <div id="f-err" class="err"></div>
       <button id="f-grownups" class="ghost tap44" type="button">For grown-ups: what we keep</button>
-      <p class="fine">Everyone plays in one world. Press <b>B</b> in game to switch Battle Mode (PvP) on or off.</p>
+      <p class="fine">Everyone plays in one world. Your PIN protects your coins. Press <b>B</b> in game to switch Battle Mode (PvP) on or off.</p>
+      </div>
+      <div class="login-foot">
+        <div id="f-err" class="err" role="alert"></div>
+        <button id="f-join" class="big">LAND ON LEO PLANET</button>
+      </div>
     </div>
   </div>
 

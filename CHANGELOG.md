@@ -4,7 +4,15 @@
 - **New page in the Molly Institute: 🪱 Worm Lab.** Meet C. elegans, a worm about 1 mm long. You see its nerve cells glow as it crawls. **Touch** it at the front and at the back; pick up the **Laser**, switch cells off, say what will happen and check; be a **Detective** and find out what is switched off in a mystery worm; open the **Nerve map** and meet the cells by name.
 - The wiring is real (Varshney et al. 2011). How strong the signals are is our model, and the "For grown-ups" page shows where the model and real experiments agree and where they do not.
 - Three laser experiments and two solved mysteries can pay Molly Stars, by the same rules as Neuro Lab. English and Russian, calm mode, read aloud, works on a phone.
-- Protocol change: two new experiment kinds, `GAME_VERSION` 41 (refresh the page once).
+- Protocol change: two new experiment kinds, `GAME_VERSION` 42 (refresh the page once).
+
+## Unreleased: a better first visit
+- **The LAND ON LEO PLANET button is always on the screen.** It used to be below the edge on a laptop, so you had to scroll the form to find it. **Your hero now stands next to the form in 3D** and shows every hero you pick at once.
+- **The story starts in space.** The first three pictures showed only grey fog. Now you see the crowded Home Planet, your ship flying to Leo Planet (painted from the real game map, with the ringed giant behind it) and the meteor storm.
+- **A clear landing.** New scouts no longer land with the black ceiling of the Levi Shop in front of the camera, and the camera stays out from under that roof. Five coins lie straight ahead.
+- **One goal at a time.** During the first three missions the screen shows only the mission (the colony plan, team quest, battle and trade buttons come later), and a golden light leads to the nearest coin.
+- **The tutorial has pictures of the keys** and shorter words, points at the Levi Shop and the Institute, and goes on with Enter (the mouse pointer is locked in the game, so its Next button could not be clicked).
+- **Molly Institute:** the third task card is no longer cut off, and the mission cards no longer shine through the text. No protocol change.
 
 ## Unreleased: Fly School lessons 4-7 and pet levels 3-4 (J1)
 - **Four new Fly School lessons open after the hatch, in any order:** Sugar (tap the floor, the fly follows the vinegar smell and eats), Danger (teach the fly to stay away from a made-up Orange smell with a yucky-taste drop), Groom (a puff of air and the fly cleans its antennae) and Brake (try the same lesson with the brake cell off and on and compare). Seven medallions in all. Every line still says if it is real science, our model or a game rule.

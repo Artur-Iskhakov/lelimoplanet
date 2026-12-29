@@ -1,7 +1,7 @@
 
-import { PLAYER, TICK_HZ, ISLAND_RADIUS, PLAZA_HEIGHT, DAY_SECONDS, BATTLE_BONUS, VOLCANO, ICE, } from '../shared/config';
+import { PLAYER, TICK_HZ, ISLAND_RADIUS, PLAZA_HEIGHT, DAY_SECONDS, BATTLE_BONUS, VOLCANO, ICE, SAFE_RADIUS, introCamYaw } from '../shared/config';
 import { heightAt, } from '../shared/terrain';
-import { groves, camps, setDynamicSolids } from '../shared/world';
+import { groves, camps, resolveCollision, setDynamicSolids } from '../shared/world';
 import { moduleSolids, } from '../shared/buildings';
 import { CREWS, } from '../shared/crews';
 import { log } from './log';
@@ -9,6 +9,7 @@ import { stats, } from '../shared/artifacts';
 import { currentMission, missionView, type TeamQuestDef } from '../shared/missions';
 import { BotKind, ItemKind, LifeState, type Weather, type ItemSnap, type ReadyView, type ServerMsg, type YouState } from '../shared/protocol';
 import type { Store, WorldSave } from './store';
+import { landingSpot } from '../shared/plaza';
 import { DT, rand, r2, COIN_TARGET, CRYSTAL_TARGET, CHEST_TARGET, ZONE_COINS, ZONE_CRYSTALS, type Player, type Bot, type Npc, type Item } from './world/common';
 import { itemsMethods } from './world/items';
 import { missionsMethods } from './world/missions';
@@ -207,8 +208,8 @@ export class World {
   dirty(p: Player) { this.store.markDirty(p.profile.name); this.sendYou(p); }
 
   spawnPoint() {
-    const a = Math.random() * Math.PI * 2;
-    return { x: Math.cos(a) * 7, y: PLAZA_HEIGHT + 0.5, z: Math.sin(a) * 7 + 3 };
+    const s = landingSpot(Math.random);
+    return { x: s.x, y: PLAZA_HEIGHT + 0.5, z: s.z };
   }
 
   addCoins(p: Player, n: number) {
@@ -219,6 +220,20 @@ export class World {
     return v;
   }
 
+
+  /** 🐣 A brand-new scout sees a line of coins right in front: walking straight on is the first success. Never more than one line lies on the plaza. */
+  private firstCoinsFor = new Set<string>(); // once per scout: rejoining gives no second line
+  private firstCoins(name: string, from: { x: number; z: number }) {
+    if (this.firstCoinsFor.has(name)) return;
+    for (const it of this.items.values()) if (it.kind === ItemKind.Coin && Math.hypot(it.x, it.z) < SAFE_RADIUS) return;
+    this.firstCoinsFor.add(name);
+    const yaw = introCamYaw(from.x, from.z);
+    for (let d = 6, n = 0; d < 22 && n < 5; d += 2) {
+      const x = from.x + Math.sin(yaw) * d, z = from.z + Math.cos(yaw) * d, c = resolveCollision(x, z, 0.8);
+      if (Math.hypot(c.x - x, c.z - z) > 0.01 || Math.hypot(x, z) > SAFE_RADIUS - 1) continue;
+      this.spawnItem(ItemKind.Coin, { x, z }); n++;
+    }
+  }
 
   // ---------- lifecycle ----------
   add(p: Player, session = '') {
@@ -238,6 +253,7 @@ export class World {
       items: [...this.items.values()].map(it => [it.id, it.kind, r2(it.x), r2(it.y), r2(it.z), it.value] as ItemSnap) });
     const m = currentMission(p.profile.mission);
     this.send(p, { t: 'radio', title: m.title, text: m.radio, goal: m.goal });
+    if (p.profile.mission.i === 0 && p.profile.mission.p === 0) this.firstCoins(p.profile.name, s);
     this.trackTeams();
     this.sendClans(p); this.offersFor(p); this.sendRace(p);
     if (this.shield) this.send(p, this.shieldView(p));
