@@ -172,20 +172,22 @@ export function Journal() {
   if (!s.journalOpen || !s.you) return null;
   const mv = s.you.mission;
   const cur = mv.n - 1; // index of the current mission
+  const more = STORY.length - cur - 2; // after the current and the next one
   const close = () => { ui.set({ journalOpen: false }); ui.onClose(); };
   return (
     <div class="overlay dim" id="journal">
       <div class="panel lab">
         <div class="lab-head"><div class="lab-title"><h2>📡 MISSION JOURNAL</h2><small>Home Planet HQ story · {Math.min(cur, STORY.length)}/{STORY.length} done</small></div>
           <div class="lab-right"><button class="x" onClick={close}>✕</button></div></div>
-        <ol class="journal">{STORY.map((m, i) => (
+        <ol class="journal">{STORY.slice(0, cur + 2).map((m, i) => (
           <li class={i < cur ? 'done' : i === cur ? 'now' : 'later'}>
-            <span class="jm">{i < cur ? '✔' : i === cur ? '▶' : '·'}</span>
-            <div><b>{i <= cur ? m.title : '???'}</b>
+            <span class="jm">{i < cur ? '✔' : i === cur ? '▶' : '🔒'}</span>
+            <div><b>{i > cur && 'Next: '}{m.title}</b>
               {i === cur && <><p class="say">{m.radio}</p><MissionParts m={mv} /></>}
-              {i < cur && <small>{m.goal}</small>}</div>
+              {i !== cur && <small>{m.goal}</small>}</div>
           </li>
-        ))}</ol>
+        ))}
+          {more > 0 && <li class="more"><span class="jm">🎁</span><div><b>{more} more {more === 1 ? 'mission' : 'missions'} to discover</b></div></li>}</ol>
         {cur >= STORY.length && (
           <div class="jbonus">
             <p class="ok">🏆 You finished the story! Bonus mission {cur - STORY.length + 1}:</p>

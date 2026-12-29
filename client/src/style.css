@@ -482,7 +482,7 @@ details.att summary { cursor: pointer; font-size: 16px; }
 .journal li.done { color: var(--dim); } .journal li.done .jm { color: var(--green); } .journal li.done small { display: block; }
 .journal li.now { background: rgba(56, 224, 255, 0.08); border-left: 3px solid var(--cyan); }
 .journal li.now .jm { color: var(--cyan); } .journal li.now .goal { color: var(--gold); margin: 4px 0 0; }
-.journal li.later { opacity: 0.45; }
+.journal li.later, .journal li.more { color: var(--dim); } .journal li.later small { display: block; }
 .jparts { list-style: none; padding: 0; margin: 6px 0 0; }
 .jparts li { display: flex; gap: 10px; align-items: baseline; padding: 4px 0; }
 .jparts li span:nth-child(2) { flex: 1; }
