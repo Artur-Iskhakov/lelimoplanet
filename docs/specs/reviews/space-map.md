@@ -8,5 +8,5 @@
 
 Not run: ux5-gate. Not changed: the grown-ups page has no focus trap; a fast double tap can press the button that replaces the first one.
 
-**Open for a person:** smoothness on a real graphics card (MacBook Air) and a try with children. The surfaces are drawings made for the game, not photo maps (Earth has real coastlines).
+**Open for a person:** smoothness on a real graphics card (MacBook Air) and a try with children.
 The sources for `space-sun-eyes` and `space-suit` were read through a page summary, not in the original.

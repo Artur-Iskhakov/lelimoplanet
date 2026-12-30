@@ -1833,13 +1833,13 @@
     "notes": "J4 Space Map (docs/specs/space-map.md)"
   },
   {
-    "id": "space-drawing",
-    "claim": "The surfaces of the worlds are drawings made by our program, not photographs. The coastlines of Earth are real.",
-    "label": "MODEL",
-    "source_url": "https://www.naturalearthdata.com/about/terms-of-use/",
-    "source_title": "Own drawing (tools/space/build_data.py); coastlines: Natural Earth 1:50m, public domain, through world-atlas 2.0.2",
+    "id": "space-surfaces",
+    "claim": "The surfaces of the worlds on the Space Map are maps made from spacecraft photos.",
+    "label": "REAL",
+    "source_url": "https://www.solarsystemscope.com/textures/",
+    "source_title": "Solar System Scope textures, CC BY 4.0, based on NASA elevation and imagery data; Pluto: USGS Astrogeology, New Horizons LORRI-MVIC global mosaic 300 m (2017), https://astrogeology.usgs.gov/search/map/pluto_new_horizons_lorri_mvic_global_mosaic_300m; pale colour of Uranus and Neptune: Irwin et al. 2024, https://doi.org/10.1093/mnras/stad3761, https://ras.ac.uk/news-and-press/news/new-images-reveal-what-neptune-and-uranus-really-look",
     "checked_at": "2026-12-30",
-    "simplification": "Spots, craters and bands are random. Colours are close to what spacecraft cameras show. The Great Red Spot is at its real latitude (22° south) but not at its real longitude.",
+    "simplification": "The map makers filled unmapped gaps with drawn land. Colours are adjusted (tools/space/surfaces.py): Mars calmer, Uranus and Neptune pale, Pluto coloured from a grey mosaic. The part of Pluto that was dark in 2015 is one plain colour. Clouds and storms are not of the date on the screen. Venus and the Sun have more contrast than in visible light. The rings of Saturn are drawn from their real widths.",
     "fiction_justification": null,
     "where": [
       "client/src/space/text.ts#ABOUT"

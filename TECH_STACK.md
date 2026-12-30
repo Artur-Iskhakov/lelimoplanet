@@ -99,4 +99,4 @@ Runtime dependencies after v2: three, ws, preact, zod, katex (5).
 
 ## Update: Space Map (2026-12-30)
 - `astronomy-engine` 2.1.19 (MIT, 0 dependencies): positions of the Sun, planets, Moon, Pluto and Jupiter's moons in the browser, about 1 arcminute. Used only by `/spacemap.html`. We check it against JPL DE421 in `tests/space/ephem.test.ts`. SPICE (up to 100 MB of memory) and live calls to JPL from a child's browser were rejected.
-- Build-time only, results committed: `d3-celestial` 0.7.35 (BSD-3, star list), `world-atlas` 2.0.2 (ISC; Natural Earth, public domain), `skyfield` + JPL DE421 (test table). Licence notes: `client/public/space/ATTRIBUTION.md`.
+- Build-time only, results committed: `d3-celestial` 0.7.35 (BSD-3, star list), `skyfield` + JPL DE421 (test table). Licence notes: `client/public/space/ATTRIBUTION.md`.

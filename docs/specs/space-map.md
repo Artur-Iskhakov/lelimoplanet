@@ -19,8 +19,8 @@ Mars will be, not where it is**.
 Medals are kept in this browser (`space.medals`) and removed by "Delete my player".
 
 ## 3. What is real, what is a model
-- **REAL:** positions (Astronomy Engine; planets, Pluto and our Moon checked against JPL DE421 on six dates 1969-2045: under 1/30 of a degree; Jupiter's moons not checked), 5,044 stars, numbers (NASA fact sheets), Saturn's ring widths, axis tilts and turns, Earth's coastlines.
-- **DRAWING:** all other surfaces. The page says so.
+- **REAL:** positions (Astronomy Engine; planets, Pluto and our Moon checked against JPL DE421 on six dates 1969-2045: under 1/30 of a degree; Jupiter's moons not checked), 5,044 stars, numbers (NASA fact sheets), Saturn's ring widths, axis tilts and turns.
+- **REAL PHOTOS, adjusted:** the surfaces (Solar System Scope, CC BY 4.0; Pluto from USGS). `tools/space/surfaces.py` builds them; the page says what we changed.
 - **MODEL:** the flight (half an ellipse, flat, no steering), the jump (same push, no air, no suit).
 - **GAME_RULE:** within 12 degrees counts as meeting Mars.
 - **FICTION kept out:** Leo Planet and Libi are not on this map.
@@ -41,7 +41,6 @@ From 30 December 2026 the next good days are 19 November to 24 December 2028.
 - Stars go to the game tab over the existing `leo-neuro` BroadcastChannel. New kind: `GAME_VERSION` 45.
 
 ## 6. Later (not in this slice)
-- Photo maps of the surfaces (Solar System Scope, CC BY 4.0, based on NASA data; never its "fictional" ones).
 - Fuel: the flight costs ⛽ from the colony, with an honest Δv formula (needs server work).
 - Ceres, Vesta, Bennu, Halley, Apophis from JPL; eclipses.
 - Free flight with your own burns; landing on the Moon; stars with planets.
