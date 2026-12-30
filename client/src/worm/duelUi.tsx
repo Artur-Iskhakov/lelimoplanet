@@ -1,5 +1,5 @@
 // 🪱🪰 "Fly or worm?": two animals side by side, one question, one tap, one short answer (rules: duel.ts).
-// Drawings, not the 3D worm: both animals get the same size, light and style. Not to scale: said on the page.
+// Drawings, not the 3D worm: both animals get the same size, light and style. Not to scale: said on the page (notSize).
 import { ANSWER, ROUNDS, WHO, type LessonResult, type Round, type Who } from './duel';
 import { T, WHO_NAME, type Lang } from './text';
 import type { P } from './ui';
@@ -50,7 +50,7 @@ function Scene({ who, round, told, lesson, lang }: { who: 'fly' | 'worm'; round:
   return (
     <svg viewBox="0 0 320 210" class={told ? 'told' : ''} aria-hidden="true" focusable="false">
       <rect width="320" height="210" rx="16" fill={round === 'sleep' ? '#0a1230' : '#10294a'} />
-      {round === 'sleep' && <path d="M282 24 a18 18 0 1 0 12 30 a15 15 0 0 1 -12 -30" fill="#ffe9a8" />}
+      {round === 'sleep' && who === 'fly' && <path d="M282 24 a18 18 0 1 0 12 30 a15 15 0 0 1 -12 -30" fill="#ffe9a8" />}
       <path d="M0 176 H320 V194 a16 16 0 0 1 -16 16 H16 a16 16 0 0 1 -16 -16 Z" fill="#1f4468" />
       {round === 'shadow' && <ellipse class="wd-shadow" cx="96" cy="58" rx={told ? 62 : 22} ry={told ? 56 : 20} fill="#03060d" stroke="#51719c" stroke-width="2" />}
       {round === 'lesson' && <g><path d="M250 164 q-10 -14 0 -26 t0 -26 M270 164 q-10 -14 0 -26 t0 -26" stroke="#b07cff" stroke-width="5" fill="none" stroke-linecap="round" /><circle cx="260" cy="170" r="11" fill="#b07cff" /></g>}
@@ -74,7 +74,7 @@ export function DuelStage({ s }: P) {
           <figcaption>{WHO_NAME[w][s.lang]}{told && yes(w) && <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#ffc23d" /><path d="M7 12.5 l3.4 3.4 L17 9" stroke="#23180a" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round" /></svg>}</figcaption>
         </figure>
       ))}
-      {r === 'cells' && told && <p class="wd-note">{T.dotIs[s.lang]}</p>}
+      <p class="wd-note">{T[r === 'cells' && told ? 'dotIs' : 'notSize'][s.lang]}</p>
     </section>
   );
 }

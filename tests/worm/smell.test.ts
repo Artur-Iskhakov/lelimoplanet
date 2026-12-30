@@ -40,7 +40,8 @@ describe('smell lesson', () => {
       expect(L.hit).toBe(true); expect(L.runs).toBe(1);
       for (const p of SMELL_PARTS) {
         L.again(); expect(L.cut(p)).toBe(true); expect(L.canCut(p)).toBe(false);
-        L.teach(); wait(L); L.say('green'); wait(L);
+        expect(L.before).toBe(null); L.letChoose(); wait(L); L.teach(); wait(L); L.say('green'); wait(L);
+        expect(mostOf(L.before!)).toBe(p === 'nose' ? 'half' : 'purple'); expect(mostOf(L.after!)).toBe(mostOf(L.before!)); // these worms' own "before"
         expect(L.hit).toBe(false); // the lesson never works with a part missing
       }
       L.again(); expect(SMELL_PARTS.every(p => L.canCut(p))).toBe(true);

@@ -51,7 +51,7 @@ Goal: the child sees that 302 cells are enough to **learn**, finds out which par
 
 | Activity | Doing | Done when | Molly Stars |
 |---|---|---|---|
-| Smell school | 20 small worms choose between a purple and a green food → they taste the purple one and feel ill → **say where most will go** → look. Then new worms: switch off Nose, Teacher or Link and give the same lesson | 2 lessons, the second with a part off; a wrong guess counts the same | kind `wormsmell` |
+| Smell school | 20 small worms choose between a purple and a green food → they taste the purple one and feel ill → **say where most will go** → look. Then new worms: switch off Nose, Teacher or Link, let these worms choose first, and give the same lesson | 2 lessons, the second with a part off; a wrong guess counts the same | kind `wormsmell` |
 | Fly or worm? | 4 questions, pick fly / both / worm: who jumps from a shadow, who has fewer nerve cells, who remembers a bad smell, who can sleep | all 4 answered, right or wrong | no |
 
 **Real:** which cells are needed and what goes missing without them (Zhang, Lu & Bargmann 2005; Ha et al. 2010). The contacts ADF→RIA (31) and RIA→head-turning SMD (69) are on the Varshney map.
@@ -60,7 +60,7 @@ Goal: the child sees that 302 cells are enough to **learn**, finds out which par
 | Off | Real worm (Ha et al. 2010) | Our model |
 |---|---|---|
 | nothing | prefers PA14 a little; after training no longer | 15 of 20, then 5 of 20 (±1) |
-| Nose (AWB; the game also removes AWC) | no preference, no learning | half and half, always |
+| Nose (AWB + AWC) | AWB off: no preference, no learning; AWC off: similar but weaker. Both off together is our model | half and half, always |
 | Teacher (ADF) | no learning; preference somewhat weaker | no learning; preference whole |
 | Link (RIA) | preference kept, no learning | the same |
 

@@ -82,6 +82,8 @@ test('touch, laser, detective and nerve map; the stars arrive in the game tab', 
   await p.getByTestId('ws-again').click();
   await p.locator('[data-cut=teacher]').click();
   await expect(p.locator('[data-part-node=teacher]')).toHaveAttribute('data-off', '1');
+  await p.getByTestId('ws-choose').click(); await school();
+  expect(await purple('before')).toBeGreaterThanOrEqual(13);
   await p.getByTestId('ws-teach').click(); await school();
   await p.locator('[data-most=purple]').click(); await school();
   expect(await purple('after')).toBeGreaterThanOrEqual(13); // no teacher cells, no memory

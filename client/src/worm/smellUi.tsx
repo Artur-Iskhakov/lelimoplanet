@@ -49,7 +49,7 @@ export function SmellCard({ s, a }: P) {
       </svg>
       {SMELL_PARTS.map(p => {
         const can = L.canCut(p), [cx, cy] = NODE[p];
-        return <button key={p} class={`wl-node ${can ? 'can' : ''} ${off(p) ? 'off' : ''}`} data-part-node={p} data-off={off(p) ? '1' : '0'} disabled={!can} style={{ left: `${(cx / 300) * 100}%`, top: `${(cy / 280) * 100}%`, '--c': COLOR[p], '--g': lit[p] ? 0.8 : 0 }} onClick={() => a.cut(p)}>
+        return <button key={p} class={`wl-node ${can ? 'can' : ''} ${off(p) ? 'off' : ''}`} data-part-node={p} data-off={off(p) ? '1' : '0'} disabled={!can} style={{ left: `${(cx / 300) * 100}%`, top: `${(cy / 280) * 100}%`, '--c': COLOR[p], '--g': lit[p] ? (s.calm ? 0.5 : 0.8) : 0 }} onClick={() => a.cut(p)}>
           <PartPic p={p} off={off(p)} /><b>{SMELL_NAME[p][s.lang]}</b><small>{SMELL_NAME[p].cells}</small></button>;
       })}
       <div class="wl-node wl-out" style={{ left: `${(230 / 300) * 100}%`, top: `${(62 / 280) * 100}%`, '--c': '#dfeaff', '--g': moving ? 0.4 : 0 }}><TurnPic /><b>{tx(s, 'steer')}</b></div>
@@ -68,7 +68,7 @@ function Count({ s, name, purple }: { s: P['s']; name: LineId; purple: number | 
 }
 export function SmellActions({ s, a }: P) {
   const L = s.game.smell, st = L.step;
-  const seenBefore = L.before !== null && st !== 'trying' && st !== 'off' && !(L.off && st !== 'seen');
+  const seenBefore = L.before !== null && st !== 'trying';
   return (
     <div class="wl-row" data-testid="wl-actions" data-step={st} data-runs={L.runs}>
       <div class="wl-tries" role="img" aria-label={`${Math.min(2, L.runs)} / 2`}>{[0, 1].map(i => <i key={i} class={i < L.runs ? 'hit' : ''} />)}</div>

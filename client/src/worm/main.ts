@@ -143,12 +143,12 @@ function start(data: WormData) {
     teach() { if (game.smell.teach()) { sound.touch(); say('smellEat'); } },
     most(m) { if (game.smell.say(m)) { sound.touch(); S.line = T.watch2; S.say = 'plain'; paint(); } },
     again() { turn++; game.smell.again(); say('smellOff', 'think'); },
-    cut(p) { if (game.smell.cut(p)) { sound.zap(); say('smellGive'); } },
+    cut(p) { if (game.smell.cut(p)) { sound.zap(); say('smellCut'); } },
     // fly or worm?
     who(w) {
       const D = game.duel; if (!D.pick(w)) return;
       const hit = D.hits[D.i]; if (hit) sound.touch();
-      say(DUEL_TELL[D.round], hit ? 'good' : 'think');
+      say(D.round === 'lesson' && !S.lesson ? T.bothPlain : DUEL_TELL[D.round], hit ? 'good' : 'think');
       if (D.done) { if (game.dueled()) won('duel'); later(7000, () => say('duelDone', 'good')); }
     },
     duelNext() { if (game.duel.next()) { turn++; say(DUEL_ASK[game.duel.round]); } },
@@ -164,6 +164,7 @@ function start(data: WormData) {
   /** the smell school reached a new step */
   function smelled(step: ReturnType<typeof game.smell.tick>) {
     const L = game.smell;
+    if (step === 'teach' && L.off) { say('smellGive'); return; }
     if (step === 'teach') { say(both(T.smellSaw, T.smellTeach)); return; }
     if (step === 'guess') { say('smellAsk', 'think'); return; }
     if (step !== 'seen') return;

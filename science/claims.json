@@ -1659,7 +1659,8 @@
     "where": [
       "client/src/worm/text.ts#laserSafe",
       "client/src/worm/text.ts#smellStart",
-      "client/src/worm/game.ts"
+      "client/src/worm/game.ts",
+      "client/src/worm/text.ts#smellEat"
     ],
     "needs_human_review": false,
     "notes": "J2 Worm Lab (docs/specs/worm-lab.md)"
@@ -1671,9 +1672,10 @@
     "source_url": "https://doi.org/10.1038/nature04216",
     "source_title": "Zhang Y., Lu H. & Bargmann C.I. (2005) Pathogenic bacteria induce aversive olfactory learning in Caenorhabditis elegans. Nature 438:179-184; Ha H., Hendricks M., Shen Y., Gabel C.V., Fang-Yen C., Qin Y., Colon-Ramos D., Shen K., Samuel A.D.T. & Zhang Y. (2010) Functional organization of a neural network for aversive olfactory learning in Caenorhabditis elegans. Neuron 68:1173-1186",
     "checked_at": "2026-12-30",
-    "simplification": "The food that makes worms ill is the germ Pseudomonas aeruginosa PA14; the everyday food is E. coli OP50. In Ha et al. untrained worms preferred the smell of PA14 a little; in the two-choice test of Zhang et al. they liked both about equally. After about 4 hours with PA14 they avoided it (Zhang et al.) or stopped preferring it (Ha et al.). In the game the lesson takes seconds, and 'tummy ache' is a picture for an infected gut.",
+    "simplification": "The food that makes worms ill is the germ Pseudomonas aeruginosa PA14; the everyday food is E. coli OP50. In Ha et al. untrained worms preferred the smell of PA14 a little; in the two-choice test of Zhang et al. they liked both about equally. After 4 hours with PA14 (Zhang et al.) adult worms preferred OP50; after 4 to 6 hours (Ha et al.) they no longer preferred PA14. In the game the lesson takes seconds, and 'tummy ache' is a picture for an infected gut.",
     "fiction_justification": null,
     "where": [
+      "client/src/worm/text.ts#bothPlain",
       "client/src/worm/text.ts#smellSaw",
       "client/src/worm/text.ts#smellTeach",
       "client/src/worm/text.ts#smellLearned",
@@ -1701,7 +1703,7 @@
       "client/src/worm/text.ts#SMELL_NAME",
       "client/src/worm/text.ts#ABOUT"
     ],
-    "needs_human_review": false,
+    "needs_human_review": true,
     "notes": "J2 Worm Lab part 2 (docs/specs/worm-lab.md section 7)"
   },
   {
@@ -1736,7 +1738,8 @@
     "simplification": "It has no eyes and cannot see a shape or a growing shadow, but some of its nerve cells do sense light, and it crawls away from bright light.",
     "fiction_justification": null,
     "where": [
-      "client/src/worm/text.ts#DUEL_TELL"
+      "client/src/worm/text.ts#DUEL_TELL",
+      "client/src/worm/text.ts#ABOUT"
     ],
     "needs_human_review": false,
     "notes": "J2 Worm Lab part 2 (docs/specs/worm-lab.md section 7)"
@@ -1748,10 +1751,11 @@
     "source_url": "https://doi.org/10.1038/nature06535",
     "source_title": "Raizen D.M. et al. (2008) Lethargus is a Caenorhabditis elegans sleep-like state. Nature 451:569-572; Shaw P.J., Cirelli C., Greenspan R.J. & Tononi G. (2000) Correlates of sleep and waking in Drosophila melanogaster. Science 287:1834-1837, doi 10.1126/science.287.5459.1834",
     "checked_at": "2026-12-30",
-    "simplification": "Scientists call it a 'sleep-like state' because brain waves cannot be measured as in people: the animal is still, reacts less, and catches up when it was kept awake. Flies also rest in the middle of the day.",
+    "simplification": "Scientists call it a 'sleep-like state' because brain waves cannot be measured as in people: the animal is still, reacts less, and catches up when it was kept awake.",
     "fiction_justification": null,
     "where": [
-      "client/src/worm/text.ts#DUEL_TELL"
+      "client/src/worm/text.ts#DUEL_TELL",
+      "client/src/worm/text.ts#ABOUT"
     ],
     "needs_human_review": false,
     "notes": "J2 Worm Lab part 2 (docs/specs/worm-lab.md section 7)"

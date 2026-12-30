@@ -102,7 +102,7 @@ export class Crowd {
 }
 
 // ------------------------------------------------------------------ the steps
-/** first: watch them choose → give the lesson → say what happens → watch. Then the same with one part switched off. */
+/** watch them choose → give the lesson → say what happens → watch. Then the same with new worms and one part switched off. */
 export type SmellStep = 'try' | 'trying' | 'teach' | 'eating' | 'guess' | 'testing' | 'seen' | 'off';
 export class SmellLesson {
   step: SmellStep = 'try';
@@ -118,9 +118,9 @@ export class SmellLesson {
   teach(): boolean { if (this.step !== 'teach') return false; this.crowd.eat(); this.step = 'eating'; return true; }
   say(g: Most): boolean { if (this.step !== 'guess') return false; this.guess = g; this.after = this.crowd.choose(this.brain.likes); this.step = 'testing'; return true; }
   /** new worms, all cells on; now one part may be switched off */
-  again() { if (this.step !== 'seen') return; this.step = 'off'; this.off = this.guess = this.after = null; if (this.tried.length >= SMELL_PARTS.length) this.tried = []; this.brain.reset(); this.crowd.scatter(); }
+  again() { if (this.step !== 'seen') return; this.step = 'off'; this.off = this.guess = this.before = this.after = null; if (this.tried.length >= SMELL_PARTS.length) this.tried = []; this.brain.reset(); this.crowd.scatter(); }
   canCut(p: SmellPart) { return this.step === 'off' && !this.tried.includes(p); }
-  cut(p: SmellPart): boolean { if (!this.canCut(p)) return false; this.off = p; this.tried.push(p); this.brain.reset([p]); this.step = 'teach'; return true; }
+  cut(p: SmellPart): boolean { if (!this.canCut(p)) return false; this.off = p; this.tried.push(p); this.brain.reset([p]); this.step = 'try'; return true; }
   /** returns the step that was just reached, or null */
   tick(dt: number): SmellStep | null {
     if (!this.crowd.step(dt)) return null;
