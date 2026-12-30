@@ -28,7 +28,7 @@ export const TECH: TechNode[] = [
   { id: 'fuel',   title: 'Rocket Fuel',    icon: '⛽', branch: 'space',       topic: null,     cost: 10, requires: ['oxygen', 'heat'], unlocks: ['mine', 'fuelplant', 'refinery', 'cargo'] },
   { id: 'triz',   title: 'Inventor\'s Workshop', icon: '💡', branch: 'mind',  topic: 'triz',   cost: 4,  requires: ['teamwork'], unlocks: [], perk: '💡 the inventor tricks behind every thinking hint' },
   { id: 'shields', title: 'Force Fields',  icon: '🛡️', branch: 'physics',     topic: null,     cost: 10, requires: ['motion'], unlocks: ['gate', 'shieldgen'] },
-  { id: 'neuro',  title: 'How a Fly Learns', icon: '🧠', branch: 'neuro', topic: 'neuro',  cost: 0,  requires: [], unlocks: [], perk: '🧠 Neuro Lab experiments pay Molly Stars — repeats too, not only firsts' },
+  { id: 'neuro',  title: 'How a Fly Learns', icon: '🧠', branch: 'neuro', topic: 'neuro',  cost: 0,  requires: [], unlocks: ['terrarium'], perk: '🧠 Neuro Lab experiments pay Molly Stars — repeats too, not only firsts' },
   { id: 'pad',    title: 'Landing Pad',    icon: '🛬', branch: 'space',       topic: null,     cost: 15, requires: ['area', 'motion', 'plants'], unlocks: ['pad'] },
 ];
 export const TECH_BY_ID = Object.fromEntries(TECH.map(n => [n.id, n])) as Record<string, TechNode>;

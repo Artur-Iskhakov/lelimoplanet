@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased: the Worm Terrarium (J2)
+- **New building: 🪱 Worm Terrarium** (30 coins, key `/` in Build Mode). Learn "How a Fly Learns" in the Neuroscience Lab to open it. Tiny worms crawl in a closed dish, shown much bigger than real. Press E to tap the glass: they crawl backwards. What happens after many taps? And after a rest?
+- Protocol change: one new building, `GAME_VERSION` 45 (refresh the page once).
+
 ## Unreleased: Worm Lab part 2, smell school and "Fly or worm?" (J2)
 - **Smell school:** 20 small computer worms choose between two foods. The purple one gives them a tummy ache. Say where they will go next, and look! Then switch off their Nose, Teacher or Link cells and see if they can still learn.
 - **Fly or worm?** Two animals side by side and four questions: who jumps, who has fewer nerve cells, who learns, who sleeps. In the smell question our fly model and our worm model really get a lesson.

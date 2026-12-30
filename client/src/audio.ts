@@ -59,6 +59,7 @@ export const sfx = {
   diamond: () => { [1047, 1319, 1568, 2093, 2637].forEach((f, i) => tone(f, 0.3, 'triangle', 0.3, undefined, i * 0.06)); },
   radio: () => { tone(1200, 0.06, 'square', 0.12); tone(1600, 0.06, 'square', 0.12, undefined, 0.08); },
   land: () => noise(0.08, 0.15),
+  tapGlass: () => { tone(1900, 0.07, 'sine', 0.22, 1500); tone(2850, 0.05, 'sine', 0.1); },
   dash: () => { noise(0.18, 0.3); tone(500, 0.15, 'sine', 0.12, 1400); },
   hitBot: () => { tone(520, 0.08, 'square', 0.18, 260); noise(0.06, 0.25); },
   alarm: () => { [880, 660, 880, 660].forEach((f, i) => tone(f, 0.16, 'square', 0.2, undefined, i * 0.18)); },
