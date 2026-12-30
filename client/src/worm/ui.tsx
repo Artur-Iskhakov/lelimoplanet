@@ -3,6 +3,10 @@ import { render, type ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { WhyChip } from '../whySo';
 import { GROUPS, GUESSES, LASER_TRIES, MEET, MODES, MYSTERIES, type End, type Group, type Guess, type Mode, type What, type WormGame } from './game';
+import type { LessonResult, Who } from './duel';
+import { DuelActions, DuelStage } from './duelUi';
+import type { Most, SmellPart } from './smell';
+import { FoodPic, SmellActions, SmellCard } from './smellUi';
 import { ABOUT, CHALFIE, GROUP_NAME, GUESS_NAME, MODE_NAME, T, WHAT_NAME, type Lang, type Line, type LineId } from './text';
 
 /** activity of the parts on the wiring card, 0 … 1 */
@@ -12,12 +16,16 @@ export interface WormState {
   lang: Lang; muted: boolean; calm: boolean; calmLocked: boolean; game: WormGame; line: Line; say: 'plain' | 'good' | 'think';
   busy: boolean; glow: Glow; zoom: 'near' | 'dish'; cell: CellInfo | null; mapPart: 'head' | 'mid' | 'tail'; about: boolean; blocked: boolean;
   won: Mode | null; stars: string;
+  /** "Fly or worm?": what the two live models did in the smell round (null = not loaded) */
+  lesson: LessonResult | null;
 }
 export interface WormApi {
   enter(m: Mode): void; touch(e: End): void; zap(g: Group): void; guess(g: Guess): void; fresh(): void; accuse(g: Group): void; nextCase(): void;
   part(p: WormState['mapPart']): void; zoom(): void; lang(): void; mute(): void; calm(): void; about(on: boolean): void; back(): void; hear(): void;
+  choose(): void; teach(): void; most(m: Most): void; again(): void; cut(p: SmellPart): void;
+  who(w: Who): void; duelNext(): void; duelAgain(): void;
 }
-type P = { s: WormState; a: WormApi };
+export type P = { s: WormState; a: WormApi };
 const tx = (s: WormState, id: LineId) => T[id][s.lang];
 
 // ------------------------------------------------------------------ pictures
@@ -70,6 +78,8 @@ function ModePic({ m }: { m: Mode }) {
       {m === 'touch' && <><path d="M4 36 C12 26 20 26 26 32 S40 38 44 32" fill="none" stroke="#bfe6ff" stroke-width="7" stroke-linecap="round" /><path d="M36 6 L24 24" stroke="#ffe9c2" stroke-width="4" stroke-linecap="round" /><circle cx="23" cy="26" r="4" fill="#ffc23d" /></>}
       {m === 'laser' && <><rect x="17" y="4" width="14" height="14" rx="3" fill="#8fb3e6" /><path d="M24 18 V34" stroke="#7dffb0" stroke-width="4" stroke-linecap="round" /><circle cx="24" cy="38" r="6" fill="#ff6fa8" /><path d="M12 32 l4 3 M36 32 l-4 3" stroke="#7dffb0" stroke-width="3" stroke-linecap="round" /></>}
       {m === 'detective' && <><circle cx="21" cy="21" r="13" fill="#12304f" stroke="#fff" stroke-width="4" /><path d="M31 31 L43 43" stroke="#fff" stroke-width="6" stroke-linecap="round" /><text x="21" y="28" text-anchor="middle" font-size="19" font-weight="800" fill="#ffc23d">?</text></>}
+      {m === 'smell' && <><FoodPic f="purple" x={13} y={15} r={10} /><FoodPic f="green" x={36} y={15} r={10} /><path d="M6 40 C13 30 20 32 25 37 S38 43 43 35" fill="none" stroke="#bfe6ff" stroke-width="6" stroke-linecap="round" /></>}
+      {m === 'duel' && <><path d="M24 5 V43" stroke="#5b8fd6" stroke-width="2.5" stroke-dasharray="4 4" /><ellipse cx="9" cy="27" rx="6" ry="9" fill="#c98b4a" /><circle cx="9" cy="15" r="6" fill="#c2342e" /><path d="M12 22 C20 22 22 32 18 38 M6 22 C-1 24 -1 34 3 38" fill="#cfe8ff" opacity=".75" /><path d="M31 38 C28 30 42 28 40 20 C39 14 33 14 33 9" fill="none" stroke="#bfe6ff" stroke-width="6" stroke-linecap="round" /></>}
       {m === 'map' && <><path d="M10 34 L22 14 L36 22 L40 38 M22 14 L18 38 L36 22" stroke="#5b8fd6" stroke-width="3" fill="none" /><circle cx="22" cy="14" r="5" fill="#ffc23d" /><circle cx="10" cy="34" r="4" fill="#5b8fd6" /><circle cx="36" cy="22" r="5" fill="#4dff8f" /><circle cx="40" cy="38" r="4" fill="#5b8fd6" /><circle cx="18" cy="38" r="4" fill="#ff6fa8" /></>}
     </svg>
   );
@@ -158,6 +168,8 @@ const Seen = ({ s, name, what }: { s: WormState; name: string; what: What | null
 );
 function Actions({ s, a }: P) {
   const g = s.game;
+  if (g.mode === 'smell') return <SmellActions s={s} a={a} />;
+  if (g.mode === 'duel') return <DuelActions s={s} a={a} />;
   if (g.mode === 'touch') return (
     <div class="wl-row" data-testid="wl-actions">
       <TouchButton s={s} a={a} end="tail" glow={!g.touched.tail} /><TouchButton s={s} a={a} end="head" glow={!g.touched.head} />
@@ -254,8 +266,8 @@ function App({ s, a }: P) {
   const wrap = (c: ComponentChildren) => <div class={`wl ${s.calm ? 'calm' : ''}`} data-mode={s.game.mode} data-busy={s.busy ? '1' : '0'}>{c}</div>;
   return wrap(<>
     <Top s={s} a={a} />
-    <aside class="wl-side">{s.game.mode === 'map' ? <CellCard s={s} /> : <Card s={s} a={a} />}</aside>
-    {s.game.mode !== 'map' && <button class="wl-ic wl-zoom" onClick={a.zoom} aria-label={tx(s, s.zoom === 'near' ? 'zoomOut' : 'zoomIn')} title={tx(s, s.zoom === 'near' ? 'zoomOut' : 'zoomIn')} data-testid="wl-zoom"><Icon d={s.zoom === 'near' ? 'M20 6 a14 14 0 1 0 .1 0 M30 30 L42 42 M14 20 H26' : 'M20 6 a14 14 0 1 0 .1 0 M30 30 L42 42 M14 20 H26 M20 14 V26'} /></button>}
+    {s.game.mode === 'duel' ? <DuelStage s={s} a={a} /> : <aside class="wl-side">{s.game.mode === 'map' ? <CellCard s={s} /> : s.game.mode === 'smell' ? <SmellCard s={s} a={a} /> : <Card s={s} a={a} />}</aside>}
+    {['touch', 'laser', 'detective'].includes(s.game.mode) && <button class="wl-ic wl-zoom" onClick={a.zoom} aria-label={tx(s, s.zoom === 'near' ? 'zoomOut' : 'zoomIn')} title={tx(s, s.zoom === 'near' ? 'zoomOut' : 'zoomIn')} data-testid="wl-zoom"><Icon d={s.zoom === 'near' ? 'M20 6 a14 14 0 1 0 .1 0 M30 30 L42 42 M14 20 H26' : 'M20 6 a14 14 0 1 0 .1 0 M30 30 L42 42 M14 20 H26 M20 14 V26'} /></button>}
     <footer class="wl-bottom"><Says s={s} a={a} /><Actions s={s} a={a} /></footer>
     {s.stars && <div class="wl-toast" role="status" data-testid="wl-toast">{s.stars}</div>}
     {s.won && <div class="wl-won" aria-hidden="true" data-testid="wl-won"><ModePic m={s.won} /></div>}

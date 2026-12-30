@@ -1,16 +1,20 @@
-// 🪱 Worm Lab: the rules of the four activities (GAME_RULE). Pure: no DOM, no three.js, tested in tests/worm/game.test.ts.
+// 🪱 Worm Lab: the rules of the six activities (GAME_RULE). Pure: no DOM, no three.js, tested in tests/worm/game.test.ts.
 //   touch     : touch the front and the back once, see two different answers
 //   laser     : switch one cell group off, say what the touch will do, then touch. 3 different tries. No fail state.
 //   detective : a mystery worm has one group missing; touch it, look at the clues, pick the group. 2 worms.
 //   map       : meet 5 of the 302 nerve cells
+//   smell     : 20 worms, two foods, one lesson (smell.ts). Done after a second run with one part switched off
+//   duel      : fly or worm? four questions (duel.ts)
 // The answer always comes from what the model worm really did, never from a table.
 import type { WormBrain, Reaction } from './brain';
 import { verdict, MOVE } from './brain';
+import { Duel } from './duel';
+import { SmellLesson } from './smell';
 import { WORM_KEY } from '../../../shared/neuro';
 
 export type End = 'head' | 'tail';
 export type What = Reaction['what'];
-export const MODES = ['touch', 'laser', 'detective', 'map'] as const;
+export const MODES = ['touch', 'laser', 'detective', 'map', 'smell', 'duel'] as const;
 export type Mode = (typeof MODES)[number];
 
 export const GROUPS = ['front', 'rear', 'backward', 'forward'] as const;
@@ -68,10 +72,11 @@ export class WormGame {
   laser: LaserState = { group: null, ask: 'head', guess: null, saw: null, tried: [], hits: [] };
   mystery: CaseState = { group: null, clues: noClues(), solved: 0, wrong: [], done: false };
   met = new Set<string>();
+  readonly smell: SmellLesson; readonly duel = new Duel();
   private last: Group | null = null;
   private readonly brain: WormBrain; private readonly rnd: () => number;
   constructor(brain: WormBrain, medals: readonly Mode[] = [], rnd: () => number = Math.random) {
-    this.brain = brain; this.rnd = rnd;
+    this.brain = brain; this.rnd = rnd; this.smell = new SmellLesson(brain.data, rnd);
     for (const m of medals) this.medals.add(m);
   }
   /** the next activity to do (it glows); null = all done */
@@ -83,6 +88,8 @@ export class WormGame {
     this.brain.reset(); this.brain.step(1500);
     if (mode === 'touch') this.touched = { head: null, tail: null };
     if (mode === 'laser') this.laser = { group: null, ask: 'head', guess: null, saw: null, tried: [], hits: [] };
+    if (mode === 'smell') this.smell.start();
+    if (mode === 'duel') this.duel.start();
     if (mode === 'detective') { this.mystery = { group: null, clues: noClues(), solved: 0, wrong: [], done: false }; this.newCase(); }
   }
 
@@ -91,7 +98,7 @@ export class WormGame {
   canTouch(end: End): boolean {
     if (this.mode === 'laser') return this.laser.guess !== null && this.laser.saw === null && end === this.laser.ask;
     if (this.mode === 'detective') return !this.mystery.done;
-    return true;
+    return this.mode === 'touch';
   }
   canZap(g: Group): boolean { return this.mode === 'laser' && this.laser.group === null && !this.laser.tried.includes(g); }
   zap(g: Group): boolean {
@@ -150,6 +157,9 @@ export class WormGame {
   /** call after a correct accuse() */
   caseClosed(): boolean { return this.mystery.solved >= MYSTERIES && this.win('detective'); }
   meet(name: string): boolean { this.met.add(name); return this.met.size >= MEET && this.win('map'); }
+  /** call when a smell run is over: a plain run and one with a part switched off make the medal */
+  smelled(): boolean { return this.smell.runs >= 2 && this.win('smell'); }
+  dueled(): boolean { return this.duel.done && this.win('duel'); }
   /** true every time an activity is finished; the medal itself is kept once */
   private win(m: Mode): boolean { const first = !this.medals.has(m); this.medals.add(m); return first; }
 }

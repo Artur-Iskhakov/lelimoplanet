@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased: Worm Lab part 2, smell school and "Fly or worm?" (J2)
+- **Smell school:** 20 small computer worms choose between two foods. The purple one gives them a tummy ache. Say where they will go next, and look! Then switch off their Nose, Teacher or Link cells and see if they can still learn.
+- **Fly or worm?** Two animals side by side and four questions: who jumps, who has fewer nerve cells, who learns, who sleeps. In the smell question our fly model and our worm model really get a lesson.
+- Two smell lessons can pay Molly Stars, by the same rules as before. English and Russian.
+- Protocol change: one new experiment kind, `GAME_VERSION` 43 (refresh the page once).
+
 ## Unreleased: Void Raiders go easy on new scouts
 - **Until the "Night Watch" mission, Void Raiders are gentler at night too:** they notice a new scout from half as far (11 m), zap less than half as often, and leave the scout alone while a monster is hunting them. For everyone else nothing changes. No protocol change.
 
