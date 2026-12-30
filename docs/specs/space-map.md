@@ -38,7 +38,7 @@ From 30 December 2026 the next good days are 19 November to 24 December 2028.
 - Separate page, no server connection. Float64 km on the CPU, everything is drawn relative to the camera and divided by its distance; logarithmic depth on this page only.
 - `ephem.ts`, `flight.ts`, `game.ts`, `worlds.ts` are pure and unit-tested; `tests/e2e/spacemap.spec.ts` plays all four activities by clicks.
 - `tools/space/build_data.py` rebuilds `client/public/space/` and the DE421 table.
-- Stars go to the game tab over the existing `leo-neuro` BroadcastChannel. New kind: `GAME_VERSION` 43.
+- Stars go to the game tab over the existing `leo-neuro` BroadcastChannel. New kind: `GAME_VERSION` 44.
 
 ## 6. Later (not in this slice)
 - Photo maps of the surfaces (Solar System Scope, CC BY 4.0, based on NASA data; never its "fictional" ones).

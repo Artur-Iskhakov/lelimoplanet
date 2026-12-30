@@ -14,6 +14,8 @@ export interface AdminCtx {
   world: World; store: Store; guard: Guard; online: Map<string, Player>; database: Database;
   sessions: Map<string, { name: string; exp: number }>;
   password: () => string; rotatePassword: () => string;
+  /** pause or allow new names; saved in config.json, so it survives a restart */
+  lockNewPlayers: (locked: boolean) => void;
   kick: (p: Player, why: string, detach?: boolean, deleted?: boolean) => void;
 }
 
@@ -67,7 +69,7 @@ const HELP = `Commands:
   feedback                💬 the latest feedback from players (Esc menu → Tell us what you think)
   times                   how long teams played each rocket level (minutes of play / real time; to tune the levels)
   disband <TAG>           remove a clan (its members become clanless)
-  newplayers on|off       allow or pause new names
+  newplayers [on|off]     allow or pause new names (kept after a restart); alone: show which
   password                show the room password
   newpassword             make a new room password (everyone needs the new link)
   packs                   🌋❄️ monster packs in the Volcano and the Ice Caves (alive, hunting, coming back)
@@ -234,7 +236,10 @@ export function runAdmin(c: AdminCtx, line: string): string {
       return `Clan [${cl.tag}] removed.`;
     }
     case 'say': if (!arg) return 'Usage: say <text>'; c.world.sys(`📢 Host: ${arg.slice(0, 140)}`); return 'Sent.';
-    case 'newplayers': c.guard.newPlayersLocked = arg === 'off'; return c.guard.newPlayersLocked ? 'New players are paused.' : 'New players are allowed.';
+    case 'newplayers':
+      if (arg === 'on' || arg === 'off') c.lockNewPlayers(arg === 'off');
+      else if (arg) return 'Usage: newplayers [on|off]';
+      return c.guard.newPlayersLocked ? 'New players are paused.' : 'New players are allowed.';
     case 'password': return `Room password: ${c.password()}`;
     case 'newpassword': return `New room password: ${c.rotatePassword()}\nNew link for friends: <your tunnel link>/#pass=${c.password()}`;
     case 'packs': return c.world.adminPacks();

@@ -3,6 +3,7 @@
 import { z } from 'zod';
 import { ARTIFACTS } from './artifacts';
 import { MODULES } from './buildings';
+import { SAY_IDS } from './chat';
 import { FLY_ACTS, FLY_STAGES } from './flypet';
 import { NEURO_KINDS } from './neuro';
 import { NOVA } from './planets';
@@ -42,7 +43,8 @@ export const ClientMsgSchema = z.discriminatedUnion('t', [
   z.object({ t: z.literal('demolish'), id }),
   z.object({ t: z.literal('super') }),
   z.object({ t: z.literal('crew'), npc: id, act: z.enum(['gift', 'help', 'protect', 'buy']), id: artifactId.optional() }),
-  z.object({ t: z.literal('chat'), text: z.string().max(400) }),
+  z.object({ t: z.literal('say'), k: z.enum(SAY_IDS) }).strict(), // 💬 a phrase id only: any typed text is refused
+  z.object({ t: z.literal('give'), to: id, amount: int(1, 999_999) }).strict(),
   z.object({ t: z.literal('study'), open: z.boolean() }),
   z.object({ t: z.literal('learnLevel'), level: int(0, 2) }),
   z.object({ t: z.literal('missionPick'), k: int(0, 2) }), // 📡 journal: choose a bonus mission

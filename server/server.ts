@@ -46,7 +46,7 @@ await new Promise<void>(resolve => {
 
 // ---------- config: room password + admin token ----------
 const cfgFile = path.join(DATA_DIR, 'config.json');
-const cfg: { password: string; adminToken?: string } = fs.existsSync(cfgFile) ? JSON.parse(fs.readFileSync(cfgFile, 'utf8')) : { password: '' };
+const cfg: { password: string; adminToken?: string; newPlayersLocked?: boolean } = fs.existsSync(cfgFile) ? JSON.parse(fs.readFileSync(cfgFile, 'utf8')) : { password: '' };
 const WORDS = ['comet', 'rocket', 'nova', 'orbit', 'crystal', 'meteor', 'galaxy', 'lunar', 'solar', 'pixel', 'turbo', 'zap', 'quasar', 'nebula', 'photon', 'plasma', 'astro', 'cosmic', 'gravity', 'ion', 'laser', 'magnet', 'neutron', 'pulsar'];
 export function newPassword() {
   const pick = () => WORDS[crypto.randomInt(WORDS.length)];
@@ -55,7 +55,11 @@ export function newPassword() {
 // old short passwords (word-word-NN) were too easy to guess: replace them (the link is printed fresh on every start anyway)
 if (!cfg.password || /^[a-z]+-[a-z]+-\d{2}$/.test(cfg.password)) cfg.password = newPassword();
 cfg.adminToken ||= crypto.randomBytes(24).toString('hex');
-const saveCfg = () => fs.writeFileSync(cfgFile, JSON.stringify(cfg, null, 2), { mode: 0o600 });
+let filePassword = cfg.password; // what config.json holds; a LEO_PASSWORD from the environment is never written to disk
+const saveCfg = () => { // write a copy, then swap: a crash in the middle never leaves half a config
+  fs.writeFileSync(cfgFile + '.tmp', JSON.stringify({ ...cfg, password: filePassword }, null, 2), { mode: 0o600 });
+  fs.renameSync(cfgFile + '.tmp', cfgFile);
+};
 saveCfg();
 if (process.env.LEO_PASSWORD) cfg.password = process.env.LEO_PASSWORD;
 
@@ -90,6 +94,7 @@ const worldSave = new WorldSave(database);
 const world = new World(store, n => online.get(n.toLowerCase()), worldSave);
 world.database = database;
 const guard = new Guard();
+guard.newPlayersLocked = cfg.newPlayersLocked === true; // `newplayers off` stays off after a restart or a deploy (BACKLOG E9)
 const flyGoal = createFlyGoalHandler();
 const sessions = new Map<string, { name: string; exp: number }>();
 
@@ -102,7 +107,8 @@ const MIME: Record<string, string> = {
 const adminCtx: AdminCtx = {
   world, store, guard, online, database, sessions,
   password: () => cfg.password,
-  rotatePassword: () => { cfg.password = newPassword(); saveCfg(); for (const s of sessions.keys()) sessions.delete(s); return cfg.password; },
+  rotatePassword: () => { cfg.password = filePassword = newPassword(); saveCfg(); for (const s of sessions.keys()) sessions.delete(s); return cfg.password; },
+  lockNewPlayers: locked => { guard.newPlayersLocked = locked; cfg.newPlayersLocked = locked; saveCfg(); },
   kick: (p, why, detach, deleted) => { if (detach) for (const x of conns) if (x.player === p) x.player = null; /* forget: in-flight messages must not write under that name */ send(p.ws, { t: 'kicked', msg: why, ...(deleted ? { deleted: true } : {}) }); p.ws.close(); },
 };
 
@@ -299,7 +305,8 @@ function route(p: Player, m: ValidClientMsg) {
     case 'build': w.onBuild(p, m.m as any, m.x, m.z, m.rot); break;
     case 'demolish': w.onDemolish(p, m.id); break;
     case 'super': w.onSuper(p); break;
-    case 'chat': w.onChat(p, m.text); break;
+    case 'say': w.onSay(p, m.k); break;
+    case 'give': w.onGive(p, m.to, m.amount); break;
     case 'study': w.onStudy(p, m.open); if (m.open && p.studying) w.event(p, 'study'); break;
     case 'learnLevel': w.onLearnLevel(p, m.level); break;
     case 'missionPick': w.onMissionPick(p, m.k); break;

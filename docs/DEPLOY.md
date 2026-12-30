@@ -6,7 +6,7 @@
 
 | Что | Где | Детали |
 |---|---|---|
-| Код | GitHub `Artur-Iskhakov/lelimoplanet` (private) | `main` меняется только через PR с зелёным CI |
+| Код | GitHub `acimp/lelimoplanet` (public; до 30.12.2026 аккаунт назывался `Artur-Iskhakov`) | `main` меняется только через PR с зелёным CI |
 | Сервер | Fly.io, приложение `lelimoplanet`, регион `fra` | 1 машина (shared-cpu-1x, 512 МБ), всегда включена. Вторую машину не добавлять: комнаты живут в памяти |
 | Сохранения | Fly volume `leo_data` → `/data` | `leo.db` + снапшоты в `/data/backups` (24 часовых + 14 дневных, пишет сам сервер) |
 | Бэкап вне Fly и GitHub | Cloudflare R2 | Каждую ночь: git bundle всего репозитория + свежий снапшот базы. Хранится 30 дней (lifecycle rule) |
