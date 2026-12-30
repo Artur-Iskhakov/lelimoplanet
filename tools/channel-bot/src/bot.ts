@@ -27,7 +27,7 @@ export function configFromEnv(env = process.env): Config {
     telegramToken: need('TELEGRAM_BOT_TOKEN'),
     anthropicKey: need('ANTHROPIC_API_KEY'),
     githubToken: need('GITHUB_TOKEN'),
-    repo: env.GITHUB_REPO ?? 'Artur-Iskhakov/lelimoplanet',
+    repo: env.GITHUB_REPO ?? 'acimp/lelimoplanet',
     channel: need('CHANNEL_ID'),
     owner: Number(need('OWNER_CHAT_ID')),
     model: env.CLAUDE_MODEL ?? 'claude-sonnet-5-5',
