@@ -82,8 +82,12 @@
     <div id="palette" class="palette glass hidden"></div>
     <div class="bl">
       <div id="chatlog"></div>
-      <input id="chatin" class="hidden" maxlength="140" placeholder="Say something…  (/give Name 10)" />
     </div>
+  </div>
+
+  <div id="say" class="glass hidden" role="dialog" aria-label="Say something">
+    <div class="say-head"><b>💬 Say something</b><button id="say-close" class="x" type="button" aria-label="Close">✕</button></div>
+    <div id="say-grid"></div>
   </div>
 
   <div id="ui-root"></div>
@@ -175,7 +179,7 @@
           <span>G</span><span>Invisibility Cloak</span><span>H</span><span>Hoverboard</span>
           <span>X</span><span>Teleport home</span><span>B</span><span>Battle Mode on/off</span>
           <span>E</span><span>shop / Institute / revive</span><span>L</span><span>Library</span><span>T</span><span>trade</span>
-          <span>V</span><span>high five</span><span>C</span><span>Build Mode</span><span>Z</span><span>Moon Rover</span><span>1</span><span>SUPER</span><span>Enter</span><span>chat</span>
+          <span>V</span><span>high five</span><span>C</span><span>Build Mode</span><span>Z</span><span>Moon Rover</span><span>1</span><span>SUPER</span><span>Enter</span><span>say something</span>
           <span>Tab</span><span>players</span><span>M</span><span>sound</span><span>P</span><span>progress &amp; goals</span><span>Y / N</span><span>answer Molly's call · Y in a siege = next wave now</span>
           <span>I</span><span>📍 ping a spot for your team</span><span>O</span><span>🎯 objective marker on/off</span>
           <span>Arrows</span><span>turn camera</span><span>Scroll</span><span>zoom</span><span>Right click</span><span>Freeze Ray</span>

@@ -66,7 +66,7 @@ Goal: the child sees that 302 cells are enough to **learn**, finds out which par
 
 **Fly or worm:** the smell question runs two live models: the fly's learning centre (`client/src/neuro/mushroom.ts` on `neuro/mb.json`, loaded only when the activity opens) and the worm's smell route. The other three are drawings of known facts. A touch round was left out: our fly has no gentle body-touch reflex to compare with.
 
-Acceptance: `tests/worm/smell.test.ts` (every row above for 39 seeds, both models learn), `tests/e2e/wormlab.spec.ts` (all six by clicks, axe, 5 screen sizes, EN and RU). `GAME_VERSION` 43 (new star kind).
+Acceptance: `tests/worm/smell.test.ts` (every row above for 39 seeds, both models learn), `tests/e2e/wormlab.spec.ts` (all six by clicks, axe, 5 screen sizes, EN and RU). `GAME_VERSION` 44 (new star kind).
 Out of scope: long memory over days, odour gradients, real chemotaxis (pirouettes).
 
 ## 8. Next: a worm terrarium at the player's base (own pull request, after the playtest of 2 January)

@@ -28,7 +28,7 @@ If macOS says the file "can't be opened", do this once: right-click the file →
 | `resetpin Name` | a player forgot the PIN: their next login sets a new one |
 | `give Name 50` | add coins to a player's Vault |
 | `say Hello!` | message to everyone |
-| `newplayers off` / `on` | pause or allow new names |
+| `newplayers off` / `on` | pause or allow new names (kept after a restart) |
 | `newpassword` | new room password (prints the new friends link) |
 | `teach Name oxygen` / `teach Name all` | unlock a research for a player |
 | `stars Name 10` | give Molly Stars |
@@ -70,7 +70,7 @@ Saves are in `data/leo.db`, backups in `data/backups/`, logs in `data/logs/`.
 | K | Clans — found, invite, relations |
 | U | give 5 coins to the Meteor Shield (when a storm is coming) |
 | E (next to your building) | repair it / collect coins from your Command Beacon |
-| Enter | chat · Tab — player list · M — sound · Esc — menu (graphics, music, sensitivity) |
+| Enter | say something (ready phrases) · Tab — player list · M — sound · Esc — menu (graphics, music, sensitivity) |
 
 \* only if you own that artifact.
 

@@ -50,6 +50,7 @@ import { FlyPets, PET_BAND_KEY, PET_KEY, PET_TRICK_KEY, petText } from './flyPet
 import { petBandNext, petToggle, petTrick, setPetNear } from './ui/flypet';
 import { FLY_DANCE_NEAR_M, packPet } from '../../shared/flypet';
 import { quietRandom } from './quietRandom';
+import { SAY, SAY_BY_ID, SAY_KEYS, sayForKey, type SayId } from '../../shared/chat';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 /** Test hooks (window.__leo, __pause) only exist when the page is opened with ?test=1 */
@@ -451,6 +452,7 @@ function wireNet(n: Net) {
   n.on('impact', m => { if (!meteorAnim) { fx.impact(m.x, m.y, m.z); world.addCrater(m.x, m.y, m.z); } });
   n.on('radio', m => radio(m.title, m.text, m.goal, m.done));
   n.on('offer', m => {
+    if (chatOpen) closeSay(); // the offer card stands in the same place and waits for Y / N
     const a = ARTIFACT_BY_ID[m.id];
     currentOffer = { oid: m.oid, price: m.price };
     $('offer-text').innerHTML = `<b>${esc(m.from)}</b> offers you <b>${a.icon} ${a.name}</b> (level ${m.level}) for <b style="color:var(--gold)">${m.price} LEVI</b>`;
@@ -503,7 +505,7 @@ function wireNet(n: Net) {
     }
   });
   n.on('freeze', m => { flyPets.startle(myId); me.frozen = m.secs; sfx.freeze(); toast('❄️ You are frozen!', 'bad'); });
-  n.on('chat', m => chatLine(`<b style="color:${hex(m.color)}">${esc(m.from)}:</b> ${esc(m.text)}`));
+  n.on('say', m => { const s = SAY_BY_ID[m.k]; if (s) chatLine(`<b style="color:${hex(m.color)}">${esc(m.from)}:</b> ${s.icon} ${esc(s.text)}`); });
   n.on('sys', m => chatLine(esc(m.text), true));
   n.on('board', m => { boardRows = m.rows; ui.set({ board: m.rows }); if (!$('board').classList.contains('hidden')) renderBoard(); });
   n.on('shield', m => {
@@ -721,9 +723,9 @@ $('t-send').onclick = () => {
   net?.send({ t: 'offer', to, id, price });
 };
 $('t-givebtn').onclick = () => {
-  const to = remotes.get(+$<HTMLSelectElement>('t-player').value); const n = Math.floor(+$<HTMLInputElement>('t-give').value);
+  const to = +$<HTMLSelectElement>('t-player').value; const n = Math.floor(+$<HTMLInputElement>('t-give').value);
   if (!to || !(n > 0)) return;
-  net?.send({ t: 'chat', text: `/give ${to.snap[1]} ${n}` });
+  net?.send({ t: 'give', to, amount: Math.min(n, 999_999) });
 };
 $('t-close').onclick = closePanels;
 let currentOffer: { oid: number; price: number } | null = null;
@@ -863,7 +865,15 @@ function renderAbilities() {
 // ---------------- input ----------------
 const keys = new Set<string>();
 let jumpPressed = false;
+// 💬 quick chat: Enter opens a grid of ready phrases (click one or press its key); there is no text box (shared/chat.ts)
 let chatOpen = false;
+function openSay() { chatOpen = true; $('say').classList.remove('hidden'); keys.clear(); if (document.pointerLockElement) document.exitPointerLock(); }
+function hideSay() { chatOpen = false; $('say').classList.add('hidden'); }
+function closeSay() { hideSay(); lock(); }
+function say(k: SayId) { net?.send({ t: 'say', k }); closeSay(); }
+$('say-grid').innerHTML = SAY.map((s, i) => `<button type="button" data-k="${s.id}"><span class="ic" aria-hidden="true">${s.icon}</span><span>${esc(s.text)}</span><kbd aria-hidden="true">${SAY_KEYS[i][1]}</kbd></button>`).join('');
+$('say-grid').querySelectorAll<HTMLButtonElement>('button').forEach(b => b.onclick = () => say(b.dataset.k as SayId));
+$('say-close').onclick = closeSay;
 let lastZap = 0;
 const panelOpen = () => uiPanelOpen() || ['shop', 'menu', 'trade', 'crewp'].some(i => !$(i).classList.contains('hidden'));
 
@@ -1062,10 +1072,10 @@ window.addEventListener('keydown', e => {
   if (e.code === 'KeyK' && !chatOpen && !panelOpen()) { ui.set({ clanOpen: true }); if (document.pointerLockElement) document.exitPointerLock(); return; }
   if (e.code === 'KeyJ' && !chatOpen && !panelOpen()) { ui.set({ journalOpen: true }); if (document.pointerLockElement) document.exitPointerLock(); return; }
   if (e.code === 'KeyL' && !chatOpen && !panelOpen()) { ui.set({ libraryOpen: true }); net?.send({ t: 'library' }); if (document.pointerLockElement) document.exitPointerLock(); return; }
-  const chatIn = $<HTMLInputElement>('chatin');
   if (chatOpen) {
-    if (e.key === 'Enter') { const t = chatIn.value.trim(); if (t) net?.send({ t: 'chat', text: t }); }
-    if (e.key === 'Enter' || e.key === 'Escape') { chatOpen = false; chatIn.value = ''; chatIn.classList.add('hidden'); chatIn.blur(); }
+    const k = e.repeat || e.ctrlKey || e.metaKey || e.altKey ? undefined : sayForKey(e.code);
+    if (k) { e.preventDefault(); say(k); }
+    else if (e.key === 'Escape' || (e.key === 'Enter' && !e.repeat && !(e.target as HTMLElement)?.closest?.('#say button'))) closeSay(); // Enter on a focused phrase presses that button
     return;
   }
   if (['INPUT', 'SELECT', 'TEXTAREA'].includes((e.target as HTMLElement)?.tagName) || (e.target as HTMLElement)?.isContentEditable) return;
@@ -1080,7 +1090,7 @@ window.addEventListener('keydown', e => {
   if (e.code === 'KeyT') { if (!$('trade').classList.contains('hidden')) closePanels(); else if (!panelOpen()) openPanel('trade'); return; }
   if (panelOpen()) return;
   if (e.code === 'Enter' && ui.state.intro < 0 && TUTORIAL[ui.state.tutorial]?.enter) { e.preventDefault(); if (!e.repeat) nextTutorial(); return; } // the mouse is locked in the game: the tutorial goes on with a key
-  if (e.code === 'Enter' && ui.state.intro < 0) { chatOpen = true; chatIn.classList.remove('hidden'); setTimeout(() => chatIn.focus(), 0); keys.clear(); return; }
+  if (e.code === 'Enter' && ui.state.intro < 0) { openSay(); return; }
   if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) jumpPressed = true; }
   if (!e.repeat) {
     if (e.code === 'KeyC') { base.setActive(!base.active); document.body.classList.toggle('building', base.active); $('abilities').classList.toggle('hidden', base.active); $('palette').classList.toggle('hidden', !base.active); if (base.active) toast('Build Mode: aim with the camera, click to build.'); }
@@ -1328,6 +1338,7 @@ function frame(ts?: number) {
   if (inGame) {
     me.hover = !!(myFlags & F.Hover);
     let thrust = false;
+    if (chatOpen && panelOpen()) hideSay(); // another panel took over
     const drv = riding ? remotes.get(riding) : undefined;
     if (riding && drv) {
       const p = drv.av.root.position, yw = drv.av.root.rotation.y;
