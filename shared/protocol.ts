@@ -96,7 +96,10 @@ export type ClientMsg =
   | { t: 'demolish'; id: number }
   | { t: 'super' }
   | { t: 'crew'; npc: number; act: 'gift' | 'help' | 'protect' | 'buy'; id?: ArtifactId }
-  | { t: 'chat'; text: string }
+  /** 💬 quick chat: a phrase id, never typed text (shared/chat.ts) */
+  | { t: 'say'; k: import('./chat').SayId }
+  /** 🎁 give carried Levi Coins to a player who is online (to = player id) */
+  | { t: 'give'; to: number; amount: number }
   | { t: 'study'; open: boolean }
   | { t: 'learnLevel'; level: number }
   | { t: 'missionPick'; k: number }
@@ -160,7 +163,7 @@ export type ServerMsg =
   | { t: 'offer'; oid: number; fromId: number; from: string; id: ArtifactId; level: number; price: number }
   | { t: 'emote'; id: number; five?: number }
   | { t: 'freeze'; secs: number }
-  | { t: 'chat'; from: string; text: string; color: number }
+  | { t: 'say'; from: string; k: import('./chat').SayId; color: number }
   | { t: 'sys'; text: string }
   /** who is online: [name, coins, suit colour, battle mode, clan id (0 = none), biome (-1 = plaza)] */
   | { t: 'board'; rows: BoardRow[] }

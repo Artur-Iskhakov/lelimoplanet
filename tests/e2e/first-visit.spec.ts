@@ -48,9 +48,9 @@ test('first visit: login, story, first coins, tutorial by keyboard, task cards',
     await ui({ tutorial: 3 });
     await expect(page.locator('.objpill')).toContainText('Levi Shop', { timeout: 20_000 });
     await page.keyboard.press('Enter'); await expect.poll(() => state('tutorial')).toBe(4);
-    await expect(page.locator('#chatin')).toBeHidden();
+    await expect(page.locator('#say')).toBeHidden();
     await page.keyboard.press('Enter'); await page.keyboard.press('Enter'); await expect.poll(() => state('tutorial')).toBe(-1);
-    await page.keyboard.press('Enter'); await expect(page.locator('#chatin')).toBeVisible(); // after the tutorial Enter is the chat again
+    await page.keyboard.press('Enter'); await expect(page.locator('#say')).toBeVisible(); // after the tutorial Enter is the chat again
     await page.keyboard.press('Escape');
 
     // the Institute: three task cards, none cut off at the side; the mission cards do not shine through

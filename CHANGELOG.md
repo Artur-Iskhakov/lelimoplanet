@@ -4,6 +4,13 @@
 - **The Molly Institute is bright inside,** and no pillar stands in the picture: you see the giant fly, the lab and the brain screen next to the lab list.
 - **The camera no longer hides under the roof of the Levi Shop.** Turn away from the shop, next to it or at its counter, and the camera comes close behind you; look down from high up and the roof no longer covers you. A shop pillar between you and the camera turns see-through. No protocol change.
 
+## Unreleased: quick chat, ready phrases instead of typing (E9)
+- **Press Enter and pick a phrase with a picture:** Hi! Follow me! Help me, please! There are 12 of them; click one or press its key (1 to 9, 0, - and =). There is no typed chat any more. (Players still choose their own callsign and clan name, and a linked parent can still type a weekly reward.)
+- **Give coins to a friend** in the Trade panel (T), as before, at most once in 3 seconds. The typed `/give` command is gone.
+- A weekly reward that a player typed for themselves is no longer shown to the player they named as their parent.
+- Host: `newplayers off` now stays off after a restart or a deploy; `newplayers` alone shows the setting.
+- Protocol change: `say` and `give` replace `chat`, `GAME_VERSION` 43 (refresh the page once).
+
 ## Unreleased: Void Raiders go easy on new scouts
 - **Until the "Night Watch" mission, Void Raiders are gentler at night too:** they notice a new scout from half as far (11 m), zap less than half as often, and leave the scout alone while a monster is hunting them. For everyone else nothing changes. No protocol change.
 

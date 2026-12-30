@@ -47,7 +47,7 @@ export function GrownUps() {
         <ul>
           <li>No ads. No analytics or tracking tools. We do not sell or share data for marketing.</li>
           <li>No photos, voices, real names, e-mails or birthdays. Please do not use a real name as a nickname.</li>
-          <li>Chat messages are shown to players who are online. We do not save them.</li>
+          <li>Quick chat phrases are shown to players who are online. We do not save them.</li>
         </ul>
 
         <h3>Where it lives</h3>
@@ -65,7 +65,7 @@ export function GrownUps() {
         <p>In the full Neuro Lab, older players can type one short sentence about what the fly should do. When the helper is switched on, only that sentence goes to Anthropic (the company that makes Claude), only to pick one of our fixed goal cards. We do not store it and do not link it to a player. Children never chat with an AI in Leo Planet. The little path has no typing at all. Anthropic is in the USA and may keep the sentence for a short time under its own privacy rules.</p>
 
         <h3>Chat</h3>
-        <p>Anyone online can read and send short messages. There is no word filter, so a grown-up should keep an eye on it. Nicknames, clans, trades and gifts are also seen by other players.</p>
+        <p>There is no typed chat. Players pick from 12 ready phrases, such as &ldquo;Follow me!&rdquo;. But players do choose their own nicknames and clan names, and other players see them. A player can also send another player a trade offer or coins. If your child links a parent account (press P), that account sees your child&rsquo;s progress and can type a weekly reward, so link only your own. There is no word filter for names, so a grown-up should keep an eye on them.</p>
 
         <h3>Delete your child&rsquo;s data</h3>
         <p>Open the game, press Esc, choose <b>Delete my player</b> and type the PIN. Everything for that nickname is removed from the game at once: progress, buildings, play counts, answers and feedback. Our safety copies lose it within 30 days.</p>
