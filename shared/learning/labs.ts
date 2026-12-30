@@ -4,7 +4,7 @@
 import { TECH, TECH_BY_ID, type TechNode } from './tech';
 
 /** Special cards that are not tech nodes: 🪰 Neuro Lab (the fly-brain page) and ⚡ Molly Arcade. */
-export type LabSpecial = 'neurolab' | 'arcade';
+export type LabSpecial = 'neurolab' | 'arcade' | 'spacemap';
 export type LabId = 'energy' | 'chemistry' | 'life' | 'neuro' | 'physics' | 'matheng' | 'space' | 'strategy';
 
 export interface LabDef {
@@ -32,7 +32,7 @@ export const LABS: LabDef[] = [
   { id: 'neuro',     icon: '🧠', name: 'Neuroscience Lab',         color: '#ff7ad9', techIds: ['neuro'],            special: ['neurolab'], tagline: 'How do brains learn? Meet a real fly brain!' },
   { id: 'physics',   icon: '🎯', name: 'Physics Lab',              color: '#38e0ff', techIds: ['motion', 'shields'], special: [],          tagline: 'Forces, flying shots and force fields.' },
   { id: 'matheng',   icon: '📐', name: 'Math & Engineering Lab',   color: '#ff9f43', techIds: ['area'],             special: ['arcade'],   tagline: 'Measure, calculate — and race Molly at maths!' },
-  { id: 'space',     icon: '🚀', name: 'Space Lab',                color: '#8c9bff', techIds: ['fuel', 'pad'],      special: [],           tagline: 'Rocket fuel and landing pads — reach for the stars!' },
+  { id: 'space',     icon: '🚀', name: 'Space Lab',                color: '#8c9bff', techIds: ['fuel', 'pad'],      special: ['spacemap'], tagline: 'Rocket fuel and landing pads — reach for the stars!' },
   { id: 'strategy',  icon: '♟️', name: 'Strategy & Invention Lab', color: '#b48cff', techIds: ['teamwork', 'triz'], special: [],          tagline: 'Team up, think smart and invent.' },
 ];
 export const LAB_BY_ID = Object.fromEntries(LABS.map(l => [l.id, l])) as Record<LabId, LabDef>;

@@ -42,6 +42,15 @@ function WormLabCard() {
     </div>
   );
 }
+/** 🚀 Space Map: the real Solar System today (docs/specs/space-map.md). */
+function SpaceMapCard() {
+  return (
+    <div class="arcadecard wormcard spacecard">
+      <div><b>🚀 Space Map</b> <small>NEW! Fly to the real planets, see how big they are, jump on the Moon and catch Mars with a rocket.</small></div>
+      <button class="pill go" title="Opens in a new tab — the game keeps running" onClick={() => { window.open(isLittle() ? '/spacemap.html?path=little' : '/spacemap.html', '_blank', 'noopener'); }}>OPEN SPACE MAP ↗</button>
+    </div>
+  );
+}
 
 const STAR = '/assets/molly/molly-star-48.png';
 /** Mastery bar 0–100% (fades slowly without practice). */
@@ -158,10 +167,11 @@ function labStats(lab: LabDef, L: NonNullable<ReturnType<typeof useUI>['you']>['
   return { nodes, states, total: nodes.length, done: states.filter(x => x === 'done').length, topics: topics.length, mastery, open: states.includes('open'), running: states.includes('running') };
 }
 
+const SPECIAL_NAME: Record<LabDef['special'][number], string> = { arcade: '⚡ Arcade', neurolab: '🪰 Fly brain', spacemap: '🚀 Space Map' };
 function LabCard({ lab }: { lab: LabDef }) {
   const L = useUI().you!.learn;
   const st = labStats(lab, L);
-  const extra = lab.special.map(x => (x === 'arcade' ? '⚡ Arcade' : '🪰 Fly brain'));
+  const extra = lab.special.map(x => SPECIAL_NAME[x]);
   const hot = st.open || st.running;
   const say = labSpeech(lab.id, lab.name);
   const dwell = useRef<null | (() => void)>(null);
@@ -229,6 +239,7 @@ function LabPage({ lab: id }: { lab: string }) {
       )}
       {lab.special.includes('arcade') && <ArcadeCard />}
       {lab.special.includes('neurolab') && <><NeuroLabCard /><WormLabCard /></>}
+      {lab.special.includes('spacemap') && <SpaceMapCard />}
       {lab.future && <p class="labfuture">🔭 Coming next: {lab.future}</p>}
     </div>
   );

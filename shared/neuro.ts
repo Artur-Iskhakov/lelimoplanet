@@ -5,7 +5,7 @@
 import { isFlyStage, type FlyPetView, type FlyStage, type FlyWhy } from './flypet';
 import { tmValid, type TmKind } from './telemetry';
 
-export const NEURO_KINDS = ['reflex', 'memory', 'tmaze', 'apl', 'opto', 'wormlaser', 'wormcase', 'wormsmell'] as const;
+export const NEURO_KINDS = ['reflex', 'memory', 'tmaze', 'apl', 'opto', 'wormlaser', 'wormcase', 'wormsmell', 'spacemars'] as const;
 export type NeuroKind = (typeof NEURO_KINDS)[number];
 export const isNeuroKind = (k: unknown): k is NeuroKind => typeof k === 'string' && (NEURO_KINDS as readonly string[]).includes(k);
 
@@ -14,6 +14,8 @@ export const NEURO_CHANNEL = 'leo-neuro';
 
 /** localStorage key of the 🪱 Worm Lab medals (this browser only; removed by "Delete my player"). */
 export const WORM_KEY = 'worm.medals';
+/** the same for the 🚀 Space Map */
+export const SPACE_KEY = 'space.medals';
 
 /** Stars for the first time a player ever achieves a kind (always paid, not counted against the daily cap). */
 export const NEURO_FIRST_STARS = 3;
@@ -36,6 +38,7 @@ export const NEURO_LABEL: Record<NeuroKind, { en: string; ru: string }> = {
   wormlaser: { en: '🔦 Three laser experiments on the worm model', ru: '🔦 Три опыта с лазером на модели червя' },
   wormsmell: { en: '👃 Worms had a smell lesson, twice', ru: '👃 Два урока запахов для червей' },
   wormcase: { en: '🔎 Two worm mysteries solved', ru: '🔎 Две загадки червя решены' },
+  spacemars: { en: '🚀 The rocket met Mars', ru: '🚀 Ракета встретилась с Марсом' },
 };
 
 /** What the server keeps per player (persistent). */
@@ -64,8 +67,8 @@ export function neuroAward(S: NeuroState, kind: NeuroKind, hasNode: boolean, day
   return { stars, first: false, why: stars > 0 ? 'repeat' : 'cap', left: left() };
 }
 
-/** Which lab page a kind comes from (🪱 Worm Lab: docs/specs/worm-lab.md). */
-export const labOf = (kind: NeuroKind) => (kind.startsWith('worm') ? '🪱 Worm Lab' : '🪰 Neuro Lab');
+/** Which lab page a kind comes from (🪱 Worm Lab: docs/specs/worm-lab.md, 🚀 Space Map: docs/specs/space-map.md). */
+export const labOf = (kind: NeuroKind) => (kind === 'spacemars' ? '🚀 Space Map' : kind.startsWith('worm') ? '🪱 Worm Lab' : '🪰 Neuro Lab');
 
 /** The line the player sees (game toast + Neuro Lab toast). */
 export function neuroText(kind: NeuroKind, a: NeuroAward): string {
