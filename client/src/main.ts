@@ -34,7 +34,7 @@ import { TOPIC_BY_ID } from '../../shared/learning/topics';
 import { LEVELS } from '../../shared/learning/types';
 import { TOY_GAMES, TOY_HOME_PORTAL, TOY_PORTAL, TOY_STATIONS, onToy } from '../../shared/toymoon';
 import { clanOfName, relOf, ui } from './ui/store';
-import { closeDelete, closeGrownUps } from './ui/grownups';
+import { closeDelete, closeExport, closeGrownUps, saveExport } from './ui/grownups';
 import { INTRO, NEWS_VERSION, TUTORIAL, closeNews, nextTutorial } from './ui/guide';
 import { MODULE_BY_ID, REINFORCE_ORE, repairCost } from '../../shared/buildings';
 import { levelRules, rocketLevel } from '../../shared/levels';
@@ -310,6 +310,7 @@ function wireNet(n: Net) {
     } else { toast(m.msg, 'bad'); sfx.err(); }
   });
   n.on('deleteResult', m => { if (!m.ok) ui.set({ deleteMsg: m.msg, deleteBusy: false }); }); // VS-19: only a refusal arrives here; success arrives as `kicked.deleted`
+  n.on('exportResult', m => { if (m.ok) { saveExport(m.data); closeExport(); toast('Your data is in your Downloads folder.', 'good'); } else ui.set({ exportMsg: m.msg, exportBusy: false }); });
   n.on('kicked', m => { if (m.deleted) { store.set('name', ''); forgetLabFly(); } /* VS-19: forget the saved nickname so the login screen starts clean */ n.onClose = null; lost(m.msg); });
   n.on('welcome', m => {
     if (reconnecting || inGame) resetWorldState();
@@ -823,6 +824,10 @@ $('m-delete').onclick = () => { // VS-19: little astronauts only see a note; a g
   if (ui.state.toyMenu) { $('m-delete-note').classList.remove('hidden'); return; }
   $('menu').classList.add('hidden'); ui.set({ deleteOpen: true, deleteMsg: '', deleteBusy: false });
 };
+$('m-export').onclick = () => {
+  if (ui.state.toyMenu) { $('m-delete-note').classList.remove('hidden'); return; }
+  $('menu').classList.add('hidden'); ui.set({ exportOpen: true, exportMsg: '', exportBusy: false });
+};
 $('f-grownups').onclick = () => ui.set({ grownupsOpen: true });
 $('m-rules').onclick = () => { $('menu').classList.add('hidden'); ui.set({ rulesOpen: true }); };
 $('m-library').onclick = () => { $('menu').classList.add('hidden'); ui.set({ libraryOpen: true }); net?.send({ t: 'library' }); };
@@ -1062,6 +1067,7 @@ window.addEventListener('keydown', e => {
     if (e.code === 'Escape' && (ui.state.toyGame || ui.state.toyAlbum)) { closeToy(); return; }
     if (ui.state.toyGame || ui.state.toyAlbum || ui.state.toyMenu) return;
     if (ui.state.deleteOpen) { if (e.code === 'Escape') closeDelete(); return; }
+    if (ui.state.exportOpen) { if (e.code === 'Escape') closeExport(); return; }
     if (ui.state.grownupsOpen) { if (e.code === 'Escape') closeGrownUps(); return; }
     if (ui.state.newsOpen) { if (e.code === 'Escape' || e.code === 'Enter') closeNews(); return; }
     if (ui.state.progressOpen) { if (e.code === 'Escape' || (e.code === 'KeyP' && !(e.target as HTMLElement)?.closest?.('input'))) closeProgress(); return; } // 🧸 the toy games use the mouse only

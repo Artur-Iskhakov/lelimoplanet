@@ -120,6 +120,8 @@ export type ClientMsg =
   /** 💬 playtest feedback: a face (1–3) and a few words */
   | { t: 'feedback'; face: number; text: string }
   | { t: 'deleteMe'; pin: string }
+  /** 📦 "Download my data" (needs the PIN again) */
+  | { t: 'exportMe'; pin: string }
   /** 📈 progress: view, set this week's goal (self or own child), link a parent */
   | { t: 'progress'; act: 'view' | 'goal' | 'parent'; who?: string; tasks?: number; reward?: string; parent?: string }
   /** 🧸 Toy Moon: portals, play stations, answers, hats */
@@ -199,6 +201,7 @@ export type ServerMsg =
   | { t: 'kicked'; msg: string; /** VS-19: the player deleted themselves: the client forgets the saved nickname */ deleted?: boolean }
   /** VS-19: answer to `deleteMe`; on `ok` the player is gone and the connection closes next */
   | { t: 'deleteResult'; ok: boolean; msg: string }
+  | { t: 'exportResult'; ok: boolean; msg: string; /** everything kept about this player (server/export.ts) */ data?: unknown }
   | { t: 'task'; task: TaskView; mode: 'practice' | 'research' | 'review' | 'tune' | 'call' | 'gear'; node?: string; diff?: 1 | 2 | 3 }
   /** ★ / ★★ / ★★★: three tasks to choose from (easy ×1, medium ×2, hard ×3 stars) */
   | { t: 'taskOffer'; options: (TaskView & { diff: 1 | 2 | 3 })[]; mode: 'practice' | 'research' | 'review'; node?: string }

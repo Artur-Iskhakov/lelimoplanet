@@ -138,8 +138,11 @@ export function forgetInDb(db: Db, rawKey: string, counts = emptyForget(), befor
     if (newer) return; // buildings, clan seat and parent links now belong to the new player
     for (const r of db.prepare('SELECT key, data FROM players').all<{ key: string; data: string }>()) {
       let p: any; try { p = JSON.parse(r.data); } catch { continue; }
-      if (typeof p?.parent === 'string' && p.parent.toLowerCase() === key) {
-        delete p.parent; counts.parentLinks++;
+      const linked = typeof p?.parent === 'string' && p.parent.toLowerCase() === key;
+      const goal = typeof p?.goal?.by === 'string' && p.goal.by.toLowerCase() === key; // a goal holds the name and the words of whoever set it
+      if (linked || goal) {
+        if (linked) { delete p.parent; counts.parentLinks++; }
+        if (goal) delete p.goal;
         db.prepare('UPDATE players SET data = ? WHERE key = ?').run(JSON.stringify(p), r.key);
       }
     }

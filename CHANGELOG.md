@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased: Download my data
+- **Esc menu → Download my data:** type the PIN and get one file with everything the game keeps about this player (progress, answers, play counts, feedback, buildings, clan). No PIN and no other players' data in it, except the parent you linked and whoever set your weekly goal.
+- When a player is deleted, a weekly goal they set for a child goes too (it held their callsign and words).
+- "For grown-ups" page: how to see the data, and a fuller list of what is kept and what other players see.
+- Host: `inactive <months>` shows who has not played for so long and deletes nothing. Automatic removal exists but is off until `LEO_INACTIVE_MONTHS` is set.
+- Protocol change: `exportMe`, `GAME_VERSION` 44 (refresh the page once).
+
 ## Unreleased: quick chat, ready phrases instead of typing (E9)
 - **Press Enter and pick a phrase with a picture:** Hi! Follow me! Help me, please! There are 12 of them; click one or press its key (1 to 9, 0, - and =). There is no typed chat any more. (Players still choose their own callsign and clan name, and a linked parent can still type a weekly reward.)
 - **Give coins to a friend** in the Trade panel (T), as before, at most once in 3 seconds. The typed `/give` command is gone.

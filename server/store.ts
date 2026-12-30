@@ -248,6 +248,7 @@ export class Store {
     delete this.profiles[key]; this.dirtyKeys.delete(key);
     let links = 0;
     for (const [k, p] of Object.entries(this.profiles)) if (p.parent?.toLowerCase() === key) { p.parent = undefined; this.dirtyKeys.add(k); links++; }
+    for (const [k, p] of Object.entries(this.profiles)) if (p.goal?.by?.toLowerCase() === key) { p.goal = undefined; this.dirtyKeys.add(k); } // a goal holds the name and the words of whoever set it
     return links;
   }
 

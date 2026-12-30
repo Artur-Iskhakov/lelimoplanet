@@ -50,7 +50,7 @@ export function FlyPetDock() {
   const s = useUI(), p = s.you?.pet;
   if (!p?.released || s.intro >= 0) return null;
   // any panel but the little tap menu covers the field: the dock steps aside
-  if (s.labOpen || s.libraryOpen || s.rulesOpen || s.journalOpen || s.clanOpen || s.toyGame || s.toyAlbum || s.progressOpen || s.newsOpen || s.grownupsOpen || s.deleteOpen) return null;
+  if (s.labOpen || s.libraryOpen || s.rulesOpen || s.journalOpen || s.clanOpen || s.toyGame || s.toyAlbum || s.progressOpen || s.newsOpen || s.grownupsOpen || s.deleteOpen || s.exportOpen) return null;
   const little = s.toyMenu || isLittle();
   const lvl2 = p.out && p.level >= 2;
   const lvl3 = p.out && p.level >= 3, lvl4 = p.out && p.level >= 4;
