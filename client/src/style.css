@@ -129,7 +129,16 @@ button { font: inherit; cursor: pointer; }
 #chatlog { max-height: 200px; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; font-size: 15px; text-shadow: 0 1px 3px #000; font-weight: 500; }
 #chatlog div { padding: 1px 0; }
 #chatlog .sys { color: #a9c3ee; }
-#chatin { margin-top: 6px; background: var(--glass-strong); }
+/* 💬 quick chat: ready phrases, no typing */
+#say { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 30; width: min(720px, calc(100vw - 24px)); padding: 12px; background: var(--glass-strong); }
+#say .say-head { display: flex; align-items: center; justify-content: space-between; font-size: 18px; margin-bottom: 8px; }
+#say .x { min-width: 44px; min-height: 44px; margin: 0; }
+#say-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+#say-grid button { display: flex; align-items: center; gap: 8px; min-height: 52px; margin: 0; padding: 6px 10px; text-align: left; font-size: 17px; font-weight: 600; color: #fff; background: #1c2c4a; border: 1px solid var(--line); border-radius: 8px; cursor: pointer; }
+#say-grid button:hover, #say-grid button:focus-visible { background: #2b4574; border-color: var(--cyan); }
+#say-grid .ic { font-size: 26px; }
+#say-grid kbd { margin-left: auto; }
+@media (max-width: 640px) { #say-grid { grid-template-columns: repeat(2, 1fr); } }
 
 .panel { width: min(560px, calc(100vw - 32px)); max-height: calc(100vh - 40px); overflow: auto; padding: 22px 26px; border-radius: 6px; background: var(--glass-strong); border: 1px solid var(--line); border-top: 2px solid var(--cyan); box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6); }
 .panel h2 { margin: 0 0 12px; font-family: 'Exo 2', sans-serif; font-weight: 800; letter-spacing: 3px; font-size: 22px; }

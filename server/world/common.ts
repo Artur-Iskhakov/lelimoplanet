@@ -57,7 +57,7 @@ export interface Player {
   ip: string;
   /** anti-cheat: metres the player may still move (refills with time), upward metres left before landing, pending server teleport */
   moveAllowance: number; riseLeft: number; tpPending: { x: number; y: number; z: number; until: number } | null;
-  battleToggleAt: number; offerSentAt: number;
+  battleToggleAt: number; offerSentAt: number; giveSentAt: number;
   /** at a Lab terminal: shielded and not moving */
   studying: boolean;
   task: { tid: number; task: import('../../shared/learning/types').Task; mode: 'practice' | 'research' | 'review' | 'tune' | 'call' | 'gear'; node?: string; tries: number; hint: boolean; diff?: 1 | 2 | 3 } | null;
@@ -73,7 +73,7 @@ export function newPlayer(id: number, ws: WebSocket, profile: Profile, ip: strin
     hearts: 5, life: LifeState.Alive, lifeUntil: 0, invulnUntil: 0, lastZap: 0, kbBudget: 0, chatTimes: [],
     battle: false, lastHitAt: -99, lastHitBy: 0, cloakUntil: 0, frozenUntil: 0, hover: false, emoteUntil: 0,
     cdFreeze: 0, cdCloak: 0, cdTeleport: 0, petNext: 0, petZapNext: 0, nightWatch: false, coinFrac: 0, lastFive: new Map(), biomeCheck: 0, offer: null,
-    rover: false, ride: 0, prevX: 0, prevZ: 0, moveAllowance: 0, riseLeft: 0, tpPending: null, battleToggleAt: -99, offerSentAt: -99, studying: false, task: null, recentGens: [], loginAt: Date.now() };
+    rover: false, ride: 0, prevX: 0, prevZ: 0, moveAllowance: 0, riseLeft: 0, tpPending: null, battleToggleAt: -99, offerSentAt: -99, giveSentAt: -99, studying: false, task: null, recentGens: [], loginAt: Date.now() };
 }
 
 export interface Bot {
