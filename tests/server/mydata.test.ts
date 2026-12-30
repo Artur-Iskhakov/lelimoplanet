@@ -60,6 +60,8 @@ describe('forget a parent', () => {
     const dad = await open(s, 'Papaq'), kid = await open(s, 'Kidq');
     await kid.act(() => kid.send({ t: 'progress', act: 'parent', parent: 'papaq' }), m => m.t === 'progress');
     await dad.act(() => dad.send({ t: 'progress', act: 'goal', who: 'kidq', tasks: 5, reward: 'pancakes' }), m => m.t === 'progress');
+    const mine = await exp(dad, '2468');
+    expect(mine.data.goalsYouSet).toMatchObject([{ tasks: 5, reward: 'pancakes' }]); expect(JSON.stringify(mine.data)).not.toMatch(/kidq/i);
     await s.admin('forget Papaq');
     const v = await kid.act(() => kid.send({ t: 'progress', act: 'view' }), m => m.t === 'progress');
     expect(v.me.goal).toBeUndefined(); expect(v.me.parent).toBeUndefined();
@@ -71,17 +73,17 @@ describe('forget a parent', () => {
 describe('players who stopped playing', () => {
   it('off by default; `inactive` only shows; with LEO_INACTIVE_MONTHS a player who stays keeps their parent', async () => {
     const s = await start();
-    for (const n of ['Oldone', 'Oldparent', 'Freshkid', 'Banned1']) (await open(s, n)).close();
+    for (const n of ['Oldone', 'Oldparent', 'Oldgran', 'Freshkid', 'Banned1']) (await open(s, n)).close();
     await s.stop();
-    for (const k of ['oldone', 'oldparent', 'banned1']) edit(s, k, p => { p.lastSeen = daysAgo(400); });
-    edit(s, 'freshkid', p => { p.parent = 'oldparent'; }); edit(s, 'banned1', p => { p.banned = true; });
+    for (const k of ['oldone', 'oldparent', 'oldgran', 'banned1']) edit(s, k, p => { p.lastSeen = daysAgo(400); });
+    edit(s, 'freshkid', p => { p.parent = 'oldparent'; }); edit(s, 'oldparent', p => { p.parent = 'oldgran'; }); edit(s, 'banned1', p => { p.banned = true; });
     await s.restart();
     expect(await s.admin('inactive 1')).toMatch(/Usage/);
     const show = await s.admin('inactive 12');
-    expect(show).toMatch(/^1 of 4 players/); expect(show).toMatch(/oldone/); expect(show).toMatch(/Nothing was deleted/);
-    await s.stop(); expect(keysOf(s)).toEqual(['banned1', 'freshkid', 'oldone', 'oldparent']);
+    expect(show).toMatch(/^1 of 5 players/); expect(show).toMatch(/oldone/); expect(show).toMatch(/Nothing was deleted/);
+    await s.stop(); expect(keysOf(s)).toEqual(['banned1', 'freshkid', 'oldgran', 'oldone', 'oldparent']);
     await s.restart({ LEO_INACTIVE_MONTHS: '12', LEO_INACTIVE_FIRST_MS: '50' });
     await expect.poll(() => s.out.join(''), { timeout: 8000 }).toMatch(/\[inactive\] players removed after 12 months: 1/);
-    await s.stop(); expect(keysOf(s)).toEqual(['banned1', 'freshkid', 'oldparent']);
+    await s.stop(); expect(keysOf(s)).toEqual(['banned1', 'freshkid', 'oldgran', 'oldparent']);
   });
 });

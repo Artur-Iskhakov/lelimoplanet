@@ -55,8 +55,12 @@ export function inactivePlayers(c: AdminCtx, months: number, now = Date.now()): 
   const cut = now - months * 30 * 86400_000;
   const old = c.store.all().filter(p => Date.parse(p.lastSeen) < cut && !p.banned && !c.online.has(p.name.toLowerCase())).map(p => p.name.toLowerCase());
   const gone = new Set(old);
-  const parents = new Set(c.store.all().filter(p => p.parent && !gone.has(p.name.toLowerCase())).map(p => p.parent!.toLowerCase()));
-  return old.filter(k => !parents.has(k));
+  // a parent of somebody who stays also stays, and so does that parent's own parent: repeat until nothing changes
+  for (let changed = true; changed;) {
+    changed = false;
+    for (const p of c.store.all()) if (p.parent && !gone.has(p.name.toLowerCase()) && gone.delete(p.parent.toLowerCase())) changed = true;
+  }
+  return [...gone];
 }
 export function forgetInactive(c: AdminCtx, months: number): number {
   const list = inactivePlayers(c, months);

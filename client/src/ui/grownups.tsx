@@ -72,7 +72,7 @@ export function GrownUps() {
         <p>There is no typed chat. Players pick from 12 ready phrases, such as &ldquo;Follow me!&rdquo;. But players do choose their own nicknames and clan names, and other players see them, together with how many coins they have and the part of the planet they are in. A player can also send another player a trade offer or coins. If your child links a parent account (press P), that account sees your child&rsquo;s progress and can type a weekly reward, so link only your own. There is no word filter for names, so a grown-up should keep an eye on them.</p>
 
         <h3>See your child&rsquo;s data</h3>
-        <p>Open the game, press Esc, choose <b>Download my data</b> and type the PIN. You get one file with everything we keep about that player.</p>
+        <p>Open the game, press Esc, choose <b>Download my data</b> and type the PIN. You get one file with everything we keep about that player. If &ldquo;Little astronaut&rdquo; is ticked, log in once without it: this and deleting are for a grown-up.</p>
 
         <h3>Delete your child&rsquo;s data</h3>
         <p>Open the game, press Esc, choose <b>Delete my player</b> and type the PIN. Everything for that nickname is removed from the game at once: progress, buildings, play counts, answers and feedback. Our safety copies lose it within 30 days.</p>

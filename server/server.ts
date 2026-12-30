@@ -114,6 +114,7 @@ const adminCtx: AdminCtx = {
 };
 
 // Players who stopped playing: OFF unless the host sets LEO_INACTIVE_MONTHS (Q-S4, Artur decides). At start and once a day.
+// Before switching it on, change the "For grown-ups" page (client/src/ui/grownups.tsx): it says players are not removed automatically.
 const INACTIVE_MONTHS = Number(process.env.LEO_INACTIVE_MONTHS || 0);
 if (INACTIVE_MONTHS) {
   const run = () => { try { forgetInactive(adminCtx, INACTIVE_MONTHS); } catch (e) { log.error('[inactive] failed', e); } };
@@ -255,7 +256,7 @@ wss.on('connection', (ws: WebSocket, req) => {
     if (p.profile.pinReset) return reply(false, 'Your PIN was reset. Log in again with your new PIN first.');
     if (!(await store.verifyPin(key, pin))) return reply(false, 'Wrong PIN. Try again.');
     if (c.player !== p || online.get(key) !== p) return; // left, replaced or deleted while we were checking
-    reply(true, '', exportPlayer(database, worldSave.data, p.profile));
+    reply(true, '', exportPlayer(database, worldSave.data, p.profile, store.all()));
     log.event('[export] done');
   }
 
