@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { Engine, PRESETS, type Preset } from './engine';
 import { Env } from './env';
+import { shopView } from './plaza';
 import { WorldView } from './worldView';
 import { addDeposits } from './deposits';
 import { models } from './modelLib';
@@ -1385,8 +1386,9 @@ function frame(ts?: number) {
     }
     // camera: smooth follow, FOV kick when fast
     const target = new THREE.Vector3(me.x, me.y + 1.65, me.z);
+    shopView.value.copy(target);
     const cp = Math.cos(me.camPitch);
-    const camD = target.y + Math.sin(me.camPitch) * me.camDist < PLAZA_HEIGHT + 7 ? camClearOfShop(me.x, me.z, me.camYaw, me.camDist, cp) : me.camDist; // above the roof the view is free
+    const camD = camClearOfShop(me.x, me.z, target.y - PLAZA_HEIGHT, me.camYaw, me.camPitch, me.camDist);
     const want = new THREE.Vector3(
       target.x - Math.sin(me.camYaw) * cp * camD,
       target.y + Math.sin(me.camPitch) * camD,

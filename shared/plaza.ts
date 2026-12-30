@@ -36,15 +36,36 @@ export function landingSpot(rnd: () => number) {
   return { x: Math.cos(a) * 7, z: Math.sin(a) * 7 + 3 };
 }
 
-/** The awning of the Levi Shop is a wide roof with a dark ceiling: a chase camera that ends under it (or behind it) sees only black.
- *  Returns how far behind the player the camera may be. Under the roof itself (at the counter) nothing changes. */
+/** The awning of the Levi Shop is a wide roof with a dark ceiling: a chase camera under it sees black, and a camera above it sees only the roof.
+ *  Returns how far behind the player the camera may be. `eye` = height of the point the camera orbits, above the plaza floor.
+ *  Three cases: the view line would go through the roof -> stop below it; the camera would end under the roof -> stay close behind the player;
+ *  the camera comes out on the other side of the rim with a free view -> nothing changes. The cases blend, so turning does not make the view jump. */
 export const SHOP_ROOF_R = 6;
-export function camClearOfShop(x: number, z: number, yaw: number, dist: number, flat = 1) {
-  const ox = x - SHOP_POS.x, oz = z - SHOP_POS.z, c = ox * ox + oz * oz - SHOP_ROOF_R * SHOP_ROOF_R;
-  if (c <= 0) return dist; // the player is under the roof
-  const b = -(ox * Math.sin(yaw) + oz * Math.cos(yaw)), d = b * b - c; // the ray goes backwards from the player
-  if (b >= 0 || d <= 0) return dist;
-  return Math.min(dist, Math.max(2.2, (-b - Math.sqrt(d)) / Math.max(0.2, flat)));
+/** Height of the lowest edge of the roof, and the height a view line must have at the rim to pass over it. */
+export const SHOP_ROOF_LOW = 4.3, SHOP_ROOF_TOP = 5.4;
+/** The camera distance under the roof: close enough that the ceiling stays above the picture. */
+export const SHOP_CAM_CLOSE = 2.8;
+const ease = (a: number, b: number, v: number) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+export function camClearOfShop(x: number, z: number, eye: number, yaw: number, pitch: number, dist: number) {
+  if (eye >= SHOP_ROOF_LOW) return dist; // flying above the roof
+  const cos = Math.max(0.2, Math.cos(pitch)), sin = Math.sin(pitch);
+  const ox = x - SHOP_POS.x, oz = z - SHOP_POS.z;
+  const p = ox * Math.sin(yaw) + oz * Math.cos(yaw); // how far behind the player the middle of the shop is
+  const side2 = ox * ox + oz * oz - p * p, d = SHOP_ROOF_R * SHOP_ROOF_R - side2;
+  if (d <= 0) return dist;
+  const near = Math.max(0, p - Math.sqrt(d)), far = p + Math.sqrt(d); // the part of the ground line behind the player that has roof above it
+  if (far <= 0 || dist * cos <= near) return dist;
+  let free = dist;
+  if (sin > 0) {
+    const low = (SHOP_ROOF_LOW - eye) / sin; // where the view line reaches the roof's height
+    if (near / cos >= (SHOP_ROOF_TOP - eye) / sin) return dist; // already above the roof at the rim
+    const hit = Math.max(near / cos, low);
+    if (hit < Math.min(dist, far / cos)) free = Math.max(1.2, hit - 0.3);
+  }
+  const close = Math.min(free, Math.max(SHOP_CAM_CLOSE, near / cos));
+  const side = Math.sqrt(Math.max(0, side2)); // how far from the middle of the shop the view line passes
+  const past = Math.max(ease(1.3, 2.8, side), 1 - ease(0, 1.5, p)); // 0 = the counter stands between the camera and the player
+  return close + (free - close) * past * Math.max(ease(far - 1.5, far + 1, dist * cos), ease(4.4, SHOP_ROOF_R, side));
 }
 
 /** Solid circles of the plaza props (pod and shop keep their old ones in world.ts). */

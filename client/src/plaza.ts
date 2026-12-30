@@ -29,12 +29,32 @@ export function makePlazaMats(env: Env) {
     ring: lamp(std({ color: 0x0b2a3a, emissive: 0x1f7a96, emissiveIntensity: 1.6 })), // plaza edge ring: dimmer than the other cyan lights, it must not compete with the Institute
     cyan: lamp(std({ color: 0x0b2a3a, emissive: 0x38e0ff, emissiveIntensity: 1.6 })),
     amber: lamp(std({ color: 0x2a1608, emissive: 0xffa040, emissiveIntensity: 1.4 })),
+    pillar: seeThrough(std({ color: 0xdcd9d6, roughness: 0.5, metalness: 0.05 })), // = shell
+    pillarGlow: lamp(seeThrough(std({ color: 0x0b2a3a, emissive: 0x38e0ff, emissiveIntensity: 1.6 }))), // = cyan
     podShell: std({ color: 0xdcd9d6, roughness: 0.5, metalness: 0.05 }),
     podDark: std({ color: 0x2b3140, roughness: 0.5, metalness: 0.3 }),
     safe: lamp(std({ color: 0x0a2a1a, emissive: 0x2fb36b, emissiveIntensity: 1.4 })),
   };
   env.registerNightFill(mats.podShell); env.registerNightFill(mats.podDark); // night: a faint blue rim lift on the rocket (no light, no draw call)
   return mats;
+}
+/** Where the player's head is (world); y below -100 = nobody plays yet. main.ts sets it every frame. */
+export const shopView = { value: new THREE.Vector3(0, -999, 0) };
+/** A shop pillar between the camera and the player turns into a fine see-through screen, so it never hides the scout. */
+function seeThrough<M extends THREE.MeshStandardMaterial>(m: M): M {
+  m.onBeforeCompile = s => { // a hook of its own also keeps mergeStatic from folding it into the other shell / cyan meshes
+    s.uniforms.uView = shopView;
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vSeeW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvSeeW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vSeeW; uniform vec3 uView;').replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+      if (uView.y > -100.0) {
+        vec2 ab = uView.xz - cameraPosition.xz, ap = vSeeW.xz - cameraPosition.xz;
+        float t = dot(ap, ab) / max(dot(ab, ab), 0.01);
+        float gone = t < 1.0 ? 1.0 - smoothstep(0.55, 1.0, length(ap - ab * max(t, 0.0))) : 0.0;
+        if (gone * 0.95 > fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))))) discard;
+      }`);
+  };
+  m.customProgramCacheKey = () => 'shop-see-through';
+  return m;
 }
 export type PlazaMats = ReturnType<typeof makePlazaMats>;
 
@@ -217,8 +237,8 @@ export function buildShop(mats: PlazaMats) {
   put(g, cyl(0.9, 0.9, 0.04, 12), mats.cyan, 0, 1.62, 0, { cast: false, recv: false });
   for (let k = 0; k < 6; k++) {
     const a = (k / 6) * Math.PI * 2, x = Math.cos(a) * 3.6, z = Math.sin(a) * 3.6;
-    const pil = put(g, box(0.4, 4.4, 0.4), mats.shell, x, 2.4, z); pil.rotation.y = -a;
-    const strip = put(g, box(0.06, 3.6, 0.42), mats.cyan, x, 2.4, z, { cast: false, recv: false }); strip.rotation.y = -a;
+    const pil = put(g, box(0.4, 4.4, 0.4), mats.pillar, x, 2.4, z); pil.rotation.y = -a;
+    const strip = put(g, box(0.06, 3.6, 0.42), mats.pillarGlow, x, 2.4, z, { cast: false, recv: false }); strip.rotation.y = -a;
   }
   awning(mats, g);
   // coin pictogram plaques on the two long sides (no letters): gold coin with a dark star on a dark ring

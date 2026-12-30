@@ -17,6 +17,10 @@ describe('Institute interior', () => {
   it('model claims are registered', () => {
     for (const id of ['molly-lab-exhibit-fly-scale', 'molly-lab-brain-scan-screen', 'molly-lab-orrery-model']) expect(byId(id)?.label, id).toBe('MODEL');
   });
+  it('the entry view stands inside the wing, past the glass wall and its post at x = 4 (idle drift 0.45 m included)', () => {
+    expect(SHOTS.wing.pos[0] - 0.45).toBeGreaterThan(4.2);
+    expect(SHOTS.wing.pos[2] + 0.3).toBeLessThan(5.9); // the wall of the wing is at z = 5.95
+  });
   it('has the three shots and an empty spot for Molly', () => {
     expect(Object.keys(SHOTS).sort()).toEqual(['atrium', 'exhibit', 'wing']);
     expect(MOLLY_SPOT.y).toBe(0);
