@@ -2,6 +2,8 @@
 // tests/worm/text.test.ts); [] = plain UI. Simple words: young children read or hear them.
 import type { Group, Guess, Mode, What } from './game';
 import type { Reaction } from './brain';
+import type { Round, Who } from './duel';
+import type { Most, SmellPart } from './smell';
 export type Lang = 'en' | 'ru';
 export interface Line { en: string; ru: string; claims: readonly string[] }
 const ui = (en: string, ru: string): Line => ({ en, ru, claims: [] });
@@ -57,6 +59,30 @@ export const T = {
   mapNone: sci('Our map has no wires for this cell.', 'На нашей карте у этой клетки нет проводов.', 'worm-wiring-map'),
   kindS: ui('feels', 'чувствует'), kindI: ui('passes signals on', 'передаёт сигналы'), kindM: ui('moves muscles', 'двигает мышцы'),
   pickCell: ui('Tap a dot', 'Нажми на точку'),
+  watch2: ui('Watch them crawl!', 'Смотри, как они ползут!'),
+  // smell school
+  smellStart: sci('20 computer worms and two foods. Watch where they go!', '20 компьютерных червей и две еды. Смотри, куда они поползут!', 'worm-lab-rules'),
+  smellSaw: sci('Most went to the purple food. They like its smell!', 'Больше червей пошло к фиолетовой еде. Им нравится её запах!', 'worm-smell-learning', 'worm-smell-model'),
+  smellTeach: sci('But this food makes worms ill. Show our computer worms what happens!', 'Но от этой еды черви болеют. Покажи нашим компьютерным червям, что будет!', 'worm-smell-learning'),
+  smellEat: sci('Oh no, tummy ache! They are computer worms: nobody is hurt.', 'Ой, болит живот! Это компьютерные черви: никому не больно.', 'worm-lab-rules'),
+  smellAsk: ui('They feel better. Where will most worms go now?', 'Им уже лучше. Куда теперь поползёт больше червей?'),
+  smellLearned: sci('They remembered! That smell came with a tummy ache.', 'Они запомнили! С этим запахом пришла боль в животе.', 'worm-smell-learning', 'worm-smell-model'),
+  smellOff: sci('How do they learn it? Switch one part off and try again!', 'Как они учатся? Выключи одну часть и попробуй ещё раз!', 'worm-smell-cells'),
+  smellCut: ui('Now this part is off. Let these worms choose first!', 'Теперь эта часть выключена. Пусть сначала эти черви выберут!'),
+  smellGive: ui('Now give them the same lesson!', 'Теперь дай им тот же урок!'),
+  whyNose: sci('Their nose cells are off. Now they like both foods the same.', 'Клетки носа выключены. Теперь им всё равно, какая еда.', 'worm-smell-cells', 'worm-smell-model'),
+  whyTeacher: sci('The teacher cells are off. Nobody told the brain: remember this!', 'Клетки-учителя выключены. Никто не сказал мозгу: запомни!', 'worm-smell-cells', 'worm-smell-model'),
+  whyLink: sci('The link cells are off. The lesson did not get through.', 'Клетки-связные выключены. Урок не дошёл.', 'worm-smell-cells', 'worm-smell-model'),
+  smellDone: ui('Two lessons done. Try the other parts too!', 'Два урока готовы. Попробуй и другие части!'),
+  goChoose: ui('Let them choose', 'Пусть выбирают'), goTaste: ui('Feed the worms', 'Покормить червей'), goAgain: ui('New worms', 'Новые черви'),
+  before: ui('Before', 'До урока'), after: ui('After', 'После урока'), steer: ui('Turns the head', 'Поворот головы'),
+  // fly or worm?
+  duelNext: ui('Next question', 'Дальше'), duelAgain: ui('Play again', 'Ещё раз'),
+  duelDone: sci('So different, and both can learn!', 'Такие разные, а учиться умеют оба!', 'worm-smell-learning', 'neuro-fact-one-trial-learning'),
+  likes: ui('likes the smell', 'нравится'), avoids: ui('stays away', 'обходит'),
+  notSize: ui('The pictures are not real size.', 'Размеры на картинках не настоящие.'),
+  bothPlain: sci('Both! A fly and a worm can learn that a smell is bad.', 'Оба! И муха, и червь могут запомнить плохой запах.', 'worm-smell-learning', 'neuro-fact-one-trial-learning'),
+  dotIs: ui('1 dot = 1,000 nerve cells', '1 точка = 1000 нервных клеток'),
   signal: ui('Signals now', 'Сигналы сейчас'),
   muscles: ui('Body', 'Тело'),
 } as const satisfies Record<string, Line>;
@@ -64,6 +90,7 @@ export type LineId = keyof typeof T;
 
 export const MODE_NAME: Record<Mode, Line> = {
   touch: ui('Touch', 'Касание'), laser: ui('Laser', 'Лазер'), detective: ui('Detective', 'Детектив'), map: ui('Nerve map', 'Карта нервов'),
+  smell: ui('Smell school', 'Запахи'), duel: ui('Fly or worm?', 'Муха, червь?'),
 };
 export const GROUP_NAME: Record<Group, Line & { cells: string }> = {
   front: { ...sci('Front feelers', 'Передние датчики', 'worm-touch-cells'), cells: 'ALM AVM' },
@@ -74,6 +101,27 @@ export const GROUP_NAME: Record<Group, Line & { cells: string }> = {
 export const GUESS_NAME: Record<Guess, Line> = { back: ui('Backs up', 'Попятится'), faster: ui('Hurries forward', 'Поспешит вперёд'), stay: ui('Will not run away', 'Не убежит') };
 export const WHAT_NAME: Record<What, Line> = { back: ui('backs up', 'пятится'), faster: ui('hurries forward', 'спешит вперёд'), stop: ui('stops', 'остановился'), none: ui('no answer', 'не ответил') };
 export const WHY: Record<Group, LineId> = { front: 'whyFront', rear: 'whyRear', backward: 'whyBackward', forward: 'whyForward' };
+
+export const SMELL_NAME: Record<SmellPart, Line & { cells: string }> = {
+  nose: { ...sci('Nose', 'Нос', 'worm-smell-cells'), cells: 'AWB AWC' },
+  teacher: { ...sci('Teacher', 'Учитель', 'worm-smell-cells'), cells: 'ADF' },
+  link: { ...sci('Link', 'Связной', 'worm-smell-cells'), cells: 'RIA' },
+};
+export const MOST_NAME: Record<Most, Line> = { purple: ui('Purple food', 'К фиолетовой'), half: ui('Half and half', 'Поровну'), green: ui('Green food', 'К зелёной') };
+export const SMELL_WHY: Record<SmellPart, LineId> = { nose: 'whyNose', teacher: 'whyTeacher', link: 'whyLink' };
+export const WHO_NAME: Record<Who, Line> = { fly: ui('Fly', 'Муха'), both: ui('Both', 'Оба'), worm: ui('Worm', 'Червь') };
+export const DUEL_ASK: Record<Round, Line> = {
+  shadow: ui('A big shadow comes fast. Who jumps away?', 'Быстро растёт большая тень. Кто отпрыгнет?'),
+  cells: ui('Who has fewer nerve cells?', 'У кого меньше нервных клеток?'),
+  lesson: ui('A smell comes with something yucky. Who remembers it?', 'Вместе с запахом было что-то неприятное. Кто это запомнит?'),
+  sleep: ui('Who can sleep?', 'Кто умеет спать?'),
+};
+export const DUEL_TELL: Record<Round, Line> = {
+  shadow: sci('The fly! It sees the shadow and jumps. The worm has no eyes.', 'Муха! Она видит тень и прыгает. У червя нет глаз.', 'neuro-giant-fiber-escape-reflex', 'worm-no-eyes'),
+  cells: sci('The worm: only 302! The fly brain has about 140,000.', 'У червя: всего 302! В мозге мухи их около 140 000.', 'worm-302-neurons', 'neuro-fact-140k-neurons-poppy-seed'),
+  lesson: sci('Both! We gave our two brain models a bad-smell lesson.', 'Оба! Мы дали урок с плохим запахом двум нашим моделям мозга.', 'worm-smell-learning', 'neuro-fact-one-trial-learning', 'worm-smell-model', 'neuro-learning-rule-model'),
+  sleep: sci('Both! Flies sleep at night. Young worms sleep before they change skin.', 'Оба! Мухи спят ночью. Молодые черви спят перед сменой кожи.', 'worm-fly-sleep'),
+};
 
 /** Real laser experiments next to our model (shown for grown-ups; the same rows are the test tests/worm/chalfie.test.ts). */
 export interface ChalfieRow { kill: readonly string[]; head: Reaction['what'][]; tail: Reaction['what'][]; real: { en: string; ru: string }; misses?: 'head' | 'tail' }
@@ -102,4 +150,8 @@ export const ABOUT: readonly Line[] = [
     'Модель: сила каждого сигнала. Все клетки живут по одному простому уравнению. Мы сами выбрали, какие контакты возбуждают, а какие успокаивают, и подобрали силу так, чтобы совпали здоровый червь и большинство опытов с лазером. Записи живого червя здесь нет.', 'worm-graded-model', 'worm-model-signs'),
   sci('The map is not the whole worm: real signals often go differently from what the wiring map alone predicts (Randi et al. 2023).',
     'Карта это не весь червь: настоящие сигналы часто идут не так, как предсказывает одна только карта (Randi и др. 2023).', 'worm-map-not-territory'),
+  sci('Smell school: the parts, and what happens without them, follow real experiments (Zhang et al. 2005, Ha et al. 2010). The wires from Teacher to Link and on to the head-turning cells are on the real map. Without the Teacher cells real worms also like the smell a little less; ours do not. Real worms differ less clearly than ours: after the lesson some tests find that they avoid the bad food, others only that they stop preferring it. The colours are ours; the bad food stands for the germ Pseudomonas aeruginosa PA14.',
+    'Уроки запахов: части и то, что бывает без них, взяты из настоящих опытов (Zhang и др. 2005, Ha и др. 2010). Провода от «Учителя» к «Связному» и дальше к клеткам поворота головы есть на настоящей карте. Без клеток-учителей настоящим червям запах нравится чуть меньше, нашим нет. У живых червей разница не такая чёткая: в одних опытах после урока они избегают плохой еды, в других только перестают её предпочитать. Цвета придумали мы; плохая еда изображает микроба Pseudomonas aeruginosa PA14.', 'worm-smell-learning', 'worm-smell-cells', 'worm-smell-model'),
+  sci('Fly or worm: three questions are drawings of known facts. In the smell question two models really run: the learning centre of our Neuro Lab fly and the smell route of our worm. In the fly the danger signal is dopamine; in the worm the teacher signal is serotonin. Scientists call the worm\'s sleep a "sleep-like state". The worm has no eyes, but some of its nerve cells sense light. The pictures are not real size: the fly is 2 to 3 mm long, the worm about 1 mm.',
+    'Муха или червь: три вопроса это рисунки известных фактов. В вопросе про запах работают две модели: центр обучения мухи из нашей Neuro Lab и путь запаха нашего червя. У мухи сигнал опасности это дофамин, у червя сигнал учителя это серотонин. Сон червя учёные называют «состоянием, похожим на сон». Глаз у червя нет, но некоторые его нервные клетки чувствуют свет. Размеры на картинках не настоящие: муха 2-3 мм длиной, червь около 1 мм.', 'neuro-pam-reward-ppl1-punish', 'worm-smell-cells', 'worm-smell-model', 'worm-fly-sleep', 'worm-no-eyes', 'worm-size', 'neuro-arena-scale'),
 ];

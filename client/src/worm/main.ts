@@ -7,8 +7,9 @@ import { speak } from '../ui/speak';
 import { WormBody } from './body';
 import { WormBrain, type WormData } from './brain';
 import { GROUP_CELLS, GROUP_ASKS, TouchWatch, WormGame, guessOf, loadMedals, saveMedals, type End, type Mode } from './game';
+import { bothLearn } from './duel';
 import { sound } from './sound';
-import { T, WHY, type Lang, type Line, type LineId } from './text';
+import { DUEL_ASK, DUEL_TELL, SMELL_WHY, T, WHY, type Lang, type Line, type LineId } from './text';
 import { mount, paint, type WormApi, type WormState } from './ui';
 import { WormView } from './view';
 
@@ -40,12 +41,12 @@ boot().catch(e => {
 function start(data: WormData) {
   const brain = new WormBrain(data), game = new WormGame(brain, loadMedals()), watch = new TouchWatch(brain), body = new WormBody(Math.random, 0.15);
   const canvas = $('worm-canvas') as HTMLCanvasElement;
-  const view = new WormView(canvas, data, brain, body, quality);
+  const view = new WormView(canvas, data, brain, body, game.smell, quality);
   const cells = (c: readonly string[]) => brain.idx(c);
   const PARTS = { front: cells(['ALM', 'AVM']), rear: cells(['PLM']), backward: cells(['AVA', 'AVD']), forward: cells(['AVB', 'PVC']), mBack: cells(['DA', 'VA']), mFwd: cells(['DB', 'VB']) };
   const S: WormState = {
     lang, muted: isMuted(), calm: isCalm(), calmLocked: isCalmLocked(), game, line: T.touchStart, say: 'plain', busy: false,
-    glow: { front: 0, rear: 0, backward: 0, forward: 0, mBack: 0, mFwd: 0, net: 0 }, zoom: 'near', cell: null, mapPart: 'mid', about: false, blocked: false, won: null, stars: '',
+    glow: { front: 0, rear: 0, backward: 0, forward: 0, mBack: 0, mFwd: 0, net: 0 }, zoom: 'near', cell: null, mapPart: 'mid', about: false, blocked: false, won: null, stars: '', lesson: null,
   };
   view.calm = S.calm;
 
@@ -71,7 +72,7 @@ function start(data: WormData) {
 
   // ---- stars
   const toast = (s: string) => { S.stars = s; paint(); setTimeout(() => { if (S.stars === s) { S.stars = ''; paint(); } }, 6000); };
-  const link = new NeuroLink({ onChange: () => paint(), onStars: m => { if (m.kind === 'wormlaser' || m.kind === 'wormcase') toast(starsText(m, S.lang)); } });
+  const link = new NeuroLink({ onChange: () => paint(), onStars: m => { if (m.kind.startsWith('worm')) toast(starsText(m, S.lang)); } });
   link.start();
   function won(m: Mode) {
     saveMedals(game.medals); sound.win();
@@ -79,7 +80,7 @@ function start(data: WormData) {
     award(m);
   }
   function award(m: Mode) {
-    const kind = m === 'laser' ? 'wormlaser' : m === 'detective' ? 'wormcase' : null;
+    const kind = m === 'laser' ? 'wormlaser' : m === 'detective' ? 'wormcase' : m === 'smell' ? 'wormsmell' : null;
     if (kind) { toast(achText(kind, S.lang, link.linked)); link.achieve(kind); }
   }
 
@@ -105,11 +106,13 @@ function start(data: WormData) {
   const api: WormApi = {
     enter(m) {
       if (m === game.mode) return; // a second tap on the open activity must not wipe its progress
-      turn++; watch.cancel(); S.busy = false; S.cell = null; S.won = null; view.picked = -1; view.partners = [];
+      turn++; watch.cancel(); S.busy = false; S.cell = null; S.won = null; S.stars = ''; view.picked = -1; view.partners = [];
       game.enter(m);
+      view.stage = m === 'smell' ? 'crowd' : m === 'duel' ? 'empty' : 'worm';
+      if (m === 'duel') loadLesson();
       view.wantStraight = m === 'map'; S.zoom = view.zoom = 'near';
       if (m === 'map') { game.met.clear(); api.part('head'); }
-      say(m === 'touch' ? 'touchStart' : m === 'laser' ? 'laserSafe' : m === 'detective' ? 'caseStart' : 'mapStart');
+      say(m === 'touch' ? 'touchStart' : m === 'laser' ? 'laserSafe' : m === 'detective' ? 'caseStart' : m === 'smell' ? 'smellStart' : m === 'duel' ? DUEL_ASK.shadow : 'mapStart');
       if (m === 'laser') later(8000, () => { if (!game.laser.group) say('laserPick'); });
     },
     touch: e => touch(e),
@@ -135,6 +138,21 @@ function start(data: WormData) {
     calm() { setCalm(!isCalm()); },
     about(on) { S.about = on; paint(); if (!on) (document.querySelector('[data-testid="wl-about"]') as HTMLElement | null)?.focus(); },
     back() { try { window.close(); } catch { /* blocked */ } setTimeout(() => { if (!window.closed) { S.blocked = true; voice(T.blocked); paint(); setTimeout(() => { S.blocked = false; paint(); }, 5000); } }, 350); },
+    // smell school
+    choose() { if (game.smell.letChoose()) { sound.touch(); S.line = T.watch2; S.say = 'plain'; paint(); } },
+    teach() { if (game.smell.teach()) { sound.touch(); say('smellEat'); } },
+    most(m) { if (game.smell.say(m)) { sound.touch(); S.line = T.watch2; S.say = 'plain'; paint(); } },
+    again() { turn++; game.smell.again(); say('smellOff', 'think'); },
+    cut(p) { if (game.smell.cut(p)) { sound.zap(); say('smellCut'); } },
+    // fly or worm?
+    who(w) {
+      const D = game.duel; if (!D.pick(w)) return;
+      const hit = D.hits[D.i]; if (hit) sound.touch();
+      say(D.round === 'lesson' && !S.lesson ? T.bothPlain : DUEL_TELL[D.round], hit ? 'good' : 'think');
+      if (D.done) { if (game.dueled()) won('duel'); later(7000, () => say('duelDone', 'good')); }
+    },
+    duelNext() { if (game.duel.next()) { turn++; say(DUEL_ASK[game.duel.round]); } },
+    duelAgain() { turn++; game.duel.start(); say(DUEL_ASK.shadow); },
     hear() { if (isMuted()) api.mute(); else voice(S.line); },
   };
   onCalmChange(() => { S.calm = view.calm = isCalm(); S.muted = isMuted(); paint(); });
@@ -142,6 +160,24 @@ function start(data: WormData) {
   // "Delete my player" in the game tab removes the medals: forget them here too, or the next medal would write them back
   addEventListener('storage', e => { if ((e.key === WORM_KEY || e.key === null) && e.newValue === null) { game.medals.clear(); paint(); } });
   addEventListener('pagehide', () => { if (typeof speechSynthesis !== 'undefined') speechSynthesis.cancel(); });
+
+  /** the smell school reached a new step */
+  function smelled(step: ReturnType<typeof game.smell.tick>) {
+    const L = game.smell;
+    if (step === 'teach' && L.off) { say('smellGive'); return; }
+    if (step === 'teach') { say(both(T.smellSaw, T.smellTeach)); return; }
+    if (step === 'guess') { say('smellAsk', 'think'); return; }
+    if (step !== 'seen') return;
+    say(both(L.hit ? T.hit : T.miss, L.off ? T[SMELL_WHY[L.off]] : T.smellLearned), L.hit ? 'good' : 'think');
+    if (L.runs < 2) return;
+    if (game.smelled()) { won('smell'); later(6500, () => say('smellDone', 'good')); } else if (L.runs % 2 === 0) award('smell');
+  }
+  /** "Fly or worm?": give both live models their lesson once. Without the fly data the round is still a drawing */
+  let asked = false;
+  function loadLesson() {
+    if (asked) return; asked = true;
+    fetch('/neuro/mb.json').then(r => { if (!r.ok) throw new Error(`mb.json: ${r.status}`); return r.json(); }).then(d => { S.lesson = bothLearn(d, data); paint(); }).catch(e => { asked = false; console.warn(e); });
+  }
 
   /** a nerve cell was picked on the map */
   function pick(i: number) {
@@ -162,7 +198,7 @@ function start(data: WormData) {
   let down: { x: number; y: number } | null = null;
   canvas.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY }; });
   canvas.addEventListener('pointerup', e => {
-    if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 14) return;
+    if (view.stage !== 'worm' || !down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 14) return;
     if (game.mode === 'map') { pick(view.pickCell(e.clientX, e.clientY)); return; }
     const t = view.pickBody(e.clientX, e.clientY);
     if (t !== null) touch(t < 0.5 ? 'head' : 'tail', t);
@@ -172,7 +208,7 @@ function start(data: WormData) {
   brain.step(1500);
   const measure = () => {
     const side = document.querySelector('.wl-side')?.getBoundingClientRect(), bot = document.querySelector('.wl-bottom')?.getBoundingClientRect(), top = document.querySelector('.wl-top')?.getBoundingClientRect();
-    const wide = innerWidth > 760;
+    const wide = innerWidth > 760 || innerHeight <= 480;
     view.inset = { right: side && wide ? innerWidth - side.left : 0, bottom: bot ? innerHeight - bot.top : 0, top: (top?.bottom ?? 0) + (side && !wide ? side.height : 0) };
   };
 
@@ -190,9 +226,11 @@ function start(data: WormData) {
     }
   }
   let watchWas = false;
+  function school(s: number) { for (let left = s; left > 0; left -= 0.05) { const r = game.smell.tick(Math.min(0.05, left)); if (r) smelled(r); } }
   function frame(now: number) {
     const dt = Math.min(0.1, (now - last) / 1000); last = now;
-    if (game.mode !== 'map') advance(dt * 1000);
+    if (view.stage === 'worm' && game.mode !== 'map') advance(dt * 1000);
+    if (game.mode === 'smell') school(dt);
     view.frame(dt);
     slow += dt;
     if (slow > 0.1) {
@@ -205,6 +243,6 @@ function start(data: WormData) {
   }
   measure(); addEventListener('resize', measure);
   requestAnimationFrame(frame);
-  if (TEST) (window as any).__worm = { S, api, brain, game, view, body, link, data, advance, pick, guessOf };
+  if (TEST) (window as any).__worm = { S, api, brain, game, view, body, link, data, advance, school, pick, guessOf };
   document.body.dataset.ready = '1';
 }

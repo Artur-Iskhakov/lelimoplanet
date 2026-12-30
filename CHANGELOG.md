@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased: Worm Lab part 2, smell school and "Fly or worm?" (J2)
+- **Smell school:** 20 small computer worms choose between two foods. The purple one gives them a tummy ache. Say where they will go next, and look! Then switch off their Nose, Teacher or Link cells and see if they can still learn.
+- **Fly or worm?** Two animals side by side and four questions: who jumps, who has fewer nerve cells, who learns, who sleeps. In the smell question our fly model and our worm model really get a lesson.
+- Two smell lessons can pay Molly Stars, by the same rules as before. English and Russian.
+- Protocol change: one new experiment kind, `GAME_VERSION` 44 (refresh the page once).
+
 ## Unreleased: a bright Institute, a clear view at the Levi Shop
 - **The Molly Institute is bright inside,** and no pillar stands in the picture: you see the giant fly, the lab and the brain screen next to the lab list.
 - **The camera no longer hides under the roof of the Levi Shop.** Turn away from the shop, next to it or at its counter, and the camera comes close behind you; look down from high up and the roof no longer covers you. A shop pillar between you and the camera turns see-through. No protocol change.
