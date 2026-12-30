@@ -13,12 +13,15 @@ it('parent goal → child solves 5 tasks → goal done, Molly Week kept; strange
   const other = await Client.open(srv.port, { 'cf-connecting-ip': '10.35.0.3' }); await other.join('Stranger');
   const linked = await kid.act(() => kid.send({ t: 'progress', act: 'parent', parent: 'papa' }), m => m.t === 'progress');
   expect(linked.me.parent).toBe('papa');
+  // E9: a reward the child typed must not reach the player they named as a parent (that player never agreed)
+  await kid.act(() => kid.send({ t: 'progress', act: 'goal', tasks: 9, reward: 'typed by kid' }), m => m.t === 'progress' && m.me.goal?.reward === 'typed by kid');
   const pv = await dad.act(() => dad.send({ t: 'progress', act: 'view' }), m => m.t === 'progress');
   expect(pv.kids.map((k: any) => k.name)).toEqual(['Kiddo']);
+  expect(pv.kids[0].goal).toMatchObject({ tasks: 9, reward: '' });
   const no = await other.act(() => other.send({ t: 'progress', act: 'goal', who: 'kiddo', tasks: 3, reward: 'x' }), m => m.t === 'err');
   expect(no.msg).toMatch(/own child/);
   const set = await dad.act(() => dad.send({ t: 'progress', act: 'goal', who: 'kiddo', tasks: 5, reward: 'pizza night' }), m => m.t === 'progress');
-  expect(set.kids[0].goal.tasks).toBe(5);
+  expect(set.kids[0].goal).toMatchObject({ tasks: 5, reward: 'pizza night' });
   await kid.walkTo(LAB_DOOR.x, LAB_DOOR.z);
   await kid.act(() => kid.send({ t: 'study', open: true }), m => m.t === 'you' && m.you.studying);
   await kid.act(() => kid.send({ t: 'learnLevel', level: 1 }), m => m.t === 'you' && m.you.learn.level === 1);

@@ -3,6 +3,7 @@ import { RANGE, SHOP_POS, } from '../../shared/config';
 import { isArtifactId, ARTIFACT_BY_ID, MAX_LEVEL, TRADE_TAX, levelCost, sellBackValue, type ArtifactId, } from '../../shared/artifacts';
 import { gearBlocker } from '../../shared/upgrades';
 import { TOPIC_BY_ID } from '../../shared/learning/topics';
+import type { SayId } from '../../shared/chat';
 import { mastery } from './learning';
 import { log, tag as ltag } from '../log';
 import type { World } from '../room';
@@ -125,25 +126,20 @@ function onOfferReply(this: World, p: Player, accept: boolean, oid?: number, pri
   log.event(`[trade] ${ltag(s.profile.name)} -> ${ltag(p.profile.name)} ${off.id} lvl ${off.level} for ${off.price}`);
 }
 
-function onChat(this: World, p: Player, raw: string) {
-  const text = String(raw).replace(/[\u0000-\u001f<>]/g, '').slice(0, 140).trim();
-  if (!text) return;
+function onSay(this: World, p: Player, k: SayId) {
   const now = Date.now();
   p.chatTimes = p.chatTimes.filter(t => now - t < 10_000);
   if (p.chatTimes.length >= 6) return this.err(p, 'Slow down with chat.');
   p.chatTimes.push(now);
-  if (text.startsWith('/give ')) return this.give(p, text);
-  if (text === '/help') return this.send(p, { t: 'sys', text: 'Commands: /give <name> <amount> — send carried Levi Coins to a friend.' });
-  this.broadcast({ t: 'chat', from: p.profile.name, text, color: p.color });
+  this.broadcast({ t: 'say', from: p.profile.name, k, color: p.color });
 }
 
-function give(this: World, p: Player, text: string) {
-  const m = text.match(/^\/give\s+(.+?)\s+(\d{1,6})$/);
-  if (!m) return this.err(p, 'Usage: /give <name> <amount>');
-  const amount = parseInt(m[2], 10);
-  const target = this.findOnline(m[1]);
+function onGive(this: World, p: Player, to: number, amount: number) {
+  const target = this.players.get(to);
   if (!target || target === p) return this.err(p, 'That player is not online.');
   if (amount < 1 || amount > p.profile.coins) return this.err(p, 'Not enough carried Levi Coins.');
+  if (this.time - p.giveSentAt < 3) return this.err(p, 'Wait a moment before giving again.');
+  p.giveSentAt = this.time;
   p.profile.coins -= amount; target.profile.coins += amount;
   this.dirty(p); this.dirty(target);
   this.send(target, { t: 'sys', text: `🎁 ${p.profile.name} gave you ${amount} Levi Coins!` });
@@ -161,9 +157,9 @@ declare module '../room' {
     onVault: typeof onVault;
     onOffer: typeof onOffer;
     onOfferReply: typeof onOfferReply;
-    onChat: typeof onChat;
-    give: typeof give;
+    onSay: typeof onSay;
+    onGive: typeof onGive;
   }
 }
 
-export const economyMethods = { nearShop, pay, onBuy, onUpgrade, onSellBack, onVault, onOffer, onOfferReply, onChat, give };
+export const economyMethods = { nearShop, pay, onBuy, onUpgrade, onSellBack, onVault, onOffer, onOfferReply, onSay, onGive };
