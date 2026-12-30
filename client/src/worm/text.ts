@@ -79,7 +79,7 @@ export const T = {
   // fly or worm?
   duelNext: ui('Next question', 'Дальше'), duelAgain: ui('Play again', 'Ещё раз'),
   duelDone: sci('So different, and both can learn!', 'Такие разные, а учиться умеют оба!', 'worm-smell-learning', 'neuro-fact-one-trial-learning'),
-  likes: ui('likes the smell', 'запах нравится'), avoids: ui('stays away', 'обходит запах'),
+  likes: ui('likes the smell', 'нравится'), avoids: ui('stays away', 'обходит'),
   notSize: ui('The pictures are not real size.', 'Размеры на картинках не настоящие.'),
   bothPlain: sci('Both! A fly and a worm can learn that a smell is bad.', 'Оба! И муха, и червь могут запомнить плохой запах.', 'worm-smell-learning', 'neuro-fact-one-trial-learning'),
   dotIs: ui('1 dot = 1,000 nerve cells', '1 точка = 1000 нервных клеток'),
