@@ -14,7 +14,7 @@ export const MOLLY_SPOT = new THREE.Vector3(10.2, 0, -4.15);
 
 export type ShotName = 'wing' | 'atrium' | 'exhibit';
 export const SHOTS: Record<ShotName, { pos: [number, number, number]; target: [number, number, number]; fov: number }> = {
-  wing: { pos: [2.2, 1.75, 5.4], target: [7.6, 1.35, -0.8], fov: 60 },
+  wing: { pos: [7.4, 1.8, 5.2], target: [8.4, 1.35, -1.4], fov: 60 },
   atrium: { pos: [-5.6, 1.8, 8.6], target: [-2.2, 4.2, -4], fov: 66 },
   exhibit: { pos: [4.7, 1.75, 3.0], target: [7.2, 1.6, 0.3], fov: 38 },
 };
@@ -364,9 +364,9 @@ export function buildInstituteInterior(env: THREE.Texture | null): InstituteInte
   }
 
   // ---- light: hemisphere + a sun beam through the dome + warm wing lamps (no shadows: nothing here casts any)
-  scene.add(new THREE.HemisphereLight(0xdfeaff, 0x8a7a68, 0.8));
+  scene.add(new THREE.HemisphereLight(0xf2f6ff, 0xeee6da, 2.5));
   const beam = new THREE.DirectionalLight(0xfff2df, 1.2); beam.position.set(-2, 14, 6); beam.target.position.set(4, 0, -2); scene.add(beam, beam.target);
-  for (const [x, z] of [[8, -4], [14, -5], [10, 1]] as [number, number][]) { const p = new THREE.PointLight(0xffe6c4, 7, 11, 2); p.position.set(x, 3.2, z); scene.add(p); }
+  for (const [x, z] of [[8, -4], [14, -5], [10, 1]] as [number, number][]) { const p = new THREE.PointLight(0xffe6c4, 7, 11, 2); p.position.set(x, 2.6, z); scene.add(p); }
   const glow = new THREE.PointLight(0x7fe3ff, 3.5, 7, 2); glow.position.set(12.6, 2.4, -8.6); scene.add(glow);
 
   // ---- camera: fixed shot + a gentle idle drift (none in Calm lights)

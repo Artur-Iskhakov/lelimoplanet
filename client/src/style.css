@@ -733,7 +733,7 @@ body:has(#shop:not(.hidden)) #tutorial, body:has(#menu:not(.hidden)) #tutorial {
 button.x { min-width: 44px; min-height: 44px; }
 
 /* VS-07: the 3D Institute interior shows behind the hub. The hub docks to the right on wide screens so the exhibit stays visible on the left; no blur (costly on a MacBook Air). */
-body.in-interior #lab.overlay.dim { background: rgba(3, 6, 14, 0.3); backdrop-filter: none; }
+body.in-interior #lab.overlay.dim { background: rgba(3, 6, 14, 0.15); backdrop-filter: none; }
 /* docked: a narrow panel on the right (labs in two columns, levels stacked), so the free strip on the left shows the exhibit; 800x600 keeps the normal centred panel */
 @media (min-width: 1100px) {
   body.in-interior #lab.overlay.dim { justify-content: flex-end; padding-right: 12px; }

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased: a bright Institute, a clear view at the Levi Shop
+- **The Molly Institute is bright inside,** and no pillar stands in the picture: you see the giant fly, the lab and the brain screen next to the lab list.
+- **The camera no longer hides under the roof of the Levi Shop.** Turn away from the shop, next to it or at its counter, and the camera comes close behind you; look down from high up and the roof no longer covers you. A shop pillar between you and the camera turns see-through. No protocol change.
+
 ## Unreleased: Void Raiders go easy on new scouts
 - **Until the "Night Watch" mission, Void Raiders are gentler at night too:** they notice a new scout from half as far (11 m), zap less than half as often, and leave the scout alone while a monster is hunting them. For everyone else nothing changes. No protocol change.
 
