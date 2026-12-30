@@ -39,9 +39,13 @@ export function GrownUps() {
           <li>Small play counts, such as how long a session lasted or which lab was opened. Never the words a child typed.</li>
           <li>Fly School: which lessons your child finished and the fly&rsquo;s look, on our server (deleted with the player). The lab fly&rsquo;s memory stays only in this browser.</li>
           <li>Feedback, if someone sends it from the Esc menu: a face and, for older players, a short note.</li>
+          <li>The parent account your child linked, and this week&rsquo;s goal with its reward.</li>
+          <li>When the player was made and when they last played.</li>
           <li>Clan names and tags that players make. A clan stays while it has other members.</li>
           <li>Your device keeps a few settings, such as nickname, hero look, sound, language, the room password and Neuro Lab saves and Worm Lab medals. We use no cookies.</li>
         </ul>
+
+        <p>While someone plays, the server also sees their internet address (IP). It uses it to stop password guessing. We do not save it with the player.</p>
 
         <h3>What we do not keep or do</h3>
         <ul>
@@ -65,7 +69,10 @@ export function GrownUps() {
         <p>In the full Neuro Lab, older players can type one short sentence about what the fly should do. When the helper is switched on, only that sentence goes to Anthropic (the company that makes Claude), only to pick one of our fixed goal cards. We do not store it and do not link it to a player. Children never chat with an AI in Leo Planet. The little path has no typing at all. Anthropic is in the USA and may keep the sentence for a short time under its own privacy rules.</p>
 
         <h3>Chat</h3>
-        <p>There is no typed chat. Players pick from 12 ready phrases, such as &ldquo;Follow me!&rdquo;. But players do choose their own nicknames and clan names, and other players see them. A player can also send another player a trade offer or coins. If your child links a parent account (press P), that account sees your child&rsquo;s progress and can type a weekly reward, so link only your own. There is no word filter for names, so a grown-up should keep an eye on them.</p>
+        <p>There is no typed chat. Players pick from 12 ready phrases, such as &ldquo;Follow me!&rdquo;. But players do choose their own nicknames and clan names, and other players see them, together with how many coins they have and the part of the planet they are in. A player can also send another player a trade offer or coins. If your child links a parent account (press P), that account sees your child&rsquo;s progress and can type a weekly reward, so link only your own. There is no word filter for names, so a grown-up should keep an eye on them.</p>
+
+        <h3>See your child&rsquo;s data</h3>
+        <p>Open the game, press Esc, choose <b>Download my data</b> and type the PIN. You get one file with everything we keep about that player.</p>
 
         <h3>Delete your child&rsquo;s data</h3>
         <p>Open the game, press Esc, choose <b>Delete my player</b> and type the PIN. Everything for that nickname is removed from the game at once: progress, buildings, play counts, answers and feedback. Our safety copies lose it within 30 days.</p>
@@ -119,6 +126,46 @@ export function DeleteMe() {
             </div>
           </>
         )}
+      </div>
+    </div>
+  );
+}
+
+export function closeExport() {
+  ui.set({ exportOpen: false, exportMsg: '', exportBusy: false });
+  ui.onClose();
+}
+/** Save the answer as a file. It never leaves this device: no link, no upload. */
+export function saveExport(data: unknown) {
+  const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+  const a = document.createElement('a'); a.href = url; a.download = 'leo-planet-my-data.json';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}
+
+/** 📦 "Download my data": PIN again, then one JSON file. */
+export function ExportMe() {
+  const s = useUI();
+  const [pin, setPin] = useState('');
+  const first = useRef<HTMLInputElement>(null);
+  useEffect(() => { if (s.exportOpen) setTimeout(() => first.current?.focus(), 0); else setPin(''); }, [s.exportOpen]);
+  useEffect(() => { if (s.exportMsg) setPin(''); }, [s.exportMsg]);
+  if (!s.exportOpen) return null;
+  const ok = /^\d{4,6}$/.test(pin) && !s.exportBusy;
+  const go = () => { ui.set({ exportBusy: true, exportMsg: '' }); ui.send({ t: 'exportMe', pin }); };
+  return (
+    <div class="overlay dim" id="export-me">
+      <div class="panel lab grownups delme" role="dialog" aria-modal="true" aria-labelledby="ex-title">
+        <h2 id="ex-title">Download my data</h2>
+        <p>You get one file with everything the game keeps about this player. Type your PIN to go on.</p>
+        <label>PIN<input ref={first} type="password" inputMode="numeric" maxLength={6} autocomplete="off" value={pin}
+          onInput={e => setPin((e.target as HTMLInputElement).value.replace(/\D/g, ''))}
+          onKeyDown={e => { if (e.key === 'Enter' && ok) go(); }} /></label>
+        {s.exportMsg && <p class="dm-err" role="alert">{s.exportMsg}</p>}
+        <div class="row2">
+          <button class="ghost tap44" onClick={closeExport}>Cancel</button>
+          <button class="ghost tap44" disabled={!ok} onClick={go}>Download</button>
+        </div>
       </div>
     </div>
   );

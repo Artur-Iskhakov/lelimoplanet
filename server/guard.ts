@@ -58,9 +58,12 @@ export class Guard {
   private del = new Limiter(3, 3600_000, 3600_000);
   /** ...and a looser cap per address as a backstop (many names from one network): 10 per hour. */
   private delIp = new Limiter(10, 3600_000, 3600_000);
+  /** "Download my data": the same limits, counted apart, so a download never uses up the tries to delete. */
+  private exp = new Limiter(3, 3600_000, 3600_000);
+  private expIp = new Limiter(10, 3600_000, 3600_000);
   newPlayersLocked = false;
 
-  constructor() { setInterval(() => { for (const l of [this.pass, this.pinName, this.pinIp, this.regIp, this.regAll, this.del, this.delIp]) l.sweep(); }, 60_000).unref(); }
+  constructor() { setInterval(() => { for (const l of [this.pass, this.pinName, this.pinIp, this.regIp, this.regAll, this.del, this.delIp, this.exp, this.expIp]) l.sweep(); }, 60_000).unref(); }
 
   passwordBlocked(ip: string) { return this.pass.blocked(ip) ? 'Too many wrong passwords. Wait 10 minutes.' : null; }
   passwordWrong(ip: string) { this.pass.hit(ip); }
@@ -80,6 +83,8 @@ export class Guard {
   }
   deleteBlocked(ip: string, name: string) { return this.del.blocked(ip + '|' + name) || this.delIp.blocked(ip) ? 'Too many tries. Please wait an hour.' : null; }
   deleteTry(ip: string, name: string) { this.del.hit(ip + '|' + name); this.delIp.hit(ip); }
+  exportBlocked(ip: string, name: string) { return this.exp.blocked(ip + '|' + name) || this.expIp.blocked(ip) ? 'Too many tries. Please wait an hour.' : null; }
+  exportTry(ip: string, name: string) { this.exp.hit(ip + '|' + name); this.expIp.hit(ip); }
   registered(ip: string) { this.regIp.hit(ip); this.regAll.hit('all'); }
 }
 

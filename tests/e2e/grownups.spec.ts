@@ -115,3 +115,23 @@ test('Delete my player: a little astronaut only sees "Ask a grown-up to do this.
   await expect(page.getByRole('dialog', { name: 'For grown-ups' })).toContainText('If it is lost, ask the grown-up who invited you to Leo Planet.');
   await expect(page.getByRole('dialog', { name: 'For grown-ups' }).getByRole('button', { name: 'Delete my player' })).toHaveCount(0);
 });
+
+test('Download my data: wrong PIN, then one JSON file with this player and no PIN hash', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.addInitScript(() => { try { localStorage.setItem('leo.preset', 'low'); localStorage.setItem('leo.news', '9999'); localStorage.setItem('leo.seen.keeper', '1'); } catch { /* */ } (window as any).__pause = true; (window as any).__steps = 3; });
+  await page.goto(`http://127.0.0.1:${srv.port}/?test=1#pass=test`);
+  await page.fill('#f-name', 'Keeper'); await page.fill('#f-pin', '2468'); await page.click('#f-join');
+  await page.waitForFunction(() => !document.getElementById('hud')!.classList.contains('hidden'), null, { polling: 300, timeout: 60_000 });
+  await page.evaluate(() => { document.getElementById('game')!.style.display = 'none'; (window as any).__ui.set({ intro: -1, tutorial: -1 }); document.exitPointerLock(); document.getElementById('menu')!.classList.remove('hidden'); });
+  await page.locator('#m-export').click();
+  const dlg = page.getByRole('dialog', { name: 'Download my data' });
+  await dlg.getByLabel('PIN').fill('1111'); await dlg.getByRole('button', { name: 'Download' }).click();
+  await expect(dlg.getByText('Wrong PIN. Try again.')).toBeVisible();
+  await dlg.getByLabel('PIN').fill('2468');
+  const [file] = await Promise.all([page.waitForEvent('download'), dlg.getByRole('button', { name: 'Download' }).click()]);
+  expect(file.suggestedFilename()).toBe('leo-planet-my-data.json');
+  const data = JSON.parse((await import('node:fs')).readFileSync(await file.path(), 'utf8'));
+  expect(data.nickname).toBe('Keeper'); expect(data.progress.hash).toBeUndefined();
+  await expect(dlg).toBeHidden();
+});

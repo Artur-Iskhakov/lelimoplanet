@@ -13,7 +13,8 @@ import { Database, Store, WorldSave, type Profile } from './store';
 import { World, newPlayer, type Player } from './room';
 import { Guard, clientIp, tmAllowed, viaTunnel } from './guard';
 import { log } from './log';
-import { forgetPlayer, runAdmin, type AdminCtx } from './admin';
+import { exportPlayer } from './export';
+import { forgetInactive, forgetPlayer, runAdmin, type AdminCtx } from './admin';
 import { createFlyGoalHandler, serveFlyGoal } from './flygoal';
 import { Watchdog, fileBudget, startStallWorker, watchdogEnv } from './watchdog';
 
@@ -112,6 +113,13 @@ const adminCtx: AdminCtx = {
   kick: (p, why, detach, deleted) => { if (detach) for (const x of conns) if (x.player === p) x.player = null; /* forget: in-flight messages must not write under that name */ send(p.ws, { t: 'kicked', msg: why, ...(deleted ? { deleted: true } : {}) }); p.ws.close(); },
 };
 
+// Players who stopped playing: OFF unless the host sets LEO_INACTIVE_MONTHS (Q-S4, Artur decides). At start and once a day.
+const INACTIVE_MONTHS = Number(process.env.LEO_INACTIVE_MONTHS || 0);
+if (INACTIVE_MONTHS) {
+  const run = () => { try { forgetInactive(adminCtx, INACTIVE_MONTHS); } catch (e) { log.error('[inactive] failed', e); } };
+  setTimeout(run, Number(process.env.LEO_INACTIVE_FIRST_MS || 60_000)).unref(); setInterval(run, 86400_000).unref();
+}
+
 const server = http.createServer((req, res) => {
   let url: URL, rel: string;
   try { url = new URL(req.url || '/', 'http://x'); rel = decodeURIComponent(url.pathname); }
@@ -200,6 +208,7 @@ wss.on('connection', (ws: WebSocket, req) => {
       return;
     }
     if (m.t === 'deleteMe') { handleDelete(c, c.player, m).catch(e => { log.error('[delete]', e); send(ws, { t: 'deleteResult', ok: false, msg: 'Server error. Try again.' }); }); return; }
+    if (m.t === 'exportMe') { handleExport(c, c.player, m.pin).catch(e => { log.error('[export]', e); send(ws, { t: 'exportResult', ok: false, msg: 'Server error. Try again.' }); }); return; }
     try { route(c.player, m); }
     catch (e) { log.error('[error] message', m.t, e); }
   });
@@ -234,6 +243,20 @@ wss.on('connection', (ws: WebSocket, req) => {
       catch (e) { log.error('[delete] forget failed', e); return reply(false, 'Something went wrong. Please try again.'); }
       reply(true, 'Your player was deleted.'); // best effort: the player's connection was closed by the kick above; the client acts on `kicked.deleted`
     } finally { c.deleting = false; }
+  }
+
+  /** 📦 the player's own data as JSON. The PIN is checked again: an open tab is not enough to read a child's answers. Never logs the name. */
+  async function handleExport(c: Conn, p: Player, pin: string) {
+    const reply = (ok: boolean, msg: string, data?: unknown) => send(ws, { t: 'exportResult', ok, msg, ...(data ? { data } : {}) });
+    if (p.little) return reply(false, 'Ask a grown-up to do this.');
+    const key = p.profile.name.toLowerCase();
+    const block = guard.exportBlocked(ip, key); if (block) return reply(false, block);
+    guard.exportTry(ip, key);
+    if (p.profile.pinReset) return reply(false, 'Your PIN was reset. Log in again with your new PIN first.');
+    if (!(await store.verifyPin(key, pin))) return reply(false, 'Wrong PIN. Try again.');
+    if (c.player !== p || online.get(key) !== p) return; // left, replaced or deleted while we were checking
+    reply(true, '', exportPlayer(database, worldSave.data, p.profile));
+    log.event('[export] done');
   }
 
   async function handleJoin(c: Conn, m: Extract<ValidClientMsg, { t: 'join' }>) {
@@ -272,6 +295,7 @@ wss.on('connection', (ws: WebSocket, req) => {
     if (Number.isInteger(m.suit) && m.suit! < SUIT_COLORS.length) prof.look.suit = m.suit!;
     if (Number.isInteger(m.visor) && m.visor! < VISOR_COLORS.length) prof.look.visor = m.visor!;
     if (speciesOk(m.species)) prof.look.species = m.species;
+    prof.lastSeen = new Date().toISOString(); // also for a quick re-join without the PIN: the inactive rule counts from here
     store.markDirty(key);
     for (const [k, s] of sessions) if (s.name === key) sessions.delete(k); // one session per name
     const token = crypto.randomBytes(24).toString('base64url');

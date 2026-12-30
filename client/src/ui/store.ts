@@ -62,6 +62,8 @@ export interface UIState {
   grownupsOpen: boolean;
   /** VS-19: "Delete my player" dialog; `deleteMsg` = the server's answer when the PIN was wrong; `deleteBusy` = waiting for the server */
   deleteOpen: boolean; deleteMsg: string; deleteBusy: boolean;
+  /** 📦 "Download my data" dialog, the same way */
+  exportOpen: boolean; exportMsg: string; exportBusy: boolean;
   /** ⚡ Molly Arcade: the race on screen (arcadeOn = the arcade view is open) */
   arcade: import('./arcade').ArcadeMsg | null;
   arcadeOn: boolean;
@@ -70,7 +72,7 @@ export interface UIState {
 
 const listeners = new Set<() => void>();
 export const ui = {
-  state: { you: null, labOpen: false, libraryOpen: false, task: null, taskOffer: null, result: null, library: null, lab: null, node: null, rulesOpen: false, journalOpen: false, clans: [], rels: [], offers: [], race: [], clanOpen: false, board: [], myName: '', stepHint: null, hint: null, tutorial: -1, tutCoins: 0, intro: -1, introSound: false, toyGame: null, toyRound: null, toyResult: null, toyAlbum: false, toyMenu: false, call: null, progressOpen: false, newsOpen: false, grownupsOpen: false, deleteOpen: false, deleteMsg: '', deleteBusy: false, arcade: null, arcadeOn: false, progress: null } as UIState,
+  state: { you: null, labOpen: false, libraryOpen: false, task: null, taskOffer: null, result: null, library: null, lab: null, node: null, rulesOpen: false, journalOpen: false, clans: [], rels: [], offers: [], race: [], clanOpen: false, board: [], myName: '', stepHint: null, hint: null, tutorial: -1, tutCoins: 0, intro: -1, introSound: false, toyGame: null, toyRound: null, toyResult: null, toyAlbum: false, toyMenu: false, call: null, progressOpen: false, newsOpen: false, grownupsOpen: false, deleteOpen: false, deleteMsg: '', deleteBusy: false, exportOpen: false, exportMsg: '', exportBusy: false, arcade: null, arcadeOn: false, progress: null } as UIState,
   send: (_m: ClientMsg) => {},
   /** Called when a panel closes (to lock the mouse again etc.). */
   onClose: () => {},

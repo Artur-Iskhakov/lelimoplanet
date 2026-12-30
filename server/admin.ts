@@ -47,6 +47,24 @@ export function forgetPlayer(c: AdminCtx, key: string, kickMsg: string, deleted 
   return n;
 }
 
+/** At least half a year, so a typo in a setting can never empty the server. */
+export const MIN_INACTIVE_MONTHS = 6;
+/** Players not seen for this long (30-day months). Never: online or banned players, or the linked parent of a player who stays. */
+export function inactivePlayers(c: AdminCtx, months: number, now = Date.now()): string[] {
+  if (!Number.isFinite(months) || months < MIN_INACTIVE_MONTHS) throw new Error(`months must be ${MIN_INACTIVE_MONTHS} or more`);
+  const cut = now - months * 30 * 86400_000;
+  const old = c.store.all().filter(p => Date.parse(p.lastSeen) < cut && !p.banned && !c.online.has(p.name.toLowerCase())).map(p => p.name.toLowerCase());
+  const gone = new Set(old);
+  const parents = new Set(c.store.all().filter(p => p.parent && !gone.has(p.name.toLowerCase())).map(p => p.parent!.toLowerCase()));
+  return old.filter(k => !parents.has(k));
+}
+export function forgetInactive(c: AdminCtx, months: number): number {
+  const list = inactivePlayers(c, months);
+  for (const k of list) forgetPlayer(c, k, '');
+  log.info(`[inactive] players removed after ${months} months: ${list.length}`);
+  return list.length;
+}
+
 const HELP = `Commands:
   players                 who is online
   kick <name>             disconnect a player
@@ -76,6 +94,7 @@ const HELP = `Commands:
   buildings <name>        list a player's buildings
   removebuilding <id>     remove a building
   tp <name> <x> <z>       move a player (tp Molly 0 0 = the plaza, tp Lev nova (or libi) = Libi Planet)
+  inactive <months>       show who has not played for so long (deletes nothing)
   forget <name>           delete a player and all their data now (profile, buildings, clan seat, metrics, answers); copies in backups go within 30 days
   backup                  save a backup copy now (data/backups)
   help                    this list`;
@@ -263,6 +282,12 @@ export function runAdmin(c: AdminCtx, line: string): string {
       if (!key) return 'Usage: forget <name>';
       const n = forgetPlayer(c, key, 'This player was removed at the request of a parent.');
       return `Forgotten. Rows removed: ${n.profiles} profile, ${n.metrics} metrics, ${n.attempts} answers, ${n.buildings} buildings, ${n.clans} clan seats, ${n.parentLinks} parent links. Old backups lose them within 30 days.`;
+    }
+    case 'inactive': {
+      const months = parseInt(arg, 10);
+      if (!(months >= MIN_INACTIVE_MONTHS)) return `Usage: inactive <months, ${MIN_INACTIVE_MONTHS} or more>`;
+      const list = inactivePlayers(c, months);
+      return `${list.length} of ${c.store.count()} players not seen for ${months} months${list.length ? `:\n${list.map(k => `  ${k}`).join('\n')}` : '.'}\nNothing was deleted. This only shows them.`;
     }
     case 'backup': { const f = c.database.backup('manual'); return f ? `Backup saved: ${f}` : 'Backup failed — see the log.'; }
     default: return `Unknown command "${cmd}". Type help.`;
