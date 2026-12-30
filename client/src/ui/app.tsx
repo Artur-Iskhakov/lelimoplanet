@@ -42,6 +42,15 @@ function WormLabCard() {
     </div>
   );
 }
+/** 🚀 Space Map: the real Solar System today (docs/specs/space-map.md). */
+function SpaceMapCard() {
+  return (
+    <div class="arcadecard wormcard spacecard">
+      <div><b>🚀 Space Map</b> <small>NEW! Fly to the real planets, see how big they are, jump on the Moon and catch Mars with a rocket.</small></div>
+      <button class="pill go" title="Opens in a new tab — the game keeps running" onClick={() => { window.open(isLittle() ? '/spacemap.html?path=little' : '/spacemap.html', '_blank', 'noopener'); }}>OPEN SPACE MAP ↗</button>
+    </div>
+  );
+}
 
 const STAR = '/assets/molly/molly-star-48.png';
 /** Mastery bar 0–100% (fades slowly without practice). */
@@ -229,6 +238,7 @@ function LabPage({ lab: id }: { lab: string }) {
       )}
       {lab.special.includes('arcade') && <ArcadeCard />}
       {lab.special.includes('neurolab') && <><NeuroLabCard /><WormLabCard /></>}
+      {lab.special.includes('spacemap') && <SpaceMapCard />}
       {lab.future && <p class="labfuture">🔭 Coming next: {lab.future}</p>}
     </div>
   );

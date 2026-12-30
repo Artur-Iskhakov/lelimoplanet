@@ -1661,5 +1661,217 @@
     ],
     "needs_human_review": false,
     "notes": "J2 Worm Lab (docs/specs/worm-lab.md)"
+  },
+  {
+    "id": "space-positions",
+    "claim": "The Space Map shows where the Sun, the eight planets, Pluto, our Moon and the four big moons of Jupiter really are on the date on the screen.",
+    "label": "REAL",
+    "source_url": "https://github.com/cosinekitty/astronomy",
+    "source_title": "Astronomy Engine 2.1.19 (Don Cross, MIT): planets from VSOP87, Pluto by integration, Moon after Montenbruck & Pfleger, Jupiter moons from L1.2. Compared with JPL DE421 (Folkner W.M., Williams J.G. & Boggs D.H. (2009) The Planetary and Lunar Ephemeris DE 421, IPN Progress Report 42-178)",
+    "checked_at": "2026-12-30",
+    "simplification": "Positions of the centres, without the time light needs. Checked against DE421 on six dates 1969-2045 in tests/space/ephem.test.ts (Jupiter moons are not in that check). The drawn orbit is one lap from today; real orbits change a little.",
+    "fiction_justification": null,
+    "where": [
+      "client/src/space/text.ts#sub",
+      "client/src/space/text.ts#visitStart",
+      "client/src/space/text.ts#ABOUT"
+    ],
+    "needs_human_review": false,
+    "notes": "J4 Space Map (docs/specs/space-map.md)"
+  },
+  {
+    "id": "space-stars",
+    "claim": "The 5,044 stars behind the planets are real stars, at their real places in the sky.",
+    "label": "REAL",
+    "source_url": "https://github.com/ofrohn/d3-celestial",
+    "source_title": "d3-celestial 0.7.35 (Olaf Frohn, BSD-3), stars down to magnitude 6 from the XHIP catalogue: Anderson E. & Francis C. (2012) XHIP: An extended Hipparcos compilation. Astronomy Letters 38:331-346",
+    "checked_at": "2026-12-30",
+    "simplification": "Directions as seen from the Solar System (J2000). Bright stars are drawn as bigger dots; colours follow the measured B-V colour but are shown stronger. Seen in space, stars are points.",
+    "fiction_justification": null,
+    "where": [
+      "client/src/space/text.ts#ABOUT"
+    ],
+    "needs_human_review": false,
+    "notes": "J4 Space Map (docs/specs/space-map.md)"
+  },
+  {
+    "id": "space-facts",
+    "claim": "Size, gravity, length of a day and a year, and average temperature of the Sun, the planets, the Moon and Pluto on the cards of the Space Map.",
+    "label": "REAL",
+    "source_url": "https://nssdc.gsfc.nasa.gov/planetary/factsheet/index.html",
+    "source_title": "NASA Planetary Fact Sheet - Metric (D.R. Williams, NSSDC, NASA Goddard); Sun Fact Sheet; Pluto Fact Sheet (gravity 0.62 m/s²)",
+    "checked_at": "2026-12-30",
+    "simplification": "Rounded. Size is the width at the equator. One day is from noon to noon. For the giant planets gravity and temperature are at the height where the air pressure is 1 bar, because they have no ground. The Sun: temperature of its visible surface.",
+    "fiction_justification": null,
+    "where": [
+      "client/src/space/text.ts#jumpWeak",
+      "client/src/space/text.ts#jumpVenus",
+      "client/src/space/text.ts#jumpMercury",
+      "client/src/space/text.ts#ABOUT"
+    ],
+    "needs_human_review": false,
+    "notes": "J4 Space Map (docs/specs/space-map.md)"
+  },
+  {
+    "id": "space-scale",
+    "claim": "Distances on the Space Map are true. On the wide map the worlds are drawn bigger by the number on the plate (planets up to 1,500 times, the Sun up to 20 times); near a world and in \"Real size\" everything has its real size.",
+    "label": "MODEL",
+    "source_url": "https://nssdc.gsfc.nasa.gov/planetary/factsheet/index.html",
+    "source_title": "Own drawing rule (client/src/space/worlds.ts bigger, biggerSun); sizes from the NASA Planetary Fact Sheet",
+    "checked_at": "2026-12-30",
+    "simplification": "Dots, rings and names on the map only mark a place. Worlds are drawn as perfect balls; Saturn and Jupiter are really a little flat.",
+    "fiction_justification": null,
+    "where": [
+      "client/src/space/text.ts#scaleReal",
+      "client/src/space/text.ts#scaleBig",
+      "client/src/space/text.ts#sizeReal",
+      "client/src/space/text.ts#sizeDone",
+      "client/src/space/text.ts#ABOUT"
+    ],
+    "needs_human_review": false,
+    "notes": "J4 Space Map (docs/specs/space-map.md)"
+  },
+  {
+    "id": "space-light",
+    "claim": "Sunlight needs about 8 minutes to reach Earth and hours to reach the far planets; the card works it out from the distance today.",
+    "label": "REAL",
+    "source_url": "https://www.bipm.org/en/si-base-units/metre",
+    "source_title": "Speed of light 299,792.458 km/s (exact, SI definition of the metre); distances: claim space-positions",
+    "checked_at": "2026-12-30",
+    "simplification": "Distance from the centre of the Sun divided by the speed of light.",
+    "fiction_justification": null,
+    "where": [
+      "client/src/space/text.ts#light"
+    ],
+    "needs_human_review": false,
+    "notes": "J4 Space Map (docs/specs/space-map.md)"
+  },
+  {
+    "id": "space-ball",
+    "claim": "If the Sun were a football 22 cm wide, Earth would be a crumb about 2 mm wide, about 24 metres away.",
+    "label": "REAL",
+    "source_url": "https://nssdc.gsfc.nasa.gov/planetary/factsheet/index.html",
+    "source_title": "Own arithmetic from the NASA fact sheets: Sun 1,391,400 km, Earth 12,756 km, mean distance 149.6 million km",
+    "checked_at": "2026-12-30",
+    "simplification": "22 cm x 12,756 / 1,391,400 = 0.20 cm; 0.22 m x 149.6 million / 1.3914 million = 23.7 m. Tested in tests/space/game.test.ts.",
+    "fiction_justification": null,
+    "where": [
+      "client/src/space/text.ts#sizeAsk",
+      "client/src/space/text.ts#sizeYes",
+      "client/src/space/text.ts#sizeNo",
+      "client/src/space/text.ts#sizeDone"
+    ],
+    "needs_human_review": false,
+    "notes": "J4 Space Map (docs/specs/space-map.md)"
+  },
+  {
+    "id": "space-hello",
+    "claim": "One simple true sentence about each of the eleven worlds (for example: Venus is the hottest planet, Uranus spins lying on its side, Pluto is a dwarf planet smaller than our Moon).",
+    "label": "REAL",
+    "source_url": "https://science.nasa.gov/solar-system/",
+    "source_title": "NASA Science: Solar System Exploration, pages of the Sun, the planets, the Moon and Pluto; numbers: NASA Planetary Fact Sheet (Venus 464 °C, Uranus tilt 97.8°, Pluto 2,376 km, Moon 3,475 km)",
+    "checked_at": "2026-12-30",
+    "simplification": "Strictly, the Sun and the planets go around their common centre of mass, which is in or near the Sun. Twelve people walked on the Moon in 1969-1972 (Apollo).",
+    "fiction_justification": null,
+    "where": [
+      "client/src/space/text.ts#HELLO"
+    ],
+    "needs_human_review": false,
+    "notes": "J4 Space Map (docs/specs/space-map.md)"
+  },
+  {
+    "id": "space-jump",
+    "claim": "With the same push off the ground you jump higher where gravity is weaker: 30 cm on Earth would be about 0.8 m on Mars and Mercury, 1.8 m on the Moon and 4.7 m on Pluto.",
+    "label": "MODEL",
+    "source_url": "https://nssdc.gsfc.nasa.gov/planetary/factsheet/index.html",
+    "source_title": "Free flight with constant gravity: height = v²/2g, time = 2v/g; gravity from the NASA Planetary Fact Sheet",
+    "checked_at": "2026-12-30",
+    "simplification": "The same take-off speed everywhere (2.4 m/s). No air (on Venus the thick air would slow you), no heavy spacesuit. Real astronauts in suits jumped much lower. The jump runs in real time.",
+    "fiction_justification": null,
+    "where": [
+      "client/src/space/text.ts#jumpWeak",
+      "client/src/space/text.ts#jumpVenus",
+      "client/src/space/text.ts#jumpMercury",
+      "client/src/space/text.ts#ABOUT"
+    ],
+    "needs_human_review": false,
+    "notes": "J4 Space Map (docs/specs/space-map.md)"
+  },
+  {
+    "id": "space-hohmann",
+    "claim": "A rocket can coast to Mars along half an ellipse around the Sun; that takes about 8 to 9 months, so it must aim where Mars will be.",
+    "label": "MODEL",
+    "source_url": "https://www.jpl.nasa.gov/edu/resources/lesson-plan/lets-go-to-mars-calculating-launch-windows/",
+    "source_title": "NASA JPL Education: Let's Go to Mars! Calculating Launch Windows (Hohmann transfer, about 259 days, Mars about 44° ahead at launch)",
+    "checked_at": "2026-12-30",
+    "simplification": "Starts from the real place of Earth and ends on the real orbit of Mars, so the time changes with the date (about 235 to 285 days). Flat, without the gravity of Earth and Mars, without steering.",
+    "fiction_justification": null,
+    "where": [
+      "client/src/space/text.ts#marsStart",
+      "client/src/space/text.ts#marsHit",
+      "client/src/space/text.ts#ABOUT"
+    ],
+    "needs_human_review": false,
+    "notes": "J4 Space Map (docs/specs/space-map.md)"
+  },
+  {
+    "id": "space-window",
+    "claim": "Real rockets to Mars leave in a special season that comes about every 26 months. Eleven real launches from 1975 to 2020 all lie within 45 days of the best day of our simple model.",
+    "label": "REAL",
+    "source_url": "https://nssdc.gsfc.nasa.gov/planetary/chronology_mars.html",
+    "source_title": "NASA NSSDC: Chronology of Mars Exploration (launch dates); best day: own calculation, tested in tests/space/flight.test.ts",
+    "checked_at": "2026-12-30",
+    "simplification": "Real spacecraft use faster or slower paths than half an ellipse, and rockets with plenty of fuel can leave a little outside the best season.",
+    "fiction_justification": null,
+    "where": [
+      "client/src/space/text.ts#marsHit"
+    ],
+    "needs_human_review": false,
+    "notes": "J4 Space Map (docs/specs/space-map.md)"
+  },
+  {
+    "id": "space-drawing",
+    "claim": "The surfaces of the worlds are drawings made by our program, not photographs. The coastlines of Earth are real.",
+    "label": "MODEL",
+    "source_url": "https://www.naturalearthdata.com/about/terms-of-use/",
+    "source_title": "Own drawing (tools/space/build_data.py); coastlines: Natural Earth 1:50m, public domain, through world-atlas 2.0.2",
+    "checked_at": "2026-12-30",
+    "simplification": "Spots, craters and bands are random. Colours are close to what spacecraft cameras show. The Great Red Spot is at its real latitude (22° south) but not at its real longitude.",
+    "fiction_justification": null,
+    "where": [
+      "client/src/space/text.ts#ABOUT"
+    ],
+    "needs_human_review": false,
+    "notes": "J4 Space Map (docs/specs/space-map.md)"
+  },
+  {
+    "id": "space-rules",
+    "claim": "Tries, guesses, medals and Molly Stars; a meeting with Mars counts when Mars is within 12 degrees of the rocket on arrival.",
+    "label": "GAME_RULE",
+    "source_url": null,
+    "source_title": null,
+    "checked_at": "2026-12-30",
+    "simplification": null,
+    "fiction_justification": null,
+    "where": [
+      "client/src/space/text.ts#ABOUT"
+    ],
+    "needs_human_review": false,
+    "notes": "J4 Space Map (docs/specs/space-map.md)"
+  },
+  {
+    "id": "space-leo",
+    "claim": "Leo Planet and Libi are not on the real map of space.",
+    "label": "FICTION",
+    "source_url": null,
+    "source_title": null,
+    "checked_at": "2026-12-30",
+    "simplification": null,
+    "fiction_justification": "Leo Planet and its moon belong to the story of the game. They are kept off the map so that made-up worlds are never mixed with real ones.",
+    "where": [
+      "client/src/space/text.ts#ABOUT"
+    ],
+    "needs_human_review": false,
+    "notes": "J4 Space Map (docs/specs/space-map.md)"
   }
 ]

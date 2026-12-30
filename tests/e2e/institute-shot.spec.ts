@@ -68,6 +68,10 @@ test('Molly Institute hub and Neuroscience Lab', async ({ page }) => {
     await shot(page, 'neuroscience-lab');
 
     await page.locator('.labpage .back').click();
+    await hub.locator('.labcard', { hasText: 'Space Lab' }).click();
+    await expect(page.locator('.labpage .spacecard')).toBeVisible(); // J4
+
+    await page.locator('.labpage .back').click();
     await hub.locator('.labcard', { hasText: 'Math & Engineering Lab' }).click();
     await expect(page.locator('.labpage .arcadecard')).toBeVisible();
     await expect(page.locator('.labpage .node b')).toHaveText(['Area & Volume']);

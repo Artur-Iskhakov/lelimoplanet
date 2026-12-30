@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased: Space Map, the real Solar System today (J4)
+- **New page in the Space Lab of the Molly Institute: 🚀 Space Map.** The Sun, eight planets, the Moon and Pluto stand where they really are today. **Fly** to any of them and see its size, day, year and temperature. **Real size:** guess how far Earth is from a football Sun, then see how empty space is. **Jump** on the Moon, Mars, Mercury, Venus or Pluto, in real time. **To Mars!** Choose a launch day and try to meet Mars: the flight takes about 8 to 9 months, and Mars does not wait.
+- Distances are never squeezed. A plate always says how many times bigger the planets are drawn. The "For grown-ups" page says what is real, what is a drawing and what is a model, and compares our launch days with 11 real launches.
+- The first meeting with Mars pays Molly Stars, by the same rules as Neuro Lab. English and Russian, calm mode, read aloud, works on a phone.
+- Protocol change: one new experiment kind, `GAME_VERSION` 43 (refresh the page once).
+
 ## Unreleased: Void Raiders go easy on new scouts
 - **Until the "Night Watch" mission, Void Raiders are gentler at night too:** they notice a new scout from half as far (11 m), zap less than half as often, and leave the scout alone while a monster is hunting them. For everyone else nothing changes. No protocol change.
 

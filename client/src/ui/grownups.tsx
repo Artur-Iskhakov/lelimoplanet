@@ -40,7 +40,7 @@ export function GrownUps() {
           <li>Fly School: which lessons your child finished and the fly&rsquo;s look, on our server (deleted with the player). The lab fly&rsquo;s memory stays only in this browser.</li>
           <li>Feedback, if someone sends it from the Esc menu: a face and, for older players, a short note.</li>
           <li>Clan names and tags that players make. A clan stays while it has other members.</li>
-          <li>Your device keeps a few settings, such as nickname, hero look, sound, language, the room password and Neuro Lab saves and Worm Lab medals. We use no cookies.</li>
+          <li>Your device keeps a few settings, such as nickname, hero look, sound, language, the room password and Neuro Lab saves and Worm Lab and Space Map medals. We use no cookies.</li>
         </ul>
 
         <h3>What we do not keep or do</h3>

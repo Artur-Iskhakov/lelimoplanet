@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Space Map · Leo Planet</title>
+  <meta name="description" content="The real planets, where they are today. Fly to them, see their real size, jump on the Moon and catch Mars with a rocket." />
+  <link rel="icon" href="/assets/molly/molly-star-48.png" />
+  <link rel="preload" href="/assets/fonts/exo-2-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="/src/space/space.css" />
+</head>
+<body>
+  <main>
+    <canvas id="space-canvas" aria-label="The Solar System: the Sun and the planets on their orbits"></canvas>
+    <div id="ui"></div>
+    <div id="loading" role="status">
+      <svg viewBox="0 0 120 56" width="180" height="84" aria-hidden="true"><ellipse cx="60" cy="28" rx="50" ry="17" fill="none" stroke="#5b8fd6" stroke-width="3" /><circle cx="60" cy="28" r="10" fill="#ffc23d" /><circle cx="100" cy="18" r="5" fill="#5aa0ff" /></svg>
+      <p id="load-msg">Looking for the planets…</p>
+    </div>
+  </main>
+  <script type="module" src="/src/space/main.ts"></script>
+</body>
+</html>
