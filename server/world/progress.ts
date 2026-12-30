@@ -29,7 +29,7 @@ function weekRight(this: World, p: Player) {
     g.done = true;
     this.send(p, { t: 'sys', text: `🎯 GOAL REACHED: ${g.tasks} right Lab answers this week! Your reward: ${g.reward || 'well done!'}` });
     const par = p.profile.parent && this.findOnline(p.profile.parent);
-    if (par) this.send(par, { t: 'sys', text: `🎯 ${p.profile.name} reached this week's goal (${g.tasks} tasks). Reward: ${g.reward || '—'}` });
+    if (par) this.send(par, { t: 'sys', text: `🎯 ${p.profile.name} reached this week's goal (${g.tasks} tasks).${g.reward && g.by.toLowerCase() === p.profile.parent ? ` Reward: ${g.reward}` : ''}` });
     this.metric(p, 'goal_done', 1);
   }
   this.store.markDirty(p.profile.name);
@@ -75,7 +75,9 @@ function onProgress(this: World, p: Player, m: ProgressMsg) {
     if (kid && kid !== p) this.send(kid, { t: 'sys', text: `🎯 ${p.profile.name} set your goal for this week: ${tasks} right Lab answers${prof.goal.reward ? ` → ${prof.goal.reward}` : ''}. Press P to see it.` });
     log.event(`[goal] ${ltag(p.profile.name)} → ${ltag(prof.name)}: ${tasks} tasks`);
   }
-  this.send(p, { t: 'progress', me: this.viewOf(p.profile), kids: kids().map(k => this.viewOf(k)) });
+  // anyone can name any player as "my parent", so a reward typed by somebody else is never shown there (E9: no typed text to a player who did not ask)
+  const kidView = (k: Profile) => { const v = this.viewOf(k); return v.goal && v.goal.by.toLowerCase() !== me ? { ...v, goal: { ...v.goal, reward: '' } } : v; };
+  this.send(p, { t: 'progress', me: this.viewOf(p.profile), kids: kids().map(kidView) });
 }
 
 declare module '../room' {
