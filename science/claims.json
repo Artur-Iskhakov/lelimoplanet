@@ -1834,12 +1834,12 @@
   },
   {
     "id": "space-surfaces",
-    "claim": "The surfaces of the worlds on the Space Map are maps made from spacecraft photos.",
+    "claim": "The maps on the worlds of the Space Map are based on spacecraft pictures and height data.",
     "label": "REAL",
     "source_url": "https://www.solarsystemscope.com/textures/",
-    "source_title": "Solar System Scope textures, CC BY 4.0, based on NASA elevation and imagery data; Pluto: USGS Astrogeology, New Horizons LORRI-MVIC global mosaic 300 m (2017), https://astrogeology.usgs.gov/search/map/pluto_new_horizons_lorri_mvic_global_mosaic_300m; pale colour of Uranus and Neptune: Irwin et al. 2024, https://doi.org/10.1093/mnras/stad3761, https://ras.ac.uk/news-and-press/news/new-images-reveal-what-neptune-and-uranus-really-look",
+    "source_title": "Solar System Scope textures, CC BY 4.0, based on NASA elevation and imagery data; Pluto: USGS Astrogeology, New Horizons LORRI-MVIC global mosaic 300 m (2017), https://astrogeology.usgs.gov/search/map/pluto_new_horizons_lorri_mvic_global_mosaic_300m; pale colour of Uranus and Neptune: Irwin et al. 2024, https://doi.org/10.1093/mnras/stad3761, https://ras.ac.uk/news-and-press/news/new-images-reveal-what-neptune-and-uranus-really-look; dark south of Pluto: https://www.jpl.nasa.gov/images/pia21862-global-mosaics-of-pluto-and-charon/; Venus contrast: https://www.jpl.nasa.gov/images/pia23791-venus-from-mariner-10/; Sun in invisible light: https://svs.gsfc.nasa.gov/11385/",
     "checked_at": "2026-12-30",
-    "simplification": "The map makers filled unmapped gaps with drawn land. Colours are adjusted (tools/space/surfaces.py): Mars calmer, Uranus and Neptune pale, Pluto coloured from a grey mosaic. The part of Pluto that was dark in 2015 is one plain colour. Clouds and storms are not of the date on the screen. Venus and the Sun have more contrast than in visible light. The rings of Saturn are drawn from their real widths.",
+    "simplification": "The map makers filled unmapped gaps with drawn land and made colours slightly more saturated. Jupiter's moons are plain colours. Colours are adjusted (tools/space/surfaces.py): Mars calmer, Uranus and Neptune pale, Pluto coloured from a grey mosaic. The part of Pluto that was dark in 2015 is one plain colour. Clouds and storms are not of the date on the screen. Venus and the Sun have more contrast than in visible light. The rings of Saturn are drawn from their real widths.",
     "fiction_justification": null,
     "where": [
       "client/src/space/text.ts#ABOUT"

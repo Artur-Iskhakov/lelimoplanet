@@ -4,7 +4,7 @@
 |---|---|---|
 | `stars.bin` | d3-celestial 0.7.35, `data/stars.6.json` (Olaf Frohn), from the XHIP catalogue (Anderson & Francis 2012) | BSD-3-Clause, text below |
 | `sun`, `mercury`, `venus`, `earth`, `moon`, `mars`, `jupiter`, `saturn`, `uranus`, `neptune` (`.jpg`) | [Solar System Scope textures](https://www.solarsystemscope.com/textures/), based on NASA images. Changed by us: resized; Mars less saturated; Uranus and Neptune recoloured; clouds added to Earth | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
-| `pluto.jpg` | [USGS Astrogeology](https://astrogeology.usgs.gov/search/map/pluto_new_horizons_lorri_mvic_global_mosaic_300m), New Horizons LORRI-MVIC global mosaic, July 2017: NASA / Johns Hopkins APL / Southwest Research Institute / USGS. Changed by us: coloured, the unseen south filled with one colour | no access limits stated; the page asks to cite the authors |
+| `pluto.jpg` | [USGS Astrogeology](https://astrogeology.usgs.gov/search/map/pluto_new_horizons_lorri_mvic_global_mosaic_300m), New Horizons LORRI-MVIC global mosaic, July 2017: NASA / Johns Hopkins APL / Southwest Research Institute / USGS. Changed by us: coloured, the unseen south filled with one colour | Public domain ([USGS](https://www.usgs.gov/media/images/pluto-new-horizons-global-mosaic-300m)); credit as in the source column |
 
 Positions on the page: `astronomy-engine` 2.1.19, Copyright (c) 2019-2023 Don Cross, MIT.
 
