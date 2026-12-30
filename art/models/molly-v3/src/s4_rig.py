@@ -1,5 +1,5 @@
 """Stage 4: final geometry, rig, weights, LOD1, face morphs, clips, raw GLB.
-  s2_uv.blend + atlas.png -> head-height fix + game scale -> armature (v2's 20 bones) -> automatic (bone heat) weights, then rule-based
+  s2_uv.blend + atlas_outfit.png -> head-height fix + game scale -> armature (v2's 20 bones) -> automatic (bone heat) weights, then rule-based
   fixes (head, hair, coat hem / skirt to the legs, star) -> LOD1 by decimation -> morph targets -> 8 retargeted Quaternius clips -> raw.glb
 Run: python s4_rig.py
 """
@@ -33,7 +33,7 @@ G = to_game(raw)
 me.vertices.foreach_set("co", G.astype(np.float32).ravel()); me.update()
 
 # ---------- materials ----------
-img = bpy.data.images.load(b("atlas.png")); img.name = "molly_v3_atlas_1024"
+img = bpy.data.images.load(b("atlas_outfit.png")); img.name = "molly_v3_atlas_1024"
 img.pack()
 for m in bpy.data.materials:
     nt = m.node_tree; bs = [x for x in nt.nodes if x.type == "BSDF_PRINCIPLED"][0]
@@ -74,6 +74,7 @@ unw = int((Wm.sum(1) < 1e-6).sum())
 print("bone heat: vertices without weights:", unw, "of", n)
 
 # ---------- per-vertex facts ----------
+# colour tests read atlas.png (before s3b repaints the clothes), so the weights do not depend on the outfit
 atlas = np.asarray(Image.open(b("atlas.png")).convert("RGB")).astype(np.float32) / 255.0
 uvv = np.zeros((n, 2)); vmat = np.zeros(n, int)
 uvl = me.uv_layers[0].data
