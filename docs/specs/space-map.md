@@ -19,7 +19,7 @@ Mars will be, not where it is**.
 Medals are kept in this browser (`space.medals`) and removed by "Delete my player".
 
 ## 3. What is real, what is a model
-- **REAL:** positions (Astronomy Engine, checked against JPL DE421: under 1/30 of a degree, 1969-2045), 5,044 stars, numbers (NASA fact sheets), Saturn's ring widths, axis tilts and turns, Earth's coastlines.
+- **REAL:** positions (Astronomy Engine; planets, Pluto and our Moon checked against JPL DE421 on six dates 1969-2045: under 1/30 of a degree; Jupiter's moons not checked), 5,044 stars, numbers (NASA fact sheets), Saturn's ring widths, axis tilts and turns, Earth's coastlines.
 - **DRAWING:** all other surfaces. The page says so.
 - **MODEL:** the flight (half an ellipse, flat, no steering), the jump (same push, no air, no suit).
 - **GAME_RULE:** within 12 degrees counts as meeting Mars.

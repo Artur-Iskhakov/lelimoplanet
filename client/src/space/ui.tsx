@@ -77,7 +77,7 @@ function FarPic({ f }: { f: Far }) {
     <svg viewBox="0 0 120 56" width="112" height="52" aria-hidden="true" focusable="false">
       {f === 'table' && <><path d="M12 34 H108 M22 34 V54 M98 34 V54" stroke="#c79a6b" stroke-width="5" stroke-linecap="round" /><circle cx="42" cy="21" r="10" fill="#ffc23d" /><circle cx="78" cy="29" r="2.5" fill="#5aa0ff" /></>}
       {f === 'room' && <><path d="M8 6 H112 V52 H8 Z" fill="none" stroke="#8fb3e6" stroke-width="4" /><rect x="52" y="14" width="20" height="16" fill="#8fd0ff" opacity=".5" /><circle cx="22" cy="42" r="7" fill="#ffc23d" /><circle cx="101" cy="47" r="2.3" fill="#5aa0ff" /></>}
-      {f === 'street' && <><path d="M2 48 H118" stroke="#7b8798" stroke-width="8" /><path d="M36 48 H84" stroke="#fff" stroke-width="2" stroke-dasharray="8 7" /><path d="M14 44 V24 L24 15 L34 24 V44 Z M88 44 V24 L98 15 L108 24 V44 Z" fill="#8fb3e6" /><circle cx="42" cy="40" r="4.5" fill="#ffc23d" /><circle cx="82" cy="42.6" r="1.8" fill="#5aa0ff" /></>}
+      {f === 'street' && <><path d="M2 50 H118" stroke="#4f9a4a" stroke-width="6" /><path d="M10 47 L20 16 L30 47 M20 16 H50 M40 47 L50 16 L60 47 M35 16 V36 M30 37 H40" stroke="#8fb3e6" stroke-width="3" fill="none" stroke-linecap="round" /><path d="M76 47 V22 H84 L104 47" stroke="#ff8fbd" stroke-width="4" fill="none" stroke-linejoin="round" /><circle cx="6" cy="43" r="4.5" fill="#ffc23d" /><circle cx="113" cy="45.4" r="1.8" fill="#5aa0ff" /></>}
     </svg>
   );
 }
@@ -172,10 +172,10 @@ function Card({ s }: { s: SpaceState }) {
 }
 
 // ------------------------------------------------------------------ the jump, every frame
+const Kid = ({ x, h, c }: { x: number; h: number; c: string }) => <g transform={`translate(${x} ${-h * 24})`}><path d={h > 0.02 ? 'M-3 -11 L-7 -4 M3 -11 L7 -4' : 'M-3 -11 V0 M3 -11 V0'} stroke={c} stroke-width="4" stroke-linecap="round" /><path d={h > 0.02 ? 'M-4 -18 L-11 -24 M4 -18 L11 -24' : 'M-4 -18 L-9 -11 M4 -18 L9 -11'} stroke={c} stroke-width="3.4" stroke-linecap="round" /><rect x="-5.5" y="-21" width="11" height="12" rx="4" fill={c} /><circle cx="0" cy="-26" r="7" fill="#eaf4ff" /><circle cx="1.4" cy="-26" r="4.6" fill="#234a7c" /></g>;
 function JumpScene({ s }: { s: SpaceState }) {
   const J = s.game.jump, w = J.world; if (s.game.mode !== 'jump' || !w) return null;
   const k = 24, t = Math.max(0, s.jumpT), here = feet(DATA[w].g, t), home = feet(DATA.earth.g, t), top = jumpHeight(DATA[w].g), up = s.jumpT >= 0;
-  const Kid = ({ x, h, c }: { x: number; h: number; c: string }) => <g transform={`translate(${x} ${-h * k})`}><path d={h > 0.02 ? 'M-3 -11 L-7 -4 M3 -11 L7 -4' : 'M-3 -11 V0 M3 -11 V0'} stroke={c} stroke-width="4" stroke-linecap="round" /><path d={h > 0.02 ? 'M-4 -18 L-11 -24 M4 -18 L11 -24' : 'M-4 -18 L-9 -11 M4 -18 L9 -11'} stroke={c} stroke-width="3.4" stroke-linecap="round" /><rect x="-5.5" y="-21" width="11" height="12" rx="4" fill={c} /><circle cx="0" cy="-26" r="7" fill="#eaf4ff" /><circle cx="1.4" cy="-26" r="4.6" fill="#234a7c" /></g>;
   return (
     <div class="sm-jump" data-testid="sm-jump" data-landed={J.landed ? '1' : '0'}>
       <svg viewBox="-20 -146 340 166" role="img" aria-label={WORLD_NAME[w][s.lang]} preserveAspectRatio="xMidYMax meet">
@@ -263,21 +263,26 @@ function Side({ s, a }: P) {
     </div>
   );
 }
+/** the little path shows sources as plain text (docs/specs: U19) */
+const LITTLE = new URLSearchParams(location.search).get('path') === 'little';
+let rows: { name: string; day: string; best: number }[] | null = null;
+/** worked out once, when a grown-up opens the page: 11 x 361 flights */
+const checked = () => rows ??= LAUNCHES.map(r => ({ ...r, best: bestDay(Date.parse(r.day)) }));
 function About({ s, a }: P) {
-  const box = useRef<HTMLDivElement>(null), ru = s.lang === 'ru';
+  const box = useRef<HTMLDivElement>(null), ru = s.lang === 'ru', links = !LITTLE;
   useEffect(() => { box.current?.focus(); const k = (e: KeyboardEvent) => { if (e.key === 'Escape') a.about(false); }; addEventListener('keydown', k); return () => removeEventListener('keydown', k); }, []);
   return (
     <div class="sm-about" role="dialog" aria-modal="true" aria-label={tx(s, 'about')} tabIndex={-1} ref={box} data-testid="sm-aboutbox">
       <div class="sm-aboutin">
         <button class="sm-ic sm-x" onClick={() => a.about(false)} aria-label={tx(s, 'close')}>✕</button>
         <h2>{tx(s, 'about')}</h2>
-        {ABOUT.map(l => <p key={l.en}>{l[s.lang]} <WhyChip claims={l.claims} line={l[s.lang]} lang={s.lang} /></p>)}
+        {ABOUT.map(l => <p key={l.en}>{l[s.lang]} <WhyChip claims={l.claims} line={l[s.lang]} lang={s.lang} links={links} /></p>)}
         <h3>{ru ? 'Проверка: настоящие старты к Марсу и лучший день по нашей модели' : 'The check: real launches to Mars next to the best day of our model'}</h3>
         <table>
           <thead><tr><th>{ru ? 'Аппарат' : 'Spacecraft'}</th><th>{ru ? 'Настоящий старт' : 'Real launch'}</th><th>{ru ? 'Лучший день модели' : 'Best day of the model'}</th></tr></thead>
-          <tbody>{LAUNCHES.map(r => { const ms = Date.parse(r.day), d = bestDay(ms); return <tr key={r.name}><td>{r.name}</td><td>{dateText(s, ms)}</td><td>{d === 0 ? (ru ? 'тот же день' : 'the same day') : ru ? `на ${Math.abs(d)} ${ru3(d, 'день', 'дня', 'дней')} ${d > 0 ? 'позже' : 'раньше'}` : `${Math.abs(d)} days ${d > 0 ? 'later' : 'earlier'}`}</td></tr>; })}</tbody>
+          <tbody>{checked().map(r => { const ms = Date.parse(r.day), d = r.best; return <tr key={r.name}><td>{r.name}</td><td>{dateText(s, ms)}</td><td>{d === 0 ? (ru ? 'тот же день' : 'the same day') : ru ? `на ${Math.abs(d)} ${ru3(d, 'день', 'дня', 'дней')} ${d > 0 ? 'позже' : 'раньше'}` : `${Math.abs(d)} days ${d > 0 ? 'later' : 'earlier'}`}</td></tr>; })}</tbody>
         </table>
-        <p>{ru ? 'Настоящие аппараты летят быстрее или медленнее половины эллипса, поэтому дни не совпадают точно. Но все старты попадают в те же сезоны, примерно раз в 26 месяцев.' : 'Real spacecraft fly a little faster or slower than half an ellipse, so the days do not match exactly. But every launch falls into the same season, about once in 26 months.'} <WhyChip claims={['space-window']} line={ru ? 'Проверка по настоящим стартам' : 'Checked with real launches'} lang={s.lang} /></p>
+        <p>{ru ? 'Настоящие аппараты летят быстрее или медленнее половины эллипса, поэтому дни не совпадают точно. Но все старты попадают в те же сезоны, примерно раз в 26 месяцев.' : 'Real spacecraft fly a little faster or slower than half an ellipse, so the days do not match exactly. But every launch falls into the same season, about once in 26 months.'} <WhyChip claims={['space-window']} line={ru ? 'Проверка по настоящим стартам' : 'Checked with real launches'} lang={s.lang} links={links} /></p>
         <p><small>{ru ? 'Программы и данные' : 'Software and data'}: Astronomy Engine (Don Cross, MIT), d3-celestial (Olaf Frohn, BSD-3), Natural Earth (public domain), NASA Planetary Fact Sheets, JPL DE421. {ru ? 'NASA не участвует в этой игре и не одобряет её.' : 'NASA does not take part in this game and does not endorse it.'}</small></p>
       </div>
     </div>

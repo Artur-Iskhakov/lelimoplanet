@@ -86,7 +86,7 @@ function start(stars: ArrayBuffer) {
   const topDown = () => view.go('sun', { dist: 9.6e8, el: 1.55, az: -Math.PI / 2 });
   function nowTime() { S.fast = false; S.live = true; view.spin = true; view.setTime(wall()); }
   function showDay() { // the map on the chosen launch day; the hint shows the path and where Mars will be
-    view.setTime(game.launchMs); view.part = S.part = 0;
+    view.spin = true; view.setTime(game.launchMs); view.part = S.part = 0;
     view.flight = game.mars.hint ? plan(game.launchMs) : null; view.ghost = game.mars.hint; paint();
   }
 
@@ -106,7 +106,7 @@ function start(stars: ArrayBuffer) {
       if (game.mode !== 'visit') return;
       sound.touch(); fly(w);
       const medal = game.visit(w); say(HELLO[w]);
-      if (medal) { won('visit'); later(6500, () => say('visitDone', 'good')); }
+      if (medal) { won('visit'); later(6500, () => { if (S.world === w) say('visitDone', 'good'); }); }
     },
     overview() { S.world = null; overview(); paint(); },
     zoom(k) { view.zoom(k); paint(); },
@@ -137,7 +137,7 @@ function start(stars: ArrayBuffer) {
       if (flying) return;
       if (game.mars.landed) game.setDay(game.mars.day);
       const f = game.launch(); if (!f) return;
-      flying = true; sound.zap(); view.flight = f; view.part = S.part = 0; say('marsFly');
+      flying = true; view.spin = false; sound.zap(); view.flight = f; view.part = S.part = 0; say('marsFly');
     },
     marsRetry() { game.setDay(game.mars.day); showDay(); say(game.mars.hint ? 'marsHint' : 'marsStart'); },
     lang() { S.lang = S.lang === 'en' ? 'ru' : 'en'; document.documentElement.lang = S.lang; try { localStorage.setItem('neuro.lang', S.lang); } catch { /* private mode */ } say(S.line, S.say); },
@@ -190,7 +190,7 @@ function start(stars: ArrayBuffer) {
   mount(S, api, $('ui'));
   const measure = () => {
     const box = (q: string) => document.querySelector(q)?.getBoundingClientRect(), side = box('.sm-side'), bot = box('.sm-bottom'), top = box('.sm-top'), wide = innerWidth > 760 || innerHeight <= 480;
-    view.inset = { left: 0, right: side?.width && wide ? innerWidth - side.left : 0, bottom: bot ? innerHeight - bot.top : 0, top: Math.max(top?.bottom ?? 0, side?.width && !wide ? side.bottom : 0, !wide && game.mode !== 'visit' ? box('.sm-plate')?.bottom ?? 0 : 0) };
+    view.inset = { left: 0, right: side?.width && wide ? innerWidth - side.left : 0, bottom: bot ? innerHeight - bot.top : 0, top: Math.max(top?.bottom ?? 0, side?.width && !wide ? side.bottom : 0, !wide ? box('.sm-plate')?.bottom ?? 0 : 0) };
   };
 
   // ---- the loop

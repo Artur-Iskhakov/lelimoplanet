@@ -167,10 +167,11 @@ function labStats(lab: LabDef, L: NonNullable<ReturnType<typeof useUI>['you']>['
   return { nodes, states, total: nodes.length, done: states.filter(x => x === 'done').length, topics: topics.length, mastery, open: states.includes('open'), running: states.includes('running') };
 }
 
+const SPECIAL_NAME: Record<LabDef['special'][number], string> = { arcade: '⚡ Arcade', neurolab: '🪰 Fly brain', spacemap: '🚀 Space Map' };
 function LabCard({ lab }: { lab: LabDef }) {
   const L = useUI().you!.learn;
   const st = labStats(lab, L);
-  const extra = lab.special.map(x => (x === 'arcade' ? '⚡ Arcade' : '🪰 Fly brain'));
+  const extra = lab.special.map(x => SPECIAL_NAME[x]);
   const hot = st.open || st.running;
   const say = labSpeech(lab.id, lab.name);
   const dwell = useRef<null | (() => void)>(null);

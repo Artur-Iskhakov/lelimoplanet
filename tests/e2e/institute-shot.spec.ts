@@ -50,6 +50,7 @@ test('Molly Institute hub and Neuroscience Lab', async ({ page }) => {
     await expect(page.locator('#lab .lab-title small')).toContainText('Prof. Molly Institute of Science & Discovery');
     await expect(hub.locator('.labcard')).toHaveCount(8);
     await expect(hub.locator('.labcard .ln')).toHaveText(['Energy Lab', 'Chemistry Lab', 'Life Sciences Lab', 'Neuroscience Lab', 'Physics Lab', 'Math & Engineering Lab', 'Space Lab', 'Strategy & Invention Lab']);
+    await expect(hub.locator('.labcard[data-lab="space"]')).toContainText('Space Map'); // J4
     await expect(page.locator('#lab .review')).toBeVisible(); // institute-wide: the daily review sits above the labs
     await expect(hub.locator('.labcard[data-lab="energy"]')).toHaveClass(/hot/); // research running
     await expect(hub.locator('.labcard[data-lab="life"]')).toHaveClass(/hot/); // How Plants Grow is affordable now

@@ -81,7 +81,7 @@ button:focus-visible, input:focus-visible, .sm-about:focus-visible { outline: 3p
 .sm-tries { display: flex; flex-direction: column; justify-content: center; gap: 6px; padding: 0 4px; }
 .sm-tries i { width: 15px; height: 15px; border-radius: 50%; border: 3px solid #8fb3e6; } .sm-tries i.hit { background: var(--gold); border-color: var(--gold); } .sm-tries i.did { background: #8fb3e6; }
 
-.sm-toast { position: absolute; left: 16px; right: 16px; top: 100px; margin: 0 auto; width: fit-content; max-width: 560px; padding: 12px 20px; border-radius: 16px; border: 2px solid var(--gold); background: #1c1a10; font-size: 18px; text-align: center; }
+.sm-toast { position: absolute; left: 16px; right: 16px; top: 100px; margin: 0 auto; width: fit-content; max-width: 560px; z-index: 3; padding: 12px 20px; border-radius: 16px; border: 2px solid var(--gold); background: #1c1a10; font-size: 18px; text-align: center; }
 .sm-won { position: absolute; left: 50%; top: 42%; width: 170px; height: 170px; margin: -85px; display: grid; place-items: center; border-radius: 50%; background: #17315a; border: 9px solid var(--gold); animation: sm-pop 2.6s ease both; }
 .sm-won svg { width: 104px; height: 104px; }
 .sm-about { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; background: rgba(2, 6, 14, 0.72); pointer-events: auto; }
@@ -114,6 +114,7 @@ button:focus-visible, input:focus-visible, .sm-about:focus-visible { outline: 3p
 @media (max-width: 760px) and (max-height: 660px) { .sm-view { top: 208px; } .sm-view .sm-ic { width: 44px; height: 44px; } .sm-view { gap: 3px; display: grid; grid-template-columns: 44px 44px; } .sm-fact.sm-light small:last-child { display: none; } .sm-plate { max-width: 128px; font-size: 12px; } .sm-jump { bottom: 214px; } }
 /* a phone on its side */
 @media (max-height: 480px) {
+  .sm-won { width: 110px; height: 110px; margin: -55px; top: 50%; } .sm-won svg { width: 64px; height: 64px; }
   .sm-top { top: 6px; left: 6px; right: 6px; flex-wrap: nowrap; gap: 6px; } .sm-modes { order: 0; width: auto; gap: 4px; } .sm-mode { flex: none; min-width: 56px; min-height: 50px; padding: 3px 5px; font-size: 12px; } .sm-mode svg:first-child { width: 25px; height: 25px; } .sm-tools { gap: 3px; margin-left: 0; } .sm-top .sm-ic { width: 44px; height: 44px; }
   .sm-plate { top: 62px; left: 6px; max-width: 178px; font-size: 12px; padding: 4px 8px; } .sm-date { font-size: 13px; }
   .sm-view { top: 128px; left: 6px; flex-direction: row; gap: 3px; } .sm-view .sm-ic { width: 44px; height: 44px; }

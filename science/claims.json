@@ -1696,12 +1696,12 @@
   },
   {
     "id": "space-facts",
-    "claim": "Size, gravity, length of a day and a year, and average temperature of the Sun, the planets, the Moon and Pluto on the cards of the Space Map.",
+    "claim": "Size, gravity, length of a day and a year, and average temperature of the Sun, the planets, the Moon and Pluto on the cards of the Space Map; also the drawn widths of Saturn's main rings, the sizes of Jupiter's four big moons, and the tilt and turn of each world.",
     "label": "REAL",
     "source_url": "https://nssdc.gsfc.nasa.gov/planetary/factsheet/index.html",
-    "source_title": "NASA Planetary Fact Sheet - Metric (D.R. Williams, NSSDC, NASA Goddard); Sun Fact Sheet; Pluto Fact Sheet (gravity 0.62 m/s²)",
+    "source_title": "NASA Planetary Fact Sheet - Metric (D.R. Williams, NSSDC, NASA Goddard); Sun Fact Sheet; Pluto Fact Sheet (gravity 0.62 m/s²); Saturn rings: https://nssdc.gsfc.nasa.gov/planetary/factsheet/satringfact.html; Jupiter moons: https://nssdc.gsfc.nasa.gov/planetary/factsheet/joviansatfact.html; tilt and turn: IAU WGCCRE 2015 report, as computed by Astronomy Engine RotationAxis (Earth: its own precession and nutation model)",
     "checked_at": "2026-12-30",
-    "simplification": "Rounded. Size is the width at the equator. One day is from noon to noon. For the giant planets gravity and temperature are at the height where the air pressure is 1 bar, because they have no ground. The Sun: temperature of its visible surface.",
+    "simplification": "Rounded. Size is the width at the equator. One day is from noon to noon. For the giant planets gravity and temperature are at the height where the air pressure is 1 bar, because they have no ground. The Sun: temperature of its visible surface. Only the C, B and A rings are drawn. While time runs fast the worlds do not spin.",
     "fiction_justification": null,
     "where": [
       "client/src/space/text.ts#jumpWeak",
@@ -1768,8 +1768,8 @@
     "id": "space-hello",
     "claim": "One simple true sentence about each of the eleven worlds (for example: Venus is the hottest planet, Uranus spins lying on its side, Pluto is a dwarf planet smaller than our Moon).",
     "label": "REAL",
-    "source_url": "https://science.nasa.gov/solar-system/",
-    "source_title": "NASA Science: Solar System Exploration, pages of the Sun, the planets, the Moon and Pluto; numbers: NASA Planetary Fact Sheet (Venus 464 °C, Uranus tilt 97.8°, Pluto 2,376 km, Moon 3,475 km)",
+    "source_url": "https://science.nasa.gov/solar-system/planets/",
+    "source_title": "NASA Science: planets overview https://science.nasa.gov/solar-system/planets/ (Mercury, Neptune); https://science.nasa.gov/venus/venus-facts/; https://science.nasa.gov/earth/facts/; https://science.nasa.gov/moon/moon-walkers/; https://science.nasa.gov/mars/facts/; https://science.nasa.gov/jupiter/jupiter-facts/; https://science.nasa.gov/saturn/facts/; https://science.nasa.gov/uranus/; https://science.nasa.gov/dwarf-planets/pluto/facts/; numbers: NASA Planetary Fact Sheet",
     "checked_at": "2026-12-30",
     "simplification": "Strictly, the Sun and the planets go around their common centre of mass, which is in or near the Sun. Twelve people walked on the Moon in 1969-1972 (Apollo).",
     "fiction_justification": null,
@@ -1819,7 +1819,7 @@
     "claim": "Real rockets to Mars leave in a special season that comes about every 26 months. Eleven real launches from 1975 to 2020 all lie within 45 days of the best day of our simple model.",
     "label": "REAL",
     "source_url": "https://nssdc.gsfc.nasa.gov/planetary/chronology_mars.html",
-    "source_title": "NASA NSSDC: Chronology of Mars Exploration (launch dates); best day: own calculation, tested in tests/space/flight.test.ts",
+    "source_title": "NASA NSSDC: Chronology of Mars Exploration (launch dates); 26 months: NASA Science, Mars Mission Timeline, https://science.nasa.gov/planetary-science/programs/mars-exploration/mission-timeline/; best day: own calculation, tested in tests/space/flight.test.ts",
     "checked_at": "2026-12-30",
     "simplification": "Real spacecraft use faster or slower paths than half an ellipse, and rockets with plenty of fuel can leave a little outside the best season.",
     "fiction_justification": null,
@@ -1854,6 +1854,7 @@
     "simplification": null,
     "fiction_justification": null,
     "where": [
+      "client/src/space/text.ts#marsHit",
       "client/src/space/text.ts#ABOUT"
     ],
     "needs_human_review": false,
@@ -1870,6 +1871,36 @@
     "fiction_justification": "Leo Planet and its moon belong to the story of the game. They are kept off the map so that made-up worlds are never mixed with real ones.",
     "where": [
       "client/src/space/text.ts#ABOUT"
+    ],
+    "needs_human_review": false,
+    "notes": "J4 Space Map (docs/specs/space-map.md)"
+  },
+  {
+    "id": "space-sun-eyes",
+    "claim": "Looking straight at the real Sun can hurt your eyes.",
+    "label": "REAL",
+    "source_url": "https://science.nasa.gov/eclipses/future-eclipses/eclipse-2024/safety/",
+    "source_title": "NASA Science: Total Solar Eclipse Safety (it is not safe to look directly at the bright Sun without specialized eye protection for solar viewing)",
+    "checked_at": "2026-12-30",
+    "simplification": "Only special solar filters make it safe. The Sun on the screen is a picture and is harmless.",
+    "fiction_justification": null,
+    "where": [
+      "client/src/space/text.ts#HELLO"
+    ],
+    "needs_human_review": false,
+    "notes": "J4 Space Map (docs/specs/space-map.md)"
+  },
+  {
+    "id": "space-suit",
+    "claim": "Real astronauts need a spacesuit on other worlds.",
+    "label": "REAL",
+    "source_url": "https://www.nasa.gov/learning-resources/for-kids-and-students/what-is-a-spacesuit-grades-5-8/",
+    "source_title": "NASA: What Is a Spacesuit? (Grades 5-8)",
+    "checked_at": "2026-12-30",
+    "simplification": "A suit gives oxygen and pressure and protects from heat, cold and dust. On Venus (464 °C, 92 times the air pressure of Earth) no suit of today would be enough.",
+    "fiction_justification": null,
+    "where": [
+      "client/src/space/text.ts#jumpStart"
     ],
     "needs_human_review": false,
     "notes": "J4 Space Map (docs/specs/space-map.md)"
