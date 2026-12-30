@@ -28,7 +28,7 @@ def vstack(ims, pad=0):
     return out
 
 
-# 1. concept | v3 | v2, same height. The renders frame the figure at 1/1.06 of the image height, feet at the same line.
+# 1. first concept (face, hair, coat) | v3 | approved outfit sheet, same height. The renders frame the figure at 1/1.06 of the image height, feet at the same line.
 H = 1024
 con = Image.open(CONCEPT_FRONT).convert("RGB")
 fig = 970.0                                   # concept figure height in px (rows 23..993)
@@ -37,7 +37,11 @@ cw = con.resize((int(1024 * k), int(1024 * k)), Image.LANCZOS)
 canvas = Image.new("RGB", (620, H), tuple(np.asarray(con)[5, 5]))
 feet_row = H / 2 + (H / 1.06) / 2             # render: figure centred vertically
 canvas.paste(cw, (int(310 - CON_X0 * k), int(feet_row - 993 * k)))
-sheet = hstack([label(canvas, "concept (canon, Gemini) front"), label(L("front.png"), "Molly v3 (LOD0), neutral light"), label(L("v2front.png"), "Molly v2 (procedural)")], 4)
+osh = Image.open(OUTFIT_FRONT).convert("RGB")      # figure rows 20..1058 of the crop, centre column 281
+k2 = (H / 1.06) / 1038.0
+ocan = Image.new("RGB", (620, H), tuple(np.asarray(osh)[5, 5]))
+ocan.paste(osh.resize((int(osh.size[0] * k2), int(osh.size[1] * k2)), Image.LANCZOS), (int(310 - 281 * k2), int(feet_row - 1058 * k2)))
+sheet = hstack([label(canvas, "face, hair, coat: 03_molly_A (canon face)"), label(L("front.png"), "Molly v3 (LOD0), neutral light"), label(ocan, "outfit: round4/03_molly_turn_v2 (approved)")], 4)
 sheet.save(os.path.join(O, "molly_v3_vs_concept.png"))
 
 # 2. turntable LOD0 / LOD1

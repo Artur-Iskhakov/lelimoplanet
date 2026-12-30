@@ -242,3 +242,16 @@ SHOE_Z = -0.449                      # below this height everything is shoe: pai
 SLEEVE = ((0.095, 0.02, 0.175), (0.197, 0.005, -0.028), 0.68, 0.078)   # arm axis (her left; mirrored for the right), end of the white sleeve, radius
 # the concept's own star (and its glow) must not be projected: the model has a star mesh. (view, x, y, radius) in picture px
 STAR_SKIP = (446, 356, 36)           # front view; in the side views the star is found by its colour
+
+# ---- outfit (s3b): the approved sheet round4/03_molly_turn_v2.jpg, front view (input/molly_turn_v2_front.png = crop 90,30 .. 660,1110)
+OUTFIT_FRONT = os.path.join(INPUT, "molly_turn_v2_front.png")
+OUTFIT_PATCH = dict(polo=(250, 470, 310, 540), legging=(210, 820, 235, 900), sock=(205, 955, 220, 975), shoe=(175, 1025, 195, 1040))   # colour samples (x0, y0, x1, y1)
+POLO_FIT = (1110.0, 281.0, 315.0, 0.2115)    # px per raw unit, centre column, row and height of the collar notch: the polo of sheet and model line up
+POLO_HEM_Z = -0.0345                         # lower edge of the polo's waistband
+CREST_SHEET = (322, 403, 30)                 # the sheet's crest with pseudo-text (x, y, radius): not projected
+CREST = (303, 400, 18)                       # our crest without letters, moved toward the middle so the coat does not cut it
+COLLAR_Z = 0.226                             # height of the collar edge on the front of the neck
+SOCK_Z = -0.400                              # leggings end, short white sock begins
+SOLE_Z = -0.4835
+LACES, LACE_W = (-0.0600, -0.0525, -0.0450), 0.0072
+STRAP = (-0.0350, -0.0215)
