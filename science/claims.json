@@ -1476,7 +1476,8 @@
     "where": [
       "client/src/worm/text.ts#sub",
       "client/src/worm/text.ts#mapStart",
-      "client/src/worm/text.ts#ABOUT"
+      "client/src/worm/text.ts#ABOUT",
+      "client/src/worm/text.ts#DUEL_TELL"
     ],
     "needs_human_review": false,
     "notes": "J2 Worm Lab (docs/specs/worm-lab.md)"
@@ -1653,11 +1654,13 @@
     "source_url": null,
     "source_title": null,
     "checked_at": "2026-12-29",
-    "simplification": "Three laser experiments or two solved mysteries can pay Molly Stars; a wrong guess pays the same. No animal is used.",
+    "simplification": "Three laser experiments, two solved mysteries or two smell lessons can pay Molly Stars; a wrong guess pays the same. No animal is used.",
     "fiction_justification": null,
     "where": [
       "client/src/worm/text.ts#laserSafe",
-      "client/src/worm/game.ts"
+      "client/src/worm/text.ts#smellStart",
+      "client/src/worm/game.ts",
+      "client/src/worm/text.ts#smellEat"
     ],
     "needs_human_review": false,
     "notes": "J2 Worm Lab (docs/specs/worm-lab.md)"
@@ -1904,5 +1907,100 @@
     ],
     "needs_human_review": false,
     "notes": "J4 Space Map (docs/specs/space-map.md)"
+  },
+  {
+    "id": "worm-smell-learning",
+    "claim": "A worm that eats bacteria that make it ill learns to stop going to their smell.",
+    "label": "REAL",
+    "source_url": "https://doi.org/10.1038/nature04216",
+    "source_title": "Zhang Y., Lu H. & Bargmann C.I. (2005) Pathogenic bacteria induce aversive olfactory learning in Caenorhabditis elegans. Nature 438:179-184; Ha H., Hendricks M., Shen Y., Gabel C.V., Fang-Yen C., Qin Y., Colon-Ramos D., Shen K., Samuel A.D.T. & Zhang Y. (2010) Functional organization of a neural network for aversive olfactory learning in Caenorhabditis elegans. Neuron 68:1173-1186",
+    "checked_at": "2026-12-30",
+    "simplification": "The food that makes worms ill is the germ Pseudomonas aeruginosa PA14; the everyday food is E. coli OP50. In Ha et al. untrained worms preferred the smell of PA14 a little; in the two-choice test of Zhang et al. they liked both about equally. After 4 hours with PA14 (Zhang et al.) adult worms preferred OP50; after 4 to 6 hours (Ha et al.) they no longer preferred PA14. In the game the lesson takes seconds, and 'tummy ache' is a picture for an infected gut.",
+    "fiction_justification": null,
+    "where": [
+      "client/src/worm/text.ts#bothPlain",
+      "client/src/worm/text.ts#smellSaw",
+      "client/src/worm/text.ts#smellTeach",
+      "client/src/worm/text.ts#smellLearned",
+      "client/src/worm/text.ts#duelDone",
+      "client/src/worm/text.ts#DUEL_TELL",
+      "client/src/worm/text.ts#ABOUT"
+    ],
+    "needs_human_review": false,
+    "notes": "J2 Worm Lab part 2 (docs/specs/worm-lab.md section 7)"
+  },
+  {
+    "id": "worm-smell-cells",
+    "claim": "Worms smell the two foods with the cells AWB and AWC. The cells ADF (serotonin) and RIA are needed to learn from the bad food.",
+    "label": "REAL",
+    "source_url": "https://doi.org/10.1016/j.neuron.2010.11.025",
+    "source_title": "Ha H., Hendricks M., Shen Y., Gabel C.V., Fang-Yen C., Qin Y., Colon-Ramos D., Shen K., Samuel A.D.T. & Zhang Y. (2010) Functional organization of a neural network for aversive olfactory learning in Caenorhabditis elegans. Neuron 68:1173-1186; Zhang Y., Lu H. & Bargmann C.I. (2005) Pathogenic bacteria induce aversive olfactory learning in Caenorhabditis elegans. Nature 438:179-184",
+    "checked_at": "2026-12-30",
+    "simplification": "'Nose', 'teacher' and 'link' are picture words. In laser experiments worms without AWB lost both the preference and the learning; without RIA they kept the preference but did not learn; without ADF they did not learn and the preference became somewhat weaker (our model keeps it whole). AWC alone mattered less than AWB. Other cells take part too: AIY, AIB, AIZ, RIM and SMD. Serotonin made in ADF is the teaching signal (Zhang et al. 2005).",
+    "fiction_justification": null,
+    "where": [
+      "client/src/worm/text.ts#smellOff",
+      "client/src/worm/text.ts#whyNose",
+      "client/src/worm/text.ts#whyTeacher",
+      "client/src/worm/text.ts#whyLink",
+      "client/src/worm/text.ts#SMELL_NAME",
+      "client/src/worm/text.ts#ABOUT"
+    ],
+    "needs_human_review": true,
+    "notes": "J2 Worm Lab part 2 (docs/specs/worm-lab.md section 7)"
+  },
+  {
+    "id": "worm-smell-model",
+    "claim": "How many of the 20 worms go to each food is computed by a small model of ours, not recorded from real worms.",
+    "label": "MODEL",
+    "source_url": "https://doi.org/10.1016/j.neuron.2010.11.025",
+    "source_title": "Ha H., Hendricks M., Shen Y., Gabel C.V., Fang-Yen C., Qin Y., Colon-Ramos D., Shen K., Samuel A.D.T. & Zhang Y. (2010) Functional organization of a neural network for aversive olfactory learning in Caenorhabditis elegans. Neuron 68:1173-1186; wiring from Varshney et al. 2011",
+    "checked_at": "2026-12-30",
+    "simplification": "One number says how much the worms like the smell. It is 3 in 4 before the lesson and 1 in 4 after it (our choice, clearer than in real worms), with one worm more or less by luck. The lesson counts only if the route ADF to RIA to SMD is whole; the contacts on that route (31 and 69) are from the real map. The crawling of the 20 worms is an animation.",
+    "fiction_justification": null,
+    "where": [
+      "client/src/worm/text.ts#smellSaw",
+      "client/src/worm/text.ts#smellLearned",
+      "client/src/worm/text.ts#whyNose",
+      "client/src/worm/text.ts#whyTeacher",
+      "client/src/worm/text.ts#whyLink",
+      "client/src/worm/text.ts#DUEL_TELL",
+      "client/src/worm/text.ts#ABOUT",
+      "client/src/worm/smell.ts"
+    ],
+    "needs_human_review": false,
+    "notes": "J2 Worm Lab part 2 (docs/specs/worm-lab.md section 7)"
+  },
+  {
+    "id": "worm-no-eyes",
+    "claim": "C. elegans has no eyes.",
+    "label": "REAL",
+    "source_url": "https://doi.org/10.1038/nn.2155",
+    "source_title": "Ward A., Liu J., Feng Z. & Xu X.Z.S. (2008) Light-sensitive neurons and channels mediate phototaxis in C. elegans. Nat Neurosci 11:916-922",
+    "checked_at": "2026-12-30",
+    "simplification": "It has no eyes and cannot see a shape or a growing shadow, but some of its nerve cells do sense light, and it crawls away from bright light.",
+    "fiction_justification": null,
+    "where": [
+      "client/src/worm/text.ts#DUEL_TELL",
+      "client/src/worm/text.ts#ABOUT"
+    ],
+    "needs_human_review": false,
+    "notes": "J2 Worm Lab part 2 (docs/specs/worm-lab.md section 7)"
+  },
+  {
+    "id": "worm-fly-sleep",
+    "claim": "Fruit flies sleep, and young C. elegans worms have a sleep-like state each time before they change their skin.",
+    "label": "REAL",
+    "source_url": "https://doi.org/10.1038/nature06535",
+    "source_title": "Raizen D.M. et al. (2008) Lethargus is a Caenorhabditis elegans sleep-like state. Nature 451:569-572; Shaw P.J., Cirelli C., Greenspan R.J. & Tononi G. (2000) Correlates of sleep and waking in Drosophila melanogaster. Science 287:1834-1837, doi 10.1126/science.287.5459.1834",
+    "checked_at": "2026-12-30",
+    "simplification": "Scientists call it a 'sleep-like state' because brain waves cannot be measured as in people: the animal is still, reacts less, and catches up when it was kept awake.",
+    "fiction_justification": null,
+    "where": [
+      "client/src/worm/text.ts#DUEL_TELL",
+      "client/src/worm/text.ts#ABOUT"
+    ],
+    "needs_human_review": false,
+    "notes": "J2 Worm Lab part 2 (docs/specs/worm-lab.md section 7)"
   }
 ]

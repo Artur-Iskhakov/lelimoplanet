@@ -45,7 +45,7 @@ export const ACH = {
    *  (probes, not the smell the fly is in: walking into another smell must not count) */
   optoValence: 0.3,
   /** the same kind again (the server pays repeats only after the 🧠 research, max 5 ⭐ a day) */
-  repeatMs: { reflex: 600_000, memory: 180_000, tmaze: 0, apl: 0, opto: 180_000, wormlaser: 0, wormcase: 0, spacemars: 0 } as Record<NeuroKind, number>,
+  repeatMs: { reflex: 600_000, memory: 180_000, tmaze: 0, apl: 0, opto: 180_000, wormlaser: 0, wormcase: 0, wormsmell: 0, spacemars: 0 } as Record<NeuroKind, number>,
 };
 
 const REFLEX_KEYS: MotorKey[] = ['gf', 'mn9', 'groom', 'back'];

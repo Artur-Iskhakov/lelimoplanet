@@ -11,3 +11,13 @@ Not changed: dots on the nerve map stay small to look at, but a tap within 30 px
 
 **Open for a person** (`needs_human_review` in `science/claims.json`): read Table III of Chalfie et al. 1985 in the printed paper for `worm-switch-cells`
 (it was read through a text extractor), and confirm the ALM+AVM row for `worm-touch-cells` (stated in the review Bozorgmehr et al. 2013).
+
+# Part 2 (smell school, "Fly or worm?"): gate reviews, 2026-12-30
+
+| Gate | Verdict | What changed because of it |
+|---|---|---|
+| science-gate | PASS WITH FIXES | Nose off = "they like both foods the same" (sensing or learning is open in Ha et al.); no "almost all"; "not real size" on the page; no moon over the worm; sleep-like state, light sense and the weaker preference without ADF are told to grown-ups; exact training times; no unsourced midday rest |
+| safety-gate | PASS WITH FIXES | "computer worms: nobody is hurt" at the tummy ache; "Feed the worms" button; softer lesson question; calm mode caps the glow of the smell card |
+| code-reviewer | fix before merge | worms with a part switched off now choose before the lesson too (the old "Before" bar came from other worms), with tests; a plain answer when the fly model did not load |
+
+**Open for a person:** `worm-smell-cells` (Ha et al. 2010 was read through a text extractor).

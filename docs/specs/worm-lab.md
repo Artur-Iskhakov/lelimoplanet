@@ -1,6 +1,6 @@
 # 🪱 Worm Lab (J2): the real wiring of C. elegans
 
-Status: slice 1 built 2026-12-29. Page: `/wormlab.html`, opened from the Neuro Lab page of the Molly Institute.
+Status: slice 1 built 2026-12-29; smell school and "Fly or worm?" (section 7) built 2026-12-30. Page: `/wormlab.html`, opened from the Neuro Lab page of the Molly Institute.
 
 ## 1. Why
 The fly brain has about 140,000 cells: a child can watch it but not hold it in the head. *C. elegans* has 302, every one has a
@@ -43,8 +43,30 @@ The game never asks about these single cells: its four groups are the ones where
 - Stars go to the game tab over the existing `leo-neuro` BroadcastChannel. New kinds: `GAME_VERSION` 42.
 - `brain.ts`, `body.ts`, `game.ts` are pure and unit-tested; `tests/e2e/wormlab.spec.ts` plays all four activities by clicks.
 
-## 6. Later (not in this slice)
-- Smell and learning: the worm learns to avoid a smell (compare with Fly School).
-- "Fly or worm?": the same touch in two brains side by side.
-- Habituation: the real worm gets used to repeated touches; ours does not yet.
-- A worm terrarium at the player's base.
+## 6. Later (not built)
+- Habituation: the real worm gets used to repeated touches; the lab worm does not. Planned for the terrarium (section 8).
+
+## 7. Part 2: smell school and "Fly or worm?" (2026-12-30)
+Goal: the child sees that 302 cells are enough to **learn**, finds out which parts are needed for it, and compares two animals.
+
+| Activity | Doing | Done when | Molly Stars |
+|---|---|---|---|
+| Smell school | 20 small worms choose between a purple and a green food → they taste the purple one and feel ill → **say where most will go** → look. Then new worms: switch off Nose, Teacher or Link, let these worms choose first, and give the same lesson | 2 lessons, the second with a part off; a wrong guess counts the same | kind `wormsmell` |
+| Fly or worm? | 4 questions, pick fly / both / worm: who jumps from a shadow, who has fewer nerve cells, who remembers a bad smell, who can sleep | all 4 answered, right or wrong | no |
+
+**Real:** which cells are needed and what goes missing without them (Zhang, Lu & Bargmann 2005; Ha et al. 2010). The contacts ADF→RIA (31) and RIA→head-turning SMD (69) are on the Varshney map.
+**Model (`client/src/worm/smell.ts`):** one number for "likes the smell", 3 in 4 before and 1 in 4 after a lesson; the lesson counts only if the route Teacher → Link → head turn is whole. The numbers are ours and clearer than in real worms; the page says so.
+
+| Off | Real worm (Ha et al. 2010) | Our model |
+|---|---|---|
+| nothing | prefers PA14 a little; after training no longer | 15 of 20, then 5 of 20 (±1) |
+| Nose (AWB + AWC) | AWB off: no preference, no learning; AWC off: similar but weaker. Both off together is our model | half and half, always |
+| Teacher (ADF) | no learning; preference somewhat weaker | no learning; preference whole |
+| Link (RIA) | preference kept, no learning | the same |
+
+**Fly or worm:** the smell question runs two live models: the fly's learning centre (`client/src/neuro/mushroom.ts` on `neuro/mb.json`, loaded only when the activity opens) and the worm's smell route. The other three are drawings of known facts. A touch round was left out: our fly has no gentle body-touch reflex to compare with.
+
+Acceptance: `tests/worm/smell.test.ts` (every row above for 39 seeds, both models learn), `tests/e2e/wormlab.spec.ts` (all six by clicks, axe, 5 screen sizes, EN and RU). `GAME_VERSION` 44 (new star kind).
+Out of scope: long memory over days, odour gradients, real chemotaxis (pirouettes).
+
+## 8. Next: a worm terrarium at the player's base (own pull request, after the playtest of 2 January)

@@ -4,7 +4,17 @@
 - **New page in the Space Lab of the Molly Institute: 🚀 Space Map.** The Sun, eight planets, the Moon and Pluto stand where they really are today. **Fly** to any of them and see its size, day, year and temperature. **Real size:** guess how far Earth is from a football Sun, then see how empty space is. **Jump** on the Moon, Mars, Mercury, Venus or Pluto, in real time. **To Mars!** Choose a launch day and try to meet Mars: the flight takes about 8 to 9 months, and Mars does not wait.
 - Distances are never squeezed. A plate always says how many times bigger the planets are drawn. The "For grown-ups" page says what is real, what is a drawing and what is a model, and compares our launch days with 11 real launches.
 - The first meeting with Mars pays Molly Stars, by the same rules as Neuro Lab. English and Russian, calm mode, read aloud, works on a phone.
+- Protocol change: one new experiment kind, `GAME_VERSION` 45 (refresh the page once).
+
+## Unreleased: Worm Lab part 2, smell school and "Fly or worm?" (J2)
+- **Smell school:** 20 small computer worms choose between two foods. The purple one gives them a tummy ache. Say where they will go next, and look! Then switch off their Nose, Teacher or Link cells and see if they can still learn.
+- **Fly or worm?** Two animals side by side and four questions: who jumps, who has fewer nerve cells, who learns, who sleeps. In the smell question our fly model and our worm model really get a lesson.
+- Two smell lessons can pay Molly Stars, by the same rules as before. English and Russian.
 - Protocol change: one new experiment kind, `GAME_VERSION` 44 (refresh the page once).
+
+## Unreleased: a bright Institute, a clear view at the Levi Shop
+- **The Molly Institute is bright inside,** and no pillar stands in the picture: you see the giant fly, the lab and the brain screen next to the lab list.
+- **The camera no longer hides under the roof of the Levi Shop.** Turn away from the shop, next to it or at its counter, and the camera comes close behind you; look down from high up and the roof no longer covers you. A shop pillar between you and the camera turns see-through. No protocol change.
 
 ## Unreleased: quick chat, ready phrases instead of typing (E9)
 - **Press Enter and pick a phrase with a picture:** Hi! Follow me! Help me, please! There are 12 of them; click one or press its key (1 to 9, 0, - and =). There is no typed chat any more. (Players still choose their own callsign and clan name, and a linked parent can still type a weekly reward.)

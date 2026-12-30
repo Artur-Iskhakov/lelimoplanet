@@ -5,7 +5,7 @@
 import { isFlyStage, type FlyPetView, type FlyStage, type FlyWhy } from './flypet';
 import { tmValid, type TmKind } from './telemetry';
 
-export const NEURO_KINDS = ['reflex', 'memory', 'tmaze', 'apl', 'opto', 'wormlaser', 'wormcase', 'spacemars'] as const;
+export const NEURO_KINDS = ['reflex', 'memory', 'tmaze', 'apl', 'opto', 'wormlaser', 'wormcase', 'wormsmell', 'spacemars'] as const;
 export type NeuroKind = (typeof NEURO_KINDS)[number];
 export const isNeuroKind = (k: unknown): k is NeuroKind => typeof k === 'string' && (NEURO_KINDS as readonly string[]).includes(k);
 
@@ -36,6 +36,7 @@ export const NEURO_LABEL: Record<NeuroKind, { en: string; ru: string }> = {
   apl: { en: '🧪 APL experiment: brake on AND off', ru: '🧪 Опыт APL: тормоз вкл. и выкл.' },
   opto: { en: '💡 Optogenetics changed the fly', ru: '💡 Оптогенетика изменила муху' },
   wormlaser: { en: '🔦 Three laser experiments on the worm model', ru: '🔦 Три опыта с лазером на модели червя' },
+  wormsmell: { en: '👃 Worms had a smell lesson, twice', ru: '👃 Два урока запахов для червей' },
   wormcase: { en: '🔎 Two worm mysteries solved', ru: '🔎 Две загадки червя решены' },
   spacemars: { en: '🚀 The rocket met Mars', ru: '🚀 Ракета встретилась с Марсом' },
 };
@@ -67,7 +68,7 @@ export function neuroAward(S: NeuroState, kind: NeuroKind, hasNode: boolean, day
 }
 
 /** Which lab page a kind comes from (🪱 Worm Lab: docs/specs/worm-lab.md, 🚀 Space Map: docs/specs/space-map.md). */
-export const labOf = (kind: NeuroKind) => (kind === 'spacemars' ? '🚀 Space Map' : kind === 'wormlaser' || kind === 'wormcase' ? '🪱 Worm Lab' : '🪰 Neuro Lab');
+export const labOf = (kind: NeuroKind) => (kind === 'spacemars' ? '🚀 Space Map' : kind.startsWith('worm') ? '🪱 Worm Lab' : '🪰 Neuro Lab');
 
 /** The line the player sees (game toast + Neuro Lab toast). */
 export function neuroText(kind: NeuroKind, a: NeuroAward): string {

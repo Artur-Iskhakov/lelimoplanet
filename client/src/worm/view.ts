@@ -5,7 +5,9 @@
 import * as THREE from 'three';
 import { POINTS, DISH_R, type WormBody } from './body';
 import { classOf, TEAM_BACK, TEAM_FWD, type WormBrain, type WormData } from './brain';
+import { CROWD_FIT, CrowdView } from './crowdView';
 import type { End } from './game';
+import type { SmellLesson } from './smell';
 
 const L = 10;                 // world units per body length
 const UM = L / 822;           // world units per µm (822 µm = nose to tail in the data)
@@ -57,9 +59,13 @@ export class WormView {
   /** free screen space on the right (px) covered by the side panel, and at the bottom */
   inset = { right: 0, bottom: 0, top: 0 };
   calm = false;
+  /** what lies on the dish: the big worm with its nerve cells, the 20 small worms, or nothing (fly or worm?) */
+  stage: 'worm' | 'crowd' | 'empty' = 'worm';
+  private readonly big = new THREE.Group(); private readonly crowd = new CrowdView(); private readonly smell: SmellLesson;
   private readonly data: WormData; private readonly brain: WormBrain; private readonly body: WormBody; private readonly canvas: HTMLCanvasElement;
 
-  constructor(canvas: HTMLCanvasElement, data: WormData, brain: WormBrain, body: WormBody, quality: 'high' | 'low') {
+  constructor(canvas: HTMLCanvasElement, data: WormData, brain: WormBrain, body: WormBody, smell: SmellLesson, quality: 'high' | 'low') {
+    this.smell = smell;
     this.canvas = canvas; this.data = data; this.brain = brain; this.body = body;
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: quality === 'high', powerPreference: 'high-performance' });
     this.renderer.setPixelRatio(quality === 'high' ? Math.min(2, devicePixelRatio || 1) : 1);
@@ -70,14 +76,14 @@ export class WormView {
     this.actTex = new THREE.DataTexture(this.act, N, 1, THREE.RGBAFormat, THREE.FloatType);
     this.uni = { pose: { value: this.poseTex }, act: { value: this.actTex }, fat: { value: FAT }, res: { value: new THREE.Vector2(1, 1) }, px: { value: 1 } };
     this.scene.add(this.makeDish());
-    this.trail = this.makeTrail(); this.scene.add(this.trail);
+    this.trail = this.makeTrail(); this.big.add(this.trail); this.scene.add(this.big, this.crowd.group);
     // inside → outside: gut and throat, nerve cells, skin
-    this.scene.add(this.makeTube(0.145, 0.9, t => radius(t) * 0.5, 0xc98a4b, 0.34, 0.12, 2));
-    this.scene.add(this.makeTube(0.012, 0.145, t => { // throat (pharynx): two round bulbs
+    this.big.add(this.makeTube(0.145, 0.9, t => radius(t) * 0.5, 0xc98a4b, 0.34, 0.12, 2));
+    this.big.add(this.makeTube(0.012, 0.145, t => { // throat (pharynx): two round bulbs
       const g = (c: number, w: number) => Math.exp(-(((t - c) / w) ** 2)); return 7 + 12 * g(0.083, 0.02) + 15 * g(0.127, 0.014);
     }, 0xe58a9c, 0.42, 0.18, 2));
-    this.scene.add(this.makeFibres(data), this.makeSomas(data));
-    this.scene.add(this.makeTube(0, 1, radius, 0x9fd8ff, 0.10, 0.62, 6));
+    this.big.add(this.makeFibres(data), this.makeSomas(data));
+    this.big.add(this.makeTube(0, 1, radius, 0x9fd8ff, 0.10, 0.62, 6));
     this.hair = this.makeHair(); this.scene.add(this.hair);
     this.beam = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.12, 9, 12, 1, true), new THREE.MeshBasicMaterial({ color: 0x7dffb0, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
     this.beam.position.y = 4.5; this.beam.visible = false; this.beam.renderOrder = 8; this.scene.add(this.beam);
@@ -253,6 +259,14 @@ export class WormView {
 
   // ------------------------------------------------------------------ frame
   frame(dt: number) {
+    this.big.visible = this.stage === 'worm'; this.crowd.group.visible = this.stage === 'crowd';
+    if (this.stage !== 'worm') {
+      this.hair.visible = this.beam.visible = false; (this.ring.material as THREE.MeshBasicMaterial).opacity = 0;
+      if (this.stage === 'crowd') this.crowd.frame(this.smell.crowd, this.smell.step === 'eating' || this.smell.step === 'guess', dt);
+      this.moveCamera(dt, 0, 0, 0, 0);
+      this.renderer.render(this.scene, this.camera);
+      return;
+    }
     const B = this.body, D = this.poseData, n = POINTS - 1;
     this.straight += ((this.wantStraight ? 1 : 0) - this.straight) * Math.min(1, dt * 4);
     if (Math.abs((this.wantStraight ? 1 : 0) - this.straight) < 0.001) this.straight = this.wantStraight ? 1 : 0;
@@ -306,10 +320,11 @@ export class WormView {
   }
   private moveCamera(dt: number, mx: number, mz: number, ex: number, ez: number) {
     const W = this.canvas.clientWidth || 1, H = this.canvas.clientHeight || 1, tan = Math.tan((this.camera.fov * Math.PI) / 360);
-    const freeW = Math.max(200, W - this.inset.right), freeH = Math.max(160, H - this.inset.bottom - this.inset.top);
+    const freeW = Math.max(200, W - this.inset.right), freeH = Math.max(this.stage === 'worm' ? 160 : 90, H - this.inset.bottom - this.inset.top);
     const distFor = (x: number, z: number) => Math.max(z / (tan * (freeH / H)), x / (tan * this.camera.aspect * (freeW / W)));
     let tx = mx, tz = mz, want: number;
-    if (this.wantStraight) { const half = this.mapNear ? 1.35 : 5.4; tx = mx + (this.mapNear ? (this.mapT - 0.5) * L : 0); want = half / (tan * this.camera.aspect * (freeW / W)); }
+    if (this.stage !== 'worm') { tx = 0; tz = 0; want = distFor(CROWD_FIT.x, CROWD_FIT.z); }
+    else if (this.wantStraight) { const half = this.mapNear ? 1.35 : 5.4; tx = mx + (this.mapNear ? (this.mapT - 0.5) * L : 0); want = half / (tan * this.camera.aspect * (freeW / W)); }
     else if (this.zoom === 'dish') { tx = 0; tz = 0; want = distFor(DISH_R * L * 1.02, DISH_R * L * 1.02); }
     else want = distFor(Math.max(4, ex) + 1.1, Math.max(2.2, ez) + 1.1);
     const k = this.first ? 1 : Math.min(1, dt * (this.wantStraight ? 4 : 1.8)); this.first = false;
@@ -317,7 +332,7 @@ export class WormView {
     // keep the worm in the middle of the free part of the screen
     const perPx = (2 * this.dist * tan) / H;
     const ox = (this.inset.right / 2) * perPx, oz = ((this.inset.bottom - this.inset.top) / 2) * perPx;
-    const tilt = this.wantStraight ? 0.02 : 0.42;
+    const tilt = this.wantStraight ? 0.02 : this.stage === 'worm' ? 0.42 : 0.2;
     this.camera.position.set(this.look.x + ox, this.dist * Math.cos(tilt), this.look.z + oz + this.dist * Math.sin(tilt));
     this.camera.lookAt(this.look.x + ox, 0, this.look.z + oz);
     this.camera.updateMatrixWorld();

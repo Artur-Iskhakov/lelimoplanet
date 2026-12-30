@@ -3,11 +3,8 @@
 set -e
 cd "$(dirname "$0")"
 GLB=${1:-../molly_v3.glb}; OUT=../renders; TMP=${MOLLY_BUILD:-../build}/shots; mkdir -p $OUT $TMP
-V2=${V2_GLB:-$TMP/molly_v2.glb}
-[ -f "$V2" ] || git show 26744db505523a5f90d564b90fb21edb65ca7ac9:art/models/molly/molly_v2.glb > "$V2"
 N='"light":"neutral"'
 node render.cjs $GLB $TMP/front.png "{$N,\"w\":620,\"h\":1024,\"region\":[0.5,1.06],\"fov\":12,\"views\":[{\"yaw\":0}]}" | tee $TMP/info.json | cut -c1-80
-node render.cjs $V2  $TMP/v2front.png "{$N,\"w\":620,\"h\":1024,\"region\":[0.5,1.06],\"fov\":12,\"views\":[{\"yaw\":0}]}" > /dev/null
 for L in 0 1; do node render.cjs $GLB $TMP/tt$L.png "{$N,\"lod\":$L,\"w\":480,\"h\":760,\"views\":[{\"yaw\":0},{\"yaw\":45},{\"yaw\":90},{\"yaw\":180}]}" > /dev/null; done
 node render.cjs $GLB $TMP/face.png "{$N,\"region\":[0.865,0.205],\"fov\":20,\"w\":480,\"h\":480,\"views\":[{\"yaw\":0},{\"yaw\":30},{\"yaw\":-30},{\"yaw\":90}]}" > /dev/null
 node render.cjs $GLB $TMP/poses1.png "{$N,\"w\":400,\"h\":640,\"region\":[0.5,1.25],\"views\":[{\"yaw\":25,\"clip\":\"Idle\",\"t\":0.3},{\"yaw\":25,\"clip\":\"Walk\",\"t\":0.2},{\"yaw\":25,\"clip\":\"Walk\",\"t\":0.7},{\"yaw\":25,\"clip\":\"Run\",\"t\":0.14},{\"yaw\":25,\"clip\":\"Run\",\"t\":0.42}]}" > /dev/null
