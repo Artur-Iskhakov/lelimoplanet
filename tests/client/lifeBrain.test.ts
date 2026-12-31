@@ -20,9 +20,12 @@ describe('flutterers', () => {
   it('never nearer than 1.5 m on their own, in any light, also when the hero stands at the flower they want', () => {
     expect(KEEP - ROAM).toBeGreaterThanOrEqual(1.5);
     for (const f of FLOWERS) for (const light of ['flower', 'warm'] as const) {
-      const b = new LifeBrain(), me = hero(f.x + 0.3, f.z); let prev = b.flocks.map(q => dist(q, me));
+      const b = new LifeBrain(), me = hero(f.x + 0.3, f.z); const prev = b.flocks.map(q => dist(q, me));
       for (let i = 0; i < 60 / DT; i++) { b.step(DT, me, light, []); for (const [n, q] of b.flocks.entries()) { const d = dist(q, me); if (d < prev[n]) expect(d - ROAM).toBeGreaterThanOrEqual(1.5); prev[n] = d; } }
     }
+  });
+  it('a hero who walks or runs straight through a group never touches one', () => {
+    for (const v of [7, 11.2, 16]) for (const run of [false, true]) { const b = new LifeBrain(), f = FLOCKS[0]; for (let x = f.x - 15; x < f.x + 15; x += v * DT) { const me = hero(x, f.z, { still: false, run }); b.step(DT, me, 'plain', []); expect(dist(b.flocks[0], me)).toBeGreaterThanOrEqual(3); } }
   });
   it('a child leads a group along three flowers with flower light', () => {
     const b = new LifeBrain(), led = new Set<number>();

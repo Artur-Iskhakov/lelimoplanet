@@ -46,7 +46,7 @@ export function canFind(kind: GlowFindKind, i: number, x: number, z: number): bo
   return i < CREATURES && FLOWERS.some(f => near(f, x, z, LIT_REACH));
 }
 
-/** 📻 The call. Saved: `no` = the day it was refused or left, `on` = accepted, `done` = paid. `led` = flowers the group has reached. */
+/** 📻 The call. Saved: `no` = the day it was refused or left, `on` = accepted, `done` = paid. `led` = flowers the group has reached (kept after a "no"). */
 export interface GlowCall { s: 'no' | 'on' | 'done'; day?: string; led?: number[] }
 /** What the page sees: null = nothing to offer now. */
 export type GlowCallView = { s: 'offer' | 'on' | 'done'; led: number[] } | null;
@@ -55,13 +55,13 @@ export type GlowCallAct = (typeof CALL_ACTS)[number];
 /** Offered after the first flower (so the child has seen one), not again on a day when the answer was "no". */
 export function callView(call: GlowCall | undefined, flowers: number, day: string): GlowCallView {
   if (call?.s === 'on' || call?.s === 'done') return { s: call.s, led: call.led ?? [] };
-  return flowers > 0 && call?.day !== day ? { s: 'offer', led: [] } : null;
+  return flowers > 0 && call?.day !== day ? { s: 'offer', led: call?.led ?? [] } : null;
 }
 /** The next saved state, or null = this message means nothing now. */
 export function callStep(call: GlowCall | undefined, flowers: number, day: string, act: GlowCallAct, i: number, x: number, z: number): GlowCall | null {
   const v = callView(call, flowers, day);
-  if (act === 'yes') return v?.s === 'offer' ? { s: 'on', led: [] } : null;
-  if (act === 'no') return v?.s === 'offer' || v?.s === 'on' ? { s: 'no', day } : null;
+  if (act === 'yes') return v?.s === 'offer' ? { s: 'on', led: v.led } : null;
+  if (act === 'no') return v?.s === 'offer' || v?.s === 'on' ? { s: 'no', day, led: v.led } : null;
   if (v?.s !== 'on' || !FLOWERS[i] || v.led.includes(i) || !near(FLOWERS[i], x, z, LIT_REACH)) return null;
   const led = [...v.led, i];
   return { s: led.length >= CALL_FLOWERS ? 'done' : 'on', led };

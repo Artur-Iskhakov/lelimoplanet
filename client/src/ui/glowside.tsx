@@ -5,7 +5,7 @@ import { GLOWSIDE, GLOW_NAME } from '../../../shared/glowside';
 import { CALL_FLOWERS } from '../../../shared/glowLife';
 import { sfx } from '../audio';
 import { nextLight, type LightKind } from '../lifeBrain';
-import { FindsButton, LightCard, PlaceCard } from './glowFinds';
+import { FindsButton, LightCard, PlaceCard, lightSeenKey } from './glowFinds';
 import { ui, useUI } from './store';
 
 export const GLOW_TEXT = {
@@ -21,11 +21,10 @@ export const LIGHT_KEY = 'Digit6';
 export const PEEK_KEY = 'Digit8';
 /** the key of the three lights */
 export const KIND_KEY = 'Digit9';
-const seenKey = (k: LightKind) => `leo.glowSaw.${k}`;
 /** The next light. Its card shows the first time it is used on this device, for as long as that light is on. */
 export function turnLight() {
   const glowKind = nextLight(ui.state.glowKind); let first = glowKind !== 'plain';
-  try { if (localStorage.getItem(seenKey(glowKind))) first = false; else if (first) localStorage.setItem(seenKey(glowKind), '1'); } catch { /* private mode */ }
+  try { if (localStorage.getItem(lightSeenKey(glowKind))) first = false; } catch { /* private mode */ }
   ui.set({ glowKind, glowKindCard: first }); sfx.glowLight();
 }
 /** 📻 The answer to Dr. Molly's one call here; "no" also leaves it. */
@@ -69,7 +68,7 @@ function GlowCall() {
     <div class="callcard glass glowcall" data-testid="glowcall">
       <img class="molly" src="/assets/molly/molly-avatar-256.png" alt="" />
       <div><div class="k"><span aria-hidden="true">📻 </span>{T.who}</div><b>{T.title}</b><p>{T.text}</p>
-        <div class="btns"><button type="button" class="pill go" onKeyDown={gameKeys} onClick={() => { answerGlowCall(true); ui.onClose(); }}>{T.yes}</button><button type="button" class="pill" onKeyDown={gameKeys} onClick={() => { answerGlowCall(false); ui.onClose(); }}>{T.no}</button></div></div>
+        <div class="btns"><button type="button" class="pill go" onKeyDown={gameKeys} onClick={() => { answerGlowCall(true); ui.onClose(); }}><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 13 l5 6 L20 5" fill="none" stroke="#7dff9a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" /></svg>{T.yes}</button><button type="button" class="pill" onKeyDown={gameKeys} onClick={() => { answerGlowCall(false); ui.onClose(); }}><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M5 5 L19 19 M19 5 L5 19" stroke="#ffb0a0" stroke-width="4" stroke-linecap="round" /></svg>{T.no}</button></div></div>
     </div>
   );
 }

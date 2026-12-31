@@ -12,8 +12,8 @@ export interface LifeHero { x: number; z: number; /** standing still · running 
 
 /** middle of a group to the hero at least (m), and how far a flutterer flies from the middle: together never nearer than 1.8 m */
 export const KEEP = 3.2, ROAM = 1.4;
-/** speed of a group (m/s), how far it sees a flower in flower light (m), when it has arrived (m) */
-const FLY = 4.5, SEES = 40, ARRIVED = 4.5;
+/** speed of a group (m/s), and when a hero walks into it (faster than anybody walks or runs), how far it sees a flower in flower light (m), when it has arrived (m) */
+const FLY = 4.5, DODGE = 20, SEES = 40, ARRIVED = 4.5;
 /** stand still this long (s), this near (m), and the burrower looks out; a runner within SCARE m sends everybody away */
 export const WAIT = 3; const LOOK_FROM = 9, SHY = 2.2, SCARE = 10;
 
@@ -61,8 +61,8 @@ export class LifeBrain {
           const g = this.beside(FLOWERS[goal], me), s = Math.hypot(g.x - f.x, g.z - f.z), k = Math.min(1, FLY * dt / Math.max(s, 1e-6));
           f.x += (g.x - f.x) * k; f.z += (g.z - f.z) * k;
         }
-        const e = far(f); if (e < KEEP) this.away(f, me, Math.min(FLY * dt, KEEP - e)); // I walked into them, or stand between them and the flower
       }
+      const e = far(f); if (e < KEEP) this.away(f, me, Math.min(DODGE * dt, KEEP - e)); // I walked into them, or stand between them and the flower
       const at = goal >= 0 && Math.hypot(FLOWERS[goal].x - f.x, FLOWERS[goal].z - f.z) < ARRIVED ? goal : -1;
       if (at >= 0) this.events.push({ k: 'life', i: BURROWS.length + n }, { k: 'led', i: at });
       f.at = at;

@@ -55,12 +55,16 @@ for (const [name, phase, preset, calm] of [['day', '0.25', 'medium', false], ['m
   const errors: string[] = []; page.on('pageerror', e => errors.push(e.message));
   try {
     await join(page, srv, preset, calm); await go(page, srv, FIELD.x, FIELD.z);
-    const info = () => page.evaluate(() => { const L = (window as any).__leo, i = L.engine.renderer.info; return { p: i.programs.length, calls: i.render.calls }; });
+    const info = () => page.evaluate(() => ({ p: (window as any).__leo.engine.renderer.info.programs.length }));
+    // the same moment drawn twice, without and with the lens (astronauts and coins come and go between two frames)
+    const calls = await page.evaluate(() => { const L = (window as any).__leo, g = L.glowView, E = L.engine, now = performance.now() / 1000; const n = () => { g.update(1, 0, E.camera, L.world.water, 1, L.me, true); E.renderer.render(E.scene, E.camera); return E.renderer.info.render.calls; };
+      n(); const shut = n(); g.lens.press(now); g.lens.step(1, now, true); const open = n(); g.lens.cut(); return { shut, open }; });
+    expect(calls.open, 'draw calls').toBe(calls.shut);
     const near = [-3, 3], far = [-11, 11], all = [...near, ...far];
     const shut = await ground(page, all), i0 = await info();
     await page.keyboard.down('Digit8'); await lens(page, 1); await frames(page, 3);
     const open = await ground(page, all), i1 = await info(); save(`lens-${name}`, await page.screenshot());
-    expect(i1.p, 'shader programs').toBe(i0.p); expect(Math.abs(i1.calls - i0.calls), `draw calls ${i0.calls} -> ${i1.calls}`).toBeLessThanOrEqual(3); // coins and birds come and go
+    expect(i1.p, 'shader programs').toBe(i0.p);
     await expect(page.locator('#h-peek')).toHaveAttribute('aria-pressed', 'true');
     await page.keyboard.up('Digit8'); await lens(page, 0);
 

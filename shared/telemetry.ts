@@ -41,5 +41,5 @@ export const TM_MAX_PER_SESSION = 100;
 export const TM_SHORE = ['shore_enter', 'shore_seen', 'shore_shell', 'shore_all_pools'] as const;
 export type TmShore = (typeof TM_SHORE)[number];
 
-/** 🌗 Glowside counters, written by the server itself: one per flip in, one per flip home, one per pearl, flower opened or creature met (value = its number). No text, no coordinates; a pearl's number does tell its place. */
+/** 🌗 Glowside counters, written by the server itself: one per flip in, one per flip home, one per pearl, flower opened or creature met (value = its number). Rows are stored under the nickname, like every metric, and deleted with the player. No text, no coordinates; a pearl's number does tell its place. */
 export const TM_GLOW = ['glow_enter', 'glow_home', 'glow_pearl', 'glow_flower', 'glow_creature'] as const;

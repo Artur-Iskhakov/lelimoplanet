@@ -1369,7 +1369,7 @@ window.addEventListener('keydown', e => {
   if (!e.repeat && askKey(e.code)) return; // 🌿 / ⚔️ a yes / no card is open (it waits while another Y / N question is on the screen)
   if (e.code === 'Tab') { e.preventDefault(); renderBoard(); $('board').classList.remove('hidden'); return; }
   if ((e.code === 'KeyY' || e.code === 'KeyN') && !tradeOffer && ui.state.call) { answerCall(e.code === 'KeyY'); return; } // 📻 Molly's call
-  if ((e.code === 'KeyY' || e.code === 'KeyN') && !tradeOffer && ui.state.glow && you?.glow?.call?.s === 'offer') { answerGlowCall(e.code === 'KeyY'); return; } // 📻 her call on the other side
+  if ((e.code === 'KeyY' || e.code === 'KeyN') && !tradeOffer && !panelOpen() && ui.state.glow && you?.glow?.call?.s === 'offer') { answerGlowCall(e.code === 'KeyY'); return; } // 📻 her call on the other side
   if (e.code === 'KeyY' && !tradeOffer && siegeEarly > 0) { net?.send({ t: 'siegeEarly' }); siegeEarly = 0; return; } // ⏩ call the next wave
   if (e.code === 'KeyY') return answerOffer(true);
   if (e.code === 'KeyN') return answerOffer(false);

@@ -43,7 +43,8 @@ describe('the rules', () => {
     let s = callStep(undefined, 1, 'd1', 'yes', -1, 0, 0)!;
     expect(callStep(s, 1, 'd1', 'led', 0, a.x + 30, a.z)).toBeNull(); // too far
     s = callStep(s, 1, 'd1', 'led', 0, a.x, a.z)!; expect(callStep(s, 1, 'd1', 'led', 0, a.x, a.z)).toBeNull(); // the same flower twice
-    expect(callStep(s, 1, 'd1', 'no', -1, 0, 0)).toEqual({ s: 'no', day: 'd1' }); // it can be left
+    expect(callStep(s, 1, 'd1', 'no', -1, 0, 0)).toEqual({ s: 'no', day: 'd1', led: [0] }); // it can be left…
+    expect(callStep({ s: 'no', day: 'd1', led: [0] }, 1, 'd2', 'yes', -1, 0, 0)).toEqual({ s: 'on', led: [0] }); // …and goes on where it was
     s = callStep(s, 1, 'd1', 'led', 1, b.x, b.z)!; expect(s.s).toBe('on'); s = callStep(s, 1, 'd9', 'led', 2, c.x, c.z)!; expect(s).toEqual({ s: 'done', led: [0, 1, 2] });
     expect(s.led!.length).toBe(CALL_FLOWERS);
     for (const act of ['yes', 'no', 'led'] as const) expect(callStep(s, 12, 'd30', act, 3, FLOWERS[3].x, FLOWERS[3].z)).toBeNull();

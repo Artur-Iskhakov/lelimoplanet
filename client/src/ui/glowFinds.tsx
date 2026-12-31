@@ -48,7 +48,7 @@ export function toggleFinds() { if (ui.state.glowOpen) closeFinds(); else openFi
 const gameKeys = (e: KeyboardEvent) => { if (document.pointerLockElement && (e.key === 'Enter' || e.key === ' ')) e.preventDefault(); };
 
 /** Pictures of the places (48 px, drawn). */
-function Icon({ k, size = 48 }: { k: GlowPlace | 'pearl' | 'flower' | 'burrower' | 'flutterer'; size?: number }) {
+function Icon({ k, size = 48 }: { k: GlowPlace | 'pearl' | 'flame' | 'flower' | 'burrower' | 'flutterer'; size?: number }) {
   const body = (() => {
     switch (k) {
       case 'ripples': return <path d="M4 14 q10 -8 20 0 t20 0 M4 25 q10 -8 20 0 t20 0 M4 36 q10 -8 20 0 t20 0" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" />;
@@ -58,6 +58,7 @@ function Icon({ k, size = 48 }: { k: GlowPlace | 'pearl' | 'flower' | 'burrower'
       case 'pillows': return <><ellipse cx="14" cy="35" rx="12" ry="9" fill="currentColor" /><ellipse cx="35" cy="35" rx="11" ry="9" fill="currentColor" /><ellipse cx="24" cy="18" rx="13" ry="10" fill="currentColor" /></>;
       case 'nodules': return <><circle cx="24" cy="24" r="20" fill="currentColor" /><circle cx="24" cy="24" r="13.5" fill="none" stroke="#141a30" stroke-width="3" /><path d="M24 15 L30 30 H18 Z" fill="#141a30" /></>;
       case 'flower': return <>{[0, 60, 120, 180, 240, 300].map(a => <ellipse key={a} cx="24" cy="12" rx="7" ry="10" fill="currentColor" stroke="#141a30" stroke-width="2" transform={`rotate(${a} 24 24)`} />)}<circle cx="24" cy="24" r="6" fill="#141a30" /></>;
+      case 'flame': return <><path d="M24 3 C28 14 40 18 38 32 A14 14 0 0 1 10 32 C9 24 15 21 16 13 C20 15 22 18 22 21 C25 16 25 10 24 3 Z" fill="currentColor" /><path d="M24 24 C27 29 31 31 30 37 A6.5 6.5 0 0 1 17.5 37 C17.5 32 23 30 24 24 Z" fill="#ffe08a" /></>;
       case 'burrower': return <><circle cx="13" cy="13" r="6" fill="currentColor" /><circle cx="35" cy="13" r="6" fill="currentColor" /><circle cx="24" cy="22" r="15" fill="currentColor" /><path d="M2 44 q22 -20 44 0 Z" fill="currentColor" stroke="#141a30" stroke-width="3" /><circle cx="18" cy="20" r="3" fill="#141a30" /><circle cx="30" cy="20" r="3" fill="#141a30" /></>;
       case 'flutterer': return <><ellipse cx="12" cy="20" rx="11" ry="14" fill="currentColor" transform="rotate(-20 12 20)" /><ellipse cx="36" cy="20" rx="11" ry="14" fill="currentColor" transform="rotate(20 36 20)" /><path d="M24 12 V40" stroke="#141a30" stroke-width="8" stroke-linecap="round" /><path d="M24 13 V39" stroke="currentColor" stroke-width="4" stroke-linecap="round" /></>;
       default: return <><circle cx="24" cy="24" r="17" fill="currentColor" /><path d="M15 21 a10 10 0 0 1 8 -7" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" /></>;
@@ -92,10 +93,12 @@ export function PlaceCard() {
 }
 
 /** The first time a light is used: what is painted there (MODEL). */
+export const lightSeenKey = (k: LightKind) => `leo.glowSaw.${k}`;
 export function LightCard({ k }: { k: LightKind }) {
+  useEffect(() => { try { if (k !== 'plain') localStorage.setItem(lightSeenKey(k), '1'); } catch { /* private mode */ } }, [k]); // seen = it really was on the screen
   if (k === 'plain') return null;
   const f = k === 'flower' ? LIFE_TEXT.flowerLight : LIFE_TEXT.warmLight;
-  return <div class="placecard" data-testid="lightcard" data-kind={k}><Icon k={k === 'flower' ? 'flower' : 'burrower'} size={56} /><div><p>{f.line}</p><Badge l="MODEL" words={LIFE_TEXT.model} /></div></div>;
+  return <div class="placecard" data-testid="lightcard" data-kind={k}><Icon k={k === 'flower' ? 'flower' : 'flame'} size={56} /><div><p>{f.line}</p><Badge l="MODEL" words={LIFE_TEXT.model} /></div></div>;
 }
 
 const Facts = ({ l, f, name }: { l: 'REAL' | 'MODEL'; f: Fact; name: string }) => <><p>{l === 'REAL' && <b class="earth">{LIFE_TEXT.onEarth} </b>}{f.line}</p><span class="findrow"><Badge l={l} words={l === 'REAL' ? FINDS_TEXT.real : LIFE_TEXT.model} /><WhyChip claims={[f.claim]} line={f.line} label={l} lang="en" links={false} name={name} /></span></>;
