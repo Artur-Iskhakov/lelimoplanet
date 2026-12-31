@@ -9,7 +9,9 @@ import { heightAt } from '../../shared/terrain';
 import { isCalm } from './calm';
 import type { Engine } from './engine';
 import { FlipWave } from './flipWave';
+import { GlowLife } from './glowLife';
 import { GlowPlaces } from './glowPlaces';
+import type { LightKind } from './lifeBrain';
 import { makeLabel } from './models';
 import { LENS_AT, LENS_R, PeekLens } from './peekLens';
 
@@ -61,6 +63,8 @@ export const GLOW_GROUND = {
 };
 
 const FOG = [new THREE.Color(0x2a2a63), new THREE.Color(0x4f5fa8)], SKYL = new THREE.Color(0x9c9cff), GNDL = new THREE.Color(0x2f6f86), SUNL = new THREE.Color(0xb9c2ff);
+/** flower light = pink, warm light = amber: colours painted for the game (claims glow-flower-light, glow-warm-light: MODEL) */
+const FLOWER_SKY = new THREE.Color(0xff9be6), FLOWER_FOG = new THREE.Color(0x9a4f9c), WARM_SKY = new THREE.Color(0xffb27a), WARM_FOG = new THREE.Color(0x9c5a48);
 const TEAL = 0x4ff0dc, GOLD = 0xffd98a, PLACE = 0xd9b8ff;
 
 /** One simple figure for every friend on the other side: helmet, body, arms, legs (about 1.8 m). */
@@ -82,6 +86,11 @@ export class GlowView {
   private lensDrawn = false;
   /** the six places on the dry seabed (slice 2b) */
   readonly places: GlowPlaces;
+  /** flowers, burrowers, flutterers (slice 3b) */
+  readonly life: GlowLife;
+  /** which of the three lights is on; `flower` and `warm` follow it in half a second, so tapping it fast never flickers */
+  kind: LightKind = 'plain';
+  flower = 0; warmth = 0;
   /** the "Lighter" button; `light` follows it in half a second, so tapping it fast never flickers */
   lighter = false;
   private light = 0;
@@ -95,7 +104,7 @@ export class GlowView {
 
   constructor(private engine: Engine) {
     const scene = engine.scene;
-    this.places = new GlowPlaces(scene);
+    this.places = new GlowPlaces(scene); this.life = new GlowLife(scene);
     this.dome = new THREE.Mesh(new THREE.SphereGeometry(1480, 32, 16), new THREE.ShaderMaterial({
       side: THREE.BackSide, depthWrite: false, transparent: true, fog: false, uniforms: { k: { value: 0 }, day: { value: 1 }, time: { value: 0 } },
       vertexShader: 'varying vec3 vP; void main(){ vP = normalize(position); vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_Position = p.xyww; }',
@@ -162,6 +171,8 @@ export class GlowView {
     const w = this.wave, before = w.k;
     w.step(dt);
     this.light += Math.max(-dt * 2, Math.min(dt * 2, (this.lighter ? 1 : 0) - this.light));
+    const ease = (v: number, on: boolean) => v + Math.max(-dt * 2, Math.min(dt * 2, (on ? 1 : 0) - v));
+    this.flower = ease(this.flower, this.kind === 'flower'); this.warmth = ease(this.warmth, this.kind === 'warm');
     // Calm: one even cross-fade instead of the wave
     if (w.moving && !isCalm()) { uAmount.value = 1; uWave.value.z = w.radius; uWave.value.w = w.on ? 1 : 0; }
     else { uAmount.value = w.k; uWave.value.z = 1e5; uWave.value.w = 1; }
@@ -188,8 +199,11 @@ export class GlowView {
     const { hemi, sun, scene, renderer } = this.engine, l = this.light, mix = THREE.MathUtils.lerp;
     fog.color.lerp(this.fogC.copy(FOG[0]).lerp(FOG[1], 0.35 + 0.35 * day + 0.3 * l), k);
     hemi.color.lerp(SKYL, k); hemi.groundColor.lerp(GNDL, k);
+    // the other lights change colours only, never the brightness (night keeps its floor)
+    const f = this.flower * k, h = this.warmth * k;
+    fog.color.lerp(FLOWER_FOG, f * 0.55).lerp(WARM_FOG, h * 0.55); hemi.color.lerp(FLOWER_SKY, f * 0.75).lerp(WARM_SKY, h * 0.8);
     hemi.intensity = mix(hemi.intensity, 2.1 + 0.4 * day + 1.1 * l, k);
-    sun.color.lerp(SUNL, k); sun.intensity = mix(sun.intensity, 0.9 + 0.5 * day, k);
+    sun.color.lerp(SUNL, k).lerp(FLOWER_SKY, f * 0.5).lerp(WARM_SKY, h * 0.6); sun.intensity = mix(sun.intensity, 0.9 + 0.5 * day, k);
     scene.environmentIntensity = mix(scene.environmentIntensity, 0.45, k);
     renderer.toneMappingExposure = mix(renderer.toneMappingExposure, 0.95 + 0.3 * l, k);
   }

@@ -84,6 +84,10 @@ export const sfx = {
   flip: (there: boolean) => { tone(there ? 330 : 660, 0.5, 'sine', 0.2, there ? 660 : 330); tone(there ? 495 : 990, 0.6, 'sine', 0.1, there ? 990 : 495, 0.06); },
   /** 👁 the peek lens opens: one very quiet drop */
   peek: () => tone(620, 0.22, 'sine', 0.07, 760),
+  /** 🌗 the next light · a flower opens · somebody sleepy looks out: quiet notes */
+  glowLight: () => tone(440, 0.25, 'sine', 0.09, 550),
+  glowBloom: () => { tone(523, 0.4, 'sine', 0.12); tone(784, 0.5, 'sine', 0.09, undefined, 0.12); },
+  glowPeep: () => { tone(300, 0.16, 'sine', 0.12, 380); tone(380, 0.2, 'sine', 0.1, 330, 0.18); },
   /** 🌗 the places of Glowside: a note of a five-note scale, a soft whoosh, a warm low hum, a small "clop". All quiet. */
   glowNote: (i: number) => { const f = 262 * 2 ** (Math.floor(i / 5) + [0, 2, 4, 7, 9][i % 5] / 12); tone(f, 0.7, 'sine', 0.2); tone(f * 2, 0.4, 'sine', 0.06); },
   glowPuff: () => noise(0.5, 0.08, 500),

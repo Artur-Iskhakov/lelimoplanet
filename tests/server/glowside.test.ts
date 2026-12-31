@@ -15,6 +15,7 @@ import { resolveCollision, setDynamicSolids } from '../../shared/world';
 import { moduleSolids } from '../../shared/buildings';
 import { STORY } from '../../shared/missions';
 import { PEARLS, PEARL_COINS } from '../../shared/glowFinds';
+import { BURROWS, CALL_COINS, CREATURE_COINS, FLOWERS, FLOWER_COINS } from '../../shared/glowLife';
 import { FLIP_PAUSE, FLIP_REACH, FLIP_STONES, GLOW_ALLOWED, GLOW_BIOME, GLOW_DX, inGlow, sideX } from '../../shared/glowside';
 import { Client, startServer, type TestServer } from '../helpers';
 
@@ -60,11 +61,26 @@ describe('World (in this process, the flip is on)', () => {
     pick(2); expect(p.profile.glow).toBeUndefined(); // the same spot on the normal side
     place(p, sideX(at.x + 9, true), at.z); pick(2); expect(p.profile.glow).toBeUndefined(); // too far
     place(p, sideX(at.x + 3, true), at.z); pick(2); pick(2); pick(3); pick(99);
-    expect(p.profile.glow).toEqual({ pearls: [2] }); expect(p.profile.coins).toBe(c0 + PEARL_COINS); expect(w.you(p).glow).toEqual({ pearls: [2] });
+    expect(p.profile.glow).toEqual({ pearls: [2] }); expect(p.profile.coins).toBe(c0 + PEARL_COINS); expect(w.you(p).glow).toEqual({ pearls: [2], flowers: [], seen: [], call: null });
     expect(msgs(p, 'gain').length).toBe(1);
     for (const [i, q] of PEARLS.entries()) { place(p, sideX(q.x, true), q.z); pick(i); }
     expect([...p.profile.glow!.pearls].sort((a, b) => a - b)).toEqual(PEARLS.map((_, i) => i)); expect(p.profile.coins).toBe(c0 + 12 * PEARL_COINS);
     w.onPearl(p, 0); w.onPearl(p, 0); w.onPearl(p, 0); expect(p.pearlGuard!.times.length).toBe(2); // two a second are looked at, the rest is dropped
+  });
+  it('slice 3b, criteria 11 and 12: a flower and a creature are paid once, near and on the other side; the call is offered, left, taken and paid once', () => {
+    calm(); metrics = [];
+    const f = FLOWERS[0], p = join('Gardener', f.x, f.z), c0 = p.profile.coins;
+    const find = (k: 'flower' | 'life', i: number) => { p.pearlGuard = undefined; w.onGlowFind(p, k, i); }, call = (a: 'yes' | 'no' | 'led', i = -1) => { p.pearlGuard = undefined; w.onGlowCall(p, a, i); }, at = (q: { x: number; z: number }) => place(p, sideX(q.x, true), q.z);
+    find('flower', 0); call('yes'); expect(p.profile.glow).toBeUndefined(); // at home
+    at(f); call('yes'); expect(w.you(p).glow!.call).toBeNull(); find('flower', 1); expect(p.profile.glow?.flowers).toBeUndefined(); // nothing offered yet; too far from flower 1
+    find('flower', 0); find('flower', 0); expect(p.profile.coins).toBe(c0 + FLOWER_COINS); expect(w.you(p).glow!.call).toEqual({ s: 'offer', led: [] });
+    at(BURROWS[0]); find('life', 0); find('life', 0); find('life', 1); expect(p.profile.glow!.seen).toEqual([0]); const c1 = c0 + FLOWER_COINS + CREATURE_COINS; expect(p.profile.coins).toBe(c1);
+    call('no'); expect(w.you(p).glow!.call).toBeNull(); call('yes'); expect(w.you(p).glow!.call).toBeNull();
+    now += 86_400_000; expect(w.you(p).glow!.call!.s).toBe('offer'); call('yes'); call('led', 3); expect(w.you(p).glow!.call).toEqual({ s: 'on', led: [] });
+    for (const i of [0, 0, 1, 2, 3]) { at(FLOWERS[i]); call('led', i); }
+    expect(w.you(p).glow!.call).toEqual({ s: 'done', led: [0, 1, 2] }); expect(p.profile.coins).toBe(c1 + CALL_COINS);
+    call('no'); call('yes'); now += 86_400_000; expect(w.you(p).glow!.call!.s).toBe('done');
+    expect(metrics.filter(k => k.startsWith('glow'))).toEqual(['glow_flower', 'glow_creature']); w.remove(p);
   });
   it('criteria 3, 4, 17: in only at a stone, home from anywhere at once, one counter for each flip', () => {
     calm(); metrics = [];
@@ -206,10 +222,10 @@ describe('over the network', () => {
       c.send({ t: 'in', ...c.pos, yaw: 0, anim: 0 }); await c.flush();
       await c.act(() => c.send({ t: 'pearl', i: 0 }), m => m.t === 'you' && m.you.glow.pearls.length === 1);
       c.close(); await srv.restart();
-      const again = await enter(srv, 'Keeper'); expect(again.you.glow).toEqual({ pearls: [0] });
+      const again = await enter(srv, 'Keeper'); expect(again.you.glow).toMatchObject({ pearls: [0], flowers: [] });
       const gone = await again.act(() => again.send({ t: 'deleteMe', pin: '1234' }), m => m.t === 'kicked' || m.t === 'deleteResult');
       expect(gone.t === 'kicked' ? gone.deleted : gone.ok).toBe(true);
-      const fresh = await enter(srv, 'Keeper'); expect(fresh.you.glow).toEqual({ pearls: [] }); fresh.close();
+      const fresh = await enter(srv, 'Keeper'); expect(fresh.you.glow).toEqual({ pearls: [], flowers: [], seen: [], call: null }); fresh.close();
       await srv.stop();
       const { Database } = await import('../../server/store'), db = await Database.open(srv.dir);
       expect(db.db.prepare("SELECT kind FROM metrics WHERE kind = 'glow_pearl'").all()).toEqual([]); db.db.close?.();

@@ -31,20 +31,29 @@ async function go(page: Page, srv: TestServer, x: number, z: number, yaw = 0, pi
   await frames(page, 25); // the camera eases there
 }
 const lens = (page: Page, a: number) => page.waitForFunction(v => (window as any).__leo.glowView.lens.a === v, a, { polling: 50, timeout: 60_000 });
-/** colour of the picture where the ground is, d metres to both sides of my hero: [near and far, r g b] */
-async function ground(page: Page, dists: number[]) {
-  const b64 = (await page.screenshot()).toString('base64');
-  return page.evaluate(async ({ b, dists }) => {
-    const L = (window as any).__leo, img = new Image(); img.src = `data:image/png;base64,${b}`; await img.decode();
-    const c = document.createElement('canvas'); c.width = innerWidth; c.height = innerHeight; const x = c.getContext('2d')!; x.drawImage(img, 0, 0, innerWidth, innerHeight);
-    const cam = L.engine.camera, right = new L.THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 0).setY(0).normalize();
-    return dists.map(d => {
-      const p = new L.THREE.Vector3(L.me.x + right.x * d, L.me.y, L.me.z + right.z * d).project(cam), q = x.getImageData(Math.round((p.x + 1) / 2 * innerWidth) - 4, Math.round((1 - p.y) / 2 * innerHeight) - 4, 9, 9).data;
-      let r = 0, g = 0, bl = 0; for (let i = 0; i < q.length; i += 4) { r += q[i]; g += q[i + 1]; bl += q[i + 2]; }
-      const n = q.length / 4; return [r / n, g / n, bl / n];
-    });
-  }, { b: b64, dists });
-}
+/**
+ * One moment drawn four times in one go: this side without and with the lens, then the other side without and with it.
+ * Nothing can walk, fly or be hit in between, and the camera stands where the test puts it, however slow the machine is.
+ * Each picture gives its draw calls and the colour of the ground d metres to the left and right of my hero.
+ */
+const fourPictures = (page: Page, dists: number[]) => page.evaluate(dists => {
+  const L = (window as any).__leo, g = L.glowView, E = L.engine, V = L.THREE.Vector3, me = L.me; let now = performance.now() / 1000;
+  const cam = E.camera.clone(); cam.position.set(me.x, me.y + 9, me.z + 11); cam.lookAt(me.x, me.y, me.z); cam.updateMatrixWorld(true);
+  const src = E.renderer.domElement as HTMLCanvasElement, c = document.createElement('canvas'); c.width = src.width; c.height = src.height; const x = c.getContext('2d', { willReadFrequently: true })!;
+  const draw = () => {
+    g.update(1, 0, cam, L.world.water, 1, me, true); E.renderer.render(E.scene, cam); const calls = E.renderer.info.render.calls as number; x.drawImage(src, 0, 0);
+    return { calls, ground: dists.map(d => {
+      const p = new V(me.x + d, me.y, me.z).project(cam), px = Math.round((p.x + 1) / 2 * c.width), py = Math.round((1 - p.y) / 2 * c.height);
+      if (px < 5 || py < 5 || px > c.width - 5 || py > c.height - 5) throw new Error(`the point ${d} m away is not in the picture`);
+      const q = x.getImageData(px - 4, py - 4, 9, 9).data, s = [0, 0, 0]; for (let i = 0; i < q.length; i++) if (i % 4 < 3) s[i % 4] += q[i] / 81;
+      return s;
+    }) };
+  };
+  // the clock goes on 2 s: the lens opens at most once a second
+  const both = () => { draw(); const shut = draw(); now += 2; g.lens.press(now); g.lens.step(1, now, true); const open = draw(); g.lens.cut(); return { shut, open }; };
+  const home = both(); g.flip(true, me.x, me.z, true); const there = both(); g.flip(false, me.x, me.z, true); draw();
+  return { home, there };
+}, dists);
 const diff = (a: number[], b: number[]) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 /** open, flat, empty ground on both sides */
 const FIELD = { x: 60, z: 40 };
@@ -55,24 +64,26 @@ for (const [name, phase, preset, calm] of [['day', '0.25', 'medium', false], ['m
   const errors: string[] = []; page.on('pageerror', e => errors.push(e.message));
   try {
     await join(page, srv, preset, calm); await go(page, srv, FIELD.x, FIELD.z);
-    const info = () => page.evaluate(() => { const L = (window as any).__leo, i = L.engine.renderer.info; return { p: i.programs.length, calls: i.render.calls }; });
-    const near = [-3, 3], far = [-11, 11], all = [...near, ...far];
-    const shut = await ground(page, all), i0 = await info();
-    await page.keyboard.down('Digit8'); await lens(page, 1); await frames(page, 3);
-    const open = await ground(page, all), i1 = await info(); save(`lens-${name}`, await page.screenshot());
-    expect(i1.p, 'shader programs').toBe(i0.p); expect(Math.abs(i1.calls - i0.calls), `draw calls ${i0.calls} -> ${i1.calls}`).toBeLessThanOrEqual(3); // coins and birds come and go
+    const near = [-4.5, -4, -3.5, -3, -2.5, 2.5, 3, 3.5, 4, 4.5], far = [-12, -11, -10, 10, 11, 12];
+    const four = await fourPictures(page, [...near, ...far]), say = JSON.stringify(four, (_, v) => typeof v === 'number' ? Math.round(v) : v);
+    for (const { shut, open } of [four.home, four.there]) {
+      expect(open.calls, 'draw calls').toBe(shut.calls);
+      const change = open.ground.map((q, i) => diff(q, shut.ground[i]));
+      // a chest or a coin may lie on some of the near points and looks the same on both sides: most of them must show the other ground
+      expect(change.slice(0, near.length).filter(v => v > 25).length, say).toBeGreaterThanOrEqual(7);
+      for (const v of change.slice(near.length)) expect(v, say).toBeLessThan(14);
+    }
+
+    // the real key, on both sides: nothing is compiled when the circle opens
+    const programs = () => page.evaluate(() => (window as any).__leo.engine.renderer.info.programs.length);
+    await frames(page, 3); const i0 = await programs();
+    await page.keyboard.down('Digit8'); await lens(page, 1); await frames(page, 3); save(`lens-${name}`, await page.screenshot());
+    expect(await programs(), 'shader programs').toBe(i0);
     await expect(page.locator('#h-peek')).toHaveAttribute('aria-pressed', 'true');
     await page.keyboard.up('Digit8'); await lens(page, 0);
-
-    // the same spot on the other side: what the circle promised
     await page.evaluate(() => { const L = (window as any).__leo; L.glowView.flip(true, L.me.x, L.me.z, true); }); await frames(page, 4);
-    const other = await ground(page, all);
-    await page.keyboard.down('Digit8'); await lens(page, 1); await frames(page, 3);
-    const back = await ground(page, all); save(`lens-back-${name}`, await page.screenshot());
+    await page.keyboard.down('Digit8'); await lens(page, 1); await frames(page, 3); save(`lens-back-${name}`, await page.screenshot());
     await page.keyboard.up('Digit8');
-    const say = JSON.stringify({ shut, open, other, back }, (_, v) => typeof v === 'number' ? Math.round(v) : v);
-    for (const i of [0, 1]) { expect(diff(open[i], shut[i]), say).toBeGreaterThan(25); expect(diff(back[i], other[i]), say).toBeGreaterThan(25); }
-    for (const i of [2, 3]) { expect(diff(open[i], shut[i]), say).toBeLessThan(14); expect(diff(back[i], other[i]), say).toBeLessThan(14); }
     expect(errors).toEqual([]);
   } finally { await srv.stop(); }
 });
