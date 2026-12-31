@@ -1,7 +1,6 @@
-// 🧸 Toy Moon games for the youngest players (5–7): big pictures, big buttons, a voice — almost no reading.
+// 🧸 Toy Moon games for the youngest players (5–7): big pictures, big buttons, one short line — almost no reading.
 import { useEffect } from 'preact/hooks';
 import { HATS, STICKERS, TOY_GAMES, stickersOf } from '../../../shared/toymoon';
-import { speak } from './speak';
 import { ui, useUI } from './store';
 
 const repeat = (n: number, s: string) => Array.from({ length: n }, () => s).join('');
@@ -33,10 +32,8 @@ function answer(a: number) {
 export function ToyScreen() {
   const s = useUI();
   const round = s.toyRound, res = s.toyResult, game = TOY_GAMES.find(g => g.id === s.toyGame);
-  useEffect(() => { if (round) speak(round.say); }, [round?.id]);
   useEffect(() => {
     if (!res) return;
-    speak(res.ok ? (res.turbo ? 'Great job! You charged your team\'s batteries!' : res.sticker ? 'Great job! A new sticker!' : ['Great job!', 'Yes! Well done!', 'Super!'][Math.floor(Math.random() * 3)]) : 'Almost! Let\'s try another one.');
     const t = setTimeout(() => { if (ui.state.toyGame) { ui.set({ toyRound: null, toyResult: null }); ui.send({ t: 'toy', act: 'start', game: ui.state.toyGame }); } }, res.ok ? 1700 : 2300);
     return () => clearTimeout(t);
   }, [res]);
@@ -50,7 +47,6 @@ export function ToyScreen() {
         <div class="toy-head">
           <span class="toy-title">{game?.icon} {game?.name}</span>
           <span class="toy-stars">🌟 {right}</span>
-          <button class="toy-btn" title="Say it again" onClick={() => round && speak(round.say)}>🔊</button>
           <button class="toy-btn" title="My stickers" onClick={() => ui.set({ toyAlbum: true })}>📒</button>
           <button class="toy-btn" title="Close" onClick={closeToy}>✕</button>
         </div>

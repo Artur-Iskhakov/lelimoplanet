@@ -1,5 +1,5 @@
 // 🧸 Toy Moon: a safe playground island for the youngest players (5–7 years).
-// No reading needed: pictures, big buttons and a voice. No monsters, no raids, no damage, no Molly Stars —
+// No reading needed: pictures, big buttons and one short line. No monsters, no raids, no damage, no Molly Stars —
 // little ones collect 🌟 stickers instead, unlock hats for their astronaut, and help their family's team
 // (every 5 right answers charge the team's batteries: +25% at night for 10 minutes).
 import { mulberry32 } from './rng';

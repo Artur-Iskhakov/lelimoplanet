@@ -24,7 +24,7 @@ export interface SpaceApi {
   enter(m: Mode): void; world(w: WorldId): void; overview(): void; zoom(k: number): void; fast(): void; now(): void;
   guessFar(f: Far): void; closer(): void; sizeAgain(): void; pick(w: WorldId): void; guessJump(h: Height): void; jumpAgain(): void;
   day(d: number): void; launch(): void; marsRetry(): void;
-  lang(): void; mute(): void; calm(): void; about(on: boolean): void; back(): void; hear(): void;
+  lang(): void; mute(): void; calm(): void; about(on: boolean): void; back(): void;
 }
 type P = { s: SpaceState; a: SpaceApi };
 const tx = (s: SpaceState, id: LineId) => T[id][s.lang];
@@ -247,7 +247,6 @@ function Says({ s, a }: P) {
       <img src="/assets/molly/molly-avatar-256.png" alt="" width="54" height="54" />
       <p role="status" aria-live="polite">{l[s.lang]}</p>
       {l.claims.length > 0 && <WhyChip claims={l.claims} line={l[s.lang]} lang={s.lang} links={false} />}
-      <button class="sm-ic sm-hear" onClick={a.hear} aria-label={tx(s, 'sound')} title={tx(s, 'sound')} data-testid="sm-hear"><Icon d="M8 18 H16 L26 9 V39 L16 30 H8 Z M33 17 a10 10 0 0 1 0 14" /></button>
     </div>
   );
 }

@@ -160,8 +160,6 @@ a { color: var(--cyan); }
 .cap.reflex { border-color: rgba(255, 79, 106, 0.6); }
 .cap.memory { border-color: var(--gold); background: linear-gradient(90deg, rgba(60, 40, 6, 0.95), var(--glass-strong)); }
 @keyframes capin { from { opacity: 0; transform: translateY(6px); } }
-.speak { align-self: flex-end; width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--line); background: var(--glass-strong); font: 15px var(--emoji); opacity: 0.6; flex: none; }
-.speak.on { opacity: 1; border-color: var(--gold); }
 
 /* ---------------------------------------------------------------- brain overlay */
 .nl-brain .ov-tl { max-width: 92%; }
@@ -324,10 +322,10 @@ body.little .nl-main { grid-template-columns: minmax(0, 1fr); }
 .lt-btn:hover { background: #12304f; }
 .lt-btn:focus-visible, .lt-card:focus-visible, .lt-tabpic:focus-visible, .lt-grown summary:focus-visible { outline: 4px solid var(--gold); outline-offset: 3px; }
 .lt-back { position: absolute; top: 16px; right: 16px; width: 72px; height: 72px; }
-.lt-speak { position: absolute; top: 16px; right: 100px; width: 72px; height: 72px; font-size: 34px; }
+.lt-sound { position: absolute; top: 16px; right: 100px; width: 72px; height: 72px; font-size: 34px; }
 .lt-calm { position: absolute; top: 16px; right: 184px; width: 72px; height: 72px; font-size: 34px; }
 .lt-calm.on { border-color: var(--cyan); background: #0b2a3a; }
-.lt-speak.on { border-color: var(--gold); background: #3a2a06; }
+.lt-sound.on { border-color: var(--gold); background: #3a2a06; }
 .lt-cards { position: absolute; left: 50%; top: 18%; transform: translateX(-50%); display: flex; gap: 28px; width: min(1000px, 94%); }
 .lt-card { flex: 1; aspect-ratio: 10 / 7; min-width: 160px; min-height: 112px; padding: 0; border-radius: 22px; border: 4px solid #fff; background: #12304f; cursor: pointer; overflow: hidden; transition: transform 0.15s; }
 .lt-card:hover { transform: scale(1.04); border-color: var(--gold); }
@@ -352,10 +350,9 @@ body.little .nl-main { grid-template-columns: minmax(0, 1fr); }
 @keyframes ltnudge2 { 50% { transform: translateX(-50%) scale(1.06); background: #16294a; } }
 
 /* U8 target sizes: compact 44 px hit areas, no overlap (VS-18) */
-.goalbtn, .da, .icon, .plain, .seg button, .speak, .lg, .lg-more, .preset { min-height: 44px; }
+.goalbtn, .da, .icon, .plain, .seg button, .lg, .lg-more, .preset { min-height: 44px; }
 .goalbtn, .da { height: 44px; }
-.icon, .plain, .speak { height: 44px; min-width: 44px; }
-.speak { width: 44px; }
+.icon, .plain { height: 44px; min-width: 44px; }
 .seg button { height: 44px; min-width: 44px; padding: 0 6px; }
 .seg.lang button { padding: 0 6px; }
 .tell input, .tell button { height: 44px; }

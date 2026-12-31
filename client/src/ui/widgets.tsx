@@ -7,16 +7,10 @@ import { parseNumberInput } from '../../../shared/learning/parse';
 import { sideAtoms } from '../../../shared/learning/chem';
 import type { Answer, TaskView } from '../../../shared/learning/types';
 import { drawSim, type SimState } from './sims';
-import { canSpeak, speak } from './speak';
 
 export function Tex({ tex, block = false }: { tex: string; block?: boolean }) {
   const html = useMemo(() => katex.renderToString(tex, { throwOnError: false, displayMode: block, output: 'html' }), [tex, block]);
   return <span class={block ? 'tex block' : 'tex'} dangerouslySetInnerHTML={{ __html: html }} />;
-}
-
-export function Speak({ text }: { text: string }) {
-  if (!canSpeak()) return null;
-  return <button class="speak" title="Read aloud" onClick={() => speak(text)}>🔊</button>;
 }
 
 /** Canvas that draws a science picture; animates while `reveal` is on. */

@@ -12,7 +12,7 @@ export const LITTLE_WINDOW_MS = 8000;
 export const LITTLE_CHOICES = 6;
 /** U9: no pong from a game tab within this long = the page may belong to a little one with no linked tab. */
 export const LITTLE_PONG_MS = 3000;
-/** U20: no loading progress for this long → "Still loading…" is spoken and captioned. */
+/** U20: no loading progress for this long → "Still loading…" is captioned. */
 export const STILL_LOADING_MS = 10_000;
 
 // ------------------------------------------------------------------ cards (U10): a still picture of the RESULT
@@ -47,7 +47,7 @@ export const LINES = {
 } as const satisfies Record<string, LittleLine>;
 export type LineId = keyof typeof LINES;
 
-/** U13: Molly's spoken count. n = the number of filled pictures, so what is said always matches what is drawn. */
+/** U13: Molly's count. n = the number of filled pictures, so what is said always matches what is drawn. */
 /** claims behind the result line (it says "our model fly": the T-maze count is from our model) */
 export const RESULT_CLAIMS = ['neuro-learning-rule-model', 'neuro-tmaze-performance-index'] as const;
 export function resultLine(lang: Lang, smell: string, n: number, total = LITTLE_CHOICES): string {
@@ -76,7 +76,7 @@ export const nudgeFor = (missed: number): Nudge => (missed >= 2 ? 'help' : misse
 
 // ------------------------------------------------------------------ the result (U13)
 const SMELL_NAME: Partial<Record<OdorId, { en: string; ru: string }>> = { blue: { en: 'Blue', ru: 'Синий' }, orange: { en: 'Orange', ru: 'Оранжевый' }, teal: { en: 'Teal', ru: 'Бирюзовый' } };
-/** the short name a child hears ("Blue"), not the tooltip name ("Blue scent") */
+/** the short name a child reads ("Blue"), not the tooltip name ("Blue scent") */
 export const smellName = (o: OdorId, lang: Lang) => SMELL_NAME[o]?.[lang] ?? odorById(o)?.name[lang] ?? o;
 export type Choice = 'cs' | 'other' | 'none';
 export function choiceOf(chosen: unknown, cs: OdorId): Choice {

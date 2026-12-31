@@ -2,14 +2,13 @@
 // Needs `npm run build` first. The page clock is fixed (?date=) and pushed with __space.advance, so nothing waits on software WebGL.
 import { expect, test, type Page } from '@playwright/test';
 import { startServer, type TestServer } from '../helpers';
-import { releaseGameGpu, runAxe, smallTargets, stubSpeech } from './a11y-helpers';
+import { releaseGameGpu, runAxe, smallTargets } from './a11y-helpers';
 
 let srv: TestServer;
 test.beforeAll(async () => { srv = await startServer({ LEO_NO_BOTS: '1' }); });
 test.afterAll(async () => { await srv?.stop(); });
 
 async function open(page: Page) {
-  await stubSpeech(page);
   await page.addInitScript(() => { try { localStorage.setItem('leo.calm', '1'); } catch { /* */ } }); // calm = no camera flights
   await page.goto(`http://127.0.0.1:${srv.port}/spacemap.html?test=1&quality=low&date=2026-12-30T12:00:00Z`);
   await page.waitForFunction(() => document.body.dataset.ready === '1', null, { timeout: 30_000, polling: 200 });

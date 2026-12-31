@@ -15,8 +15,7 @@ import { CALM_LOCK_HINT, isCalmLocked, isCalm, isMuted, onCalmChange, setCalm, s
 import { initAudio, music, sfx, toggleMute } from './audio';
 import { GAME_VERSION, INPUT_HZ, PLAZA_HEIGHT, PLAYER, RANGE, SHOP_POS, INTRO_CAM, CAM_DEFAULT, introCamYaw, labDist, WORLD_HALF, SAFE_RADIUS, SUIT_COLORS, VISOR_COLORS, VOLCANO, ICE, LAVA_Y } from '../../shared/config';
 import { SPECIES } from '../../shared/species';
-import { speak } from './ui/speak';
-import { GROWNUP_LINE, PORTRAIT_HEROES, REAL_NAME_HINT, heroSpeech, newEPrompt, stepEPrompt, E_VOICE } from '../../shared/picture';
+import { PORTRAIT_HEROES, REAL_NAME_HINT, newEPrompt, stepEPrompt } from '../../shared/picture';
 import type { GameEvent } from '../../shared/emotes';
 import { heightAt, biomeAt, BIOME_NAMES } from '../../shared/terrain';
 import { ARTIFACTS, ARTIFACT_BY_ID, GEAR_TUNE_BOOST, MAX_LEVEL, levelCost, sellBackValue, TRADE_TAX, type ArtifactId } from '../../shared/artifacts';
@@ -215,15 +214,13 @@ let species = Math.min(SPECIES.length - 1, Math.max(0, parseInt(store.get('speci
   const box = $('f-species'), label = $('f-species-name'), pbox = $('f-portraits');
   const say = () => { label.textContent = SPECIES[species].name + (species && engine.preset === 'low' ? ' (shown on Medium/High graphics)' : ''); };
   const mark = () => { for (const el of [...box.querySelectorAll<HTMLElement>('button'), ...pbox.querySelectorAll<HTMLElement>('button')]) el.classList.toggle('on', +el.dataset.i! === species); pbox.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(+(b as HTMLElement).dataset.i! === species))); };
-  const pick = (i: number, voice: boolean) => { species = i; if (voice) titleWave = 1.6; store.set('species', String(species)); mark(); myAvatar.setSpecies(species); say(); whyWorldSpecies(species); if (voice) speak(heroSpeech(species)); };
+  const pick = (i: number) => { species = i; titleWave = 1.6; store.set('species', String(species)); mark(); myAvatar.setSpecies(species); say(); whyWorldSpecies(species); };
   const hint = $('f-name-hint'); hint.textContent = REAL_NAME_HINT;
-  // spoken for non-readers when the callsign box gets focus (once per focus)
-  $('f-name').addEventListener('focus', () => speak(GROWNUP_LINE + ' ' + REAL_NAME_HINT));
-  // big portrait buttons for the two heroes: picture + name caption; the name is spoken on click (U3)
+  // big portrait buttons for the two heroes: picture + name caption (U3)
   pbox.innerHTML = PORTRAIT_HEROES.map(h => `<button type="button" class="portrait" data-i="${h.species}" data-hero="${h.key}" aria-label="${h.say}"><img src="${h.img}" alt="" width="96" height="96" /><span>${h.say}</span></button>`).join('');
-  pbox.querySelectorAll<HTMLButtonElement>('button').forEach(b => b.onclick = () => pick(+b.dataset.i!, true));
+  pbox.querySelectorAll<HTMLButtonElement>('button').forEach(b => b.onclick = () => pick(+b.dataset.i!));
   box.innerHTML = SPECIES.map((s, i) => `<button class="${i === species ? 'on' : ''}" data-i="${i}" title="${s.name}" aria-label="${s.name}">${s.icon}</button>`).join('');
-  box.querySelectorAll<HTMLButtonElement>('button').forEach(b => b.onclick = () => pick(+b.dataset.i!, true));
+  box.querySelectorAll<HTMLButtonElement>('button').forEach(b => b.onclick = () => pick(+b.dataset.i!));
   mark();
   say(); myAvatar.setSpecies(species); whyWorldSpecies(species);
 }
@@ -410,7 +407,7 @@ function wireNet(n: Net) {
     neuroBridge.flypet(m); // the Lab tab shows the new state
     if (you) { you = { ...you, pet: m.pet }; ui.set({ you }); syncMyPet(true); }
     if (!m.ok) return; // refused (too fast, not yet): nothing to show, the button simply did nothing
-    if (m.up === 'release') { const line = `${petText('first1')} ${petText('first2')}`; toast(`🪰 ${line}`); speak(line); }
+    if (m.up === 'release') toast(`🪰 ${petText('first1')} ${petText('first2')}`);
     if (m.act === 'trick') flyPets.trick(myId);
     if (m.act === 'dance') flyPets.dance(myId);
   });
@@ -962,7 +959,7 @@ function introCamera(dt: number) {
   if (ui.state.intro !== introPanel) { // a new comic panel: play its effect
     introPanel = ui.state.intro;
     introT = INTRO.slice(0, introPanel).reduce((s, p) => s + p.secs, 0);
-    if (introPanel === 2) { sfx.whoosh(); setTimeout(() => { if (ui.state.intro === 2) sfx.boom(1); }, 3000); } // the meteor storm plays even with the voice off
+    if (introPanel === 2) { sfx.whoosh(); setTimeout(() => { if (ui.state.intro === 2) sfx.boom(1); }, 3000); }
     if (introPanel === 3) { engine.shake(0.8); sfx.boom(1); fx.impact(POD_POS.x, heightAt(POD_POS.x, POD_POS.z), POD_POS.z); }
   }
   if (introPanel < SPACE_PANELS) {
@@ -1414,7 +1411,7 @@ function frame(ts?: number) {
     const nearShop = Math.hypot(me.x - SHOP_POS.x, me.z - SHOP_POS.z) < RANGE.shop;
     const dn = downedNearby();
     const prompt = $('prompt');
-    { const st = stepEPrompt(ePrompt, !panelOpen() && !nearShop && !toyHere() && labNearby(), dt); if (st.speak) speak(E_VOICE); prompt.classList.toggle('hard', st.pulse === 'hard'); }
+    { const st = stepEPrompt(ePrompt, !panelOpen() && !nearShop && !toyHere() && labNearby(), dt); prompt.classList.toggle('hard', st === 'hard'); }
     if (nearShop && !panelOpen()) { prompt.textContent = 'E — LEVI SHOP & VAULT'; prompt.classList.remove('hidden'); }
     else if (!panelOpen() && toyHere()) { const t = toyHere()!; prompt.textContent = t.kind === 'go' ? 'E — 🧸 GO TO TOY MOON (a playground for little astronauts)' : t.kind === 'home' ? 'E — 🏠 BACK TO THE PLAZA' : (() => { const g = TOY_GAMES.find(x => t.kind === 'game' && x.id === t.game)!; return `E — PLAY ${g.icon} ${g.name.toUpperCase()}`; })(); prompt.classList.remove('hidden'); }
     else if (!panelOpen() && labNearby()) { showLabPrompt(prompt); }

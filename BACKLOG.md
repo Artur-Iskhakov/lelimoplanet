@@ -143,7 +143,7 @@ Last update: 2026-12-29 (statuses checked against `main` up to #92 + the Fly Sch
 | E5 | **Library**: everything the player / clan learned: topics, formulas, worked examples, own solved tasks, own mistakes to retry, inventions, game-theory cards | — | P0 | ✅ v1.6 (v1) |
 | E6 | Progress report for parents (topics learned, accuracy, time) | — | P2 | S5 |
 | E7 | **"My project" meta-loop, Exhibition, Elo adaptivity, ⭐ A/B** (from `docs/research/J0_core_loop_motivation.md`) | Research only; frozen until the vertical slice is done | P2 | frozen |
-| E8 | **Recorded Molly voice** (adult voice talent or CC0/TTS, never a child) replacing browser TTS | Browser TTS varies by device | P2 | after slice |
+| E8 | **Recorded Molly voice** (adult voice talent or CC0/TTS, never a child) for the youngest players | The browser voice was removed on 2026-12-31 (Artur: it sounds very bad); captions only until a natural voice exists | P2 | after slice |
 | E9 | **Pre-beta access & chat**: free-text chat off (server drops `chat` except `/give`, no input), access restriction (room password or `newplayers` lock persisted in `LEO_DATA`), then fixed-phrase chat (enum ids, no free text); own safety-gate review of all contact channels | Quick chat and the persisted lock are done (2026-12-30). **Open before a public beta:** the other contact channels and the privacy items in `docs/specs/reviews/2026-12-30-safety-gate-e9.md`; close registration or set a password | P1 before beta | partly done; before promotion / beta |
 | E10 | **`stats --anon` host command** printing P-codes instead of callsigns | Manual P1/P2 replacement before sharing | P2 | after slice |
 

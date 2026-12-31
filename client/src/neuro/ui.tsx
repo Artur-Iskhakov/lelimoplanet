@@ -35,7 +35,6 @@ export interface LabState {
   manual: { pam: number; ppl1: number };
   reinforce: { pam: number; ppl1: number };
   captions: Caption[];
-  autoSpeak: boolean;
   selected: number;
   selRate: number;
   simTime: number;
@@ -76,7 +75,7 @@ export interface LabState {
   /** T-maze test choices so far (U13) and the trained smell they are drawn with */
   choices: Choice[];
   littleOdor: OdorId;
-  /** Molly's spoken count, also the accessible name of the 6 pictures */
+  /** Molly's count, also the accessible name of the 6 pictures */
   littleResult: string;
   /** NOW! pulses harder after 1 missed window (U11) */
   nudge: boolean;
@@ -129,8 +128,6 @@ export interface LabApi {
   save(name: string): void | Promise<void>;
   load(id: string): void;
   del(id: string): void;
-  say(text: string): void;
-  setAutoSpeak(on: boolean): void;
   set(p: Partial<LabState>): void;
   /** little path: start one of the three picture cards / go back to the cards */
   littleStart(id: 'jump' | 'eat' | 'teach' | 'drive'): void;
@@ -350,8 +347,6 @@ function Captions() {
       <div class="bubbles">
         {last.map((c, i) => <p key={c.id} class={`cap ${c.kind} ${i === last.length - 1 ? 'new' : 'old'}`}>{c.text}</p>)}
       </div>
-      <button class={`speak ${s.autoSpeak ? 'on' : ''}`} title={T('readAloud')} aria-label={T('readAloud')} aria-pressed={s.autoSpeak}
-        onClick={() => { const on = !s.autoSpeak; A.setAutoSpeak(on); if (on && last.length) A.say(last[last.length - 1].text); }}>🔊</button>
     </div>
   );
 }
