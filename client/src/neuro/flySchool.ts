@@ -383,6 +383,17 @@ export interface KeyStore { getItem(k: string): string | null; setItem(k: string
 export function forgetFlySchool(store: KeyStore | null = defaultStore()) {
   try { store?.removeItem(PET_SAVE_KEY); store?.removeItem(SCHOOL_KEY); } catch { /* private mode */ }
 }
+/** Whose lessons the two keys above hold: the player who logged in last. The game's own key (next to its saved callsign), not the lab's. */
+export const OWNER_KEY = 'leo.flyOwner';
+/** A player logged in here: lessons of ANOTHER child of this browser must not go to this one. The server keeps every player's own lessons. */
+export function claimFlySchool(name: string, store: KeyStore | null = defaultStore()) {
+  try {
+    const was = store?.getItem(OWNER_KEY);
+    if (was === name) return;
+    if (was) forgetFlySchool(store);
+    store?.setItem(OWNER_KEY, name);
+  } catch { /* private mode */ }
+}
 function defaultStore(): KeyStore | null { try { return typeof localStorage === 'undefined' ? null : localStorage; } catch { return null; } }
 
 /** A random nonce for the server's dedupe (S8): never a time. An integer in 0..1e15 (shared/schema.ts). */
@@ -430,6 +441,8 @@ export class FlySchool {
   /** the stage 4-7 sent last, and those the server refused in this session (an older server): not sent again */
   private sentExtra: FlyStage | null = null;
   private refused = new Set<FlyStage>();
+  /** the progress is in the store (so if it is gone from there, somebody cleared it) */
+  private kept = false;
   constructor(private o: SchoolOptions) {
     if (o.store === undefined) o.store = defaultStore();
     this.load();
@@ -472,14 +485,14 @@ export class FlySchool {
   /** The game tab answered a ping (pet may be missing on an old game tab) or passed on the server's reply. */
   onServer(pet: FlyPetView | undefined, why?: FlyWhy) {
     this.linked = true; this.unanswered = 0;
+    if (this.kept && this.cleared()) this.forgotten();
     if (pet) {
       const d = this.d, seen = d.seen;
       // a different or deleted player: the server knows LESS than it told this browser before (seen twice, not a stale answer)
       if (seen && (pet.stages.length < seen.n || (seen.released && !pet.released))) {
         if (++this.behind < 2) return;
-        this.d = fresh();
         forgetFlySchool(this.o.store ?? null);
-        this.flight = null; this.sentExtra = null; this.refused.clear(); this.o.onForeign?.();
+        this.forgotten();
       }
       this.behind = 0;
       const D = this.d;
@@ -501,6 +514,13 @@ export class FlySchool {
     }
     this.pump();
   }
+  /** The kept lessons belong to a different (or a deleted) player: start fresh here too. */
+  forgotten() {
+    this.d = fresh(); this.srv = null; this.kept = false; this.behind = 0;
+    this.flight = null; this.sentExtra = null; this.refused.clear();
+    this.o.onForeign?.(); this.o.onChange();
+  }
+  private cleared() { try { return this.o.store?.getItem(SCHOOL_KEY) === null; } catch { return false; } }
   /** no game tab answers any more */
   onUnlinked() { this.linked = false; }
   /** call now and then (each ping, and a moment after an answer): sends the next thing the server does not have yet */
@@ -531,6 +551,7 @@ export class FlySchool {
     try {
       const j = JSON.parse(this.o.store?.getItem(SCHOOL_KEY) ?? 'null') as Partial<Saved> | null;
       if (!j || typeof j !== 'object') return;
+      this.kept = true;
       const st = Array.isArray(j.stages) ? j.stages.filter(isFlyStage) : [];
       const d = this.d;
       // stages 1-3 only in order; the hatch only after all three; stages 4-7 only after the hatch
@@ -545,5 +566,5 @@ export class FlySchool {
       if (s && typeof s === 'object' && typeof s.n === 'number') d.seen = { n: s.n, released: s.released === true };
     } catch { /* private mode or broken JSON: start fresh */ }
   }
-  private save() { try { this.o.store?.setItem(SCHOOL_KEY, JSON.stringify(this.d)); } catch { /* private mode / quota */ } }
+  private save() { try { this.o.store?.setItem(SCHOOL_KEY, JSON.stringify(this.d)); this.kept = true; } catch { /* private mode / quota */ } }
 }

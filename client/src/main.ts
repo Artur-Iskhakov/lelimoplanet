@@ -52,6 +52,7 @@ import { ARRIVED, pickObjective, type Pt } from '../../shared/objective';
 import { buildingCard } from '../../shared/buildingInfo';
 import { ObjectiveView } from './objective';
 import { forgetLabFly, startNeuroBridge } from './neuroBridge';
+import { claimFlySchool } from './neuro/flySchool';
 import { POD_POS, camClearOfShop } from '../../shared/plaza';
 import { IntroSpace, SPACE_PANELS } from './introSpace';
 import { FlyPets, PET_BAND_KEY, PET_KEY, PET_TRICK_KEY, petText } from './flyPet';
@@ -359,6 +360,7 @@ function wireNet(n: Net) {
     session.set({ name: myName || fName.value.trim().toLowerCase(), token: m.session, pass: fPass.value.trim() || session.get()?.pass || '' });
     myId = m.id; inGame = true;
     ui.set({ myName: myName || fName.value.trim().toLowerCase() });
+    claimFlySchool(ui.state.myName); // 🎓 two children, one browser: Fly School lessons kept here never go to the other child
     base.me = ui.state.myName; base.teamOf = teamOfName;
     if (wasReconnect) $('h-shield').classList.add('hidden'); // a stale Meteor Shield bar: the server sends it again right after `welcome` if it is still open (the toast: resumeAfterReconnect below)
     else if (fLittle.checked) ui.set({ toyMenu: true }); // 🧸 no comic, no tutorial: the picture-game menu

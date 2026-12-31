@@ -100,7 +100,7 @@ export interface SchoolState {
   /** the fly-out picture is playing */
   flyOut: boolean;
 }
-export interface StarToast { id: number; text: string; kind: 'sent' | 'wait' | 'stars' | 'none' }
+export interface StarToast { id: number; text: string; kind: 'sent' | 'wait' | 'stars' | 'none'; /** stars paid (the little path shows them as pictures) */ n?: number }
 
 export interface LabApi {
   neurons: NeuronTable;
@@ -315,10 +315,15 @@ function ArenaUI() {
 
 function NowBanner() {
   const s = useLab();
-  if (!s.now) return null;
-  const pam = s.now === 'pam';
+  return s.now ? <NowButton key={s.now} kind={s.now} /> : null;
+}
+function NowButton({ kind }: { kind: 'pam' | 'ppl1' }) {
+  const held = useRef(false), pam = kind === 'pam';
+  const hold = (on: boolean) => { if (held.current !== on) { held.current = on; A.dopamine(kind, on); } };
+  // the window can end under the finger: the button is gone and never hears the release, so let go here (or the signal stays on for ever)
+  useEffect(() => () => hold(false), []);
   return (
-    <button class={`nowbanner ${pam ? 'reward' : 'punish'}`} onPointerDown={() => A.dopamine(s.now!, true)} onPointerUp={() => A.dopamine(s.now!, false)} onPointerCancel={() => A.dopamine(s.now!, false)}>
+    <button class={`nowbanner ${pam ? 'reward' : 'punish'}`} onPointerDown={e => { e.currentTarget.setPointerCapture(e.pointerId); hold(true); }} onPointerUp={() => hold(false)} onPointerCancel={() => hold(false)}>
       <span class="em">{pam ? '🍬' : '⚡'}</span>{T(pam ? 'nowReward' : 'nowPunish')}<kbd>{pam ? 'R' : 'P'}</kbd>
     </button>
   );
@@ -359,7 +364,7 @@ function Captions() {
 /** ⭐ experiments that succeed pay Molly Stars in the game (another tab): the link state and the toasts */
 function StarsUI() {
   const s = useLab();
-  if (s.little) return null; // the game tab shows the stars; the little path has no toasts and no link
+  if (s.little) return null; // the little path shows paid stars as pictures (littleView.tsx StarsPic) and no link
   return (
     <div class="stars-ui" aria-live="polite">
       {s.starToasts.map(t => <p key={t.id} class={`startoast ${t.kind}`}>{t.text}</p>)}

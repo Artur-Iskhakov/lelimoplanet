@@ -352,6 +352,8 @@ body.little .nl-main { grid-template-columns: minmax(0, 1fr); }
 .lt-molly { position: absolute; left: 16px; bottom: 16px; right: 120px; display: flex; align-items: flex-end; gap: 14px; pointer-events: none; }
 .lt-molly img { width: 88px; height: 88px; border-radius: 50%; border: 3px solid var(--gold); background: #1a1424; flex: none; }
 .lt-cap { margin: 0; padding: 12px 18px; border-radius: 20px; background: rgba(7, 11, 22, 0.94); border: 2px solid var(--gold); color: #fff; font: 700 26px/1.25 var(--sans); max-width: 760px; text-wrap: pretty; }
+.lt-stars { position: absolute; left: 24px; bottom: 150px; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+.lt-stars span { width: fit-content; padding: 8px 16px; border-radius: 24px; background: rgba(7, 11, 22, 0.92); border: 3px solid var(--gold); font: 44px/1.2 var(--emoji); animation: capin 0.3s ease-out; }
 .lt-tabpic { position: absolute; left: 50%; top: 30%; transform: translateX(-50%); width: min(560px, 90%); min-height: 64px; padding: 14px; border-radius: 22px; border: 4px solid var(--gold); background: #0b1630; color: #fff; cursor: pointer; font: 700 24px var(--sans); }
 .lt-tabpic span { display: block; margin-top: 8px; }
 .lt-grown { position: absolute; right: 16px; bottom: 16px; color: #fff; font: 600 18px var(--sans); }
@@ -490,5 +492,61 @@ body.little .nl-main { grid-template-columns: minmax(0, 1fr); }
   .lt-school .lt-star { width: 36px; height: 36px; right: 4px; top: 4px; }
   .lt-molly { right: 16px; bottom: 76px; }
   .lt-molly img { width: 64px; height: 64px; }
+  .lt-stars { left: 16px; bottom: 200px; }
   .lt-cap { font-size: 20px; padding: 8px 12px; }
+}
+
+/* ------------------------------------------------------------------ 📱 full lab on a small screen (a phone, or a tablet held upright): one column that scrolls.
+   What lies over the arena and the brain on a laptop gets its own row here, so nothing covers anything. Not the little path (it has its own layout). */
+@media (max-width: 799px), (max-height: 500px) {
+  body:not(.little) .nl { display: flex; flex-direction: column; overflow-y: auto; overscroll-behavior: contain; }
+  body:not(.little) .nl > * { flex: none; }
+  body:not(.little) .nl-main, body:not(.little) .nl-bottom { display: flex; flex-direction: column; }
+  body:not(.little) .nl-arena, body:not(.little) .nl-brain { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; padding: 8px; }
+  .nl-arena { grid-template-areas: 'ctl' 'goal' 'view' 'tools' 'caps'; }
+  .nl-brain { grid-template-areas: 'head' 'view' 'insp' 'legend' 'stats' 'link'; }
+  body:not(.little) .nl-arena canvas, body:not(.little) .nl-brain canvas { grid-area: view; position: static; border-radius: 8px; }
+  body:not(.little) #arena-canvas { height: clamp(240px, 48vh, 460px); }
+  body:not(.little) #brain-canvas { height: clamp(220px, 34vh, 340px); }
+  body:not(.little) .nl-overlay { display: contents; }
+  .nl-arena .ov-tr { grid-area: ctl; position: static; flex-wrap: wrap; }
+  .nl-arena .ov-tl { grid-area: goal; position: static; max-width: none; }
+  .nl-brain .ov-tl { grid-area: head; position: static; max-width: none; }
+  .goalstatus > div { flex: 1; min-width: 0; }
+  .honest { max-width: none; }
+  .tools { grid-area: tools; position: static; transform: none; max-width: none; flex-wrap: wrap; justify-content: center; overflow: visible; }
+  .captions { grid-area: caps; position: static; max-width: none; align-items: flex-start; min-height: 96px; }
+  .nowbanner { grid-area: view; place-self: center; position: relative; left: auto; top: auto; transform: none; animation-name: nowpulsein; font-size: 22px; padding: 14px 20px; }
+  .legend { grid-area: legend; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); position: static; width: auto; max-height: none; mask-image: none; padding-bottom: 6px; }
+  .legend:has(~ .starlink) { max-height: none; }
+  .legend .lg-note { grid-column: 1 / -1; order: 2; }
+  .legend .lg-more { order: 1; }
+  .legend .lg.grp { order: 3; }
+  .inspector { grid-area: insp; position: relative; right: auto; top: auto; width: auto; }
+  .brainstats, .starlink ~ .brainstats { grid-area: stats; position: static; flex-wrap: wrap; justify-content: center; }
+  .starlink { grid-area: link; position: static; }
+  .nl-mb { overflow: auto hidden; }
+  #mb-canvas { flex: none; height: 230px; min-width: 500px; } /* narrower than this its headings run into each other: slide it sideways */
+  .nl-curve { height: 240px; }
+  .nl-motor { height: 330px; }
+  .head-row, .head-row .chips, .drawer h3, .legendchips { flex-wrap: wrap; }
+  .head-row > .chips { flex-shrink: 1; }
+  .legendchips > span:last-child { flex: 1 1 200px; }
+  .goalmenu { grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); top: 8px; left: 8px; right: 8px; width: auto; max-height: calc(100dvh - 16px); overflow-y: auto; overscroll-behavior: contain; }
+  .drawer { top: 8px; width: min(360px, calc(100vw - 16px)); overscroll-behavior: contain; }
+  .drawer .dh, .modal .card > .x { position: sticky; top: 0; z-index: 2; }
+  .drawer .dh { top: -14px; margin: -14px -16px 0; padding: 6px 16px; background: #070b16; }
+  .modal .card > .x { float: right; background: #16203a; }
+  .modal .card { max-height: calc(100dvh - 16px); padding: 16px 18px; }
+  .tellmsg { width: 100%; }
+}
+@keyframes nowpulsein { 50% { transform: scale(1.07); } }
+/* fingers: the small buttons of the panels get 44 px targets (a mouse keeps the small ones) */
+@media (pointer: coarse) {
+  .x { width: 44px; height: 44px; font-size: 16px; }
+  .row button, .hit button, .slot button, .saverow button { min-height: 44px; min-width: 44px; }
+  .drawer input[type='search'], .saverow input, .drawer input[type='range'] { height: 44px; }
+  .toggle { min-height: 44px; }
+  .manip { min-height: 52px; padding-right: 56px; }
+  .inspector h3 { margin-right: 44px; }
 }

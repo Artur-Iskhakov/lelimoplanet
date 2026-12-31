@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { LAB_DOOR } from '../../shared/config';
 import { FLY_CORE, FLY_STAGES, FLY_TRICK_GAP_S, packPet, unpackPet, type FlyPetView, type FlyStage } from '../../shared/flypet';
-import { BAND_COLORS, COAT_COLOR, FlyPets, PET, PET_TEXT, TINT_COLORS, camScale, dancePet, followSpot, newPetSim, newPetWorld, screenShare, sendPetHome, shoulderSpot, startlePet, stepPet, trickPet, tuckSpot, type PetOwner, type PetSim, type PetWorld } from '../../client/src/flyPet';
+import { BAND_COLORS, COAT_COLOR, COAT_TRIM, FlyPets, PET, PET_TEXT, TINT_COLORS, camScale, dancePet, followSpot, newPetSim, newPetWorld, screenShare, sendPetHome, shoulderSpot, startlePet, stepPet, trickPet, tuckSpot, type PetOwner, type PetSim, type PetWorld } from '../../client/src/flyPet';
 
 const DT = 1 / 60;
 const owner = (x = 0, z = 0, yaw = 0, speed = 0): PetOwner => ({ x, y: 2, z, yaw, speed });
@@ -603,6 +603,12 @@ describe('pet fly: view (2 draw calls for all pets)', () => {
     expect(m.emissive.getHex()).toBe(0); expect(m.emissiveIntensity * 0).toBe(0); expect(m.transparent).toBe(false);
     expect(TINT_COLORS.length).toBe(4); expect(new Set(TINT_COLORS).size).toBe(4); expect(TINT_COLORS[0]).toBe(0xffffff);
     expect(COAT_COLOR).toBe(0xffffff);
+    // the plain shell is nearly white: the coat shows by its trim (collar and hem), dark against the white, on whole triangles
+    let trim = 0;
+    for (let i = 0; i < part.count; i += 3) { const n = [0, 1, 2].filter(k => part.getX(i + k) === 3.25).length; expect(n % 3).toBe(0); trim += n / 3; }
+    expect(trim).toBeGreaterThan(20); expect(shell / 3).toBeGreaterThan(trim); // still mostly a white coat
+    const lum = (h: number) => { const c = new THREE.Color(h); return 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b; };
+    expect((lum(COAT_COLOR) + 0.05) / (lum(COAT_TRIM) + 0.05)).toBeGreaterThan(4.5);
   });
 
   it('band colours: 3 colours + 3 practice colours, all different, each with a name', () => {

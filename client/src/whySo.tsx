@@ -61,12 +61,12 @@ const CSS = `
 .why-chip>span{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;background:#3b6df0;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.5)}
 .why-chip:hover>span{background:#5a85ff}
 .why-chip:focus-visible{outline:3px solid #ffd54a;outline-offset:-4px;border-radius:12px}
-.why-card{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9000;width:min(420px,calc(100vw - 24px));box-sizing:border-box;padding:14px 16px 12px;border-radius:16px;background:#101a33;color:#fff;border:2px solid #7aa2ff;box-shadow:0 6px 24px rgba(0,0,0,.6);font:16px/1.4 system-ui,sans-serif;pointer-events:auto}
+.why-card{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9000;width:min(420px,calc(100vw - 24px));max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);overflow-y:auto;overscroll-behavior:contain;box-sizing:border-box;padding:14px 16px 12px;border-radius:16px;background:#101a33;color:#fff;border:2px solid #7aa2ff;box-shadow:0 6px 24px rgba(0,0,0,.6);font:16px/1.4 system-ui,sans-serif;pointer-events:auto}
 .why-card:focus{outline:none}
-.why-card h3{margin:0 0 6px;font-size:14px;letter-spacing:.3px;color:#9fb8ff}
+.why-card h3{margin:0;font-size:14px;letter-spacing:.3px;color:#9fb8ff}
 .why-card .why-label{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:12px;background:#22305a;font-weight:700;font-size:14px}
 .why-card .why-line{margin:8px 0;font-size:18px}
-.why-card .why-row{display:flex;gap:8px;align-items:center}
+.why-card .why-row{position:sticky;top:-14px;margin:-14px -16px 6px;padding:8px 10px 6px 16px;background:#101a33;display:flex;gap:8px;align-items:center}
 .why-card button{min-width:44px;min-height:44px;border-radius:12px;border:2px solid #7aa2ff;background:#1b2a52;color:#fff;font:700 16px system-ui,sans-serif;cursor:pointer}
 .why-card button:focus-visible,.why-card summary:focus-visible,.why-card a:focus-visible{outline:3px solid #ffd54a;outline-offset:2px}
 .why-card .why-x{margin-left:auto}
@@ -92,12 +92,12 @@ function WhyHost() {
   const entries = w.claims.map(id => reg?.get(id)).filter((e): e is Entry => !!e);
   return (
     <div class="why-card" role="dialog" aria-modal="false" aria-label={t.why} tabIndex={-1} ref={card} data-testid="why-card" data-claim={w.claims[0]}>
-      <h3>{t.why}</h3>
-      <span class="why-label" data-label={w.label ?? main?.label ?? 'unknown'}>{label.icon} {label[w.lang]} {label.shape}</span>
-      <p class="why-line">{w.line}</p>
       <div class="why-row">
+        <h3>{t.why}</h3>
         <button type="button" class="why-x" onClick={closeWhy} aria-label={t.close}>✕</button>
       </div>
+      <span class="why-label" data-label={w.label ?? main?.label ?? 'unknown'}>{label.icon} {label[w.lang]} {label.shape}</span>
+      <p class="why-line">{w.line}</p>
       <details>
         <summary>{t.grown}</summary>
         {w.more && <p>{w.more}</p>}
