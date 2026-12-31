@@ -110,9 +110,13 @@ function onBuild(this: World, p: Player, type: ModuleId, x: number, z: number, r
   if (mk > 1) m.mk = mk; // ⬆️ the owner's Mk II / Mk III research
   mods.push(m); this.save.markDirty();
   setDynamicSolids(m.id, moduleSolids(m));
-  computePowerTeams(mods, this.teamFn(), this.night);
+  const was = new Map(mods.map(o => [o.id, !!o.powered]));
+  computePowerTeams(mods, this.teamFn(), this.night, this.turboMul());
   const dayOn = new Map(this.dayPower().map(d => [d.id, !!d.powered]));
   this.broadcast({ t: 'mods', add: [this.modSnap(m)] });
+  // every machine the new building switched on or off (a Solar Panel built AFTER its machines: recompute() below sees no change any more)
+  const flipped = mods.filter(o => o !== m && was.get(o.id) !== !!o.powered);
+  if (flipped.length) this.broadcast({ t: 'mods', add: flipped.map(o => this.modSnap(o)) });
   this.broadcast({ t: 'poof', x, y: heightAt(x, z) + 0.5, z, color: 0x38e0ff });
   this.event(p, 'build_any');
   if (type === 'solar') this.event(p, 'build_solar');

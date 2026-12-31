@@ -585,6 +585,7 @@ body:has(#shop:not(.hidden)) #tutorial, body:has(#menu:not(.hidden)) #tutorial {
 .toy-say { font-size: 22px; font-weight: 700; margin: 12px 0 6px; }
 .toy-pic { min-height: 150px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; }
 .toy-big { font-size: 64px; line-height: 1.15; letter-spacing: 4px; word-break: break-all; }
+.toy-big.long { font-size: 44px; } /* 7 to 9 lights and the ? stay in one row, away from the answers */
 .toy-huge { font-size: 120px; line-height: 1.1; }
 .toy-small { font-size: 34px; }
 .toy-hole { font-size: 72px; filter: grayscale(1) brightness(0.35); opacity: 0.55; border: 5px dashed #b48cff; border-radius: 24px; padding: 4px 18px; }

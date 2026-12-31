@@ -1,7 +1,7 @@
 // World system: combat (methods of World, split out of room.ts)
 import { PLAYER, RANGE, } from '../../shared/config';
 import { heightAt, } from '../../shared/terrain';
-import { onNova } from '../../shared/planets';
+import { NOVA, onNova } from '../../shared/planets';
 import { onToy } from '../../shared/toymoon';
 import { CREWS, isHostile } from '../../shared/crews';
 import { BotKind, ItemKind, LifeState, } from '../../shared/protocol';
@@ -59,9 +59,9 @@ function onZap(this: World, p: Player, yaw: number) {
   if (best?.bot) {
     const b = best.bot; to[1] = b.y + 0.8;
     b.hp -= p.st.zapDmg + (this.roleOf(p.profile.name) === 'defender' ? 1 : 0); b.vx += fx * 9; b.vz += fz * 9; b.windupUntil = 0;
-    if (b.siege) (b.hurtBy ??= new Set()).add(p.id);
+    if (b.siege || b.kind === BotKind.Overlord) (b.hurtBy ??= new Set()).add(p.profile.name.toLowerCase());
     p.profile.stats.zaps++; this.charge(p, b.hp <= 0 ? 25 : 10);
-    if (b.kind === BotKind.Overlord) { this.boss?.hurtBy.add(p.id); b.vx = b.vz = 0; }
+    if (b.kind === BotKind.Overlord) b.vx = b.vz = 0;
     if (b.hp <= 0) this.killBot(b, p);
   } else if (best?.npc) {
     to[1] = best.npc.y + 1.1;
@@ -196,8 +196,7 @@ function onSuper(this: World, p: Player) {
     const d = Math.hypot(b.x - p.x, b.z - p.z); if (d > R) continue;
     const nx = (b.x - p.x) / (d || 1), nz = (b.z - p.z) / (d || 1);
     b.hp -= dmg; b.vx += nx * 22; b.vz += nz * 22; b.windupUntil = 0;
-    if (b.siege) (b.hurtBy ??= new Set()).add(p.id);
-    if (b.kind === BotKind.Overlord) this.boss?.hurtBy.add(p.id); // the Super counts as hunting the boss too
+    if (b.siege || b.kind === BotKind.Overlord) (b.hurtBy ??= new Set()).add(p.profile.name.toLowerCase()); // the Super counts as hunting the boss too
     if (b.hp <= 0) this.killBot(b, p);
   }
   for (const n of this.npcs) {
@@ -233,7 +232,7 @@ function hurt(this: World, p: Player, dmg: number, kx: number, kz: number, by?: 
   this.sendYou(p);
 }
 
-/** Knocked out: drop the carried coins in a bag, HQ sends a med-kit, respawn at the plaza. */
+/** Knocked out: drop the carried coins in a bag, HQ sends a med-kit, respawn at your Habitat on this planet, or at the plaza (on Libi Planet: the spaceport). */
 function knockOut(this: World, p: Player, by?: Player) {
   const lost = p.profile.coins;
   if (lost > 0) { this.dropItem(ItemKind.Bag, { x: p.x, z: p.z }, lost); p.profile.coins = 0; }
@@ -248,10 +247,11 @@ function knockOut(this: World, p: Player, by?: Player) {
   }
   this.broadcast({ t: 'poof', x: p.x, y: p.y + 1, z: p.z, color: 0xff4f6a });
   const home = this.save.data.modules.find(m => m.type === 'habitat' && m.owner === p.profile.name.toLowerCase() && onNova(m.x) === onNova(p.x)); // no free flights by dying
-  const s = home ? { x: home.x + 2.8, y: heightAt(home.x + 2.8, home.z) + 0.5, z: home.z } : this.spawnPoint();
+  const a = Math.random() * Math.PI * 2, port = { x: NOVA.x + Math.cos(a) * 6, z: NOVA.z + Math.sin(a) * 6 }; // the bag stays on this planet, so the player must too
+  const s = home ? { x: home.x + 2.8, y: heightAt(home.x + 2.8, home.z) + 0.5, z: home.z } : onNova(p.x) ? { ...port, y: Math.max(heightAt(port.x, port.z), 0) + 0.5 } : this.spawnPoint();
   p.life = LifeState.Alive; p.hearts = this.maxHearts(p); p.invulnUntil = this.time + 3;
   this.teleport(p, s);
-  this.send(p, { t: 'sys', text: lost > 0 ? `💊 HQ sent a med-kit. You lost ${lost} carried ${lost === 1 ? 'coin' : 'coins'}. Look for the bag where you fell and go get it!` : '💊 HQ sent a med-kit. You are back at the base.' });
+  this.send(p, { t: 'sys', text: lost > 0 ? `💊 HQ sent a med-kit. You lost ${lost} carried ${lost === 1 ? 'coin' : 'coins'}. Look for the bag where you fell and go get it!` : `💊 HQ sent a med-kit. You are back at the ${home ? 'base' : onNova(s.x) ? 'spaceport' : 'plaza'}.` });
   this.dirty(p);
 }
 

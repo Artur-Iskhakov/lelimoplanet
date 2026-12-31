@@ -23,7 +23,7 @@ const near = (a: Placed, b: Placed) => Math.hypot(a.x - b.x, a.z - b.z) <= POWER
 
 /** The tuning task for building `m`, with the team's buildings `mods` (with power), team storage and the Oxygen stage goal of the team's rocket level
  *  (`rocketLevel(n).oxygenPoints`). Null = nothing to calculate here yet. */
-export function tuneTask(m: Placed, mods: Placed[], level: Level, res: { ice: number; oxygenGoal?: number }, rich = false): Task | null {
+export function tuneTask(m: Placed, mods: Placed[], level: Level, res: { ice: number; oxygenGoal?: number; /** 🌙 level: generators count only if they also run at night */ night?: boolean }, rich = false): Task | null {
   const T = TUNABLE[m.type]; if (!T) return null;
   const base = (prompt: string, hint: string) => ({ topic: T.topic, level, prompt: `🔧 TUNE YOUR ${MODULE_BY_ID[m.type].name.toUpperCase()}\n${prompt}`, hint, triz: H, gen: `tune-${m.type}` });
   switch (m.type) {
@@ -38,13 +38,14 @@ export function tuneTask(m: Placed, mods: Placed[], level: Level, res: { ice: nu
         steps: [`${W} W ÷ ${per} W = ${(W / per).toFixed(2)}`, `Round up: ${ans}.`], mistakes: [{ value: Math.floor(W / per), why: 'You rounded down — then some machines stay dark. Always round UP.' }].filter(x => x.value !== ans) };
     }
     case 'oxygen': {
-      const k = mods.filter(o => o.type === 'oxygen' && o.powered).length;
+      const k = mods.filter(o => o.type === 'oxygen' && o.powered).length; // on 🌙 levels the caller counts only those that also run at night
+      const w = res.night ? 'working (day AND night)' : 'working';
       const goal = res.oxygenGoal ?? 25, have = k * 5, all = Math.ceil(goal / 5);
       // the stage is already full: nothing is missing, so ask how many generators the whole stage needs
-      if (have >= goal) return { ...base(`Each working Oxygen Generator gives 5 points to the Oxygen stage. The stage is full at ${goal} points — and your base has ${k} working generators, so it IS full. How many working generators does a full stage need at least?`, 'How many times does 5 fit into the points of a full stage?'),
+      if (have >= goal) return { ...base(`Each ${res.night ? 'Oxygen Generator that works day AND night' : 'working Oxygen Generator'} gives 5 points to the Oxygen stage. The stage is full at ${goal} points — and your base has ${k} ${res.night ? 'such' : 'working'} generators, so it IS full. How many working generators does a full stage need at least?`, 'How many times does 5 fit into the points of a full stage?'),
         kind: 'number', unit: 'generators', answer: all, steps: [`${goal} ÷ 5 = ${all} generators`, k > all ? `You have ${k}: ${k - all} more than the stage needs.` : `You have exactly ${k}. Keep them all powered!`] };
       const more = Math.ceil((goal - have) / 5);
-      return { ...base(`Each working Oxygen Generator gives 5 points to the Oxygen stage. Your base has ${k} working (${have} points). The stage is full at ${goal} points. How many MORE generators do you need?`, 'How many points are missing? How many generators make that many?'),
+      return { ...base(`Each ${res.night ? 'Oxygen Generator that works day AND night' : 'working Oxygen Generator'} gives 5 points to the Oxygen stage. Your base has ${k} ${w} (${have} points). The stage is full at ${goal} points. How many MORE generators do you need?`, 'How many points are missing? How many generators make that many?'),
         kind: 'number', unit: 'generators', answer: more, steps: [`${goal} − ${have} = ${goal - have} points missing`, `${goal - have} ÷ 5 = ${more}`] };
     }
     case 'pump': {

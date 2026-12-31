@@ -187,11 +187,12 @@ function LabCard({ lab }: { lab: LabDef }) {
 
 function NodeCard({ n }: { n: TechNode }) {
   const L = useUI().you!.learn;
-  const st = nodeState(n, L.nodes, L.research, L.stars);
+  const kept = L.paused?.[n.id];
+  const st = kept !== undefined && !L.nodes.includes(n.id) ? 'open' : nodeState(n, L.nodes, L.research, L.stars); // set aside: open again, already paid
   return (
     <button class={`node ${st}`} onClick={() => ui.set({ node: n.id })}>
       <span class="ni">{n.icon}</span><b>{n.title}</b>
-      <small>{st === 'done' ? '✔ learned' : st === 'running' ? `research ${L.research!.done}/${CHALLENGE_TASKS}` : st === 'locked' ? `needs ${n.requires.map(r => TECH_BY_ID[r].title).join(' + ')}` : n.cost ? `${n.cost} ⭐` : 'free'}</small>
+      <small>{st === 'done' ? '✔ learned' : st === 'running' ? `research ${L.research!.done}/${CHALLENGE_TASKS}` : st === 'locked' ? `needs ${n.requires.map(r => TECH_BY_ID[r].title).join(' + ')}` : kept !== undefined ? `⏸ research ${kept}/${CHALLENGE_TASKS}` : n.cost ? `${n.cost} ⭐` : 'free'}</small>
       {n.topic && st === 'done' && <Mastery v={L.mastery[n.topic] ?? 0} />}
       <small class="unl">{n.unlocks.length ? `builds: ${n.unlocks.map(m => MODULE_BY_ID[m].icon + ' ' + MODULE_BY_ID[m].name).join(', ')}` : (n.perk ?? '')}</small>
     </button>
@@ -248,10 +249,12 @@ function LevelTip() {
 function NodeScreen({ id }: { id: string }) {
   const s = useUI(); const L = s.you!.learn;
   const n = TECH_BY_ID[id]; const topic = n.topic ? TOPIC_BY_ID[n.topic] : null;
-  const st = nodeState(n, L.nodes, L.research, L.stars);
-  const start = () => { if (st === 'open') ui.send({ t: 'research', node: id }); ui.send({ t: 'task', mode: 'research' }); };
+  const kept = L.paused?.[id]; // set aside for another research: goes on where it was, never paid twice
+  const st = kept !== undefined && !L.nodes.includes(id) ? 'paused' : nodeState(n, L.nodes, L.research, L.stars);
+  const start = () => { if (st === 'open' || st === 'paused') ui.send({ t: 'research', node: id }); ui.send({ t: 'task', mode: 'research' }); };
   const action = st === 'done' ? (topic && <button class="big" onClick={() => ui.send({ t: 'task', topic: topic.id, mode: 'practice' })}>PRACTICE — EARN ⭐</button>)
     : st === 'running' ? <button class="big" onClick={start}>CONTINUE RESEARCH ({L.research!.done}/{CHALLENGE_TASKS})</button>
+    : st === 'paused' ? <button class="big" onClick={start}>CONTINUE RESEARCH ({kept}/{CHALLENGE_TASKS})</button>
     : st === 'open' ? <button class="big" onClick={start}>START RESEARCH {n.cost ? `— ${n.cost} ⭐` : '(free)'}</button>
     : <p class="warn">{researchBlocker(n, L.nodes, L.stars)}</p>;
   return (

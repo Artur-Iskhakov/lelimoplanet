@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased: nothing gets lost when the connection drops
+- **A server restart no longer asks everyone for their PIN.** After a lost connection the Institute and the Toy Moon games work again right away.
+- **Starting another research no longer loses the first one:** it waits with its progress and continues for free.
+- **Machines built before their Solar Panel show their power at once.** "Stage Complete" is done if your base already has a full stage.
+- **A siege waits 30 seconds when all defenders go offline,** then the monsters leave without breaking anything. Reloading the page keeps your siege, team quest and Meteor Overlord prize.
+- Knocked out on Libi Planet you wake up at its spaceport, near your coins. From Toy Moon you come home next to the portal.
+- Up to 10 new players can join from one home in an hour (it was 5). Long formulas and Rocket Lights fit the screen. Neuro Lab: the sound button repeats Molly's line, and the "Brain → body" labels fit. No protocol change.
+
 ## Unreleased: clearer lab tasks, keys and login
 - **Login:** callsign and PIN are at the top of the form, always on the screen on a small laptop.
 - **Keys:** no game key works under the opening story. **Esc** closes the menu, the shop, trade and crew panels. **Y / N** answer a trade offer over any panel. The E prompt always names what E does (at the Toy Moon portal it said "Levi Shop").
