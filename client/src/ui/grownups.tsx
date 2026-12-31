@@ -47,6 +47,7 @@ export function GrownUps() {
         <ul>
           <li>No ads. No analytics or tracking tools. We do not sell or share data for marketing.</li>
           <li>No photos, voices, real names, e-mails or birthdays. Please do not use a real name as a nickname.</li>
+          <li>Molly&rsquo;s voice is computer-made (ElevenLabs, voice &ldquo;Alice&rdquo;). The game only plays ready recordings: it never listens and sends nothing to ElevenLabs.</li>
           <li>Quick chat phrases are shown to players who are online. We do not save them.</li>
         </ul>
 

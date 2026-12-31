@@ -45,7 +45,7 @@ export function makeToyRound(game: ToyGame, seed: number, skill: number): { roun
       const n = int(1, top), food = FOOD[int(0, FOOD.length - 1)];
       const wrong = shuffle([n - 2, n - 1, n + 1, n + 2].filter(v => v >= 1 && v <= top + 2)).slice(0, 2);
       const choices = shuffle([n, ...wrong]);
-      return { round: { game, say: `How many aliens? Give each one a ${food === '🍎' ? 'apple' : 'snack'}! Tap the number.`, q: { aliens: n, food }, choices: choices.map(String) }, answer: choices.indexOf(n) };
+      return { round: { game, say: `How many aliens? Give each one ${food === '🍎' ? 'an apple' : 'a snack'}! Tap the number.`, q: { aliens: n, food }, choices: choices.map(String) }, answer: choices.indexOf(n) };
     }
     case 'shapes': {
       const want = SHAPES[int(0, SHAPES.length - 1)];
