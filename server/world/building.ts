@@ -171,7 +171,7 @@ function tickBuildings(this: World) {
       const oc = this.clanOf(o.profile.name);
       if (!oc || this.relBetween(ownerClan.id, oc.id) !== 'war') continue;
       const d = Math.hypot(o.x - m.x, o.z - m.z);
-      if (d < bd) { bd = d; target = { x: o.x, y: o.y + 1.1, z: o.z, hit: () => this.hurt(o, 1, (o.x - m.x) / Math.max(d, 0.1) * 6, (o.z - m.z) / Math.max(d, 0.1) * 6) }; }
+      if (d < bd) { bd = d; target = { x: o.x, y: o.y + 1.1, z: o.z, hit: () => this.hurt(o, 1, (o.x - m.x) / Math.max(d, 0.1) * 6, (o.z - m.z) / Math.max(d, 0.1) * 6, undefined, m) }; }
     }
     if (owner) for (const n of this.npcs) {
       if (!n.alive || !isHostile(n.crew, owner.profile.friends[n.crew], this.night)) continue;

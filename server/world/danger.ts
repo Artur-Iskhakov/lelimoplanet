@@ -77,7 +77,7 @@ function tickPacks(this: World, alive: Player[]) {
     if (hitBy) { P.target = hitBy; P.alertUntil = t + PACK_ALERT; }
     if (P.alertUntil > t) {
       const tp = this.players.get(P.target);
-      if (!tp || tp.life !== LifeState.Alive || tp.studying || Math.hypot(tp.x - P.x, tp.z - P.z) > DANGER[P.zone].maxR + 30) P.alertUntil = 0;
+      if (!tp || tp.life !== LifeState.Alive || tp.studying || tp.profile.peace || Math.hypot(tp.x - P.x, tp.z - P.z) > DANGER[P.zone].maxR + 30) P.alertUntil = 0;
     }
   }
 }

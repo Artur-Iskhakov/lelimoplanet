@@ -71,7 +71,7 @@ export function flipBlocker(s: FlipState): string | null {
 /** What a flipped player may still do. The type makes a new message fail to compile until somebody decides about it here. */
 export const GLOW_ALLOWED: Record<ClientMsg['t'], boolean> = {
   // moving, going home, being online
-  join: true, deleteMe: true, in: true, flip: true, tm: true, feedback: true, progress: true,
+  join: true, deleteMe: true, in: true, flip: true, tm: true, feedback: true, progress: true, peace: true,
   // together: friends on both sides
   emote: true, say: true, ping: true, give: true, offer: true, offerReply: true, clan: true, fund: true,
   // learning works anywhere

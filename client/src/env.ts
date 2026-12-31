@@ -3,7 +3,7 @@ import { isCalm } from './calm';
 import { applyShoreMood, shoreMood } from './shore';
 import * as THREE from 'three';
 import { Sky } from 'three/addons/objects/Sky.js';
-import { DAY_SECONDS, sunElevation, VOLCANO, ICE } from '../../shared/config';
+import { phaseAfter, sunElevation, VOLCANO, ICE } from '../../shared/config';
 import { Weather } from '../../shared/protocol';
 import { onNova } from '../../shared/planets';
 import { PRESETS, type Engine, type Preset } from './engine';
@@ -232,7 +232,7 @@ export class Env {
 
   get isNight() { return this.dayFactor < 0.25; }
   frozen = false;
-  get current() { return this.frozen ? this.phase : (this.phase + (performance.now() - this.phaseAt) / 1000 / DAY_SECONDS) % 1; }
+  get current() { return this.frozen ? this.phase : phaseAfter(this.phase, (performance.now() - this.phaseAt) / 1000); }
 
   update(dt: number, cam: THREE.Camera, focus: THREE.Vector3) {
     const phase = this.current;

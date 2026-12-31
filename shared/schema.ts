@@ -37,6 +37,7 @@ export const ClientMsgSchema = z.discriminatedUnion('t', [
   z.object({ t: z.literal('sellback'), id: artifactId }),
   z.object({ t: z.literal('vault'), op: z.enum(['dep', 'wd']), amount: int(1, 1e7) }),
   z.object({ t: z.literal('battle'), on: z.boolean() }),
+  z.object({ t: z.literal('peace'), on: z.boolean() }).strict(),
   z.object({ t: z.literal('ability'), a: z.enum(['freeze', 'cloak', 'hover', 'teleport', 'rover']), yaw: yaw.optional() }),
   z.object({ t: z.literal('ride'), id }),
   z.object({ t: z.literal('offer'), to: id, id: artifactId, price: int(0, 100000) }),

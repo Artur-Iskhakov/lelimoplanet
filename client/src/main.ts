@@ -6,7 +6,7 @@ import { WorldView } from './worldView';
 import { LivingLand } from './livingLand';
 import { addDeposits } from './deposits';
 import { models } from './modelLib';
-import { DEPOSITS } from '../../shared/resources';
+import { DEPOSITS, depositAt } from '../../shared/resources';
 import { FLY_FUEL, NOVA, onNova } from '../../shared/planets';
 import { Avatar, BotView, CoinField, makeBag, makeChest, makeCoinMesh, makeCrystal, makeDiamondCoin } from './models';
 import { LocalPlayer } from './player';
@@ -15,8 +15,9 @@ import { HOLD_SECS, Squash } from '../../shared/juice';
 import { Net } from './net';
 import { Fx } from './fx';
 import { CALM_LOCK_HINT, isCalmLocked, isCalm, isMuted, onCalmChange, setCalm, setMuted } from './calm';
-import { initAudio, music, sfx, toggleMute } from './audio';
-import { GAME_VERSION, INPUT_HZ, PLAZA_HEIGHT, PLAYER, RANGE, SHOP_POS, INTRO_CAM, CAM_DEFAULT, introCamYaw, labDist, WORLD_HALF, SAFE_RADIUS, SUIT_COLORS, VISOR_COLORS, VOLCANO, ICE, LAVA_Y } from '../../shared/config';
+import { initAudio, music, sfx } from './audio';
+import { baseCentre, bigMapOpen, drawBigMap, toggleBigMap, type MapSpot } from './bigMap';
+import { GAME_VERSION, INPUT_HZ, PLAYER, RANGE, SHOP_POS, INTRO_CAM, CAM_DEFAULT, introCamYaw, labDist, WORLD_HALF, SAFE_RADIUS, SUIT_COLORS, VISOR_COLORS, VOLCANO, ICE, LAVA_Y } from '../../shared/config';
 import { SPECIES } from '../../shared/species';
 import { PORTRAIT_HEROES, REAL_NAME_HINT, newEPrompt, stepEPrompt } from '../../shared/picture';
 import type { GameEvent } from '../../shared/emotes';
@@ -54,8 +55,9 @@ import { buildingCard } from '../../shared/buildingInfo';
 import { ObjectiveView } from './objective';
 import { edgeDist, labHere } from './labHere';
 import { forgetLabFly, startNeuroBridge } from './neuroBridge';
+import { cameraDistance } from './camera';
 import { claimFlySchool } from './neuro/flySchool';
-import { POD_POS, camClearOfShop } from '../../shared/plaza';
+import { POD_POS } from '../../shared/plaza';
 import { IntroSpace, SPACE_PANELS } from './introSpace';
 import { FlyPets, PET_BAND_KEY, PET_KEY, PET_TRICK_KEY, petText } from './flyPet';
 import { petBandNext, petToggle, petTrick, setPetNear } from './ui/flypet';
@@ -64,6 +66,16 @@ import { quietRandom } from './quietRandom';
 import { SAY, SAY_BY_ID, SAY_KEYS, sayForKey, type SayId } from '../../shared/chat';
 import { FLIP_STONES, GLOWSIDE, GLOW_NAME, GlowView, glowMapColor, stoneAt } from './glowside';
 import { LIGHT_KEY, savedLighter, setLighter } from './ui/glowside';
+// first hour (docs/specs/first-hour.md, lane B): hit arrow, bag marker, Peaceful mode, calmer HUD
+import { isNewScout } from '../../shared/missions';
+import { phaseAfter } from '../../shared/config';
+import { HitArrows } from './hitArrow';
+import { paintHearts } from './hearts';
+import { askKey, askWaitsFor } from './ask';
+import { battleKey, initPeace, peaceYou } from './peace';
+import { initStageParty, stageParty } from './stageParty';
+import { BIG_GOAL, SHIP_PROMPT, shipCardTick, shipNear, toggleShipCard } from './shipCard';
+import { bossBarShown, fadeChat, inInstitute as atInstitute, startHudLayout } from './hudLayout';
 import { NEW_LANDS, landsMismatch, mismatchStep, shoreInvite, shoreMapColor } from './shore';
 import { SHORE_KEY, closeShore, openShore, toggleShore } from './ui/shore';
 
@@ -168,6 +180,9 @@ function siegeResult(stars: number, won: boolean, tag: string) {
 /** 🎯 GTA-style objective marker (O hides it) */
 const objective = new ObjectiveView(engine.scene, $('hud'), engine.camera);
 objective.off = store.get('objOff') === '1';
+const projV = new THREE.Vector3();
+/** 🔴 where the hit came from, and a warning for a monster behind me (hitArrow.ts) */
+const hitArrows = new HitArrows($('hud'), (x, y, z) => projV.set(x, y, z).project(engine.camera));
 /** My rocket team: my clan, or 'free' (players without a clan build together). */
 const teamOfName = (n: string) => { const c = clanOfName(n); return c ? `c${c.id}` : 'free'; };
 const myTeam = () => teamOfName(ui.state.myName);
@@ -177,6 +192,11 @@ ui.send = m => net?.send(m);
 // 🪰 the Neuro Lab tab (no server connection of its own) earns Molly Stars through this tab
 const neuroBridge = startNeuroBridge(m => ui.send(m), () => inGame && !!net, () => ui.state.toyMenu, () => you?.pet);
 ui.onClose = () => lock();
+initPeace(m => net?.send(m), t => toast(t));
+askWaitsFor(() => !!ui.state.call || siegeEarly > 0 || (!!currentOffer && !$('offer').classList.contains('hidden')));
+initStageParty($('hud'), () => panelOpen() || ui.state.intro >= 0);
+startHudLayout();
+{ const paint = () => document.body.classList.toggle('calm', isCalm()); onCalmChange(paint); paint(); } // CSS of the new HUD parts: no movement in Calm lights
 let riding = 0;
 let lastBiome = -1;
 const initialPreset = (store.get('preset') as Preset) || 'medium';
@@ -532,7 +552,8 @@ function wireNet(n: Net) {
     }
     if (m.id !== myId && m.kind !== 'pet' && !npc) { const r = remotes.get(m.id); if (r) r.zapT = 0.3; }
   });
-  n.on('kb', m => { flyPets.startle(myId); myAvatar.flinch(); lastHurtAt = performance.now(); me.knock(m.vx, m.vy, m.vz); sfx.hurt(); engine.shake(0.45); engine.hitFlash(performance.now()); });
+  n.on('kb', m => { if (m.from) hitArrows.hit(m.from); flyPets.startle(myId); myAvatar.flinch(); lastHurtAt = performance.now(); me.knock(m.vx, m.vy, m.vz); sfx.hurt(); engine.shake(0.45); engine.hitFlash(performance.now()); });
+  n.on('stage', m => stageParty(m.n, m.title));
   n.on('tp', m => { me.assist.cancel(); me.x = m.x; me.y = m.y; me.z = m.z; me.vx = me.vy = me.vz = 0; me.kx = me.kz = 0; setGlow(n.side.glow); });
   n.on('poof', m => { hits.poof(m.x, m.y, m.z); fx.burst(m.x, m.y, m.z, m.color, 60, 8, 0.45); fx.ring(m.x, m.y - 0.6, m.z, m.color, 4, 0.4); sfx.poof(); });
   n.on('meteor', m => {
@@ -590,6 +611,7 @@ function wireNet(n: Net) {
     base.colony(m.pad ?? 0, m.x, m.y, m.z, true); sfx.whoosh();
     const lv = rocketLevel(m.lv ?? 1), next = rocketLevel(lv.n + 1);
     const mineTeam = (m.team ?? 'free') === myTeam();
+    if (mineTeam) shipAt = { x: m.x, z: m.z, until: performance.now() + 60_000 }; // 🎯 do not miss the big moment
     if (mineTeam) radio(`${lv.name.toUpperCase()} INBOUND`, `The colonists are arriving — level ${lv.n} complete! Next order: the ${next.name}.`, levelRules(next).join(' '));
     else toast(`🏁 Rival [${m.tag}] landed their ${lv.name} (level ${lv.n})!`, 'bad');
   });
@@ -719,7 +741,7 @@ function applyYou(y: YouState, first = false) {
   cloakEnds = now + y.cloakLeft * 1000;
   $('h-coins').textContent = String(y.coins);
   $('h-vault').textContent = String(y.vault);
-  $('h-hearts').innerHTML = Array.from({ length: y.maxHearts }, (_, i) => `<i class="${i < y.hearts ? 'on' : ''}"></i>`).join('');
+  paintHearts($('h-hearts'), y); peaceYou(y);
   $('h-fuel').classList.toggle('hidden', !me.st.jetFuel);
   const sc = y.superCharge;
   $('h-super').innerHTML = `<div style="width:${sc}%"></div><span>${sc >= 100 ? '💥 SUPER READY — press 1' : `SUPER ${sc}%`}</span>`;
@@ -730,7 +752,7 @@ function applyYou(y: YouState, first = false) {
   const step = m.kind === 'steps' && m.parts ? ` · step ${m.parts.findIndex(q => q.at === 'now') + 1} of ${m.parts.length}` : '';
   // mission engine v2: "any ONE way" missions list every way with its own little bar
   const ways = m.kind === 'ways' && m.parts ? `<ul class="ways">${m.parts.map(q => `<li><span>${esc(q.goal)}</span><b>${num(q.prog, q.count, q.unit)}</b></li>`).join('')}</ul>` : '';
-  $('h-mission').innerHTML = `<div class="k">📡 HQ mission ${m.n <= m.story ? `${m.n}/${m.story}` : '· bonus'}${step}</div><div class="t">${esc(m.title)}</div><div class="g">${esc(m.goal)}</div>${ways}
+  $('h-mission').innerHTML = `<div class="k">📡 HQ mission ${m.n <= m.story ? `${m.n}/${m.story}` : '· bonus'}${step}</div><div class="t">${esc(m.title)}</div><div class="g">${esc(m.goal)}</div>${ways}${isNewbie(y) ? `<div class="biggoal">🚀 Big goal: ${BIG_GOAL}</div>` : ''}
     ${ways ? '' : `<div class="bar"><div style="width:${Math.min(100, (m.prog / m.count) * 100)}%"></div></div>`}<div class="r">${ways ? '' : `${num(m.prog, m.count, m.unit)} · `}Reward: ${m.diamond ? '💎 Diamond Levi Coin' : `+${m.reward} LEVI`}</div>`;
   if (y.team) {
     $('h-team').classList.remove('hidden');
@@ -754,8 +776,8 @@ function toast(text: string, kind: '' | 'bad' | 'good' = '') {
 }
 function chatLine(html: string, sys = false) {
   const d = document.createElement('div'); if (sys) d.className = 'sys'; d.innerHTML = html;
-  $('chatlog').appendChild(d);
-  while ($('chatlog').children.length > 9) $('chatlog').firstElementChild!.remove();
+  $('chatlog').appendChild(d); fadeChat(d);
+  while ($('chatlog').children.length > 5) $('chatlog').firstElementChild!.remove();
 }
 let radioTimer = 0;
 function radio(title: string, text: string, goal: string, done?: string) {
@@ -1037,6 +1059,7 @@ function interact() { // the prompt in the frame loop checks the same things in 
   const rv = roverNearby();
   if (rv) { net?.send({ t: 'ride', id: rv }); return; }
   if (stoneHere()) return flipOver();
+  if (shipNear(me)) { toggleShipCard(base.ready); return; }
   const rp = repairable();
   if (rp) { net?.send({ t: 'repair', id: rp.id }); return; }
   const bc = base.beaconNear(me.x, me.z, myName);
@@ -1078,6 +1101,14 @@ function flyHere(): 'nova' | 'home' | null {
   for (const e of base.mods.values()) if (e.p.type === 'pad' && e.hp > 0 && base.teamOf(e.p.owner) === t && Math.hypot(e.p.x - me.x, e.p.z - me.z) < 5.5) return 'nova';
   return null;
 }
+/** ⛏️ A free deposit next to me: the prompt says what it is good for (E does nothing here). */
+const oreHere = () => {
+  if (base.active || me.life !== LifeState.Alive) return null;
+  const d = depositAt(me.x, me.z, 5);
+  if (!d) return null;
+  for (const e of base.mods.values()) if (e.p.type === 'mine' && Math.hypot(e.p.x - d.x, e.p.z - d.z) <= 4) return null;
+  return d;
+};
 /** 🏃 A working Gym of my team next to me (and I am not training already). */
 const gymNear = () => (you?.training ? null : base.gymNear(me.x, me.z));
 /** A damaged building of mine or my clan's right next to me. */
@@ -1140,9 +1171,11 @@ function guideTick(dt: number) {
   if (st === 3 && !$('shop').classList.contains('hidden')) ui.set({ tutorial: 4 });
   if (st === 4 && ui.state.labOpen) ui.set({ tutorial: 5 });
   // smart hints
+  const radioOn = !$('radio').classList.contains('hidden');
+  if (ui.state.hint && (radioOn || ui.state.tutorial >= 0)) hintShownAt += dt * 1000; // the hint waits (hidden by CSS) while the radio or the tutorial talks
   if (ui.state.hint && performance.now() - hintShownAt > 12_000) ui.set({ hint: null });
   hintAcc += dt; if (hintAcc < 2) return; hintAcc = 0;
-  if (ui.state.glow || !hintsOn() || !you || ui.state.hint || ui.state.intro >= 0 || ui.state.tutorial >= 0 || panelOpen()) return;
+  if (ui.state.glow || !hintsOn() || !you || ui.state.hint || ui.state.intro >= 0 || ui.state.tutorial >= 0 || radioOn || panelOpen()) return;
   const L = you.learn;
   const mine = [...base.mods.values()].filter(e => e.p.owner === myName);
   const dark = mine.find(e => MODULE_BY_ID[e.p.type].needsPower && !e.p.powered);
@@ -1150,7 +1183,7 @@ function guideTick(dt: number) {
   const checks: [string, boolean, string][] = [
     ['hearts', you.life === LifeState.Alive && you.hearts <= 2, 'Your hearts are low! Run to the plaza in the middle — it is a safe zone.'],
     ['carry', you.coins >= 40 && Math.hypot(me.x - SHOP_POS.x, me.z - SHOP_POS.z) > 25, `You carry ${you.coins} coins. If you get knocked out you drop them! Put them in the Vault at the Levi Shop.`],
-    ['night', !isNight(ph) && isNight((ph + 25 / 480) % 1), 'Night comes in about 25 seconds. Shadow Gloops come out — stay with friends or near your turrets.'],
+    ['night', !isNight(ph) && isNight(phaseAfter(ph, 25)), 'Night comes in about 25 seconds. Shadow Gloops come out — stay with friends or near your turrets.'],
     ['mission-lab', you.mission.title === 'First Breath' && !L.nodes.includes('oxygen'), 'To build an Oxygen Generator, first research "Making Oxygen" in the Chemistry Lab of the Molly Institute on the plaza.'],
     ['first-lab', L.nodes.length === 0 && you.mission.n > 15, 'Come to the Molly Institute on the plaza (the golden star), pick a lab and research your first topic. Every right answer gives you ⭐ Molly Stars!'],
     ['unpowered', !!dark && !env.isNight, dark ? `Your ${MODULE_BY_ID[dark.p.type].name} has no power — it needs ${MODULE_BY_ID[dark.p.type].watts} W. A Solar Panel gives 900 W to machines within 14 m. Press C: the power planner shows the watts.` : ''],
@@ -1280,8 +1313,10 @@ window.addEventListener('keydown', e => {
     else if (e.key === 'Escape' || (e.key === 'Enter' && !e.repeat && !(e.target as HTMLElement)?.closest?.('#say button'))) closeSay(); // Enter on a focused phrase presses that button
     return;
   }
+  if (e.code === 'Escape' && bigMapOpen()) { toggleBigMap(false); return; }
   if (e.code === 'Escape' && htmlPanelOpen()) { if (!e.repeat && performance.now() - menuAt > 250) closePanels(); return; } // Esc closes the menu, shop, trade and crew panels (not in the same press that opened the menu)
   if (typing) return;
+  if (!e.repeat && askKey(e.code)) return; // 🌿 / ⚔️ a yes / no card is open (it waits while another Y / N question is on the screen)
   if (e.code === 'Tab') { e.preventDefault(); renderBoard(); $('board').classList.remove('hidden'); return; }
   if ((e.code === 'KeyY' || e.code === 'KeyN') && !tradeOffer && ui.state.call) { answerCall(e.code === 'KeyY'); return; } // 📻 Molly's call
   if (e.code === 'KeyY' && !tradeOffer && siegeEarly > 0) { net?.send({ t: 'siegeEarly' }); siegeEarly = 0; return; } // ⏩ call the next wave
@@ -1330,9 +1365,9 @@ window.addEventListener('keydown', e => {
     if (e.code === 'KeyG') ability('cloak');
     if (e.code === 'KeyH') ability('hover');
     if (e.code === 'KeyX') ability('teleport');
-    if (e.code === 'KeyB') net?.send({ t: 'battle', on: !you?.battle });
+    if (e.code === 'KeyB') battleKey(); // ⚔️ on asks first (peace.ts)
     if (e.code === 'KeyV') { net?.send({ t: 'emote' }); if (e.shiftKey) myAvatar.emote('angry'); } // Shift+V: show an angry face on demand (never automatic)
-    if (e.code === 'KeyM') { toggleMute(); toast(isMuted() ? 'Sound off' : 'Sound on'); };
+    if (e.code === 'KeyM') { if (onToy(me.x, me.z)) toast('Toy Moon is small: look around! 🧸'); else toggleBigMap(); } // 🗺️ (the sound switch is in the Esc menu)
     if (e.code === 'KeyI') { const a = aimPoint(); net?.send({ t: 'ping', x: a.x, z: a.z }); } // 📍 ping for my team
     if (e.code === 'KeyO') { objective.off = !objective.off; store.set('objOff', objective.off ? '1' : ''); toast(objective.off ? '🎯 Objective marker hidden (O)' : '🎯 Objective marker on'); }
   }
@@ -1457,7 +1492,7 @@ function drawGlowMap() {
   mapStones(); mapPeople(); mapMe();
   $('h-clock').textContent = `🌗 ${GLOW_NAME} · ${remotes.size + 1} online`;
 }
-const mm = $<HTMLCanvasElement>('minimap').getContext('2d')!;
+let mm = $<HTMLCanvasElement>('minimap').getContext('2d')!;
 /** World → minimap pixels, for the planet I am on. */
 const toMap = (x: number, z: number) => onNova(me.x)
   ? [((x - NOVA.x + NOVA.half) / (NOVA.half * 2)) * MAP, ((z - NOVA.z + NOVA.half) / (NOVA.half * 2)) * MAP]
@@ -1481,6 +1516,8 @@ function renderBuildingCard() {
   el.classList.remove('hidden');
 }
 /** 🎯 What should I do right now? (danger first, then the story mission) */
+/** 🚀 my team's Colony Ship is landing here */
+let shipAt: (Pt & { until: number }) | null = null;
 function pickTarget() {
   if (ui.state.glow) return null; // 🌗 the missions are at home
   const now = performance.now(), ev = you?.mission.ev;
@@ -1505,11 +1542,33 @@ function pickTarget() {
   const coinList: Pt[] = [];
   if (ev === 'coin' && you && isNewbie(you)) for (const it of items.values()) if (it.kind === ItemKind.Coin && biomeAt(it.x, it.z) <= 2) coinList.push(it);
   const guide = ui.state.tutorial === 3 ? 'shop' : ui.state.tutorial === 4 ? 'lab' : null;
-  return pickObjective({ me, planet, ev, guide, coins: coinList, needLab, seen: you?.mission.seen, siege: siegeAt, alarm, meteor, boss, bots: bl, chests, crystals, camps, players, peaks: PEAKS, biomes: AREAS, biomeNames: BIOME_NAMES, shore: you && !isNewbie(you) ? shoreInvite(!!you.shore?.visited) : null }); // 🐚 no beam to the island for a new scout (the minimap sparkle stays)
+  const bag = you?.bag && me.life === LifeState.Alive && (onNova(you.bag.x) ? 1 : 0) === planet ? you.bag : null; // 👜 my lost coins wait here
+  return pickObjective({ me, planet, ev, guide, bag, peace: !!you?.peace, ship: shipAt && shipAt.until > now ? shipAt : null, newScout: !!you && isNewScout({ i: you.mission.n - 1 }), coins: coinList, needLab, seen: you?.mission.seen, siege: siegeAt, alarm, meteor, boss, bots: bl, chests, crystals, camps, players, peaks: PEAKS, biomes: AREAS, biomeNames: BIOME_NAMES, shore: you && !isNewbie(you) ? shoreInvite(!!you.shore?.visited) : null });
+}
+/** 🏠 the middle of my base on the planet I am on */
+let myBase: Pt | null = null;
+/** 🗺️ the names on the big map */
+function mapSpots(): MapSpot[] {
+  const at = (x: number, z: number, icon: string, name: string, mine = false): MapSpot => { const [px, py] = toMap(x, z); return { x: px, y: py, icon, name, mine }; };
+  if (ui.state.glow) return [at(0, 0, '🏠', 'Plaza', true), ...FLIP_STONES.map(st => at(st.x, st.z, '🌗', st.name))]; // the other side: nothing else is there
+  const out = onNova(me.x) ? [at(NOVA.x, NOVA.z, '🚀', 'Spaceport')] : [at(SHOP_POS.x, SHOP_POS.z, '🛒', 'Plaza'), at(VOLCANO.x, VOLCANO.z, '🌋', 'Volcano'), at(ICE.x, ICE.z, '❄️', 'Ice Caves'),
+    ...camps.map((c, i) => at(c.x, c.z, '⛺', CREWS[i].name))];
+  for (const d of DEPOSITS) if (onNova(d.x) === onNova(me.x)) out.push(at(d.x, d.z, d.kind === 'ore' ? '⛏️' : '🧊', ''));
+  if (you?.bag && onNova(you.bag.x) === onNova(me.x)) out.push(at(you.bag.x, you.bag.z, '👜', 'Your coins', true));
+  if (myBase) out.push(at(myBase.x, myBase.z, '🏠', 'My base', true));
+  return out;
+}
+function drawMaps() {
+  myBase = baseCentre([...base.mods.values()].filter(e => e.p.owner === myName && onNova(e.p.x) === onNova(me.x)).map(e => e.p));
+  drawMinimap();
+  if (!bigMapOpen()) return;
+  if (onToy(me.x, me.z) || panelOpen()) { toggleBigMap(false); return; }
+  const small = mm;
+  drawBigMap(MAP, c => { mm = c; try { drawMinimap(); } finally { mm = small; } }, mapSpots());
 }
 function drawMinimap() {
   mm.save(); mm.clearRect(0, 0, MAP, MAP);
-  mm.beginPath(); mm.arc(MAP / 2, MAP / 2, MAP / 2, 0, Math.PI * 2); mm.clip();
+  mm.beginPath(); if (bigMapOpen() && mm.canvas.id !== 'minimap') mm.rect(0, 0, MAP, MAP); else mm.arc(MAP / 2, MAP / 2, MAP / 2, 0, Math.PI * 2); mm.clip();
   if (ui.state.glow) return drawGlowMap();
   const nova = onNova(me.x);
   mm.drawImage(nova ? novaBg : mapBg, 0, 0);
@@ -1563,6 +1622,10 @@ function drawMinimap() {
     mm.strokeStyle = '#ff7a2a'; mm.lineWidth = 2; mm.beginPath(); mm.arc(x, y, 5 + Math.sin(performance.now() / 150) * 2, 0, 7); mm.stroke();
   }
   for (const e of base.mods.values()) { const [x, y] = toMap(e.p.x, e.p.z); mm.fillStyle = e.p.owner === myName ? '#38e0ff' : '#c9ced8'; mm.fillRect(x - 1.5, y - 1.5, 3, 3); }
+  if (myBase) { // 🏠 my base: a little house, so nobody loses it
+    const [x, y] = toMap(myBase.x, myBase.z);
+    mm.fillStyle = '#38e0ff'; mm.strokeStyle = '#00131c'; mm.lineWidth = 1.5; mm.beginPath(); mm.moveTo(x, y - 8); mm.lineTo(x + 7, y - 1); mm.lineTo(x + 4.5, y - 1); mm.lineTo(x + 4.5, y + 5); mm.lineTo(x - 4.5, y + 5); mm.lineTo(x - 4.5, y - 1); mm.lineTo(x - 7, y - 1); mm.closePath(); mm.stroke(); mm.fill();
+  }
   camps.forEach((c, i) => { const [x, y] = toMap(c.x, c.z); mm.fillStyle = hex(CREWS[i].color); mm.fillRect(x - 3.5, y - 3.5, 7, 7); mm.strokeStyle = '#000'; mm.lineWidth = 1; mm.strokeRect(x - 3.5, y - 3.5, 7, 7); });
   for (const n of npcs.values()) {
     if (!n.snap[10]) continue;
@@ -1571,6 +1634,10 @@ function drawMinimap() {
   }
   mapPeople();
   if (!nova) mapStones();
+  if (you?.bag && me.life === LifeState.Alive && onNova(you.bag.x) === nova) { // 👜 my own lost coins: a gold ring, also while the marker shows something else
+    const [x, y] = toMap(you.bag.x, you.bag.z);
+    mm.strokeStyle = '#ffd23a'; mm.lineWidth = 2; mm.beginPath(); mm.arc(x, y, 6, 0, 7); mm.stroke(); mm.fillStyle = '#ffd23a'; mm.fillRect(x - 2.5, y - 2.5, 5, 5);
+  }
   if (!nova) world.shore?.drawMap(mm, toMap, you?.shore); // 🐚 the island sparkles until the first visit
   const ot = objective.target;
   if (ot && !objective.off) { // 🎯 the objective, clamped to the map edge
@@ -1685,7 +1752,7 @@ function frame(ts?: number) {
     const target = new THREE.Vector3(me.x, me.y + 1.65, me.z);
     shopView.value.copy(target);
     const cp = Math.cos(me.camPitch);
-    const camD = camClearOfShop(me.x, me.z, target.y - PLAZA_HEIGHT, me.camYaw, me.camPitch, me.camDist);
+    const camD = cameraDistance(me.x, target.y, me.z, me.camYaw, me.camPitch, me.camDist, dt, base.mods); // first-hour C1: nothing solid between the camera and the hero (camera.ts)
     const want = new THREE.Vector3(
       target.x - Math.sin(me.camYaw) * cp * camD,
       target.y + Math.sin(me.camPitch) * camD,
@@ -1723,6 +1790,7 @@ function frame(ts?: number) {
     else if (dn) { prompt.textContent = `E — REVIVE ${remotes.get(dn)!.snap[1].toUpperCase()}`; prompt.classList.remove('hidden'); }
     else if (!panelOpen() && roverNearby()) { prompt.textContent = `E — JUMP INTO ${remotes.get(roverNearby()!)!.snap[1].toUpperCase()}'S ROVER`; prompt.classList.remove('hidden'); }
     else if (!panelOpen() && stoneHere()) prompt.classList.add('hidden'); // ◎ the stone's own button names the key (ui/glowside.tsx)
+    else if (!panelOpen() && shipNear(me)) { prompt.textContent = SHIP_PROMPT; prompt.classList.remove('hidden'); }
     else if (!panelOpen() && repairable()) { const rp = repairable()!; const eng = clanOfName(myName)?.roles?.[myName] === 'engineer'; prompt.textContent = `E — REPAIR ${MODULE_BY_ID[rp.p.type].name.toUpperCase()} (${eng ? Math.ceil(repairCost(rp.p) / 2) : repairCost(rp.p)} LEVI${eng ? ' 🔧' : ''})`; prompt.classList.remove('hidden'); }
     else if (!panelOpen() && base.beaconNear(me.x, me.z, myName)) { prompt.textContent = `E — MOVE ${base.beaconNear(me.x, me.z, myName)!.store} COINS FROM THE BEACON TO YOUR VAULT`; prompt.classList.remove('hidden'); }
     else if (!panelOpen() && you?.training) { prompt.textContent = `🏃 TRAINING… ${you.training} s — stay next to the Gym`; prompt.classList.remove('hidden'); }
@@ -1732,6 +1800,7 @@ function frame(ts?: number) {
     else if (!panelOpen() && base.reinforceNear(me.x, me.z)) { const rf = base.reinforceNear(me.x, me.z)!; const lv = (rf.p.lvl ?? 1) + 1; prompt.textContent = `E — REINFORCE ${MODULE_BY_ID[rf.p.type].name.toUpperCase()} → LEVEL ${lv} (${REINFORCE_ORE[lv - 1]} ⛏️ ORE)`; prompt.classList.remove('hidden'); }
     else if (!panelOpen() && base.tuneNear(me.x, me.z)) { const tn = base.tuneNear(me.x, me.z)!; prompt.textContent = tn.tuned ? `⚙️ ${MODULE_BY_ID[tn.p.type].name.toUpperCase()} IS TUNED — ${TUNABLE[tn.p.type]!.what}` : `E — 🔧 TUNE ${MODULE_BY_ID[tn.p.type].name.toUpperCase()} with Lab knowledge (${TUNABLE[tn.p.type]!.what} for 30 min)`; prompt.classList.remove('hidden'); }
     else if (!panelOpen() && nearestNpc(RANGE.crew - 0.5)) { const n = npcs.get(nearestNpc(RANGE.crew - 0.5)!)!; prompt.textContent = `E — TALK TO ${n.snap[2].toUpperCase()} (${CREWS[n.snap[1]].name.toUpperCase()})`; prompt.classList.remove('hidden'); }
+    else if (!panelOpen() && oreHere()) { const d = oreHere()!; prompt.textContent = `${d.kind === 'ore' ? '⛏️ ORE' : '🧊 ICE'}: build a MINE on it and it digs for you (press C)`; prompt.classList.remove('hidden'); }
     else prompt.classList.add('hidden');
 
     const downed = me.life !== LifeState.Alive;
@@ -1739,13 +1808,15 @@ function frame(ts?: number) {
     if (downed) {
       const s = Math.max(0, Math.ceil((lifeEndsAt - performance.now()) / 1000));
       $('down-title').textContent = 'YOU ARE DOWN';
-      $('down-text').textContent = `A friend can revive you (E next to you). Otherwise HQ sends a med-kit in ${s}s — but you lose the coins you carry.`;
+      $('down-text').textContent = `${remotes.size ? 'A friend can revive you (E next to you). Otherwise ' : ''}HQ sends a med-kit in ${s}s. The coins you drop wait for you in a bag 👜.`;
     }
     if (offerEndsAt && performance.now() > offerEndsAt) { $('offer').classList.add('hidden'); offerEndsAt = 0; }
 
-    mapAcc += dt; if (mapAcc > 0.1) { mapAcc = 0; objective.set(pickTarget()); drawMinimap(); }
+    mapAcc += dt; if (mapAcc > 0.1) { mapAcc = 0; objective.set(pickTarget()); drawMaps(); }
     const objHidden = base.active || panelOpen() || me.life !== LifeState.Alive || ui.state.intro >= 0;
     objective.update(me, t, objHidden);
+    hitArrows.update(me, me.camYaw, bots.values(), panelOpen() || me.life !== LifeState.Alive || ui.state.intro >= 0, !!you?.peace);
+    shipCardTick(me, panelOpen() || me.life !== LifeState.Alive);
     { // 🪰 Sniff (S17): my pet may look at the 🎯 marker only while it is drawn (not hidden with O, not behind a panel, not arrived)
       const W = flyPets.world, ot = objective.target;
       W.obj = !!ot && !objective.off && !objHidden && Math.hypot(ot.x - me.x, ot.z - me.z) > ARRIVED;
@@ -1850,7 +1921,7 @@ function frame(ts?: number) {
     if (b.snap[1] === BotKind.Shadow && Math.random() < 0.15) fx.trail(s.x + (Math.random() - 0.5), s.y + 0.6, s.z + (Math.random() - 0.5), 0x8a2fff, 0.6);
   }
   const boss = [...bots.values()].find(b => b.snap[1] === BotKind.Overlord && b.snap[8]);
-  $('bossbar').classList.toggle('hidden', !boss || !inGame);
+  $('bossbar').classList.toggle('hidden', !inGame || !bossBarShown(me, boss ? boss.view.root.position : null, atInstitute(me, ui.state.labOpen)));
   if (boss) { ($('bossbar').querySelector('.fill') as HTMLElement).style.width = `${(boss.snap[6] / boss.snap[7]) * 100}%`; ($('bossbar').querySelector('.hp') as HTMLElement).textContent = `${boss.snap[6]} / ${boss.snap[7]}`; }
   // items
   coins.update(t);

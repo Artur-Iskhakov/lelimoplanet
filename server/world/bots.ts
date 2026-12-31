@@ -1,5 +1,6 @@
 // World system: bots (methods of World, split out of room.ts)
 import { ISLAND_RADIUS, SAFE_RADIUS, VOLCANO } from '../../shared/config';
+import { BOSS } from '../../shared/siege';
 import { inBounds, onNova } from '../../shared/planets';
 import { heightAt, isIce } from '../../shared/terrain';
 import { resolveCollision, } from '../../shared/world';
@@ -19,13 +20,18 @@ function addBot(this: World, kind: BotKind, hx: number, hz: number, temp = false
   return b;
 }
 
+const YETI_THAW = 5;
 // ---------- boss: Meteor Overlord ----------
+/** Boss hearts for `n` fighting players (peaceful ones are not counted): one player meets a smaller boss. */
+export const bossHp = (n: number) => (n >= 2 ? BOSS.hpTeam + BOSS.hpEach * n : BOSS.hpSolo);
 function updateBoss(this: World) {
   const t = this.time;
   if (!this.boss) {
     if (t < this.nextBossAt || !this.players.size) return;
     if (this.siege) { this.nextBossAt = t + 60; return; } // one big event at a time
-    const s = this.randomSpot(45, 110);
+    // 🐣🌿 it does not come while everybody online is a new scout or peaceful (LEO_BOSS_AT, for tests, calls it anyway)
+    if (process.env.LEO_BOSS_AT === undefined && ![...this.players.values()].some(p => !p.profile.peace && !isNewScout(p.profile.mission))) { this.nextBossAt = t + BOSS.recheck; return; }
+    const s = this.randomSpot(BOSS.landMin, 110);
     this.boss = { bot: null, x: s.x, z: s.z, arriveAt: t + 12, leaveAt: t + 12 + 420, nextRain: 0, nextSummon: 0 };
     this.broadcast({ t: 'boss', state: 'incoming', x: r2(s.x), y: r2(heightAt(s.x, s.z)), z: r2(s.z), eta: 12 });
     this.sys('☄️☄️ A GIANT METEOR is coming… something is inside! Gather your friends!');
@@ -35,9 +41,9 @@ function updateBoss(this: World) {
   if (!B.bot) {
     if (t < B.arriveAt) return;
     const bot = this.addBot(BotKind.Overlord, B.x, B.z, true);
-    bot.hp = bot.maxHp = 150 + 120 * Math.max(1, this.players.size);
+    bot.hp = bot.maxHp = bossHp([...this.players.values()].filter(p => !p.profile.peace).length);
     B.bot = bot; B.nextRain = t + 6; B.nextSummon = t + 15;
-    for (const p of this.players.values()) { const d = Math.hypot(p.x - B.x, p.z - B.z); if (d < 10) this.hurt(p, 1, ((p.x - B.x) / (d || 1)) * 18, ((p.z - B.z) / (d || 1)) * 18); }
+    for (const p of this.players.values()) { const d = Math.hypot(p.x - B.x, p.z - B.z); if (d < 10) this.hurt(p, 1, ((p.x - B.x) / (d || 1)) * 18, ((p.z - B.z) / (d || 1)) * 18, undefined, B); }
     this.broadcast({ t: 'boss', state: 'arrived', x: r2(B.x), y: r2(heightAt(B.x, B.z)), z: r2(B.z), hp: bot.hp, maxHp: bot.maxHp });
     this.sys('👹 The METEOR OVERLORD has landed! Team up and zap it!');
     return;
@@ -57,7 +63,7 @@ function updateBoss(this: World) {
     B.nextRain = t + 7;
     const list: [number, number, number, number][] = [];
     for (const p of this.players.values()) {
-      if (p.life !== LifeState.Alive || Math.hypot(p.x - b.x, p.z - b.z) > 45) continue;
+      if (p.life !== LifeState.Alive || p.profile.peace || Math.hypot(p.x - b.x, p.z - b.z) > 45) continue;
       for (let k = 0; k < 3; k++) {
         const x = p.x + rand(-4, 4), z = p.z + rand(-4, 4), delay = 1.6 + k * 0.5;
         list.push([r2(x), r2(Math.max(heightAt(x, z), 0)), r2(z), r2(delay)]);
@@ -144,7 +150,7 @@ export function aroundCrater(x: number, z: number, gx: number, gz: number, step:
 function tickBots(this: World) {
   const t = this.time;
   const nightMul = this.night ? 1.3 : 1;
-  const alive = [...this.players.values()].filter(p => p.life === LifeState.Alive && p.cloakUntil <= t && !p.studying);
+  const alive = [...this.players.values()].filter(p => p.life === LifeState.Alive && p.cloakUntil <= t && !p.studying && !p.profile.peace && !this.answeringCall(p)); // 🌿📻 peaceful players are nobody's target
   const coins = [...this.items.values()].filter(i => i.kind === ItemKind.Coin);
   const scale = 1 + Math.max(0, this.players.size - 2) * 0.15;
   this.tickPacks(alive);
@@ -172,8 +178,10 @@ function tickBots(this: World) {
           if (dd < d.reach * 1.35) {
             const nx = (tp.x - b.x) / (dd || 1), nz = (tp.z - b.z) / (dd || 1);
             const kb = b.kind === BotKind.Overlord ? 22 : b.kind === BotKind.Rocko || b.kind === BotKind.Yeti ? 16 : 9;
-            this.hurt(tp, d.dmg, nx * kb, nz * kb);
-            if (b.kind === BotKind.Yeti && tp.life === LifeState.Alive) { tp.frozenUntil = this.time + 1.2; this.send(tp, { t: 'freeze', secs: 1.2 }); }
+            const before = tp.hearts;
+            this.hurt(tp, d.dmg, nx * kb, nz * kb, undefined, b);
+            // ❄️ only a hit that landed freezes, and there are at least YETI_THAW seconds to run between two freezes
+            if (b.kind === BotKind.Yeti && tp.hearts < before && tp.life === LifeState.Alive && t > tp.frozenUntil + YETI_THAW) { tp.frozenUntil = this.time + 1.2; this.send(tp, { t: 'freeze', secs: 1.2 }); }
           }
         }
         b.attackReadyAt = t + (tp && ordinary(b) && isNewScout(tp.profile.mission) ? EASY.rest : b.kind === BotKind.Overlord ? 2.4 : b.kind === BotKind.Rocko || b.kind === BotKind.Yeti ? 1.8 : 1.1);
@@ -200,12 +208,12 @@ function tickBots(this: World) {
       if (zone && target && td < d.sight * ZONE_SIGHT_MUL * nightMul && !inSafe(target.x, target.z)) this.alertPack(b, target);
       const pt = zone ? this.packTarget(b) : null;
       if (pt) { target = pt; td = Math.hypot(pt.x - b.x, pt.z - b.z); }
-      const leash = zone ? zone.maxR + 25 : d.leash;
-      const chasing = target && (pt ? true : td < d.sight * nightMul) && (zone ? Math.hypot(b.x - zone.at.x, b.z - zone.at.z) < leash : homeD < d.leash) && !inSafe(target.x, target.z);
+      const leash = zone ? zone.maxR + 25 : b.kind === BotKind.Overlord ? BOSS.leash : d.leash; // the boss stays near its landing place
+      const chasing = target && (pt ? true : td < d.sight * nightMul) && (zone ? Math.hypot(b.x - zone.at.x, b.z - zone.at.z) < leash : homeD < leash) && !inSafe(target.x, target.z);
       if (chasing && target) {
         gx = target.x; gz = target.z; speed = d.chase * (b.kind === BotKind.Shadow ? 1 : nightMul > 1 ? 1.1 : 1);
         if (td < d.reach && t >= b.attackReadyAt && !b.windupUntil) { b.windupUntil = t + d.wind * (ordinary(b) && isNewScout(target.profile.mission) ? EASY.wind : 1); b.windTarget = target.id; }
-      } else if (homeD > (zone ? 12 : d.leash)) { gx = b.homeX; gz = b.homeZ; }
+      } else if (homeD > (zone ? 12 : leash)) { gx = b.homeX; gz = b.homeZ; }
       else if (t > b.retargetAt) {
         b.retargetAt = t + rand(2, 6);
         const a = Math.random() * Math.PI * 2, r = Math.random() * (b.zone ? 5 : b.kind === BotKind.Rocko || b.kind === BotKind.Yeti ? 10 : 20); // a pack stays together
@@ -223,6 +231,7 @@ function tickBots(this: World) {
     nx = r.x; nz = r.z;
     if (b.siege && Math.hypot(nx, nz) < SAFE_RADIUS) { const l = Math.hypot(nx, nz) || 1; nx *= SAFE_RADIUS / l; nz *= SAFE_RADIUS / l; } // a siege monster pushed at the plaza slides along its edge
     else if (inSafe(nx, nz) && !inSafe(b.x, b.z)) { nx = b.x; nz = b.z; }
+    if (b.kind === BotKind.Overlord && Math.hypot(nx, nz) < BOSS.plazaMin && Math.hypot(nx, nz) < Math.hypot(b.x, b.z)) { nx = b.x; nz = b.z; } // never near the plaza (a push neither)
     const floor = b.kind === BotKind.Zip ? -0.5 : 0.25;
     if (b.kind !== BotKind.Overlord && Math.hypot(nx - VOLCANO.x, nz - VOLCANO.z) < CRATER_R) [nx, nz] = aroundCrater(b.x, b.z, gx, gz, speed * DT);
     if (heightAt(nx, nz) > (isIce(nx, nz) ? Math.min(floor, ICE_FLOOR) : floor) && inBounds(nx, nz) && onNova(nx) === onNova(b.x)) { b.x = nx; b.z = nz; }

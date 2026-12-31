@@ -9,7 +9,6 @@ import { rocketLevel } from '../../shared/levels';
 import { toView } from '../../shared/learning/tasks';
 import { onToy } from '../../shared/toymoon';
 import { inGlow } from '../../shared/glowside';
-import { DAY_SECONDS } from '../../shared/config';
 import { log, tag as ltag } from '../log';
 import type { World } from '../room';
 import type { Player } from './common';
@@ -92,11 +91,19 @@ function onCall(this: World, p: Player, id: number, accept: boolean) {
   if (!accept) { p.call = null; return; }
   if (this.time > c.until) { p.call = null; return this.err(p, '📻 Molly hung up — she will call again next time.'); }
   const tid = this.nextTaskId++;
-  p.task = { tid, task: c.task, mode: 'call', node: `${c.kind}:${c.mod}`, tries: 0, hint: false, diff: 2 }; p.taskOffer = null;
+  p.task = { tid, task: c.task, mode: 'call', node: `${c.kind}:${c.mod}`, tries: 0, hint: false, diff: 2 }; p.taskOffer = null; p.callUntil = this.time + ANSWER_SECS;
   const view: any = toView(c.task, tid);
   if (process.env.LEO_TEST_REVEAL_ANSWERS === '1') view.answer = c.task.answer;
   this.send(p, { t: 'task', task: view, mode: 'call', node: p.task.node, diff: 2 });
   p.call = null;
+}
+
+/** 📻 Working on Molly's question right now: monsters wait (90 s at most, and AFTER_SECS more to read the answer and look around). */
+const ANSWER_SECS = 90, AFTER_SECS = 8;
+function answeringCall(this: World, p: Player) {
+  const until = p.callUntil ?? 0; if (this.time >= until) return false;
+  if (p.task?.mode !== 'call') p.callUntil = Math.min(until, this.time + AFTER_SECS); // the task is over
+  return true;
 }
 
 /** The call task was solved: help arrives. */
@@ -106,7 +113,7 @@ function callSolved(this: World, p: Player, node: string) {
   if (kind === 'blackout') {
     const ts = this.teamState(k); ts.turboUntil = Math.min(now + 10 * 60_000, Math.max(now, ts.turboUntil ?? 0) + 5 * 60_000); this.save.markDirty(); // never more than 10 min ahead
     // the coins for a Battery: once per player per game night (no farming a dark machine every night-call)
-    const nightNo = Math.floor(this.time / DAY_SECONDS);
+    const nightNo = this.nightNo; // counted at nightfall: the day clock is not even any more (short nights)
     const gift = p.batteryGiftNight === nightNo ? 0 : BATTERY_GIFT; p.batteryGiftNight = nightNo;
     if (gift) { p.profile.vault += gift; this.store.markDirty(p.profile.name); this.send(p, { t: 'gain', amount: gift, x: p.x, y: p.y + 2.5, z: p.z, what: 'FOR A BATTERY' }); }
     this.tellTeam(k, `📻 ${p.profile.name} solved Molly's blackout task: emergency power (+25% batteries for 5 min)${gift ? ` and ${gift} coins for a new Battery` : ''}!`);
@@ -129,6 +136,6 @@ function callSolved(this: World, p: Player, node: string) {
 }
 
 declare module '../room' {
-  interface World { tickCalls: typeof tickCalls; offerCall: typeof offerCall; onCall: typeof onCall; callSolved: typeof callSolved }
+  interface World { tickCalls: typeof tickCalls; offerCall: typeof offerCall; onCall: typeof onCall; callSolved: typeof callSolved; answeringCall: typeof answeringCall }
 }
-export const callsMethods = { tickCalls, offerCall, onCall, callSolved };
+export const callsMethods = { tickCalls, offerCall, onCall, callSolved, answeringCall };

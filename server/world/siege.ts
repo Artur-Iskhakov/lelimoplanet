@@ -1,9 +1,9 @@
 // World system: ☠️ Monster Sieges (tower defense) — see shared/siege.ts for the rules.
 import { inGlow } from '../../shared/glowside';
-import { isBroken, MODULE_BY_ID, reinforceable, type Placed } from '../../shared/buildings';
+import { hpOf, isBroken, maxHpOf, MODULE_BY_ID, reinforceable, type Placed } from '../../shared/buildings';
 import { SAFE_RADIUS } from '../../shared/config';
 import { BotKind, LifeState, type ServerMsg } from '../../shared/protocol';
-import { MONSTER_BUILDING_DMG, SIEGE_MIN_BUILDINGS, SIEGE_SECONDS, SIEGE_SPAWN_DIST, SIEGE_WARN, SIEGE_WAVES, braveReward, earlyBonus, siegeReward, siegeStars, waveSize } from '../../shared/siege';
+import { MONSTER_BUILDING_DMG, PRACTICE_HP_FLOOR, SIEGE_GRACE_SECONDS, SIEGE_MIN_BUILDINGS, SIEGE_SECONDS, SIEGE_SPAWN_DIST, SIEGE_WARN, SIEGE_WAVES, braveReward, earlyBonus, siegeReward, siegeStars, waveSize } from '../../shared/siege';
 import { isSpawnable } from '../../shared/world';
 import { log, tag as ltag } from '../log';
 import type { World } from '../room';
@@ -16,6 +16,7 @@ const WARN = FAST ? 2 : SIEGE_WARN, LEN = FAST ? 14 : SIEGE_SECONDS, WAVE_GAP = 
 const ALONE = FAST ? 3 : 30;
 const FIRST = Number(process.env.LEO_SIEGE_FIRST ?? 900);   // first siege ~15 min after the server starts
 const EVERY = Number(process.env.LEO_SIEGE_EVERY ?? 1500);  // then every ~25 min (± 5 min)
+const GRACE = Number(process.env.LEO_SIEGE_GRACE ?? SIEGE_GRACE_SECONDS); // a new base is left alone for 10 min of play
 
 export interface Siege {
   team: string; tag: string; x: number; z: number; level: number;
@@ -25,6 +26,8 @@ export interface Siege {
   mods: Set<number>; members: Set<string>;
   /** the team's first siege: smaller waves, no Queen, tips from HQ */
   practice: boolean;
+  /** practice siege: the buildings the monsters damaged (HQ repairs them for free at the end) */
+  hurt: Set<number>;
   /** real time (ms) when it started — for the log (the game clock can lag behind if the computer is slow) */
   realStart: number;
   /** ⏩ seconds the waves were pulled forward by "call early", and the bonus earned by it */
@@ -84,11 +87,31 @@ function siegeMsg(this: World, state: 'warn' | 'on' | 'won' | 'lost' | 'over', t
   return { t: 'siege' as const, state, team: S.team, tag: S.tag, x: r2(S.x), z: r2(S.z), secsLeft, wave: S.wave, waves: SIEGE_WAVES, left, broken, text, next, stars };
 }
 
-/** Pick the base the monsters attack: a team with a real base and someone online (bigger bases are a bit more tempting). */
-function pickSiegeTeam(this: World) {
+/** 🌿 Is every online player of the team in Peaceful mode? (Then its base is safe from sieges and Void Raider raids.) */
+function teamPeaceful(this: World, k: string) { const ps = this.teamPlayers(k); return ps.length > 0 && ps.every(p => p.profile.peace); }
+
+/** ⏳ A new base is left alone: the clock of a team starts when it has SIEGE_MIN_BUILDINGS working buildings for the first time
+ *  and runs while somebody of the team plays. Teams that already had a siege have no clock. Called once a second. */
+function tickSiegeGrace(this: World) {
   const tf = this.teamFn(), count = new Map<string, number>();
   for (const m of this.save.data.modules) if (!isBroken(m)) count.set(tf(m.owner), (count.get(tf(m.owner)) ?? 0) + 1);
-  const cands = [...count].filter(([k, n]) => n >= SIEGE_MIN_BUILDINGS && this.teamPlayers(k).length > 0);
+  for (const k of new Set([...this.players.values()].map(p => tf(p.profile.name)))) {
+    const st = this.teamState(k);
+    if (st.sieges) continue;
+    if (st.siegeWait === undefined) { if ((count.get(k) ?? 0) < SIEGE_MIN_BUILDINGS) continue; st.siegeWait = GRACE; }
+    else if (st.siegeWait > 0) st.siegeWait = Math.max(0, st.siegeWait - 1);
+    else continue;
+    this.save.markDirty();
+  }
+}
+
+/** Pick the base the monsters attack: a team with a real base and someone online (bigger bases are a bit more tempting).
+ *  Not a team that is all peaceful, and not a new base inside its first 10 minutes (the host's `siege` command skips that wait). */
+function pickSiegeTeam(this: World, host = false) {
+  const tf = this.teamFn(), count = new Map<string, number>();
+  for (const m of this.save.data.modules) if (!isBroken(m)) count.set(tf(m.owner), (count.get(tf(m.owner)) ?? 0) + 1);
+  const waiting = (k: string) => { const st = this.teamState(k); return !st.sieges && (st.siegeWait === undefined ? GRACE > 0 : st.siegeWait > 0); };
+  const cands = [...count].filter(([k, n]) => n >= SIEGE_MIN_BUILDINGS && this.teamPlayers(k).length > 0 && !this.teamPeaceful(k) && (host || !waiting(k)));
   if (!cands.length) return null;
   let sum = 0; for (const [, n] of cands) sum += n;
   let r = Math.random() * sum;
@@ -108,9 +131,9 @@ function startSiege(this: World, k: string) {
   const members = new Set([...all.map(m => m.owner), ...[...this.players.values()].map(p => p.profile.name.toLowerCase()).filter(n => tf(n) === k)]);
   this.siege = { team: k, tag: l.tag, x, z, level: this.teamState(k).level, startAt: t + WARN, endAt: t + WARN + LEN, wave: 0, bots: [],
     brokenBefore: new Set(all.filter(isBroken).map(m => m.id)), nextSend: 0, lastLeft: -1, side: Math.random() * Math.PI * 2,
-    mods: new Set(all.map(m => m.id)), members, practice: !(this.teamState(k).sieges ?? 0), realStart: Date.now(), early: 0, earlyBonus: 0 };
+    mods: new Set(all.map(m => m.id)), members, practice: !(this.teamState(k).sieges ?? 0), hurt: new Set(), realStart: Date.now(), early: 0, earlyBonus: 0 };
   const ts = this.teamState(k); ts.sieges = (ts.sieges ?? 0) + 1; this.save.markDirty();
-  if (this.siege.practice) this.tellTeam(k, '🎓 HQ: your FIRST siege is a practice one — fewer monsters, no Queen. Tips: stand near your base, zap with F (or click), repair broken buildings with E, and build Laser Turrets and walls for next time!');
+  if (this.siege.practice) this.tellTeam(k, '🎓 HQ: your FIRST siege is a practice one — fewer monsters, no Queen, and nothing can break: HQ repairs your buildings for free after it. Tips: stand near your base, zap with F (or click), repair broken buildings with E, and build Laser Turrets and walls for next time!');
   this.sys(`☠️ MONSTER SIEGE! Monsters are coming for the base of [${l.tag}] ${l.name} in ${WARN} s. Survive ${Math.round(LEN / 60)} minutes — turrets, walls, zaps and repairs! Everyone can help.`);
   this.broadcast(this.siegeMsg('warn'));
   log.event(`[siege] on [${ltag(l.tag)}] (level ${this.siege.level})`);
@@ -141,6 +164,7 @@ function spawnWave(this: World) {
 function tickSiege(this: World) {
   const t = this.time;
   if (this.nextSiegeAt < 0) this.nextSiegeAt = t + FIRST;
+  if (t >= this.nextGraceAt) { this.nextGraceAt = t + 1; this.tickSiegeGrace(); }
   const S = this.siege;
   if (!S) {
     if (t < this.nextSiegeAt) return;
@@ -152,12 +176,35 @@ function tickSiege(this: World) {
   // Nobody of the base is online: the siege waits a little for a reconnect, then the monsters leave — no damage, no result.
   if (!siegePlayers(this).length && !this.teamPlayers(S.team).length && !helperFights(this, S)) { S.alone ??= t; if (t - S.alone >= ALONE) this.endSiege(false, true); return; }
   if (S.alone !== undefined) { S.startAt += t - S.alone; S.endAt += t - S.alone; S.alone = undefined; } // a defender is back: go on where it stopped
+  if (t >= this.nextPeaceCheck) { this.nextPeaceCheck = t + 1; if (this.teamPeaceful(S.team)) return this.calmSiege(); }
   if (t < S.startAt) { if (t >= S.nextSend) { S.nextSend = t + 5; this.broadcast(this.siegeMsg('warn')); } return; }
   if (S.wave < SIEGE_WAVES && t >= nextWaveAt(S)) this.spawnWave();
   const left = S.bots.filter(b => b.alive).length;
   if (S.wave >= SIEGE_WAVES && !left) return this.endSiege(true);
   if (t >= S.endAt) return this.endSiege(false);
   if (t >= S.nextSend || left !== S.lastLeft) { S.nextSend = t + 3; S.lastLeft = left; this.broadcast(this.siegeMsg('on')); }
+}
+
+/** 🌿 Everybody of the team who is online switched to Peaceful mode: the monsters go home. No prize, no stars; a practice siege can come again. */
+function calmSiege(this: World) {
+  const S = this.siege!;
+  for (const b of S.bots) if (b.alive) { b.alive = false; this.broadcast({ t: 'poof', x: b.x, y: b.y + 1, z: b.z, color: 0xc8ff3a }); }
+  this.bots = this.bots.filter(b => !S.bots.includes(b));
+  if (S.practice) {
+    const ts = this.teamState(S.team); ts.sieges = Math.max(0, (ts.sieges ?? 1) - 1); this.save.markDirty();
+    this.repairPractice();
+  }
+  const text = `🌿 Peaceful mode is on: the monsters went home and leave the base of [${S.tag}] alone.`;
+  this.sys(text); this.broadcast(this.siegeMsg('over', text));
+  log.event(`[siege] [${ltag(S.tag)}] called off: Peaceful mode`);
+  this.siege = null; this.nextSiegeAt = this.time + EVERY * rand(0.8, 1.2);
+}
+/** 🎓 Practice siege: HQ repairs every building the monsters damaged, for free. */
+function repairPractice(this: World) {
+  const S = this.siege!, fixed = siegeMods(this).filter(m => S.hurt.has(m.id) && !isBroken(m) && hpOf(m) < maxHpOf(m));
+  for (const m of fixed) delete m.hp;
+  if (fixed.length) { this.save.markDirty(); this.broadcast({ t: 'mods', add: fixed.map(m => this.modSnap(m)) }); }
+  return fixed;
 }
 
 /** The timer ran out (or every monster is gone): did the base survive? `nobody`: no defender was online, it ends without a result. */
@@ -173,6 +220,7 @@ function endSiege(this: World, cleared: boolean, nobody = false) {
     this.siege = null; this.nextSiegeAt = this.time + EVERY * rand(0.8, 1.2);
     return;
   }
+  const fixed = S.practice ? this.repairPractice() : [];
   const broken = mods.filter(m => isBroken(m) && !S.brokenBefore.has(m.id)).length;
   const key = mods.find(m => m.type === 'pad' && !isBroken(m)) ?? mods.find(m => m.type === 'pad') ?? mods.find(m => m.type === 'beacon');
   const survived = (!key || !isBroken(key)) && broken < mods.length / 2;
@@ -189,7 +237,8 @@ function endSiege(this: World, cleared: boolean, nobody = false) {
       this.event(p, 'siege'); this.sendYou(p);
     }
     this.store.markDirty();
-    text = `${'★'.repeat(stars)}${'☆'.repeat(3 - stars)} 🛡️ [${S.tag}] SURVIVED the siege${cleared ? ' and zapped every monster (+50%)' : ''}${S.earlyBonus ? ` (⏩ +${S.earlyBonus} for calling waves early)` : ''}! ${helpers.size ? `${helpers.size} defender${helpers.size === 1 ? ' gets' : 's get'} +${reward} Levi Coins.` : ''}${broken ? ` ${broken} building${broken === 1 ? ' is' : 's are'} broken — repair with E.` : ''}`;
+    if (S.practice) text = `${'★'.repeat(stars)}${'☆'.repeat(3 - stars)} 🎓 WELL DONE, [${S.tag}]! Your base came through its practice siege${cleared ? ' and you zapped every monster (+50%)' : ''}. ${helpers.size ? `${helpers.size} defender${helpers.size === 1 ? ' gets' : 's get'} +${reward} Levi Coins.` : ''}${fixed.length ? ` HQ repaired ${fixed.length} damaged building${fixed.length === 1 ? '' : 's'} for free this time.` : ''} Real sieges come later and CAN break buildings: build Laser Turrets and walls, and repair with E.`;
+    else text = `${'★'.repeat(stars)}${'☆'.repeat(3 - stars)} 🛡️ [${S.tag}] SURVIVED the siege${cleared ? ' and zapped every monster (+50%)' : ''}${S.earlyBonus ? ` (⏩ +${S.earlyBonus} for calling waves early)` : ''}! ${helpers.size ? `${helpers.size} defender${helpers.size === 1 ? ' gets' : 's get'} +${reward} Levi Coins.` : ''}${broken ? ` ${broken} building${broken === 1 ? ' is' : 's are'} broken — repair with E.` : ''}`;
   } else {
     const brave = braveReward(S.level);
     for (const p of helpers.values()) { p.profile.vault += brave; this.send(p, { t: 'gain', amount: brave, x: p.x, y: p.y + 2.5, z: p.z, what: 'BRAVE DEFENDER' }); this.sendYou(p); }
@@ -225,9 +274,11 @@ function monsterGoal(this: World, b: Bot, alive: Player[]): { x: number; z: numb
     if (t >= s.hitAt && this.siege?.alone === undefined) { // no hits while the base waits for its defenders
       s.hitAt = t + (b.kind === BotKind.Queen ? 1.6 : b.kind === BotKind.Brute ? 1.4 : 1.0);
       const base = b.kind === BotKind.Queen ? MONSTER_BUILDING_DMG.queen : b.kind === BotKind.Brute ? MONSTER_BUILDING_DMG.brute : MONSTER_BUILDING_DMG.mite;
-      const dmg = b.kind === BotKind.Brute && (reinforceable(m.type) || m.type === 'turret') ? base * 2 : base;
+      let dmg = b.kind === BotKind.Brute && (reinforceable(m.type) || m.type === 'turret') ? base * 2 : base;
+      const S = this.siege;
+      if (S?.practice) { dmg = Math.min(dmg, hpOf(m) - Math.ceil(maxHpOf(m) * PRACTICE_HP_FLOOR)); if (dmg > 0) S.hurt.add(m.id); } // 🎓 a practice siege never breaks a building
       this.broadcast({ t: 'poof', x: m.x, y: 1.2, z: m.z, color: 0xc8ff3a });
-      this.damageModule(m, dmg, '☠️ A monster');
+      if (dmg > 0) this.damageModule(m, dmg, '☠️ A monster');
     }
     b.yaw = Math.atan2(m.x - b.x, m.z - b.z);
     return { x: m.x, z: m.z, speed: 0 };
@@ -272,7 +323,7 @@ function onSiegeEarly(this: World, p: Player) {
 /** Host: start a siege now on a team (or a random one). */
 function adminSiege(this: World, k?: string) {
   if (this.siege) return 'A siege is already on.';
-  const team = k ?? this.pickSiegeTeam();
+  const team = k ?? this.pickSiegeTeam(true);
   if (!team) return `No team has ${SIEGE_MIN_BUILDINGS}+ buildings and a player online.`;
   if (!this.startSiege(team)) return `[${this.teamLabel(team).tag}] needs ${SIEGE_MIN_BUILDINGS}+ working buildings for a siege.`;
   return `Siege on [${this.teamLabel(team).tag}] starts in ${WARN} s.`;
@@ -280,9 +331,10 @@ function adminSiege(this: World, k?: string) {
 
 declare module '../room' {
   interface World {
+    teamPeaceful: typeof teamPeaceful; tickSiegeGrace: typeof tickSiegeGrace; nextGraceAt: number; nextPeaceCheck: number; calmSiege: typeof calmSiege; repairPractice: typeof repairPractice;
     siegeMsg: typeof siegeMsg; pickSiegeTeam: typeof pickSiegeTeam; startSiege: typeof startSiege; spawnWave: typeof spawnWave;
     tickSiege: typeof tickSiege; endSiege: typeof endSiege; onSiegeEarly: typeof onSiegeEarly; monsterGoal: typeof monsterGoal; chooseTarget: typeof chooseTarget; adminSiege: typeof adminSiege;
   }
 }
 
-export const siegeMethods = { onSiegeEarly, siegeMsg, pickSiegeTeam, startSiege, spawnWave, tickSiege, endSiege, monsterGoal, chooseTarget, adminSiege };
+export const siegeMethods = { nextGraceAt: 0, nextPeaceCheck: 0, calmSiege, repairPractice, teamPeaceful, tickSiegeGrace, onSiegeEarly, siegeMsg, pickSiegeTeam, startSiege, spawnWave, tickSiege, endSiege, monsterGoal, chooseTarget, adminSiege };

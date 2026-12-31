@@ -10,6 +10,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 vi.hoisted(() => { process.env.LEO_NEW_LANDS = '1'; });
 
+import { DAY_SECONDS, phaseAfter } from '../../shared/config';
 import { mulberry32 } from '../../shared/rng';
 import { BotKind, ItemKind, LifeState } from '../../shared/protocol';
 import { biomeAt, heightAt } from '../../shared/terrain';
@@ -241,7 +242,7 @@ describe('World (in this process, NEW_LANDS on)', () => {
     expect(w.bots.filter(b => onTide(b.x, b.z) || onTide(b.homeX, b.homeZ))).toEqual([]);
     const p = join('Sleeper', onLine(20));
     const start = msgs(p, 'meteor').length;
-    w.phaseOffset += ((0.5 - w.phase + 1) % 1) * 480; // sunset: in a few seconds the night starts (shadows, night raids, night meteors)
+    w.startPhase = phaseAfter(0.51, DAY_SECONDS - (w.time % DAY_SECONDS)); // now it is sunset: in a few seconds the night starts (shadows, night raids, night meteors)
     w.nextMeteorAt = w.time + 5; w.nextEruptAt = w.time + 5; w.nextBossAt = w.time + 5;
     let intruders = 0, nights = 0;
     run(120, () => { if (w.night) nights++; for (const b of w.bots) if (b.alive && onTide(b.x, b.z)) intruders++; });

@@ -19,6 +19,30 @@ const HEROES: Record<string, { name: string; helmetTop: number; hatTop: number; 
   'hero/barbara_v2.glb': { name: 'Barbara', helmetTop: 2.08, hatTop: 2.46, hatScale: 2.0 },
 };
 
+/** Suit colour on the animal heroes (first-hour C2). Their suits are painted from a palette picture: every part takes its colour from one square of it.
+ *  The squares listed here are suit trim (bands, belt, shoulder pads, boot and helmet caps): they are drawn in the player's suit colour.
+ *  Fur, face, skin, gloves and the suit's own white or grey use other squares and never change. `grid` = squares per side, cell = [column, row, brightness]. */
+export const SUIT_TRIM: Record<string, { grid: number; cells: [number, number, number][] }> = {
+  'hero/finn_v2.glb': { grid: 8, cells: [[3, 0, 1]] },
+  'hero/barbara_v2.glb': { grid: 8, cells: [[3, 0, 1], [4, 0, 0.8]] },
+  'astro_flamingo.glb': { grid: 32, cells: [[2, 4, 1], [4, 4, 0.8]] },
+  'astro_panda.glb': { grid: 32, cells: [[2, 4, 1], [4, 4, 0.8]] },
+};
+const TRIM_MAX = 4;
+/** Paint the trim squares of `mat` (a hero's body material) with the colour in `suit`. One program for all heroes: squares and colour are uniforms. */
+export function suitTrim(mat: THREE.Material, trim: { grid: number; cells: [number, number, number][] }, suit: { value: THREE.Color }) {
+  const cells = Array.from({ length: TRIM_MAX }, (_, i) => { const c = trim.cells[i]; return c ? new THREE.Vector3(c[0], c[1], c[2]) : new THREE.Vector3(-1, -1, 0); });
+  mat.onBeforeCompile = (sh) => {
+    sh.uniforms.uSuit = suit; sh.uniforms.uTrim = { value: cells }; sh.uniforms.uTrimGrid = { value: trim.grid };
+    sh.fragmentShader = `uniform vec3 uSuit;\nuniform vec3 uTrim[${TRIM_MAX}];\nuniform float uTrimGrid;\n` + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+      #ifdef USE_MAP
+        vec2 trimCell = floor(vMapUv * uTrimGrid);
+        for (int i = 0; i < ${TRIM_MAX}; i++) if (all(equal(trimCell, uTrim[i].xy))) diffuseColor.rgb = uSuit * uTrim[i].z;
+      #endif`);
+  };
+  mat.customProgramCacheKey = () => 'suit-trim';
+}
+
 const loader = new THREE.TextureLoader();
 const coinTex = loader.load('/assets/levi-coin-face.jpg');
 coinTex.colorSpace = THREE.SRGBColorSpace;
@@ -172,6 +196,8 @@ export class Avatar {
   private labelKey = '';
 
   private accentMats: THREE.MeshStandardMaterial[] = [];
+  /** the suit colour as the animal heroes' trim shader reads it (shared by this avatar's skin materials) */
+  private suitColor = { value: new THREE.Color() };
   private visorMat!: THREE.MeshStandardMaterial;
   constructor(public color: number, public name?: string, visorColor = 0xe0a848) {
     const suit = new THREE.MeshStandardMaterial({ color: 0xd7dae2, roughness: 0.78 });
@@ -183,6 +209,7 @@ export class Avatar {
     this.visorMat = visor;
     this.mats = [suit, dark, accent, glow, this.helmetMat, visor];
     this.accentMats = [accent, glow];
+    this.suitColor.value.setHex(color);
 
     this.body.position.y = 0.95;
     const torsoMesh = new THREE.Mesh(new THREE.CapsuleGeometry(0.3, 0.38, 6, 14), suit); torsoMesh.position.y = 0.38; torsoMesh.scale.set(1.05, 1, 0.82);
@@ -274,7 +301,9 @@ export class Avatar {
   private hat?: THREE.Group;
   private hatSpin?: THREE.Object3D;
   private headBone?: THREE.Object3D;
-  setHat(n: number) {
+  private toyHat = 0;
+  setHat(n: number) { this.toyHat = n; this.wearHat(n || (this.goldLevel ? 4 : 0)); } // 👑 the Golden Helmet shows as a crown (on an animal hero the helmet itself cannot turn gold)
+  private wearHat(n: number) {
     if (n === this.hatId) return;
     this.hatId = n;
     if (this.hat) { this.hat.removeFromParent(); this.hat.traverse(o => { const m = o as THREE.Mesh; if (m.isMesh) { m.geometry.dispose(); (m.material as THREE.Material).dispose(); } }); this.hat = undefined; this.hatSpin = undefined; }
@@ -339,7 +368,11 @@ export class Avatar {
       obj.traverse(o => {
         const m = o as THREE.Mesh; if (!m.isMesh) return;
         m.castShadow = true; m.frustumCulled = false; // skinned meshes: the bounding box does not follow the animation
-        const mats = (Array.isArray(m.material) ? m.material : [m.material]).map(x => { const c = x.clone(); this.skinMats.push(c); return c; });
+        const mats = (Array.isArray(m.material) ? m.material : [m.material]).map(x => {
+          const c = x.clone(); this.skinMats.push(c);
+          if (SUIT_TRIM[file] && !/_(Visor|Emote)$/.test(c.name)) suitTrim(c, SUIT_TRIM[file], this.suitColor); // C2: the chosen suit colour on the trim
+          return c;
+        });
         m.material = Array.isArray(m.material) ? mats : mats[0];
       });
       this.skin = new THREE.Group(); this.skin.add(obj); this.root.add(this.skin);
@@ -519,7 +552,7 @@ export class Avatar {
 
   /** Change suit accent and visor colours (hero look). */
   setLook(color: number, visor: number) {
-    if (color !== this.color) { this.color = color; this.accentMats[0].color.setHex(color); this.accentMats[1].color.setHex(color); this.accentMats[1].emissive.setHex(color); this.labelKey = ''; }
+    if (color !== this.color) { this.color = color; this.accentMats[0].color.setHex(color); this.accentMats[1].color.setHex(color); this.accentMats[1].emissive.setHex(color); this.suitColor.value.setHex(color); this.labelKey = ''; }
     if (this.visorMat.color.getHex() !== visor) this.visorMat.color.setHex(visor);
   }
 
@@ -534,7 +567,7 @@ export class Avatar {
 
   setGold(level: number) {
     if (level === this.goldLevel) return;
-    this.goldLevel = level;
+    this.goldLevel = level; this.setHat(this.toyHat);
     this.helmetMat.color.setHex(level ? (level >= 2 ? 0xffd25a : 0xe8b850) : 0xf2f3f6);
     this.helmetMat.metalness = level ? 1 : 0.15;
     this.helmetMat.roughness = level ? (level >= 2 ? 0.1 : 0.2) : 0.22;
