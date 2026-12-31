@@ -124,3 +124,5 @@
 ### VS-04: outdoor environment light (13.12.2026)
 Нет стороннего HDRI: Poly Haven и другие хосты недоступны из песочницы (прокси 403), на GitHub не найден HDRI с проверяемой CC0-лицензией. Окружение строится кодом: градиент неба по палитре STYLE_LOCK (зенит/горизонт: полдень `#8DB9DE`/`#E8D9CC`, закат `#3C5A97`/`#F7C27A`, ночь `#0A1230`/`#2A2E55`) через `PMREMGenerator.fromScene` (`client/src/env.ts`, класс `SkyEnv`). Ассетов и лицензий нет. Заменить на CC0 HDRI (1k/2k, сжатый) позже: добавить строку сюда с URL, лицензией и датой проверки.
 
+### Molly's voice clips (2026-12-31)
+`client/public/assets/voice/*.mp3`: ElevenLabs text to speech, model `eleven_multilingual_v2`, stock voice "Alice - Clear, Engaging Educator" (`Xb7hH8MSUJpSbSDYk0k2`, an adult voice, not a clone of anyone in the project), made on Artur's paid Starter plan. Paid plans include a commercial licence for clips made while subscribed (elevenlabs.io help centre, checked 2026-12-31). Cut with `tools/voice/cut.py`; text of every clip: `client/src/ui/voiceClips.json`.

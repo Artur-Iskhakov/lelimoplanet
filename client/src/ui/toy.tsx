@@ -2,6 +2,12 @@
 import { useEffect } from 'preact/hooks';
 import { HATS, STICKERS, TOY_GAMES, stickersOf } from '../../../shared/toymoon';
 import { ui, useUI } from './store';
+import { stopVoice, voice } from './voice';
+
+const WELL_DONE = ['Great job!', 'Yes! Well done!', 'Super!'] as const;
+const STICKER = 'Great job! A new sticker!', TURBO = "Great job! You charged your team's batteries!", ALMOST = "Almost! Let's try another one.";
+/** What Molly says after an answer (the same is on the screen in pictures and words). */
+export const TOY_PRAISE: readonly string[] = [...WELL_DONE, STICKER, TURBO, ALMOST];
 
 const repeat = (n: number, s: string) => Array.from({ length: n }, () => s).join('');
 const dots = (n: number) => repeat(n, '•');
@@ -32,9 +38,12 @@ function answer(a: number) {
 export function ToyScreen() {
   const s = useUI();
   const round = s.toyRound, res = s.toyResult, game = TOY_GAMES.find(g => g.id === s.toyGame);
+  useEffect(() => { if (round) voice(round.say); }, [round?.id]);
+  useEffect(() => stopVoice, [s.toyGame]);
   useEffect(() => {
     if (!res) return;
-    const t = setTimeout(() => { if (ui.state.toyGame) { ui.set({ toyRound: null, toyResult: null }); ui.send({ t: 'toy', act: 'start', game: ui.state.toyGame }); } }, res.ok ? 1700 : 2300);
+    voice(!res.ok ? ALMOST : res.turbo ? TURBO : res.sticker ? STICKER : WELL_DONE[Math.floor(Math.random() * WELL_DONE.length)]);
+    const t = setTimeout(() => { if (ui.state.toyGame) { ui.set({ toyRound: null, toyResult: null }); ui.send({ t: 'toy', act: 'start', game: ui.state.toyGame }); } }, !res.ok ? 2500 : res.turbo ? 3400 : res.sticker ? 2200 : 1700); // long enough for Molly's words
     return () => clearTimeout(t);
   }, [res]);
   const right = s.you?.junior?.right ?? 0;
@@ -47,6 +56,7 @@ export function ToyScreen() {
         <div class="toy-head">
           <span class="toy-title">{game?.icon} {game?.name}</span>
           <span class="toy-stars">🌟 {right}</span>
+          <button class="toy-btn" title="Say it again" aria-label="Say it again" onClick={() => round && voice(round.say)}>🔊</button>
           <button class="toy-btn" title="My stickers" onClick={() => ui.set({ toyAlbum: true })}>📒</button>
           <button class="toy-btn" title="Close" onClick={closeToy}>✕</button>
         </div>

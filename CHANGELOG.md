@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased: Molly has a real-sounding voice
+- **Dr. Molly speaks with recordings** (a warm British voice, "Alice") on **Toy Moon** and in **Fly School**, in English. In the story and the tutorial the voice is off at the start: tap 🔇 to hear it. 🔊 on Toy Moon says the line again.
+- Only recorded lines are spoken. Everything else stays silent, and every line is still written on the screen. Fixed "a apple" on Toy Moon. No protocol change.
+
 ## Unreleased: no more mechanical voice
 - **The computer voice is gone everywhere:** login, story, tutorial, What's New, Molly Institute, tasks, Toy Moon, "Why so?" cards, Neuro Lab, Fly School, Worm Lab and Space Map, in English and Russian. Every line it said is written on the screen. The buttons that only started the voice are gone too.
 - Game sounds (coins, zaps, the storm, the small tones in the labs) stay. The 🔊 button in the labs now switches those sounds. No protocol change.
