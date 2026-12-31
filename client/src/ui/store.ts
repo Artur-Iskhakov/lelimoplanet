@@ -73,6 +73,8 @@ export const ui = {
   send: (_m: ClientMsg) => {},
   /** Called when a panel closes (to lock the mouse again etc.). */
   onClose: () => {},
+  /** 🏗️ "Build it now": close the Institute and enter Build Mode with a building of this research selected (set by main.ts). */
+  buildNow: (_node: string) => {},
   set(patch: Partial<UIState>) { this.state = { ...this.state, ...patch }; for (const l of listeners) l(); },
 };
 

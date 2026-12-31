@@ -14,7 +14,10 @@ import { adapt, counts as adaptCounts, topicLevel, type Outcome } from '../../sh
 import { instBucket } from '../../shared/telemetry';
 import { log, tag as ltag } from '../log';
 import type { World } from '../room';
-import type { Player } from './common';
+import { inSafe, type Player } from './common';
+import { studyAwayBlocker } from '../../shared/learning/anywhere';
+import { isHostile } from '../../shared/crews';
+import { onToy } from '../../shared/toymoon';
 
 const TRIES = 2; // two tries per task, then the worked solution is shown
 const REVIEW_TASKS = 3; // daily review: 3 mixed tasks, double stars
@@ -48,10 +51,21 @@ function atLab(this: World, p: Player) {
   return this.save.data.modules.some(m => m.type === 'habitat' && m.owner === me && Math.hypot(m.x - p.x, m.z - p.z) < 5);
 }
 
+/** 🔬 Learn where you stand: away from the Institute you may study only when it is calm — studying shields you, so it must
+ *  never be an escape button. Returns one short sentence (why not), or null. */
+function studyAway(this: World, p: Player): string | null {
+  let near = Infinity;
+  if (!inSafe(p.x, p.z)) { // on the plaza monsters can't hurt you anyway
+    for (const b of this.bots) if (b.alive) near = Math.min(near, Math.hypot(b.x - p.x, b.z - p.z));
+    for (const n of this.npcs) if (n.alive && (n.raid || isHostile(n.crew, p.profile.friends[n.crew], this.night))) near = Math.min(near, Math.hypot(n.x - p.x, n.z - p.z));
+  }
+  return studyAwayBlocker({ riding: p.rover || !!p.ride, battle: p.battle, sinceHit: this.time - p.lastHitAt, hostileDist: near, onToyMoon: onToy(p.x, p.z) });
+}
+
 function onStudy(this: World, p: Player, open: boolean) {
   if (open) {
     if (p.life !== LifeState.Alive) return;
-    if (!this.atLab(p)) return this.err(p, 'Study at the Molly Institute on the plaza, or inside your own Habitat Dome.');
+    if (!p.studying && !this.atLab(p)) { const why = this.studyAway(p); if (why) return this.err(p, why); }
     p.studying = true; p.rover = false; p.hover = false;
     // 📊 inst_open (spec §8): first time the Institute opens for this player: seconds since login as a bucket, once, no info
     if (labDist(p.x, p.z) < RANGE.lab + 1 && !p.instChecked) {
@@ -304,6 +318,7 @@ declare module '../room' {
   interface World {
     learnView: typeof learnView;
     atLab: typeof atLab;
+    studyAway: typeof studyAway;
     onStudy: typeof onStudy;
     onLearnLevel: typeof onLearnLevel;
     onResearch: typeof onResearch;
@@ -319,4 +334,4 @@ declare module '../room' {
   }
 }
 
-export const learningMethods = { learnView, atLab, onStudy, onLearnLevel, onResearch, onTaskRequest, onAnswer, onHint, onLibrary, onPick, onTune, applyTune, onMk, onGearTune };
+export const learningMethods = { learnView, atLab, studyAway: studyAway, onStudy, onLearnLevel, onResearch, onTaskRequest, onAnswer, onHint, onLibrary, onPick, onTune, applyTune, onMk, onGearTune };

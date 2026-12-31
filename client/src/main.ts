@@ -29,14 +29,17 @@ import { mountWhyWorld, whyWorldSpecies } from './ui/whyWorld';
 import { closeToy, openToyGame } from './ui/toy';
 import { closeProgress, openProgress } from './ui/progress';
 import { GEAR_TUNABLE, TUNABLE } from '../../shared/learning/tune';
-import { gearBlocker, MK, TOPIC_NODE } from '../../shared/upgrades';
+import { gearBlocker, GEAR_TOPIC, MK, TOPIC_NODE } from '../../shared/upgrades';
 import { TOPIC_BY_ID } from '../../shared/learning/topics';
 import { LEVELS } from '../../shared/learning/types';
 import { TOY_GAMES, TOY_HOME_PORTAL, TOY_PORTAL, TOY_STATIONS, onToy } from '../../shared/toymoon';
 import { clanOfName, relOf, ui } from './ui/store';
 import { closeDelete, closeGrownUps } from './ui/grownups';
 import { INTRO, NEWS_VERSION, TUTORIAL, closeNews, nextTutorial } from './ui/guide';
-import { MODULE_BY_ID, REINFORCE_ORE, repairCost } from '../../shared/buildings';
+import { MODULE_BY_ID, MODULES, REINFORCE_ORE, repairCost } from '../../shared/buildings';
+import { canBuild, nodeForModule, TECH_BY_ID } from '../../shared/learning/tech';
+import { labOfTech } from '../../shared/learning/labs';
+import { nextToLearn } from '../../shared/learning/anywhere';
 import { levelRules, rocketLevel } from '../../shared/levels';
 import { TECH } from '../../shared/learning/tech';
 import { isNight } from '../../shared/config';
@@ -55,6 +58,8 @@ import { SAY, SAY_BY_ID, SAY_KEYS, sayForKey, type SayId } from '../../shared/ch
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 /** Test hooks (window.__leo, __pause) only exist when the page is opened with ?test=1 */
 const TEST_MODE = new URLSearchParams(location.search).has('test');
+/** the "Click to look around" hint waits this long: closing a panel locks the mouse again a moment later */
+const LOOK_HINT_MS = 1500;
 /** ?perf=1 HUD (VS-01): loaded on demand, null (and free) otherwise */
 let perfHud: import('./perf').PerfHud | null = null;
 let interior: import('./instituteInterior').InstituteInterior | null = null;
@@ -602,7 +607,9 @@ function applyYou(y: YouState, first = false) {
   if (you && you.life === LifeState.Alive && y.life !== LifeState.Alive) gameEvent('ko');
   you = y;
   base.mkOf = y.learn.mk ?? {};
+  base.learnOf = { stars: y.learn.stars, running: y.learn.research?.node ?? null };
   ui.set({ you: y });
+  if (wantTopic && y.studying) { const id = wantTopic; wantTopic = null; if (panelOpen() || chatOpen) net?.send({ t: 'study', open: false }); else showTopic(id); } // 🔬 the server says it is calm here: now the topic opens
   syncMyPet(!first);
   $('h-stars').textContent = String(y.learn.stars);
   me.setArts(y.arts, y.gearTuned); me.life = y.life;
@@ -698,11 +705,12 @@ function renderShop() {
     return `<div class="item ${lv ? 'owned' : ''}"><div class="top"><span class="ic">${a.icon}</span><b>${a.name}</b><span class="pips">${pips}</span></div>
       <p>${a.desc}${a.key ? ` <b style="color:var(--cyan)">[${a.key}]</b>` : ''}</p>
       ${lv ? `<div class="now">Now: ${a.levels[lv - 1]}</div>` : `<div class="now">${a.levels[0]}</div>`}
-      ${lv && lv < MAX_LEVEL ? `<div class="next">Next: ${a.levels[lv]}</div>` : ''}${block ? `<div class="next bad">${block}</div>` : ''}
+      ${lv && lv < MAX_LEVEL ? `<div class="next">Next: ${a.levels[lv]}</div>` : ''}${block ? `<div class="next bad">${block} <button class="learn" data-node="${TOPIC_NODE[GEAR_TOPIC[a.id]]}">🔬 Learn it</button></div>` : ''}
       <div class="btns">${btn}${lv && (GEAR_TUNABLE as readonly string[]).includes(a.id) ? (you!.gearTuned?.[a.id] ? `<button class="tune" disabled>⚙️ tuned ${Math.ceil(you!.gearTuned[a.id] / 60)} min</button>` : `<button class="tune" data-id="${a.id}" title="A task from your gadget's real numbers — right: ${GEAR_TUNE_BOOST[a.id]?.what} for 30 min">🔧 Tune</button>`) : ''}${lv ? `<button class="sell" data-id="${a.id}" title="Sell back to the shop">Sell ${sellBackValue(a, lv)}</button>` : ''}</div></div>`;
   }).join('');
   $('shop-items').querySelectorAll<HTMLButtonElement>('.buy[data-id]').forEach(b => b.onclick = () => net?.send(b.dataset.act === 'upgrade' ? { t: 'upgrade', id: b.dataset.id as ArtifactId } : { t: 'buy', id: b.dataset.id as ArtifactId }));
   $('shop-items').querySelectorAll<HTMLButtonElement>('.tune[data-id]').forEach(b => b.onclick = () => { closePanels(); net?.send({ t: 'gearTune', id: b.dataset.id! }); });
+  $('shop-items').querySelectorAll<HTMLButtonElement>('.learn').forEach(b => b.onclick = () => { closePanels(); learnTopic(b.dataset.node!); });
   $('shop-items').querySelectorAll<HTMLButtonElement>('.sell').forEach(b => b.onclick = () => net?.send({ t: 'sellback', id: b.dataset.id as ArtifactId }));
 }
 function renderTrade() {
@@ -1030,11 +1038,50 @@ function labNearby() {
   return false;
 }
 function openLab() {
+  wantTopic = null;
   ui.set({ labOpen: true, node: null, task: null, result: null });
   net?.send({ t: 'study', open: true });
   if (document.pointerLockElement) document.exitPointerLock();
   keys.clear();
 }
+/** 🔬 Learn where you stand: the topic that opens when the server answers that it is calm here (`you.studying`). */
+let wantTopic: string | null = null;
+function showTopic(id: string) {
+  ui.set({ labOpen: true, lab: labOfTech(id)?.id ?? null, node: id, task: null, taskOffer: null, result: null });
+  if (document.pointerLockElement) document.exitPointerLock();
+  keys.clear();
+}
+/** Open the Institute on one topic (or on the first topic it needs), wherever I am. At the door it opens at once, like E there.
+ *  Anywhere else the server decides (not in a fight, no monster near): a "no" comes back as a short red line and no panel opens. */
+function learnTopic(target: string) {
+  if (!you || panelOpen() || chatOpen) return;
+  const id = nextToLearn(target, you.learn.nodes, you.learn.stars, you.learn.research?.node) ?? target;
+  net?.send({ t: 'study', open: true });
+  if (labNearby()) { wantTopic = null; showTopic(id); } else wantTopic = id;
+}
+/** 🔒 Build Mode with a locked building selected: E or a click opens its topic. */
+function learnLocked() {
+  if (!base.active || !you || canBuild(base.selected.id, you.learn.nodes)) return false;
+  const n = nodeForModule(base.selected.id); if (!n) return false;
+  learnTopic(n.id);
+  return true;
+}
+/** 🏗️ Build Mode on and off, in one place (C, Esc, "Build it now"). `sel` = the palette slot to select. */
+let buildLeftAt = -1e9;
+function setBuild(on: boolean, sel = -1) {
+  if (sel >= 0) base.sel = sel;
+  if (base.active && !on) buildLeftAt = performance.now();
+  if (on && !base.active) toast('Build Mode: aim with the camera, click to build.');
+  base.setActive(on);
+  document.body.classList.toggle('building', on); $('abilities').classList.toggle('hidden', on); $('palette').classList.toggle('hidden', !on);
+}
+/** 🏗️ "Build it now" on the research result: close the Institute and stand in Build Mode with the new building selected. */
+ui.buildNow = node => {
+  const un = TECH_BY_ID[node]?.unlocks ?? [];
+  const keep = base.active && un.includes(base.selected.id); // came from Build Mode with one of them selected: keep that one
+  closeLab();
+  setBuild(true, keep ? -1 : MODULES.findIndex(m => m.id === un[0]));
+};
 function roverNearby(): number | null {
   if (me.driving || riding) return null;
   for (const [id, r] of remotes) {
@@ -1083,7 +1130,7 @@ window.addEventListener('keydown', e => {
   if (e.code === 'KeyY' && !tradeOffer && siegeEarly > 0) { net?.send({ t: 'siegeEarly' }); siegeEarly = 0; return; } // ⏩ call the next wave
   if (e.code === 'KeyY') return answerOffer(true);
   if (e.code === 'KeyN') return answerOffer(false);
-  if (e.code === 'KeyE') { if (!$('shop').classList.contains('hidden') || crewOpen) closePanels(); else if (!panelOpen()) interact(); return; }
+  if (e.code === 'KeyE') { if (!$('shop').classList.contains('hidden') || crewOpen) closePanels(); else if (!panelOpen() && !(base.active && (e.repeat || learnLocked()))) interact(); return; }
   if (e.code === 'KeyP') { openProgress(); if (document.pointerLockElement) document.exitPointerLock(); keys.clear(); return; } // 📈 progress and goals
   if (e.code === 'KeyT') { if (!$('trade').classList.contains('hidden')) closePanels(); else if (!panelOpen()) openPanel('trade'); return; }
   if (panelOpen()) return;
@@ -1091,7 +1138,7 @@ window.addEventListener('keydown', e => {
   if (e.code === 'Enter' && ui.state.intro < 0) { openSay(); return; }
   if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) jumpPressed = true; }
   if (!e.repeat) {
-    if (e.code === 'KeyC') { base.setActive(!base.active); document.body.classList.toggle('building', base.active); $('abilities').classList.toggle('hidden', base.active); $('palette').classList.toggle('hidden', !base.active); if (base.active) toast('Build Mode: aim with the camera, click to build.'); }
+    if (e.code === 'KeyC') setBuild(!base.active);
     if (base.active) {
       const dig = /^Digit([0-9])$/.exec(e.code);
       if (dig) base.sel = dig[1] === '0' ? 9 : +dig[1] - 1;
@@ -1106,7 +1153,7 @@ window.addEventListener('keydown', e => {
       if (e.code === 'Period') base.sel = 18;
       if (e.code === 'KeyR') base.rot = (base.rot + 1) % 4;
       if (e.code === 'Backspace' || e.code === 'Delete') { const id = base.mineNear(myName); if (id) net?.send({ t: 'demolish', id }); else toast('Aim at one of your buildings to remove it.', 'bad'); }
-      if (e.code === 'Escape') { base.setActive(false); document.body.classList.remove('building'); $('abilities').classList.remove('hidden'); $('palette').classList.add('hidden'); }
+      if (e.code === 'Escape') setBuild(false);
       keys.add(e.code); return;
     }
     if (e.code === PET_KEY) petToggle(); // 🪰 send my fly home / call it
@@ -1135,7 +1182,7 @@ engine.renderer.domElement.addEventListener('mousedown', e => {
   if (!inGame || panelOpen()) return;
   if (document.pointerLockElement !== engine.renderer.domElement) { lock(); return; }
   if (base.active) {
-    if (e.button === 0) { if (base.target.err) { toast(base.target.err, 'bad'); sfx.err(); } else net?.send({ t: 'build', m: base.selected.id, x: base.target.x, z: base.target.z, rot: base.rot }); }
+    if (e.button === 0) { if (learnLocked()) { /* 🔒 its topic opens */ } else if (base.target.err) { toast(base.target.err, 'bad'); sfx.err(); } else net?.send({ t: 'build', m: base.selected.id, x: base.target.x, z: base.target.z, rot: base.rot }); }
     return;
   }
   if (e.button === 0) zap();
@@ -1154,8 +1201,23 @@ document.addEventListener('pointerlockchange', () => {
   // the lock can arrive late (after a panel opened): a locked mouse can't click panel buttons, so let it go
   if (locked && (panelOpen() || chatOpen)) { document.exitPointerLock(); return; }
   $('crosshair').classList.toggle('hidden', !locked);
-  if (!locked && inGame && !panelOpen() && !chatOpen) openPanel('menu');
+  if (!locked && inGame && !panelOpen() && !chatOpen) {
+    // Esc in Build Mode (the browser takes the key to free the mouse): just leave Build Mode, no PAUSED menu
+    if (base.active) setBuild(false); else if (performance.now() - buildLeftAt > 400) openPanel('menu');
+  }
 });
+
+// 🖱️ "Click to look around": the game runs, no panel is open, yet the mouse is free (after Esc, or when the browser refused the lock)
+let lookFreeAt = 0;
+setInterval(() => {
+  const cv = engine.renderer.domElement;
+  const free = inGame && !!cv.requestPointerLock && document.pointerLockElement !== cv && !panelOpen() && !chatOpen
+    && !ui.state.toyMenu && ui.state.intro < 0 && ui.state.tutorial !== 0 // little astronauts tap; the story has no camera; tutorial step 1 already says "click once"
+    && $('reconnect').classList.contains('hidden');
+  const now = performance.now();
+  if (!free) lookFreeAt = 0; else if (!lookFreeAt) lookFreeAt = now;
+  $('lookhint').classList.toggle('hidden', !free || now - lookFreeAt < LOOK_HINT_MS);
+}, 250);
 
 // ---------------- minimap ----------------
 const MAP = 200;
