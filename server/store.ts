@@ -36,6 +36,10 @@ export interface Profile {
     paused?: Record<string, number>;
   };
   storyVer?: number;
+  /** 🌿 Peaceful mode: monsters and raiders leave this player alone, and the player cannot zap them */
+  peace?: boolean;
+  /** 🧸 has joined as a little astronaut before (the first time switches Peaceful mode on) */
+  littleSeen?: boolean;
   /** set when this player attacks another base: the newbie raid shield ends */
   shieldOff?: boolean;
   banned?: boolean;

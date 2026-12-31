@@ -76,6 +76,7 @@ describe('snapshots when the server or a connection is behind', () => {
 
   it('a player who joins during the boss warning is told about the meteor', () => {
     const a = join('Earlybird');
+    a.p.profile.mission = { i: 12, p: 0 }; // not a new scout: the boss does not come while only new scouts are online
     w.nextBossAt = 0;
     batch(1);
     const first = a.got.find(m => m.t === 'boss');

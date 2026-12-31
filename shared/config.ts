@@ -1,5 +1,5 @@
 // Global game constants shared by client and server. Change gameplay numbers here.
-export const GAME_VERSION = 46;
+export const GAME_VERSION = 47;
 export const WORLD_SEED = 20261025;
 export const WORLD_HALF = 310;          // world spans -310..310 on X and Z
 export const ISLAND_RADIUS = 160;       // main island ends around here, ocean beyond
@@ -60,13 +60,32 @@ export const PLAYER = {
   zapCooldown: 0.45,
   zapRange: 15,
   invulnAfterHit: 1.0,
+  /** 🐣 a new scout gets more time to run away from a monster */
+  invulnNewScout: 2.5,
   downedSeconds: 12,
+  /** nobody online can revive you: HQ comes sooner */
+  downedAlone: 4,
 };
 
-export const DAY_SECONDS = 480;          // one full day/night = 8 minutes
+export const DAY_SECONDS = 540;          // one full day/night = 9 minutes
 /** Sun height for a day phase 0..1 (0 = sunrise, 0.25 = noon, 0.5 = sunset, 0.75 = midnight). */
 export const sunElevation = (phase: number) => Math.sin(phase * Math.PI * 2);
 export const isNight = (phase: number) => sunElevation(phase) < -0.12;
+/** Game rule: the night runs faster than the day (about 6.5 minutes of day, 2.5 of night), because there is less to do in the dark. */
+export const NIGHT_SECONDS = 150;
+const DUSK = 0.5 + Math.asin(0.12) / (Math.PI * 2), DAWN = 1 - Math.asin(0.12) / (Math.PI * 2); // the phases where isNight() starts and ends
+const DAY_RATE = (1 - (DAWN - DUSK)) / (DAY_SECONDS - NIGHT_SECONDS), NIGHT_RATE = (DAWN - DUSK) / NIGHT_SECONDS;
+/** The phase `secs` seconds after `phase` (the clock is slower by day and faster at night). Server and client use the same rule. */
+export function phaseAfter(phase: number, secs: number): number {
+  let p = ((phase % 1) + 1) % 1, left = secs % DAY_SECONDS;
+  for (let i = 0; i < 6 && left > 0; i++) {
+    const night = p >= DUSK && p < DAWN, end = night ? DAWN : p < DUSK ? DUSK : 1 + DUSK, rate = night ? NIGHT_RATE : DAY_RATE;
+    const need = (end - p) / rate;
+    if (left < need) return (p + left * rate) % 1;
+    left -= need; p = end % 1;
+  }
+  return p;
+}
 export const SAFE_RADIUS = 18;           // plaza: no PvP, bots won't follow you in
 export const BATTLE_BONUS = 1.2;         // Battle Mode: +20% coins
 

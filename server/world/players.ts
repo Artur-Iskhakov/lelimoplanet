@@ -6,16 +6,38 @@ import { Anim, BotKind, F, ItemKind, LifeState, type BoardRow, type BotSnap, typ
 import { variantOf } from '../../shared/danger';
 import { flyView, packPet } from '../../shared/flypet';
 import type { World } from '../room';
-import { DT, r2, inSafe, inZone, type Item, type Player } from './common';
+import { isBroken } from '../../shared/buildings';
 import { NEW_LANDS, POOL_COUNT, POOL_RIM, SHORE_ANIMALS, SHORE_CHEST_COINS, SHORE_GIFT, SHORE_REACH, TIDE_BIOME, emptyShore, onTide, poolAt, shoreSpot, type ShoreKind } from '../../shared/shore';
 import { shoreAllowed } from '../guard';
+import { DT, r2, inSafe, inZone, HEAL, type Item, type Player } from './common';
+
+/** 💚 Hearts come back by themselves: fast in a safe place (the plaza, Toy Moon, or within HEAL.baseDist of a working building of the
+ *  player's team — not while a siege attacks that base), slowly anywhere else. Never above the maximum, never while downed. */
+function heal(this: World, p: Player) {
+  const t = this.time, since = t - p.lastHitAt;
+  if (since < HEAL.nearWait || p.hearts >= this.maxHearts(p)) return;
+  if (t >= (p.healCheckAt ?? 0)) { // where the player stands: looked up twice a second
+    p.healCheckAt = t + 0.5;
+    p.healNear = inSafe(p.x, p.z);
+    if (!p.healNear) {
+      const tf = this.teamFn(), k = tf(p.profile.name), S = this.siege;
+      if (!(S && S.team === k && t >= S.startAt)) p.healNear = this.save.data.modules.some(m => Math.abs(m.x - p.x) <= HEAL.baseDist && Math.hypot(m.x - p.x, m.z - p.z) <= HEAL.baseDist && !isBroken(m) && tf(m.owner) === k);
+    }
+  }
+  const wait = p.healNear ? HEAL.nearWait : HEAL.farWait, every = p.healNear ? HEAL.nearEvery : HEAL.farEvery;
+  if (since < wait || t - (p.lastHealAt ?? -99) < every) return;
+  p.lastHealAt = t; p.hearts++;
+  this.sendYou(p);
+}
 
 function tickPlayers(this: World) {
   const t = this.time;
   for (const p of this.players.values()) {
     if (p.life === LifeState.Downed && t >= p.lifeUntil) this.knockOut(p);
     if (p.offer && p.offer.exp < t) p.offer = null;
+    if (p.arcade && t >= p.arcade.endsAt + ARCADE_GRACE) this.arcadeFinish(p); // ⚡ time is over: the race ends by itself
     if (p.life !== LifeState.Alive) continue;
+    heal.call(this, p);
     // pickups
     const rad = p.st.pickupRadius;
     let gained = 0;
@@ -26,6 +48,8 @@ function tickPlayers(this: World) {
       this.removeItem(it, p.id);
       const v = this.addCoins(p, it.value);
       gained += v;
+      const mi = p.profile.mission.i, dropped = it.kind === ItemKind.Bag && !!it.owner, own = dropped && it.owner === p.profile.name.toLowerCase();
+      if (dropped && !own) { const o = this.findOnline(it.owner!); if (o) this.sendYou(o); } // 👜 somebody took their bag: the marker goes
       if (it.kind === ItemKind.Coin) this.event(p, 'coin', v);
       else {
         const what = it.kind === ItemKind.Chest ? 'treasure chest' : it.kind === ItemKind.Diamond ? '💎 DIAMOND LEVI COIN' : it.kind === ItemKind.Bag ? 'coin bag' : it.meteor ? 'meteor crystal' : inZone(it.x, it.z, VOLCANO) ? 'magma crystal' : inZone(it.x, it.z, ICE) ? 'ice crystal' : 'star crystal';
@@ -33,10 +57,14 @@ function tickPlayers(this: World) {
         if (it.kind === ItemKind.Chest) this.event(p, 'chest');
         if (it.kind === ItemKind.Crystal) { this.event(p, 'crystal'); if (it.meteor) this.event(p, 'meteor'); if (inZone(it.x, it.z, VOLCANO)) this.event(p, 'magma_crystal'); if (inZone(it.x, it.z, ICE)) this.event(p, 'ice_crystal'); }
         if (it.kind === ItemKind.Diamond) { this.event(p, 'diamond'); this.sys(`💎 ${p.profile.name} found a Diamond Levi Coin!`); }
+        // coin missions count every coin found (chests, crystals, diamonds, bags) — but never a bag that a player dropped
+        // (it was counted before: two friends could pass one bag to and fro),
+        // and not the find that just finished another mission
+        if (!dropped && p.profile.mission.i === mi) this.event(p, 'coin', v);
       }
     }
     // rover ramming
-    if (p.rover) {
+    if (p.rover && !p.profile.peace) {
       const v = Math.hypot(p.x - p.prevX, p.z - p.prevZ) / DT;
       if (v > 8) for (const b of this.bots) {
         if (!b.alive || (b as any).rammedAt > t - 1) continue;
@@ -64,7 +92,7 @@ function tickPlayers(this: World) {
         this.broadcast({ t: 'zap', id: p.id, from: [r2(p.x), r2(p.y + 2.6), r2(p.z)], to: [r2(best.x), r2(best.y), r2(best.z)], hit: false, kind: 'pet' });
       }
     }
-    if (p.st.petZaps && t >= p.petZapNext) {
+    if (p.st.petZaps && t >= p.petZapNext && !p.profile.peace) {
       p.petZapNext = t + 3;
       const b = this.bots.find(b => b.alive && Math.hypot(b.x - p.x, b.z - p.z) < 10);
       if (b) {
@@ -102,6 +130,8 @@ function tickPlayers(this: World) {
   }
 }
 
+/** ⚡ seconds after the Arcade clock reaches 0 before the server ends the race (an answer on its way still counts) */
+const ARCADE_GRACE = 0.3;
 const BOT_VIEW = 160; // m — farther than the fog on any graphics setting
 /** 📡 H10: monsters farther than this get a new position 10 times a second, not 20 (half of them on each tick) */
 const BOT_NEAR = 60;

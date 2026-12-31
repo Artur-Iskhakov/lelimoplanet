@@ -1,5 +1,20 @@
 # Changelog
 
+## Unreleased: a fair and calm first hour
+- **Knocked out? New scouts keep half of their coins.** A 👜 marker shows everybody the bag with the coins they dropped.
+- **Hearts come back by themselves:** fast on the plaza and at your base, slowly everywhere else. New scouts get more time to run after a hit, HQ comes in 4 seconds when you play alone, and nobody bites while you answer Molly's call.
+- **See who hits you.** A red arrow shows where a hit came from. An orange arrow warns about a monster behind you.
+- **🌿 Peaceful mode** (Esc menu): monsters leave you alone, and you cannot zap them. Little astronauts start with it. The game offers it after your first knock-out. A siege goes home when your whole team is peaceful.
+- **Your first siege is practice:** nothing breaks and HQ repairs for free. A new base has 10 minutes of peace first.
+- **The Meteor Overlord stays far from the plaza,** is weaker against one player and waits until you are not a new scout any more.
+- **Longer days, shorter nights:** about 6.5 minutes of day and 2.5 of night.
+- Coins from chests, crystals and diamonds count for coin missions. Coins already in the Vault count for "Safe Keeping".
+- Fewer boxes on the screen: they no longer cover each other, and chat lines fade. Battle Mode (B) asks first.
+- A big banner when your team finishes a stage, and a party for a full sticker book on Toy Moon. Press E at the plaza rocket to see the Colony Ship plan.
+- The camera keeps your hero in view: it comes closer at rocks and buildings, and trees turn see-through. Your suit colour shows on Finn, Fernando, Barbara and Rae.
+- Race Molly ends when the clock hits 0. Crew astronauts wait while you talk and always say why a gift did not work.
+- Protocol change: `GAME_VERSION` 47 (refresh the page once).
+
 ## Unreleased: clans keep everything, ice packs walk on ice, Neuro Lab on small screens
 - **Clans that merge keep everything:** landing rewards, roles, Libi storage and a running siege. An old offer can no longer say Yes to a different one. Leaving a clan asks twice.
 - **Monster packs:** ice monsters walk on the frozen lake, packs go round the volcano crater, and the Invisibility Cloak really hides you from a pack. Yeti and Ember missions have a marker, and a killed Yeti comes back after a few quiet minutes.

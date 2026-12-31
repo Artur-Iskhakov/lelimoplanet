@@ -26,7 +26,7 @@ describe('world', () => {
     await c.wait(m => m.t === 'erupt', 0, 8000);
     await c.wait(m => m.t === 'boss' && m.state === 'incoming', 0, 8000);
     const arrived = await c.wait(m => m.t === 'boss' && m.state === 'arrived', 0, 20000);
-    expect(arrived.hp).toBeGreaterThan(150);
+    expect(arrived.hp).toBe(120); // one player: a smaller boss (first-hour spec A4)
     const snap = await c.next('snap');
     expect(snap.b.some((b: number[]) => b[1] === 6 && b[8] === 1)).toBe(true); // Overlord alive in snapshots
     c.close();

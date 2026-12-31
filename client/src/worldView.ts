@@ -20,6 +20,7 @@ import { fbm, mulberry32 } from '../../shared/rng';
 import { asleepAt } from '../../shared/livingLand';
 import { PRESETS, type Engine, type Preset } from './engine';
 import type { Env } from './env';
+import { fadeNear, seeThrough } from './camera';
 import { PLAZA_TOP, makePlazaMats, buildFloor, buildPylons, buildPod, buildSafeEdge, buildProps, buildShop } from './plaza';
 
 const C = (hex: number) => new THREE.Color(hex);
@@ -278,7 +279,9 @@ export class WorldView {
     });
     if (!groups.size) return;
     for (const [name, mats] of groups) {
-      const k = this.culled.addModel(models.scene(name)!, mats, { height: H[name] ?? 5 });
+      const src = models.scene(name)!;
+      src.traverse(o => { const m = o as THREE.Mesh; if (m.isMesh) for (const x of Array.isArray(m.material) ? m.material : [m.material]) seeThrough(x); }); // C1: model trees never hide the hero either
+      const k = this.culled.addModel(src, mats, { height: H[name] ?? 5 });
       if (k) this.addTreeSet(decos.get(name)!, true, (i, v) => this.culled.setScale(k, i, v));
     }
     for (const o of this.procTrees) o.visible = false;
@@ -387,7 +390,7 @@ export class WorldView {
     const x = cv.getContext('2d')!; x.fillStyle = 'rgba(8,12,24,0.75)'; x.beginPath(); x.roundRect(4, 4, 504, 88, 16); x.fill();
     x.font = '800 44px "Exo 2", system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#ffb0d0'; x.fillText('🪐 LIBI SPACEPORT', 256, 50);
     const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
-    const sign = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false })); sign.scale.set(9, 1.7, 1); sign.position.set(NOVA.x, top + 12, NOVA.z - 6); g.add(sign);
+    const sign = new THREE.Sprite(fadeNear(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }))); sign.scale.set(9, 1.7, 1); sign.position.set(NOVA.x, top + 12, NOVA.z - 6); g.add(sign);
     return g;
   }
 
@@ -397,7 +400,7 @@ export class WorldView {
     const x = cv.getContext('2d')!; x.fillStyle = 'rgba(255,255,255,0.88)'; x.beginPath(); x.roundRect(4, 4, 504, 88, 40); x.fill();
     x.font = '800 46px "Exo 2", system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = color; x.fillText(text, 256, 52);
     const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
-    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false })); s.scale.set(w, w * 96 / 512, 1);
+    const s = new THREE.Sprite(fadeNear(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }))); s.scale.set(w, w * 96 / 512, 1); // C1: a sign never fills the screen
     return s;
   }
   /** A round portal (a rainbow ring with a swirling disc). */
@@ -543,7 +546,7 @@ export class WorldView {
       geo.computeVertexNormals(); return geo;
     };
 
-    const bark = new THREE.MeshStandardMaterial({ color: 0x5a3d2b, roughness: 0.95 });
+    const bark = seeThrough(new THREE.MeshStandardMaterial({ color: 0x5a3d2b, roughness: 0.95 })); // C1: trees never hide the hero (camera.ts)
     const trunkGeo = new THREE.CylinderGeometry(0.14, 0.28, 2.2, 7).translate(0, 1.1, 0);
     const allTrunks = [...trees, ...pines];
     const trunks = new THREE.InstancedMesh(trunkGeo, bark, allTrunks.length);
@@ -556,7 +559,7 @@ export class WorldView {
       jitter(new THREE.IcosahedronGeometry(0.9, 1).translate(-0.65, 2.5, -0.4), 0.3, 3),
     ]);
     const leafMat = new THREE.MeshStandardMaterial({ roughness: 0.85, flatShading: true });
-    addWind(leafMat, 0.035);
+    addWind(leafMat, 0.035); seeThrough(leafMat);
     const canopies = new THREE.InstancedMesh(canopyGeo, leafMat, trees.length);
     const treeCols: Record<number, number[]> = { 0: [0x3f7a2e, 0x4c8a35, 0x356a28, 0x5a8f30], 1: [0xa8457f, 0x7f3fa8, 0xc0608a, 0x5b3d9a], 2: [0x7c8f3a, 0x8f9a45] };
     const col = new THREE.Color();
@@ -573,7 +576,7 @@ export class WorldView {
       new THREE.ConeGeometry(0.7, 1.7, 9).translate(0, 4.6, 0),
     ]);
     const pineMat = new THREE.MeshStandardMaterial({ roughness: 0.9, flatShading: true });
-    addWind(pineMat, 0.02);
+    addWind(pineMat, 0.02); seeThrough(pineMat);
     const pinesMesh = new THREE.InstancedMesh(pineGeo, pineMat, pines.length);
     pines.forEach((d, i) => {
       pinesMesh.setMatrixAt(i, m4.compose(p.set(d.x, d.y - 0.2, d.z), q.setFromEuler(e.set(0, d.rot, 0)), s.set(d.s, d.s * (1 + rnd() * 0.35), d.s)));
