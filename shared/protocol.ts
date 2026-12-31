@@ -42,6 +42,8 @@ export interface YouState {
   gearTuned?: Record<string, number>;
   /** 🗓️ weekly streak */
   week?: { count: number; need: number; streak: number };
+  /** 🐚 Tide Shore: what this player has found (only sent when NEW_LANDS is on) */
+  shore?: import('./shore').ShoreView;
 }
 export interface LearnView {
   level: number; stars: number; nodes: string[];
@@ -138,10 +140,12 @@ export type ClientMsg =
   /** 🪰 an experiment succeeded in the Neuro Lab tab (forwarded by the game tab); ts = when the page saw it (dedupe) */
   | { t: 'neuro'; kind: import('./neuro').NeuroKind; ts?: number }
   | { t: 'flypet'; act: import('./flypet').FlyAct; stage?: import('./flypet').FlyStage; ts?: number; band?: number; tint?: number; shell?: number }
+  /** 🐚 Tide Shore: "I found this" (i = pool 0–7, shell 0–11, animal 0–3 for `seen`, 0 for arch and chest). The server checks the distance. No answer: the new state comes in `you.shore`. */
+  | { t: 'shore'; kind: import('./shore').ShoreKind; i: number }
   | { t: 'clan'; act: 'create' | 'invite' | 'join' | 'decline' | 'leave' | 'kick' | 'lead' | 'rel' | 'answer' | 'merge' | 'role'; name?: string; tag?: string; color?: number; clan?: number; rel?: Rel; yes?: boolean; role?: string };
 
 export type ServerMsg =
-  | { t: 'welcome'; id: number; session: string; you: YouState; items: ItemSnap[]; spawn: [number, number, number]; phase: number; weather: Weather; mods: ModSnap[]; ready: ReadyView }
+  | { t: 'welcome'; id: number; session: string; you: YouState; items: ItemSnap[]; spawn: [number, number, number]; phase: number; weather: Weather; mods: ModSnap[]; ready: ReadyView; /** 🌗 the server runs with NEW_LANDS on (missing = off); a client built with the other value has a different terrain */ newLands?: boolean }
   | { t: 'mods'; add?: ModSnap[]; rem?: number[] }
   | { t: 'ready'; r: ReadyView }
   | { t: 'super'; id: number; x: number; y: number; z: number }
