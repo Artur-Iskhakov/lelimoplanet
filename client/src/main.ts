@@ -65,7 +65,8 @@ import { FLY_DANCE_NEAR_M, packPet } from '../../shared/flypet';
 import { quietRandom } from './quietRandom';
 import { SAY, SAY_BY_ID, SAY_KEYS, sayForKey, type SayId } from '../../shared/chat';
 import { FLIP_STONES, GLOWSIDE, GLOW_NAME, GlowView, glowMapColor, stoneAt } from './glowside';
-import { LIGHT_KEY, PEEK_KEY, savedLighter, setLighter } from './ui/glowside';
+import { OnceSender } from './lifeBrain';
+import { KIND_KEY, LIGHT_KEY, PEEK_KEY, answerGlowCall, savedLighter, turnLight, setLighter } from './ui/glowside';
 import { FINDS_KEY, PLACE_TEXT, closeFinds, openFinds, toggleFinds } from './ui/glowFinds';
 import { GLOW_PLACES, PLACES, PLACE_NEAR, foundAt, nearAnyPlace, outOfPlaces, placeAt } from '../../shared/glowFinds';
 import { PearlSender } from './placeBrain';
@@ -115,13 +116,13 @@ function setGlow(on: boolean, instant = false) {
   if (!glowView || (ui.state.glow === on && !instant)) return;
   flippedAt = performance.now();
   if (on && base.active) setBuild(false);
-  ui.set({ glow: on, atStone: false, glowPlace: null, glowLight: on ? savedLighter() : ui.state.glowLight });
+  ui.set({ glow: on, atStone: false, glowPlace: null, glowKind: 'plain', glowKindCard: false, glowLight: on ? savedLighter() : ui.state.glowLight });
   ringArmed = false; // the Toy Moon ring must not take somebody who has just come home inside it
   me.dry = on; document.body.classList.toggle('glow', on);
   if (world.shore) world.shore.quiet = on;
   coins.mesh.visible = !on;
   for (const it of items.values()) if (it.obj) it.obj.visible = !on;
-  glowView.flip(on, me.x, me.z, instant);
+  glowView.flip(on, me.x, me.z, instant); if (on) glowView.life.brain.reset();
   if (!instant) sfx.flip(on);
 }
 /** E and the big button: to the other side. Not in the first second after a flip (a double press would turn the picture back halfway); the server never refuses "home". */
@@ -130,6 +131,18 @@ ui.flip = flipOver;
 ui.peek = down => { const now = performance.now() / 1000; if (down) glowView?.lens.press(now); else glowView?.lens.release(now); };
 /** 👁 the peek lens works everywhere on the home planet, on both sides, while my hero walks or swims */
 const peekHere = () => inGame && me.life === LifeState.Alive && ui.state.tutorial < 0 && ui.state.intro < 0 && !base.active && !me.driving && !riding && !onNova(me.x) && !onToy(me.x, me.z) && !panelOpen();
+/** 🌗 flowers opened, creatures met, the group led to a flower: said until the server has it */
+const lifeSender = new OnceSender();
+function lifeStep(dt: number) {
+  const g = you?.glow; if (!glowView || !g) return;
+  const b = glowView.life.brain, still = Math.hypot(me.vx, me.vz) < 0.5 && me.onGround, now = performance.now();
+  b.step(dt, { x: me.x, z: me.z, still, run: !still && (keys.has('ShiftLeft') || keys.has('ShiftRight')) }, ui.state.glowKind, g.flowers);
+  glowView.life.face(me.x, me.z);
+  for (const e of b.events) {
+    if (e.k === 'led') { if (g.call?.s === 'on' && !g.call.led.includes(e.i) && lifeSender.offer(`led${e.i}`, now)) net?.send({ t: 'glowCall', act: 'led', i: e.i }); }
+    else if (!(e.k === 'flower' ? g.flowers : g.seen).includes(e.i) && lifeSender.offer(e.k + e.i, now)) { net?.send({ t: 'glowFind', k: e.k, i: e.i }); if (e.k === 'flower') sfx.glowBloom(); else sfx.glowPeep(); }
+  }
+}
 const pearlSender = new PearlSender(), glowHero = { x: 0, z: 0, ground: true, speed: 0 };
 const GO_HOME = 'Go home first (E): that is on the other side.';
 addDeposits(engine.scene);
@@ -1356,6 +1369,7 @@ window.addEventListener('keydown', e => {
   if (!e.repeat && askKey(e.code)) return; // 🌿 / ⚔️ a yes / no card is open (it waits while another Y / N question is on the screen)
   if (e.code === 'Tab') { e.preventDefault(); renderBoard(); $('board').classList.remove('hidden'); return; }
   if ((e.code === 'KeyY' || e.code === 'KeyN') && !tradeOffer && ui.state.call) { answerCall(e.code === 'KeyY'); return; } // 📻 Molly's call
+  if ((e.code === 'KeyY' || e.code === 'KeyN') && !tradeOffer && ui.state.glow && you?.glow?.call?.s === 'offer') { answerGlowCall(e.code === 'KeyY'); return; } // 📻 her call on the other side
   if (e.code === 'KeyY' && !tradeOffer && siegeEarly > 0) { net?.send({ t: 'siegeEarly' }); siegeEarly = 0; return; } // ⏩ call the next wave
   if (e.code === 'KeyY') return answerOffer(true);
   if (e.code === 'KeyN') return answerOffer(false);
@@ -1389,6 +1403,7 @@ window.addEventListener('keydown', e => {
       keys.add(e.code); return;
     }
     if (e.code === LIGHT_KEY && ui.state.glow) setLighter(!ui.state.glowLight); // 🌗
+    if (e.code === KIND_KEY && ui.state.glow) turnLight(); // 🌗 plain → flower → warm
     if (e.code === PEEK_KEY && GLOWSIDE) ui.peek(true); // 👁 hold it to look through
     if (e.code === FINDS_KEY && GLOWSIDE) { toggleFinds(); keys.clear(); return; } // 🌗 the page of finds
     if (e.code === PET_KEY) petToggle(); // 🪰 send my fly home / call it
@@ -1750,6 +1765,9 @@ function frame(ts?: number) {
     world.lava.visible = glowView.wave.k < 0.5;
     const there = ui.state.glow && inGame;
     const pearl = glowView.places.update(t, dt, glowView.wave.k > 0, glowView.lens.a > 0 && nearAnyPlace(me.x, me.z), there ? Object.assign(glowHero, { x: me.x, z: me.z, ground: me.onGround, speed: Math.hypot(me.vx, me.vz) }) : null, you?.glow?.pearls ?? []);
+    glowView.kind = ui.state.glowKind;
+    if (there && !panelOpen()) lifeStep(dt);
+    glowView.life.update(t, glowView.wave.k > 0, glowView.lens.a > 0 && nearAnyPlace(me.x, me.z), glowView.flower, glowView.warmth);
     if (pearlSender.offer(pearl, performance.now())) net?.send({ t: 'pearl', i: pearl });
     const near = there ? placeAt(me.x, me.z, ui.state.glowPlace ? PLACE_NEAR + 2 : PLACE_NEAR) : null; // 2 m more to leave than to come: the card never flickers
     if (near !== ui.state.glowPlace) ui.set({ glowPlace: near });

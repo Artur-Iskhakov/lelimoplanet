@@ -48,8 +48,8 @@ export interface YouState {
   week?: { count: number; need: number; streak: number };
   /** 🐚 Tide Shore: what this player has found (only sent when NEW_LANDS is on) */
   shore?: import('./shore').ShoreView;
-  /** 🌗 Glowside: the pearls this player has found (only sent when GLOWSIDE is on) */
-  glow?: import('./glowFinds').GlowFinds;
+  /** 🌗 Glowside: what this player has found, and Dr. Molly's call there (only sent when GLOWSIDE is on) */
+  glow?: import('./glowFinds').GlowFindsView;
 }
 export interface LearnView {
   level: number; stars: number; nodes: string[];
@@ -156,6 +156,10 @@ export type ClientMsg =
   | { t: 'flip'; to: number }
   /** 🌗 "I picked up pearl i" (0–11). The server checks the side and the distance. No answer: the new state comes in `you.glow`. */
   | { t: 'pearl'; i: number }
+  /** 🌗 "I opened flower i" (0–11) or "I met creature i" (0–6). Checked like a pearl. */
+  | { t: 'glowFind'; k: import('./glowLife').GlowFindKind; i: number }
+  /** 🌗 Dr. Molly's one call on Glowside: yes / no (also: leave it) / the group reached flower i. The new state comes in `you.glow.call`. */
+  | { t: 'glowCall'; act: import('./glowLife').GlowCallAct; i?: number }
   | { t: 'clan'; act: 'create' | 'invite' | 'join' | 'decline' | 'leave' | 'kick' | 'lead' | 'rel' | 'answer' | 'merge' | 'role'; name?: string; tag?: string; color?: number; clan?: number; rel?: Rel; yes?: boolean; role?: string; /** answer: the kind of offer that was on the screen (missing = any) */ kind?: 'ally' | 'peace' | 'merge' };
 
 export type ServerMsg =

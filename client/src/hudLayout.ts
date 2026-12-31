@@ -64,7 +64,7 @@ export function layoutHud() {
     const free = chatRoom((chat.parentElement?.getBoundingClientRect().bottom ?? H) - (shown(card) ? card.offsetHeight + GAP : 0) - end - GAP);
     if (chat.style.maxHeight !== `${free}px`) { chat.style.maxHeight = `${free}px`; chat.style.visibility = free ? '' : 'hidden'; }
   }
-  const bar = ['#palette', '#abilities'].map(q => document.querySelector<HTMLElement>(q)).find(shown);
+  const bar = ['#palette', '.glowdock', '#abilities'] /* 🌗 the buttons of the flip stand over or instead of the hotbar */.map(q => document.querySelector<HTMLElement>(q)).find(shown);
   const say = document.querySelector<HTMLElement>('#say'), floor = shown(say) ? say : bar; // the phrase grid (Enter) lies over the hotbar
   put(BOTTOM_STACK, (floor ? H - floor.getBoundingClientRect().top : 22) + GAP, 'bottom');
   // the right column: a box that is not drawn now keeps the height it had

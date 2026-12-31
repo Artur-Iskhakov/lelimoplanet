@@ -11,7 +11,7 @@ import { isCalm } from './calm';
 import { LENS_AT } from './peekLens';
 import { PlaceBrain, RIPPLES, STEPS, STEP_R, type Hero } from './placeBrain';
 
-const paint = (g: THREE.BufferGeometry, c: number, jitter = 0, rnd = Math.random) => {
+export const paint = (g: THREE.BufferGeometry, c: number, jitter = 0, rnd = Math.random) => {
   const out = g.index ? g.toNonIndexed() : g, k = 1 + (rnd() - 0.5) * jitter, col = new THREE.Color(c).multiplyScalar(k), n = out.attributes.position.count, a = new Float32Array(n * 3);
   for (let i = 0; i < n; i++) a.set([col.r, col.g, col.b], i * 3);
   out.setAttribute('color', new THREE.BufferAttribute(a, 3)); out.deleteAttribute('uv');
@@ -21,8 +21,9 @@ const PUFFS = 16;
 
 /** x, z, radius, strength of the circle in which the places are drawn (radius 1e5 = everywhere: I am on Glowside). */
 const uClip = { value: new THREE.Vector4(0, 0, 1e5, 1) };
-/** 👁 Seen from home, only the part inside the peek lens is there; in Calm it fades in as a fine grain that stands still. */
-function inLens<T extends THREE.Material>(mat: T): T {
+/** `outside` = the other way round, for things of the normal side: gone inside the lens.
+ *  👁 Seen from home, only the part inside the peek lens is there; in Calm it fades in as a fine grain that stands still. */
+export function inLens<T extends THREE.Material>(mat: T, outside = false): T {
   mat.onBeforeCompile = sh => {
     sh.uniforms.uClip = uClip;
     sh.vertexShader = 'varying vec3 vLw;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
@@ -32,8 +33,10 @@ function inLens<T extends THREE.Material>(mat: T): T {
       #endif
       vLw = (modelMatrix * lw).xyz;`);
     sh.fragmentShader = 'uniform vec4 uClip;\nvarying vec3 vLw;\n' + LENS_AT + sh.fragmentShader.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
-      if (distance(lensAt(vLw, uClip.z < 1e4 ? 1.0 : 0.0), uClip.xy) > uClip.z || fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) > uClip.w) discard;`);
+      bool there = distance(lensAt(vLw, uClip.z < 1e4 ? 1.0 : 0.0), uClip.xy) <= uClip.z && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) <= uClip.w;
+      if (${outside ? '' : '!'}there) discard;`);
   };
+  mat.customProgramCacheKey = () => (outside ? 'lens-out' : 'lens-in');
   return mat;
 }
 

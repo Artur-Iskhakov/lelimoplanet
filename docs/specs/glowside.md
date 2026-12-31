@@ -255,6 +255,13 @@ Acceptance criteria:
 - **One call from Dr. Molly** (once, optional, no timer, solo): "Lead the flutterers to three striped flowers." Pays like the smallest home mission.
 - **Page of finds:** two more groups, "Flowers" and "Who lives here", with the same badges.
 
+As built (2026-12-31):
+- The light has its own button and key 9, beside "Lighter"; the eye (8) stays the lens on both sides. One button for both would have hidden the way to look home.
+- A light changes colours only, over half a second; the brightness stays. The first time a light is used on a device, a card says that its colours are painted (MODEL).
+- A group goes to the nearest flower within 12 m of a hero with flower light on and keeps 3.2 m from the hero. In the other lights it stays where it is. "Running" means the run key.
+- A flower gives 2 coins, a creature 5, the call 10, each once. The call is offered after the first flower and can be left on the page of finds.
+- The page cannot prove to the server where a group is, so the server checks only the side, the flower and the distance. The most a cheat could win is 69 coins, once.
+
 Acceptance criteria:
 8. Each kind of light is told apart by picture and shape, not only by colour; no text is needed (ux5-gate).
 9. Flutterers and burrowers answer to my hero only, as pure functions with unit tests (same pattern as `ShoreBrain`).
@@ -264,22 +271,23 @@ Acceptance criteria:
 13. At most 6 more draw calls in the scene; no new shader after the first frames.
 14. [SAT] A child picks the right light to find the sleepy animal, without being told.
 
-## Science content + claims (drafts for science-gate, not in the registry yet)
+## Science content + claims (science-gate 2026-12-31: pass with conditions; in `science/claims.json`)
 | Id | Kid line | Label | Source |
 |---|---|---|---|
 | `glow-bee-uv` | "Bees see a kind of light that we can not see: ultraviolet." | REAL | USDA Forest Service, Visual Cues: https://www.fs.usda.gov/wildflowers/pollinators/Plant_Strategies/visualcues.shtml |
-| `glow-flower-guides` | "Some flowers have hidden patterns in that light. They show bees the way to the middle." | REAL ("some", never "all") | the same page (nectar guides) |
-| `glow-flower-light` | "We paint the hidden light in colours you can see. A bee does not see it like this." | MODEL | the same page (people can not see ultraviolet) |
-| `glow-flies-uv` | "Many flying insects like ultraviolet light more than the light we see." | REAL | Gao et al. 2008, Neuron: https://pmc.ncbi.nlm.nih.gov/articles/PMC2665173 |
-| `glow-snake-warm` | "Some snakes can feel the warmth of an animal from a little way off." | REAL ("feel", never "see through walls") | Gracheva et al. 2010, Nature: https://pubmed.ncbi.nlm.nih.gov/20228791/ |
-| `glow-life-local` | "Made up: the flowers, the flutterers and the sleepy burrowers live only here." | FICTION | same stated change as `shore-animals-local` (no oxygen outdoors, no Earth animals) |
+| `glow-flower-guides` | "Some flowers have hidden patterns in that light. They can help bees find the food." | REAL | USDA Forest Service, Visual Cues: https://www.fs.usda.gov/wildflowers/pollinators/Plant_Strategies/visualcues.shtml |
+| `glow-flower-light` | "We paint the hidden pattern in colours you can see. A bee does not see it like this." | MODEL | USDA Forest Service, Visual Cues: https://www.fs.usda.gov/wildflowers/pollinators/Plant_Strategies/visualcues.shtml |
+| `glow-flies-uv` | "Many flying insects go to ultraviolet light more than to the light we see." | REAL | Gao et al. 2008, Neuron: https://pmc.ncbi.nlm.nih.gov/articles/PMC2665173 |
+| `glow-snake-warm` | "Some snakes can feel the warmth of an animal from a little way off." | REAL | Gracheva et al. 2010, Nature: https://pubmed.ncbi.nlm.nih.gov/20228791/ |
+| `glow-warm-light` | "We paint warmth in colours you can see. A snake does not see these colours." | MODEL | Gracheva et al. 2010, Nature: https://pubmed.ncbi.nlm.nih.gov/20228791/ |
+| `glow-life-local` | "Made up: these flowers, flutterers and sleepy burrowers live only here. Your colour-changing light is made up too." | FICTION | Disputed precedent: Levin 2010, BMC Biology 8:31: https://doi.org/10.1186/1741-7007-8-31 |
 
 Sentences that must not appear: "this is how a bee sees", "all flowers have ultraviolet marks", "heat vision sees through walls".
 
 Telemetry (server only, counters): `glow_flower`, `glow_creature`. No text, no coordinates.
 Risks / safety notes: small things that fly can scare a child (criterion 10); red colours for warm light must not blink; the lens must not be the only way to find something (a child who can not hold a key).
 Out of scope: animals in the normal world changing because of Glowside, puzzles across the two sides, flipping anywhere (slice 4).
-Contract changes: 3a none. 3b: `pearl` grows into a kind + number (or one new message), `GLOW_ALLOWED`, `profile.glow` gets `flowers` and `seen`; `GAME_VERSION` only when the switch goes on.
+Contract changes: 3a none. 3b: two new messages `glowFind` (kind + number) and `glowCall`, `GLOW_ALLOWED`, `profile.glow` gets `flowers`, `seen` and `call`; `GAME_VERSION` only when the switch goes on.
 Files (one lane each): 3a (built) `client/src/{glowside,glowPlaces,worldView,main,audio}.ts`, new `client/src/peekLens.ts`, `client/src/ui/{glowside.*,store.ts}`, `shared/glowFinds.ts`; 3b new `shared/glowLife.ts`, `server/world/{glowside,calls}.ts`, new `client/src/{lifeBrain,glowLife}.ts`, `client/src/ui/glowFinds.*`, `science/claims.json`.
 Verification: `LEO_GLOWSIDE=1 npx vitest run tests/{shared,server,client}/glow*.test.ts`; `LEO_GLOWSIDE=1 npm run build && LEO_GLOWSIDE=1 npx playwright test tests/e2e/glow*.spec.ts --trace off`.
 Evidence: screenshots `lens-shore`, `lens-midnight`, `light-plain|flower|warm`, `burrow-out`.

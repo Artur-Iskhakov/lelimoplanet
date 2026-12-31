@@ -76,7 +76,7 @@ export const GLOW_ALLOWED: Record<ClientMsg['t'], boolean> = {
   emote: true, say: true, ping: true, give: true, offer: true, offerReply: true, clan: true, fund: true,
   // learning works anywhere
   study: true, learnLevel: true, missionPick: true, research: true, task: true, pick: true, hint: true, answer: true, library: true, mk: true,
-  pearl: true, callReply: true, arcade: true, neuro: true, flypet: true,
+  pearl: true, glowFind: true, glowCall: true, callReply: true, arcade: true, neuro: true, flypet: true,
   // things of the normal side: monsters, machines, the shop, rockets, the shore, Toy Moon
   zap: false, super: false, ability: false, battle: false, ride: false, revive: false, crew: false,
   build: false, demolish: false, repair: false, reinforce: false, gym: false, tune: false, collect: false, siegeEarly: false,

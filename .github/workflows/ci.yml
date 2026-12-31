@@ -112,10 +112,10 @@ jobs:
       - run: npm run build
       - name: Flip unit, server, client and fuzz tests
         if: matrix.shard == 1
-        run: npx vitest run tests/shared/glowside.test.ts tests/server/glowside.test.ts tests/client/glowside.test.ts tests/shared/glowFinds.test.ts tests/client/glowFinds.test.ts tests/client/peekLens.test.ts tests/server/fuzz.test.ts
+        run: npx vitest run tests/shared/glowside.test.ts tests/server/glowside.test.ts tests/client/glowside.test.ts tests/shared/glowFinds.test.ts tests/client/glowFinds.test.ts tests/client/peekLens.test.ts tests/shared/glowLife.test.ts tests/client/lifeBrain.test.ts tests/server/fuzz.test.ts
       - run: npx playwright install --with-deps chromium
       - name: The flip in a browser, switch on
-        run: npx playwright test tests/e2e/glowside.spec.ts tests/e2e/glowFinds.spec.ts tests/e2e/glowLens.spec.ts --shard=${{ matrix.shard }}/2
+        run: npx playwright test tests/e2e/glowside.spec.ts tests/e2e/glowFinds.spec.ts tests/e2e/glowLens.spec.ts tests/e2e/glowLife.spec.ts --shard=${{ matrix.shard }}/2
       - name: Keep the traces and screenshots of failed tests
         if: failure()
         uses: actions/upload-artifact@v4

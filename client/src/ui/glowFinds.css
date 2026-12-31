@@ -28,3 +28,7 @@ body:has(#shop:not(.hidden), #trade:not(.hidden), #crewp:not(.hidden), #menu:not
 .findmarks [data-mark="tick"] { border-radius: 50%; background: #ffe9a0; color: #1a2233; border: 2px solid #1a2233; }
 .findmarks [data-mark="q"] { border-radius: 6px; background: #1a2233; color: #fff; border: 2px solid #aab3c5; }
 .findsmade { margin: 0; font-size: 15px; color: #fff; }
+.f-flower { color: #ff9be6; } .f-burrower { color: #ffb27a; } .f-flutterer { color: #8ff5e4; }
+.findcount { font-size: 16px; color: #dfe6ff; }
+.findsgrid .earth { font-size: 16px; color: #ffe9a0; }
+.findsleave { min-height: 44px; padding: 6px 14px; border-radius: 12px; border: 2px solid #aab3c5; background: #22305a; color: #fff; font: 700 16px system-ui, sans-serif; cursor: pointer; }
