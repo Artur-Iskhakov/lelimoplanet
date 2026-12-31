@@ -92,7 +92,7 @@ export function tmAllowed(st: TmState, kind: string, now = Date.now()): boolean 
   return true;
 }
 
-/** 🐚 `shore` messages: at most SHORE_PER_SEC handled per player in any one second (on top of the connection's cap); the rest are dropped without an answer. */
+/** 🐚 `shore` messages (and, with a guard of their own, 🌗 `pearl` messages): at most SHORE_PER_SEC handled per player in any one second (on top of the connection's cap); the rest are dropped without an answer. */
 export interface ShoreGuard { times: number[] }
 export function shoreAllowed(st: ShoreGuard, now = Date.now()): boolean {
   st.times = st.times.filter(t => now - t < 1000);

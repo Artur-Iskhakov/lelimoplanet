@@ -20,6 +20,7 @@ describe('switch off', () => {
     const { glow, schema, terrain } = await load(false);
     expect(glow.inGlow(-1200)).toBe(false); expect(glow.stoneAt(23, 8)).toBe(-1);
     expect(schema.parseClientMsg(flip(1))).toBeNull(); expect(schema.parseClientMsg(flip(0))).toBeNull();
+    expect(schema.parseClientMsg('{"t":"pearl","i":1}')).toBeNull();
     expect(schema.parseClientMsg(stand(-1200))).toBeNull();
     expect(terrain.biomeAt(-1200, 0)).not.toBe(glow.GLOW_BIOME);
   });

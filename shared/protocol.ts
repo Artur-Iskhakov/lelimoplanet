@@ -48,6 +48,8 @@ export interface YouState {
   week?: { count: number; need: number; streak: number };
   /** 🐚 Tide Shore: what this player has found (only sent when NEW_LANDS is on) */
   shore?: import('./shore').ShoreView;
+  /** 🌗 Glowside: the pearls this player has found (only sent when GLOWSIDE is on) */
+  glow?: import('./glowFinds').GlowFinds;
 }
 export interface LearnView {
   level: number; stars: number; nodes: string[];
@@ -152,6 +154,8 @@ export type ClientMsg =
   | { t: 'shore'; kind: import('./shore').ShoreKind; i: number }
   /** 🌗 to the other side (1, only at a flip stone) or home (0, from anywhere, never refused). The answer is a `tp`: its x says the side. */
   | { t: 'flip'; to: number }
+  /** 🌗 "I picked up pearl i" (0–11). The server checks the side and the distance. No answer: the new state comes in `you.glow`. */
+  | { t: 'pearl'; i: number }
   | { t: 'clan'; act: 'create' | 'invite' | 'join' | 'decline' | 'leave' | 'kick' | 'lead' | 'rel' | 'answer' | 'merge' | 'role'; name?: string; tag?: string; color?: number; clan?: number; rel?: Rel; yes?: boolean; role?: string; /** answer: the kind of offer that was on the screen (missing = any) */ kind?: 'ally' | 'peace' | 'merge' };
 
 export type ServerMsg =

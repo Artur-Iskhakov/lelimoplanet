@@ -75,6 +75,8 @@ export interface Profile {
   parent?: string;
   /** 🐚 Tide Shore discoveries (game progress: deleted with the player) */
   shore?: import('../shared/shore').ShoreState;
+  /** 🌗 pearls found on Glowside (game progress: deleted with the player) */
+  glow?: import('../shared/glowFinds').GlowFinds;
 }
 
 export interface WorldData {

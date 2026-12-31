@@ -2,6 +2,7 @@
 // "you are on the other side". Pictures first; every word is in GLOW_TEXT. Only with the GLOWSIDE switch on.
 import './glowside.css';
 import { GLOWSIDE, GLOW_NAME } from '../../../shared/glowside';
+import { FindsButton, PlaceCard } from './glowFinds';
 import { ui, useUI } from './store';
 
 export const GLOW_TEXT = {
@@ -19,7 +20,7 @@ export const savedLighter = () => { try { return localStorage.getItem('leo.glowL
 export function GlowHud() {
   const s = useUI();
   if (!GLOWSIDE || !s.you || s.intro >= 0 || !(s.glow || s.atStone)) return null;
-  const busy = s.shoreOpen || s.labOpen || s.libraryOpen || s.rulesOpen || s.journalOpen || s.clanOpen || s.toyGame || s.toyAlbum || s.toyMenu || s.progressOpen || s.newsOpen || s.grownupsOpen || s.deleteOpen;
+  const busy = s.glowOpen || s.shoreOpen || s.labOpen || s.libraryOpen || s.rulesOpen || s.journalOpen || s.clanOpen || s.toyGame || s.toyAlbum || s.toyMenu || s.progressOpen || s.newsOpen || s.grownupsOpen || s.deleteOpen;
   return (
     <>
       {s.glow && <div class="glowframe" aria-hidden="true" />}
@@ -34,7 +35,9 @@ export function GlowHud() {
           <svg viewBox="0 0 48 48" width="32" height="32" aria-hidden="true"><circle cx="24" cy="24" r="9" fill={s.glowLight ? '#ffe14f' : '#aab3c5'} /><path d="M24 4 v7 M24 37 v7 M4 24 h7 M37 24 h7 M10 10 l5 5 M33 33 l5 5 M38 10 l-5 5 M15 33 l-5 5" stroke={s.glowLight ? '#ffe14f' : '#aab3c5'} stroke-width="4" stroke-linecap="round" /></svg>
           <b>{GLOW_TEXT.lighter}</b><small aria-hidden="true">{s.glowLight ? GLOW_TEXT.on : GLOW_TEXT.off}</small><span class="key" aria-hidden="true" data-key="6" />
         </button>}
+        {s.glow && <FindsButton />}
       </div>}
+      {s.glow && !busy && <PlaceCard />}
       {s.glow && !busy && <div class="glowname" data-testid="glowname"><b>{GLOW_TEXT.name}</b><small>{GLOW_TEXT.madeUp}</small></div>}
     </>
   );

@@ -340,6 +340,7 @@ function route(p: Player, m: ValidClientMsg) {
     case 'neuro': w.onNeuro(p, m.kind, m.ts); break;
     case 'flypet': w.onFlyPet(p, m); break;
     case 'flip': w.onFlip(p, m.to); break;
+    case 'pearl': w.onPearl(p, m.i); break;
     case 'shore': w.onShore(p, m.kind, m.i); break;
   }
 }

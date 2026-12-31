@@ -56,7 +56,7 @@ export function ShoreDock() {
     btn.current?.focus({ preventScroll: true });
   });
   if (!NEW_LANDS || !s.you || s.intro >= 0) return null;
-  if (s.shoreOpen || s.labOpen || s.libraryOpen || s.rulesOpen || s.journalOpen || s.clanOpen || s.toyGame || s.toyAlbum || s.toyMenu || s.progressOpen || s.newsOpen || s.grownupsOpen || s.deleteOpen) return null;
+  if (s.shoreOpen || s.glowOpen || s.labOpen || s.libraryOpen || s.rulesOpen || s.journalOpen || s.clanOpen || s.toyGame || s.toyAlbum || s.toyMenu || s.progressOpen || s.newsOpen || s.grownupsOpen || s.deleteOpen) return null;
   const sh = s.you.shore, n = (sh?.pools.length ?? 0) + (sh?.shells.length ?? 0) + (sh?.seen.length ?? 0) + (sh?.arch ? 1 : 0);
   return (
     <div class="shoredock" data-testid="shoredock" data-found={n}>

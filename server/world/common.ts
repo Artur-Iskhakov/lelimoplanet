@@ -33,7 +33,7 @@ export interface Player {
   /** 🪰 pet fly spam guard (this session): when the last flypet message and the last trick were accepted (ms) */
   flyGuard?: import('../../shared/flypet').FlyGuard;
   /** 🐚 Tide Shore: `shore` message limiter (this session); already counted as "entered the island" this session */
-  shoreGuard?: import('../guard').ShoreGuard; shoreIn?: boolean;
+  shoreGuard?: import('../guard').ShoreGuard; pearlGuard?: import('../guard').ShoreGuard; shoreIn?: boolean;
   /** 🌗 when this player last came home from the other side (game time) */
   flipHomeAt?: number;
   /** 📍 last team ping (game time) */
