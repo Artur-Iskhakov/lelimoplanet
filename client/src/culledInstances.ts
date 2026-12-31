@@ -15,8 +15,9 @@ import { quietRandom } from './quietRandom';
 const LOD1_KEEP = 0.5;
 
 interface Part { mats: Float32Array; meshes: THREE.InstancedMesh[] }
-interface Kind { n: number; lod: boolean; sph: Float32Array; cols: Float32Array | null; parts: Part[]; prev: Int32Array[]; prevN: number[]; cur: Int32Array[] }
+interface Kind { n: number; lod: boolean; sph: Float32Array; cols: Float32Array | null; parts: Part[]; prev: Int32Array[]; prevN: number[]; cur: Int32Array[]; /** where each copy stands, and its size 0..1 (0 = hidden) */ at: Float32Array; scale: Float32Array; dirty: boolean }
 
+export type CulledKind = Kind;
 export class CulledInstances {
   readonly group = new THREE.Group();
   private kinds: Kind[] = [];
@@ -34,7 +35,7 @@ export class CulledInstances {
     const bs = new THREE.Box3().setFromObject(wrap).getBoundingSphere(new THREE.Sphere());
     const parts: { geo: THREE.BufferGeometry; mat: THREE.Material | THREE.Material[]; local: THREE.Matrix4; cast: boolean }[] = [];
     wrap.traverse(o => { const m = o as THREE.Mesh; if (m.isMesh) parts.push({ geo: m.geometry, mat: m.material, local: m.matrixWorld, cast: true }); });
-    this.addKind(parts, mats, bs, null, true);
+    return this.addKind(parts, mats, bs, null, true);
   }
 
   /** All copies of one mesh (no LOD). `colors`: per-copy colours (rgb floats), as InstancedMesh.instanceColor. */
@@ -43,13 +44,18 @@ export class CulledInstances {
     if (!geo.boundingSphere) geo.computeBoundingSphere();
     const k = quietRandom(() => this.addKind([{ geo, mat, local: new THREE.Matrix4(), cast }], mats, geo.boundingSphere!, colors, false));
     for (const im of k.parts[0].meshes) im.receiveShadow = receive;
+    return k;
   }
+
+  /** Shrink one copy towards the point where it stands (0 = not drawn, 1 = full size). */
+  setScale(k: CulledKind, i: number, v: number) { if (k.scale[i] !== v) { k.scale[i] = v; k.dirty = true; } }
 
   private addKind(parts: { geo: THREE.BufferGeometry; mat: THREE.Material | THREE.Material[]; local: THREE.Matrix4; cast: boolean }[], mats: THREE.Matrix4[], bs: THREE.Sphere, cols: Float32Array | null, lod: boolean) {
     const n = mats.length, lists = lod ? 3 : 1;
     const sph = new Float32Array(n * 4), v = new THREE.Vector3(), sc = new THREE.Vector3();
     mats.forEach((m, i) => { v.copy(bs.center).applyMatrix4(m); sc.setFromMatrixScale(m); sph.set([v.x, v.y, v.z, bs.radius * Math.max(sc.x, sc.y, sc.z)], i * 4); });
-    const kind: Kind = { n, lod, sph, cols, parts: [], prev: [], prevN: [], cur: [] };
+    const at = new Float32Array(n * 3); mats.forEach((m, i) => { at.set([m.elements[12], m.elements[13], m.elements[14]], i * 3); });
+    const kind: Kind = { n, lod, sph, cols, parts: [], prev: [], prevN: [], cur: [], at, scale: new Float32Array(n).fill(1), dirty: false };
     for (let l = 0; l < lists; l++) { kind.prev.push(new Int32Array(n)); kind.cur.push(new Int32Array(n)); kind.prevN.push(-1); }
     const tmp = new THREE.Matrix4();
     for (const p of parts) {
@@ -93,6 +99,7 @@ export class CulledInstances {
     for (const k of this.kinds) {
       c[0] = c[1] = c[2] = 0;
       for (let i = 0; i < k.n; i++) {
+        if (k.scale[i] <= 0.01) continue;
         const o = i * 4, x = k.sph[o], y = k.sph[o + 1], z = k.sph[o + 2], r = k.sph[o + 3];
         const d = Math.hypot(x - cp.x, y - cp.y, z - cp.z);
         if (d - r > far) continue;
@@ -113,13 +120,17 @@ export class CulledInstances {
       }
       for (let l = 0; l < k.cur.length; l++) {
         const cur = k.cur[l], prev = k.prev[l], n = c[l];
-        let same = n === k.prevN[l];
+        let same = n === k.prevN[l] && !k.dirty;
         for (let j = 0; same && j < n; j++) if (cur[j] !== prev[j]) same = false;
         if (same) continue;
         prev.set(cur.subarray(0, n)); k.prevN[l] = n;
         for (const p of k.parts) {
           const im = p.meshes[l], arr = im.instanceMatrix.array as Float32Array;
-          for (let j = 0; j < n; j++) arr.set(p.mats.subarray(cur[j] * 16, cur[j] * 16 + 16), j * 16);
+          for (let j = 0; j < n; j++) {
+            const i = cur[j], v = k.scale[i], o = j * 16;
+            arr.set(p.mats.subarray(i * 16, i * 16 + 16), o);
+            if (v < 1) { for (let e = 0; e < 11; e++) arr[o + e] *= v; for (let e = 0; e < 3; e++) arr[o + 12 + e] = k.at[i * 3 + e] + (arr[o + 12 + e] - k.at[i * 3 + e]) * v; }
+          }
           im.count = n; im.visible = n > 0;
           if (!n) continue;
           im.instanceMatrix.clearUpdateRanges(); im.instanceMatrix.addUpdateRange(0, n * 16); im.instanceMatrix.needsUpdate = true;
@@ -130,6 +141,7 @@ export class CulledInstances {
           }
         }
       }
+      k.dirty = false;
     }
   }
 }

@@ -141,7 +141,7 @@ export function WhyChip({ claims, line, lang, more, label, links = true, name }:
   );
 }
 
-// ---------------------------------------------------------------- the four world cards (docs/specs/why-cards-world.md)
+// ---------------------------------------------------------------- the world cards (docs/specs/why-cards-world.md, living-land.md)
 export interface WorldCard { id: string; claims: readonly string[]; label: ClaimLabel; kid: Record<Lang, string>; more: Record<Lang, string> }
 export const WORLD_CARDS: Record<string, WorldCard> = {
   'why-suit-uv': {
@@ -158,6 +158,14 @@ export const WORLD_CARDS: Record<string, WorldCard> = {
     more: {
       en: 'Our moon always shows one face to the giant, like Iapetus at Saturn. So the giant stays in one spot. Its lit part changes: a thin crescent near noon, almost full at night.',
       ru: 'Наша луна всегда повёрнута к гиганту одной стороной, как Япет у Сатурна. Поэтому гигант стоит на месте. Меняется его освещённая часть: тонкий серп около полудня, почти полный круг ночью.',
+    },
+  },
+  'why-land-asleep': {
+    id: 'why-land-asleep', claims: ['land-native-plants', 'land-sleeping-trees', 'land-greenhouse-care', 'land-dust-sky'], label: 'FICTION',
+    kid: { en: 'The land is asleep. Your pump and greenhouse wake it up.', ru: 'Земля спит. Её будят твой насос и теплица.' },
+    more: {
+      en: 'These wild plants are made up. They belong to this planet and live without oxygen. Real plants need oxygen to live, but some real bacteria do not. Some real trees drop their leaves in a dry season and grow new ones after heavy rain. Here, rain dries up before it reaches the roots. Dust makes the sky look orange-brown, as on Mars.',
+      ru: 'Эти дикие растения выдуманы. Они родом с этой планеты и живут без кислорода. Настоящим растениям кислород нужен, а некоторым настоящим бактериям — нет. Некоторые настоящие деревья в засуху сбрасывают листья, а после сильных дождей отращивают новые. Здесь дождь высыхает раньше, чем дойдёт до корней. Из-за пыли небо кажется оранжево-коричневым, как на Марсе.',
     },
   },
   'why-barbara-limbs': {
