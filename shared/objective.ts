@@ -3,7 +3,7 @@
 import { SHOP_POS, LAB_DOOR, VOLCANO, ICE } from './config';
 import { BotKind } from './protocol';
 
-export type TargetKind = 'siege' | 'alarm' | 'boss' | 'meteor' | 'shop' | 'lab' | 'volcano' | 'ice' | 'chest' | 'crystal' | 'bot' | 'camp' | 'peak' | 'biome' | 'player' | 'coin';
+export type TargetKind = 'siege' | 'alarm' | 'boss' | 'meteor' | 'shop' | 'lab' | 'volcano' | 'ice' | 'chest' | 'crystal' | 'bot' | 'camp' | 'peak' | 'biome' | 'player' | 'coin' | 'bag';
 export interface Target { x: number; z: number; label: string; icon: string; kind: TargetKind; color: number }
 export interface Pt { x: number; z: number }
 
@@ -21,7 +21,12 @@ export interface ObjInput {
   coins?: Pt[];
   /** 'Upgrade!': every gadget I own still needs its research, so go to the Institute first */
   needLab?: boolean;
+  /** the base under siege */
   siege?: Pt | null;
+  /** 👜 my lost coin bag (YouState.bag) on the planet I am on */
+  bag?: (Pt & { value: number }) | null;
+  /** a new scout (shared/missions isNewScout): the boss takes the marker only when the mission is about the boss */
+  newScout?: boolean;
   alarm?: Pt | null;
   meteor?: Pt | null;
   boss?: Pt | null;
@@ -39,6 +44,9 @@ export interface ObjInput {
 export const ARRIVED = 6;
 /** Mission things (chests, bots) further than this are not worth a marker. */
 const FAR = 160;
+/** In a siege: this close to the base the marker shows the nearest siege monster, farther away it shows the base. */
+export const SIEGE_NEAR = 40;
+const SIEGE_KIND = (k: number) => k === BotKind.Mite || k === BotKind.Brute || k === BotKind.Queen;
 
 function nearest<T extends Pt>(me: Pt, list: T[] | undefined, max = Infinity, ok: (p: T) => boolean = () => true): T | null {
   let best: T | null = null, bd = max;
@@ -55,10 +63,16 @@ const KILL: Record<string, (k: number) => boolean> = {
 /** Pick the one thing to point at, by priority: danger first, then the story mission. */
 export function pickObjective(o: ObjInput): Target | null {
   if (o.planet === 2) return null; // 🧸 Toy Moon is small and calm
-  if (o.siege) return { ...o.siege, label: 'Defend the base!', icon: '☠️', kind: 'siege', color: 0xc8ff3a };
+  if (o.siege) {
+    const b = Math.hypot(o.siege.x - o.me.x, o.siege.z - o.me.z) < SIEGE_NEAR ? nearest(o.me, o.bots, Infinity, p => SIEGE_KIND(p.kind) && Math.hypot(p.x - o.siege!.x, p.z - o.siege!.z) < SIEGE_NEAR * 2) : null;
+    if (b) return { x: b.x, z: b.z, label: 'Zap this monster!', icon: '👾', kind: 'siege', color: 0xc8ff3a };
+    return { ...o.siege, label: 'Defend the base!', icon: '☠️', kind: 'siege', color: 0xc8ff3a };
+  }
   if (o.alarm) return { ...o.alarm, label: 'Base under attack', icon: '🚨', kind: 'alarm', color: 0xff2a4a };
+  if (o.bag) return { x: o.bag.x, z: o.bag.z, label: `Your coins (${o.bag.value})`, icon: '👜', kind: 'bag', color: 0xffd23a };
   if (o.planet !== 0) return null;
-  if (o.boss) return { ...o.boss, label: 'Meteor Overlord', icon: '☄️', kind: 'boss', color: 0xff2a10 };
+  // the boss is for players who are ready for it: a new scout and the shop / lab step of the tutorial keep their own goal
+  if (o.boss && !o.guide && (!o.newScout || o.ev === 'boss')) return { ...o.boss, label: 'Meteor Overlord', icon: '☄️', kind: 'boss', color: 0xff2a10 };
   if (o.guide) return missionTarget(o, o.guide === 'shop' ? 'deposit' : 'study');
   const ev = o.ev ?? '';
   const t = missionTarget(o, ev);

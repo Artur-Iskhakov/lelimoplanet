@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { arrowAngle, pickObjective } from '../../shared/objective';
+import { SIEGE_NEAR, arrowAngle, pickObjective } from '../../shared/objective';
 import { LAB_DOOR, SHOP_POS, VOLCANO } from '../../shared/config';
 import { BotKind } from '../../shared/protocol';
 
@@ -87,5 +87,33 @@ describe("🔭 Molly's challenge (explore goals)", () => {
       expect(g.done(vals.find(v => g.ok(v))!)).toMatch(/\w/);
     }
     expect(n).toBeGreaterThanOrEqual(15);
+  });
+  // first hour, lane B (B2, B3)
+  it('👜 my lost coin bag comes before the story mission and the boss, after a siege', () => {
+    const bag = { x: 30, z: 4, value: 17 };
+    expect(pickObjective({ me, planet: 0, ev: 'study', bag })).toMatchObject({ kind: 'bag', x: 30, z: 4, label: 'Your coins (17)', icon: '👜', color: 0xffd23a });
+    expect(pickObjective({ me, planet: 0, ev: 'study', bag, boss: { x: 9, z: 9 } })?.kind).toBe('bag');
+    expect(pickObjective({ me, planet: 1, bag })?.kind).toBe('bag');
+    expect(pickObjective({ me, planet: 0, bag, siege: { x: 80, z: 0 } })?.kind).toBe('siege');
+    expect(pickObjective({ me, planet: 0, ev: 'study', bag: null })?.kind).toBe('lab');
+  });
+  it('the boss never takes the marker from a new scout, unless the mission is about the boss', () => {
+    const boss = { x: 90, z: 9 };
+    expect(pickObjective({ me, planet: 0, ev: 'coin', newScout: true, boss, coins: [{ x: 5, z: 5 }] })?.kind).toBe('coin');
+    expect(pickObjective({ me, planet: 0, ev: 'study', newScout: true, boss })?.kind).toBe('lab');
+    expect(pickObjective({ me, planet: 0, ev: 'boss', newScout: true, boss })?.kind).toBe('boss');
+    expect(pickObjective({ me, planet: 0, ev: 'study', newScout: false, boss })?.kind).toBe('boss');
+  });
+  it('the shop and lab steps of the tutorial keep the marker from the boss for everybody', () => {
+    const boss = { x: 90, z: 9 };
+    expect(pickObjective({ me, planet: 0, ev: 'kill_any', guide: 'shop', boss })?.kind).toBe('shop');
+    expect(pickObjective({ me, planet: 0, ev: 'kill_any', guide: 'lab', boss })?.kind).toBe('lab');
+  });
+  it('in a siege: near the base the marker is on the nearest siege monster, far away on the base', () => {
+    const siege = { x: 100, z: 0 }, bots = [{ x: 110, z: 0, kind: BotKind.Mite }, { x: 95, z: 3, kind: BotKind.Brute }, { x: 99, z: 0, kind: BotKind.Gloop }];
+    expect(pickObjective({ me: { x: 70, z: 0 }, planet: 0, siege, bots })).toMatchObject({ kind: 'siege', x: 95, z: 3, icon: '👾' });
+    expect(pickObjective({ me: { x: 59, z: 0 }, planet: 0, siege, bots })).toMatchObject({ kind: 'siege', x: 100, z: 0, label: 'Defend the base!' });
+    expect(pickObjective({ me: { x: 70, z: 0 }, planet: 0, siege, bots: [bots[2]] })).toMatchObject({ x: 100, z: 0 });
+    expect(SIEGE_NEAR).toBe(40);
   });
 });
