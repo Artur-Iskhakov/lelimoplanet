@@ -18,6 +18,12 @@ const FOG_DUST = C(0xd9a878), DUST_ZEN = new THREE.Color().setRGB(1.02, 0.7, 0.3
 const SUN_DAY = C(0xfff2df), SUN_SET = C(0xffa060), MOON = C(0x9fb6ff);
 
 /**
+ * Rain sky. `mix` = how much of the painted gradient covers the physical sky, `cap` = the brightest the physical sky may be (HDR).
+ * The hazy physical sky of a rainy day is so bright that the bloom of Medium and High turned the whole picture white. Clear sky (r = 0): as before, no cap.
+ */
+export const rainSky = (r: number, clearMix: number) => ({ mix: clearMix + (0.85 - clearMix) * r, cap: 0.9 / Math.max(r * r, 1e-5) });
+
+/**
  * Procedural outdoor environment (VS-04): a gradient sky dome run through PMREM, rebuilt about every 4 s of game time as
  * the colours move (64 px faces, a few ms). Stands in for a CC0 HDRI: none could be fetched and verified (see PROVENANCE).
  */
@@ -85,6 +91,7 @@ export class Env {
   private rain: THREE.LineSegments;
   private rainAmount = 0;
   private lockZen = new THREE.Color(); private lockHor = new THREE.Color();
+  private rainZen = new THREE.Color(); private rainHor = new THREE.Color();
   lightDir = new THREE.Vector3(0, 1, 0);
   /** dust in the air over sleeping land, 0..1 (set by livingLand.ts) */
   dust = 0;
@@ -108,7 +115,8 @@ export class Env {
     // STYLE_LOCK noon gradient (zenith #8DB9DE, warm horizon #E8D9CC) is blended in by day, so the horizon is not a white wall; sunset and night keep the physical sky
     (u as any).lockMix = { value: 0 };
     (u as any).lockZen = { value: this.lockZen }; (u as any).lockHor = { value: this.lockHor };
-    this.sky.material.fragmentShader = 'uniform float skyScale; uniform float lockMix; uniform vec3 lockZen; uniform vec3 lockHor;\n' + this.sky.material.fragmentShader.replace('gl_FragColor = vec4( texColor, 1.0 );', 'vec3 lockC = mix(lockHor, lockZen, pow(clamp(normalize(vWorldPosition - cameraPosition).y, 0.0, 1.0), 0.5)); gl_FragColor = vec4( mix(texColor * skyScale, lockC * 0.8, lockMix), 1.0 );');
+    (u as any).skyCap = { value: 1e5 }; // rainSky()
+    this.sky.material.fragmentShader = 'uniform float skyScale; uniform float skyCap; uniform float lockMix; uniform vec3 lockZen; uniform vec3 lockHor;\n' + this.sky.material.fragmentShader.replace('gl_FragColor = vec4( texColor, 1.0 );', 'vec3 lockC = mix(lockHor, lockZen, pow(clamp(normalize(vWorldPosition - cameraPosition).y, 0.0, 1.0), 0.5)); gl_FragColor = vec4( mix(min(texColor * skyScale, vec3(skyCap)), lockC * 0.8, lockMix), 1.0 );');
     scene.add(this.sky);
     // night sky glow: deep blue gradient added on top of the (black) night sky
     this.nightDome = new THREE.Mesh(new THREE.SphereGeometry(1500, 32, 16), new THREE.ShaderMaterial({
@@ -265,9 +273,11 @@ export class Env {
     fog.far = far * (1 - r * 0.35) * (1 - kV * 0.15) * (1 - dst * 0.12); fog.near = fog.far * (0.66 - r * 0.4 + kI * 0.15);
     this.engine.renderer.toneMappingExposure = 0.55 + 0.3 * day;
     const sw = 1 - THREE.MathUtils.smoothstep(e, 0.1, 0.5); // 1 when the sun is low: gold horizon
-    (this.sky.material.uniforms as any).lockMix.value = kN ? 0 : (0.8 + 0.15 * dst) * day * (1 - r);
+    const rs = rainSky(r, (0.8 + 0.15 * dst) * day), su = this.sky.material.uniforms as any;
+    su.lockMix.value = kN ? 0 : rs.mix; su.skyCap.value = rs.cap;
     this.lockZen.copy(ENV_NOON[0]).lerp(ENV_SET[0], sw); this.lockHor.copy(ENV_NOON[1]).lerp(ENV_SET[1], sw);
     this.lockZen.lerp(DUST_ZEN, dst * 0.95 * (1 - sw * 0.6)); this.lockHor.lerp(DUST_HOR, dst * 0.95 * (1 - sw * 0.6));
+    this.lockZen.lerp(this.rainZen.copy(FOG_RAIN).multiplyScalar(day), r); this.lockHor.lerp(this.rainHor.copy(fog.color).multiplyScalar(day), r); // grey rain clouds down to the fog colour, dark at night
     this.sky.material.uniforms.rayleigh.value = kN ? 0.45 : 1.6 + r * 2;
     this.sky.material.uniforms.time.value = performance.now() / 1000;
     this.sky.material.uniforms.cloudCoverage.value = 0.45 + r * 0.45;

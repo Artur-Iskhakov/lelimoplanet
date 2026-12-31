@@ -51,6 +51,7 @@ import { isNight } from '../../shared/config';
 import { ARRIVED, pickObjective, type Pt } from '../../shared/objective';
 import { buildingCard } from '../../shared/buildingInfo';
 import { ObjectiveView } from './objective';
+import { edgeDist, labHere } from './labHere';
 import { forgetLabFly, startNeuroBridge } from './neuroBridge';
 import { claimFlySchool } from './neuro/flySchool';
 import { POD_POS, camClearOfShop } from '../../shared/plaza';
@@ -258,7 +259,9 @@ let reconnecting = false;
 // 🅴 the Institute door prompt: a pulsing key picture + the Institute star, the words are only a caption (U4)
 const ePrompt = newEPrompt();
 function showLabPrompt(prompt: HTMLElement) {
-  if (!prompt.querySelector('.keyE')) prompt.innerHTML = '<span class="keyE" aria-hidden="true">E</span><img class="instIcon" src="/assets/molly/molly-star-48.png" alt="" width="40" height="40" /><span class="ptext">MOLLY INSTITUTE · learn & research (you are safe here)</span>';
+  if (!prompt.querySelector('.keyE')) prompt.innerHTML = '<span class="keyE" aria-hidden="true">E</span><img class="instIcon" src="/assets/molly/molly-star-48.png" alt="" width="40" height="40" /><span class="ptext"></span>';
+  const name = labDoor() === 'dome' ? 'MY HABITAT DOME' : 'MOLLY INSTITUTE', tx = prompt.querySelector('.ptext')!, text = `${name} · learn & research (you are safe here)`;
+  if (tx.textContent !== text) tx.textContent = text;
   prompt.classList.remove('hidden');
 }
 
@@ -1092,12 +1095,18 @@ function guideTick(dt: number) {
   for (const [id, cond, text] of checks) if (cond && showHint(id, text)) break;
 }
 
-/** Dr. Molly's Lab on the plaza, or one of your own Habitat Domes. */
-function labNearby() {
-  if (labDist(me.x, me.z) < RANGE.lab) return true;
-  for (const e of base.mods.values()) if (e.p.type === 'habitat' && e.p.owner === myName && Math.hypot(e.p.x - me.x, e.p.z - me.z) < 4.5) return true;
-  return false;
+/** Dr. Molly's Lab on the plaza, or one of your own Habitat Domes (labHere.ts: at a dome the nearest thing wins). */
+function labDoor() {
+  const domes = [...base.mods.values()].filter(e => e.p.type === 'habitat' && e.p.owner === myName).map(e => e.p);
+  return labHere(me.x, me.z, domes, !!downedNearby(), () => { // the other things E does here (see interact)
+    const ids = [repairable()?.id, base.beaconNear(me.x, me.z, myName)?.id];
+    if (!you?.training) { const tn = base.tuneNear(me.x, me.z); ids.push(gymNear() ?? undefined, base.reinforceNear(me.x, me.z)?.id, tn && !tn.tuned ? tn.id : undefined); }
+    const out = ids.flatMap(id => { const e = id === undefined ? undefined : base.mods.get(id); return e ? [{ d: edgeDist(e.p, me.x, me.z) }] : []; });
+    const rv = roverNearby(); if (rv) { const p = remotes.get(rv)!.av.root.position; out.push({ d: Math.hypot(p.x - me.x, p.z - me.z) - 1.2 }); }
+    return out;
+  });
 }
+const labNearby = () => labDoor() !== null;
 function openLab() {
   wantTopic = null;
   ui.set({ labOpen: true, node: null, task: null, result: null });
