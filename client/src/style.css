@@ -880,3 +880,10 @@ body.calm .stagebanner .bits i:nth-child(n + 8) { top: auto; bottom: calc(4px + 
 /* 🌗 plaza ⇄ Institute room: a soft fade over the 3D view only (panels and the HUD stay) */
 #viewfade { position: fixed; inset: 0; z-index: 6; pointer-events: none; background: #0a1830; opacity: 0; animation: viewFade .45s ease-out; }
 @keyframes viewFade { from { opacity: 1; } to { opacity: 0; } }
+
+/* 🗺️ the big map (M) */
+#bigmap { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 24; padding: 10px; border-radius: 12px; background: var(--glass-strong); pointer-events: none; text-align: center; }
+#bigmap canvas { display: block; width: min(600px, 78vh, 92vw); height: min(600px, 78vh, 92vw); border-radius: 8px; background: #10203a; }
+#bigmap .foot { margin-top: 8px; font-size: 16px; color: #e6edfb; }
+#bigmap kbd { display: inline-block; min-width: 22px; padding: 1px 6px; border: 2px solid currentColor; border-radius: 6px; font: 800 15px 'Exo 2', sans-serif; }
+#bigmap.hidden { display: none; }

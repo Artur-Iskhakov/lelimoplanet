@@ -1,8 +1,11 @@
 # Changelog
 
-## Unreleased: every child has their own lab medals
-- **Two children on one computer:** each child sees their own Worm Lab and Space Map medals. They come back when the child logs in again. Medals from before stay with the child who logged in last on this computer.
-- **Neuro Lab** no longer throws away the trained fly of the other child.
+## Unreleased: a big map and small fixes from the second role-play playtest
+- **🗺️ Press M for a big map** with names on it: the plaza, crew camps, ore and ice, your lost coins and 🏠 your base. The round map shows a little house at your base too. The sound switch is in the Esc menu.
+- **Ore and ice tell you what to do:** stand next to a deposit and the prompt says to build a Mine.
+- **The Golden Helmet shows on every hero** as a gold crown.
+- Yetis freeze you only when they hit you, and not again and again: you always get 5 seconds to run.
+- Answer boxes take your keys at once, in every task and in Race Molly. The Toy Moon game is now called "More or Fewer?". No protocol change.
 
 ## Unreleased: a fair and calm first hour
 - **Knocked out? New scouts keep half of their coins.** A 👜 marker shows everybody the bag with the coins they dropped.
@@ -25,6 +28,8 @@
 - **Tuning:** the task closes when you are knocked out. Speed Boots tasks use true numbers.
 - **Neuro Lab:** the reward stops when the NOW! button goes away. "?" cards always keep their ✕ on the screen. On a phone the page scrolls and nothing is hidden.
 - **Fly School** never starts frozen and shows the ⭐ you earn. The robot fly's scientist coat has a blue collar and hem. Two children on one computer each keep their own lessons.
+- **Two children on one computer:** each child sees their own Worm Lab and Space Map medals. They come back when the child logs in again. Medals from before stay with the child who logged in last on this computer.
+- **Neuro Lab** no longer throws away the trained fly of the other child.
 - **Planet readiness at 95%** now says what is still needed, such as a Landing Pad.
 - Rain is a grey sky, not a white screen (Medium and High). Levi Shop buttons fit their card. At your own Habitat Dome the prompt says MY HABITAT DOME, and E can repair the dome or help a friend next to it. No protocol break.
 

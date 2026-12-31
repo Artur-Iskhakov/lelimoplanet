@@ -2,7 +2,7 @@
 import { Music } from './music';
 import { limiterCurve } from '../../shared/calm';
 import { nextVariant } from '../../shared/juice';
-import { isMuted, onCalmChange, setMuted } from './calm';
+import { isMuted, onCalmChange } from './calm';
 export let music: Music | null = null;
 let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
@@ -21,7 +21,6 @@ export function initAudio() {
   } catch { ctx = null; }
 }
 onCalmChange(() => { if (master) master.gain.value = isMuted() ? 0 : MASTER_GAIN; });
-export function toggleMute() { setMuted(!isMuted()); return isMuted(); }
 
 function tone(freq: number, dur: number, type: OscillatorType = 'sine', vol = 0.5, slideTo?: number, delay = 0) {
   if (!ctx || !master) return;

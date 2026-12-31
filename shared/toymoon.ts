@@ -22,7 +22,7 @@ export const TOY_GAMES: { id: ToyGame; icon: string; name: string; say: string }
   { id: 'shapes', icon: '🚀', name: 'Build the Rocket', say: 'Find the shape that fits!' },
   { id: 'sort', icon: '🧺', name: 'Sort the Carts', say: 'Put it in the right cart!' },
   { id: 'pattern', icon: '💡', name: 'Rocket Lights', say: 'What comes next?' },
-  { id: 'more', icon: '⚖️', name: 'Which Has More?', say: 'Which pile has more?' },
+  { id: 'more', icon: '⚖️', name: 'More or Fewer?', say: 'Which pile has more?' },
 ];
 export const isToyGame = (g: unknown): g is ToyGame => TOY_GAMES.some(x => x.id === g);
 /** Where each game's play station stands on Toy Moon (a circle around the middle). */

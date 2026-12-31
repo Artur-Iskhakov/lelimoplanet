@@ -6,7 +6,7 @@ import { WorldView } from './worldView';
 import { LivingLand } from './livingLand';
 import { addDeposits } from './deposits';
 import { models } from './modelLib';
-import { DEPOSITS } from '../../shared/resources';
+import { DEPOSITS, depositAt } from '../../shared/resources';
 import { FLY_FUEL, NOVA, onNova } from '../../shared/planets';
 import { Avatar, BotView, CoinField, makeBag, makeChest, makeCoinMesh, makeCrystal, makeDiamondCoin } from './models';
 import { LocalPlayer } from './player';
@@ -15,7 +15,8 @@ import { HOLD_SECS, Squash } from '../../shared/juice';
 import { Net } from './net';
 import { Fx } from './fx';
 import { CALM_LOCK_HINT, isCalmLocked, isCalm, isMuted, onCalmChange, setCalm, setMuted } from './calm';
-import { initAudio, music, sfx, toggleMute } from './audio';
+import { initAudio, music, sfx } from './audio';
+import { baseCentre, bigMapOpen, drawBigMap, toggleBigMap, type MapSpot } from './bigMap';
 import { GAME_VERSION, INPUT_HZ, PLAYER, RANGE, SHOP_POS, INTRO_CAM, CAM_DEFAULT, introCamYaw, labDist, WORLD_HALF, SAFE_RADIUS, SUIT_COLORS, VISOR_COLORS, VOLCANO, ICE, LAVA_Y } from '../../shared/config';
 import { SPECIES } from '../../shared/species';
 import { PORTRAIT_HEROES, REAL_NAME_HINT, newEPrompt, stepEPrompt } from '../../shared/picture';
@@ -1067,6 +1068,14 @@ function flyHere(): 'nova' | 'home' | null {
   for (const e of base.mods.values()) if (e.p.type === 'pad' && e.hp > 0 && base.teamOf(e.p.owner) === t && Math.hypot(e.p.x - me.x, e.p.z - me.z) < 5.5) return 'nova';
   return null;
 }
+/** ⛏️ A free deposit next to me: the prompt says what it is good for (E does nothing here). */
+const oreHere = () => {
+  if (base.active || me.life !== LifeState.Alive) return null;
+  const d = depositAt(me.x, me.z, 5);
+  if (!d) return null;
+  for (const e of base.mods.values()) if (e.p.type === 'mine' && Math.hypot(e.p.x - d.x, e.p.z - d.z) <= 4) return null;
+  return d;
+};
 /** 🏃 A working Gym of my team next to me (and I am not training already). */
 const gymNear = () => (you?.training ? null : base.gymNear(me.x, me.z));
 /** A damaged building of mine or my clan's right next to me. */
@@ -1267,6 +1276,7 @@ window.addEventListener('keydown', e => {
     else if (e.key === 'Escape' || (e.key === 'Enter' && !e.repeat && !(e.target as HTMLElement)?.closest?.('#say button'))) closeSay(); // Enter on a focused phrase presses that button
     return;
   }
+  if (e.code === 'Escape' && bigMapOpen()) { toggleBigMap(false); return; }
   if (e.code === 'Escape' && htmlPanelOpen()) { if (!e.repeat && performance.now() - menuAt > 250) closePanels(); return; } // Esc closes the menu, shop, trade and crew panels (not in the same press that opened the menu)
   if (typing) return;
   if (!e.repeat && askKey(e.code)) return; // 🌿 / ⚔️ a yes / no card is open (it waits while another Y / N question is on the screen)
@@ -1318,7 +1328,7 @@ window.addEventListener('keydown', e => {
     if (e.code === 'KeyX') ability('teleport');
     if (e.code === 'KeyB') battleKey(); // ⚔️ on asks first (peace.ts)
     if (e.code === 'KeyV') { net?.send({ t: 'emote' }); if (e.shiftKey) myAvatar.emote('angry'); } // Shift+V: show an angry face on demand (never automatic)
-    if (e.code === 'KeyM') { toggleMute(); toast(isMuted() ? 'Sound off' : 'Sound on'); };
+    if (e.code === 'KeyM') { if (onToy(me.x, me.z)) toast('Toy Moon is small: look around! 🧸'); else toggleBigMap(); } // 🗺️ (the sound switch is in the Esc menu)
     if (e.code === 'KeyI') { const a = aimPoint(); net?.send({ t: 'ping', x: a.x, z: a.z }); } // 📍 ping for my team
     if (e.code === 'KeyO') { objective.off = !objective.off; store.set('objOff', objective.off ? '1' : ''); toast(objective.off ? '🎯 Objective marker hidden (O)' : '🎯 Objective marker on'); }
   }
@@ -1403,7 +1413,7 @@ const novaBg = document.createElement('canvas'); novaBg.width = novaBg.height = 
   }
   x.putImageData(img, 0, 0);
 }
-const mm = $<HTMLCanvasElement>('minimap').getContext('2d')!;
+let mm = $<HTMLCanvasElement>('minimap').getContext('2d')!;
 /** World → minimap pixels, for the planet I am on. */
 const toMap = (x: number, z: number) => onNova(me.x)
   ? [((x - NOVA.x + NOVA.half) / (NOVA.half * 2)) * MAP, ((z - NOVA.z + NOVA.half) / (NOVA.half * 2)) * MAP]
@@ -1455,9 +1465,29 @@ function pickTarget() {
   const bag = you?.bag && me.life === LifeState.Alive && (onNova(you.bag.x) ? 1 : 0) === planet ? you.bag : null; // 👜 my lost coins wait here
   return pickObjective({ me, planet, ev, guide, bag, peace: !!you?.peace, ship: shipAt && shipAt.until > now ? shipAt : null, newScout: !!you && isNewScout({ i: you.mission.n - 1 }), coins: coinList, needLab, seen: you?.mission.seen, siege: siegeAt, alarm, meteor, boss, bots: bl, chests, crystals, camps, players, peaks: PEAKS, biomes: AREAS, biomeNames: BIOME_NAMES, shore: you && !isNewbie(you) ? shoreInvite(!!you.shore?.visited) : null });
 }
+/** 🏠 the middle of my base on the planet I am on */
+let myBase: Pt | null = null;
+/** 🗺️ the names on the big map */
+function mapSpots(): MapSpot[] {
+  const at = (x: number, z: number, icon: string, name: string, mine = false): MapSpot => { const [px, py] = toMap(x, z); return { x: px, y: py, icon, name, mine }; };
+  const out = onNova(me.x) ? [at(NOVA.x, NOVA.z, '🚀', 'Spaceport')] : [at(SHOP_POS.x, SHOP_POS.z, '🛒', 'Plaza'), at(VOLCANO.x, VOLCANO.z, '🌋', 'Volcano'), at(ICE.x, ICE.z, '❄️', 'Ice Caves'),
+    ...camps.map((c, i) => at(c.x, c.z, '⛺', CREWS[i].name))];
+  for (const d of DEPOSITS) if (onNova(d.x) === onNova(me.x)) out.push(at(d.x, d.z, d.kind === 'ore' ? '⛏️' : '🧊', ''));
+  if (you?.bag && onNova(you.bag.x) === onNova(me.x)) out.push(at(you.bag.x, you.bag.z, '👜', 'Your coins', true));
+  if (myBase) out.push(at(myBase.x, myBase.z, '🏠', 'My base', true));
+  return out;
+}
+function drawMaps() {
+  myBase = baseCentre([...base.mods.values()].filter(e => e.p.owner === myName && onNova(e.p.x) === onNova(me.x)).map(e => e.p));
+  drawMinimap();
+  if (!bigMapOpen()) return;
+  if (onToy(me.x, me.z) || panelOpen()) { toggleBigMap(false); return; }
+  const small = mm;
+  drawBigMap(MAP, c => { mm = c; try { drawMinimap(); } finally { mm = small; } }, mapSpots());
+}
 function drawMinimap() {
   mm.save(); mm.clearRect(0, 0, MAP, MAP);
-  mm.beginPath(); mm.arc(MAP / 2, MAP / 2, MAP / 2, 0, Math.PI * 2); mm.clip();
+  mm.beginPath(); if (bigMapOpen() && mm.canvas.id !== 'minimap') mm.rect(0, 0, MAP, MAP); else mm.arc(MAP / 2, MAP / 2, MAP / 2, 0, Math.PI * 2); mm.clip();
   const nova = onNova(me.x);
   mm.drawImage(nova ? novaBg : mapBg, 0, 0);
   if (!nova) mm.drawImage(land.mapLayer(MAP), 0, 0);
@@ -1510,6 +1540,10 @@ function drawMinimap() {
     mm.strokeStyle = '#ff7a2a'; mm.lineWidth = 2; mm.beginPath(); mm.arc(x, y, 5 + Math.sin(performance.now() / 150) * 2, 0, 7); mm.stroke();
   }
   for (const e of base.mods.values()) { const [x, y] = toMap(e.p.x, e.p.z); mm.fillStyle = e.p.owner === myName ? '#38e0ff' : '#c9ced8'; mm.fillRect(x - 1.5, y - 1.5, 3, 3); }
+  if (myBase) { // 🏠 my base: a little house, so nobody loses it
+    const [x, y] = toMap(myBase.x, myBase.z);
+    mm.fillStyle = '#38e0ff'; mm.strokeStyle = '#00131c'; mm.lineWidth = 1.5; mm.beginPath(); mm.moveTo(x, y - 8); mm.lineTo(x + 7, y - 1); mm.lineTo(x + 4.5, y - 1); mm.lineTo(x + 4.5, y + 5); mm.lineTo(x - 4.5, y + 5); mm.lineTo(x - 4.5, y - 1); mm.lineTo(x - 7, y - 1); mm.closePath(); mm.stroke(); mm.fill();
+  }
   camps.forEach((c, i) => { const [x, y] = toMap(c.x, c.z); mm.fillStyle = hex(CREWS[i].color); mm.fillRect(x - 3.5, y - 3.5, 7, 7); mm.strokeStyle = '#000'; mm.lineWidth = 1; mm.strokeRect(x - 3.5, y - 3.5, 7, 7); });
   for (const n of npcs.values()) {
     if (!n.snap[10]) continue;
@@ -1683,6 +1717,7 @@ function frame(ts?: number) {
     else if (!panelOpen() && base.reinforceNear(me.x, me.z)) { const rf = base.reinforceNear(me.x, me.z)!; const lv = (rf.p.lvl ?? 1) + 1; prompt.textContent = `E — REINFORCE ${MODULE_BY_ID[rf.p.type].name.toUpperCase()} → LEVEL ${lv} (${REINFORCE_ORE[lv - 1]} ⛏️ ORE)`; prompt.classList.remove('hidden'); }
     else if (!panelOpen() && base.tuneNear(me.x, me.z)) { const tn = base.tuneNear(me.x, me.z)!; prompt.textContent = tn.tuned ? `⚙️ ${MODULE_BY_ID[tn.p.type].name.toUpperCase()} IS TUNED — ${TUNABLE[tn.p.type]!.what}` : `E — 🔧 TUNE ${MODULE_BY_ID[tn.p.type].name.toUpperCase()} with Lab knowledge (${TUNABLE[tn.p.type]!.what} for 30 min)`; prompt.classList.remove('hidden'); }
     else if (!panelOpen() && nearestNpc(RANGE.crew - 0.5)) { const n = npcs.get(nearestNpc(RANGE.crew - 0.5)!)!; prompt.textContent = `E — TALK TO ${n.snap[2].toUpperCase()} (${CREWS[n.snap[1]].name.toUpperCase()})`; prompt.classList.remove('hidden'); }
+    else if (!panelOpen() && oreHere()) { const d = oreHere()!; prompt.textContent = `${d.kind === 'ore' ? '⛏️ ORE' : '🧊 ICE'}: build a MINE on it and it digs for you (press C)`; prompt.classList.remove('hidden'); }
     else prompt.classList.add('hidden');
 
     const downed = me.life !== LifeState.Alive;
@@ -1694,7 +1729,7 @@ function frame(ts?: number) {
     }
     if (offerEndsAt && performance.now() > offerEndsAt) { $('offer').classList.add('hidden'); offerEndsAt = 0; }
 
-    mapAcc += dt; if (mapAcc > 0.1) { mapAcc = 0; objective.set(pickTarget()); drawMinimap(); }
+    mapAcc += dt; if (mapAcc > 0.1) { mapAcc = 0; objective.set(pickTarget()); drawMaps(); }
     const objHidden = base.active || panelOpen() || me.life !== LifeState.Alive || ui.state.intro >= 0;
     objective.update(me, t, objHidden);
     hitArrows.update(me, me.camYaw, bots.values(), panelOpen() || me.life !== LifeState.Alive || ui.state.intro >= 0, !!you?.peace);

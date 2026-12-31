@@ -150,11 +150,12 @@ function DesignTask({ task, locked, revealed, onSubmit }: WidgetProps) {
 function NumberTask({ task, locked, onSubmit }: WidgetProps) {
   const [v, setV] = useState('');
   const unit = task.kind === 'number' ? task.unit : '';
-  const n = parseNumberInput(v);
+  const n = parseNumberInput(v), box = useRef<HTMLInputElement>(null);
+  useEffect(() => { if (!locked) box.current?.focus(); }, [task, locked]); // autofocus works only once in a page: every new task takes the keys
   const go = () => { if (n !== null) onSubmit(n); };
   return (
     <div class="numrow">
-      <input type="text" inputMode="decimal" autoComplete="off" value={v} disabled={locked} autoFocus placeholder="your answer"
+      <input ref={box} type="text" inputMode="decimal" autoComplete="off" value={v} disabled={locked} placeholder="your answer"
         onInput={e => setV((e.target as HTMLInputElement).value)} onKeyDown={e => { if (e.key === 'Enter') go(); }} />
       {unit && <span class="unit">{unit}</span>}
       <button class="big check" disabled={locked || n === null} onClick={go}>CHECK</button>
