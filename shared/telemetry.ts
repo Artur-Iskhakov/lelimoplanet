@@ -34,3 +34,9 @@ export const instBucket = (seconds: number) => INST_BUCKETS.filter(b => seconds 
 /** Limits: at most 1 per second and 100 per session; extra messages are dropped silently. */
 export const TM_MIN_GAP_MS = 1000;
 export const TM_MAX_PER_SESSION = 100;
+
+/** 🐚 Tide Shore counters. Written by the server itself (like `inst_open`); a client can NOT send them.
+ *  shore_enter: first step on the island in a session; shore_seen: an animal seen for the first time (value = its index in SHORE_ANIMALS);
+ *  shore_shell: a shell found; shore_all_pools: the 8th pool. Counters only: no text, no positions. */
+export const TM_SHORE = ['shore_enter', 'shore_seen', 'shore_shell', 'shore_all_pools'] as const;
+export type TmShore = (typeof TM_SHORE)[number];

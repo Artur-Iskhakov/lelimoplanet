@@ -73,14 +73,14 @@ Learning objectives (seen on a Saturday, no quiz):
 Science content + claims (ids in science/claims.json; science-gate before merge):
 | id | Kid line | Label | Source (read 2026-12-31 by learning-science-designer) | PR |
 |---|---|---|---|---|
-| `shore-animals-local` | "These animals live only here. They do not need oxygen. On Earth, look-alikes are called crab, anemone, limpet." | FICTION | precedent only: Levin 2010, "Anaerobic Metazoans: No longer an oxymoron", doi 10.1186/1741-7007-8-31 (commentary read; original Danovaro 2010 paper and later disputes not checked) | 1a |
+| `shore-animals-local` | "These animals are made up. They live only here, without oxygen. They look a bit like Earth's crabs, sea anemones and limpets. Those need oxygen." | FICTION | precedent only: Levin 2010, "Anaerobic Metazoans: No longer an oxymoron", doi 10.1186/1741-7007-8-31 (commentary read; original Danovaro 2010 paper and later disputes not checked) | 1a |
 | `shore-tides-here` | "On Earth, the Moon pulls on the sea and makes tides. Our world is a moon itself, so the big ringed planet pulls on our sea." | REAL (Earth tides; a locked moon on an oval orbit still has tides) + FICTION (our world, its sea, its orbit) | NOAA "What Causes Tides" https://oceanservice.noaa.gov/education/tutorial_tides/tides02_cause.html ; JPL PIA15606 (Titan) | 1a |
 | `shore-tidepool-hard-life` | "On Earth, a pool at low tide gets hot and the oxygen in the water runs low. The animals wait for the sea." | REAL (Earth) | NOAA, "What is a tide pool?" https://oceanservice.noaa.gov/facts/tide-pool.html | 1b |
 | `shore-tide-brings-food` | "On Earth, each high tide brings tiny food." | REAL (Earth) | same NOAA page | 1b |
 | `shore-anemone-closes` | "An Earth anemone pulls its arms in to stay wet when the water goes away, and to keep safe." | REAL | Aquarium of the Pacific, "Green Sea Anemone"; NPS "Anemone" https://www.nps.gov/places/anemone.htm | 1b |
 | `shore-crab-hides` | "On Earth, shore crabs hide under seaweed and stones. Gulls eat crabs." | REAL (Earth) | MarLIN, "Common shore crab (Carcinus maenas)" https://www.marlin.ac.uk/species/detail/1497 | 1b |
 
-FICTION justification for `shore-animals-local`: "Biological change: native shore animals get energy without oxygen. Consequence: little energy, so they are small, slow and mostly sit still."
+FICTION justification for `shore-animals-local` (science-gate, 2026-12-31): "Biological change: native shore animals use nitrate instead of oxygen to get energy from food, like `land-native-plants`. Consequence: they can live where O2 = 0 %. Size, speed and UV tolerance are game choices." The precedent (Levin 2010 on Danovaro 2010) is disputed (Bernhard 2015, Danovaro 2016, Mentel 2016); never say "scientists found animals that live without oxygen". The Shore page shows the FICTION badge and "Made-up animals" beside the animals.
 Must agree with existing claims `hero-sealed-suit-outdoors`, `plaza-sky-blue`, `plaza-no-outdoor-plants`, `flypet-robot-body`, `sky-ringed-planet-fixed`. So: no Earth animals outdoors, no birds (the side-walker hides from "big moving things"), no "two moons" (the registry has one small moon), and never say how often the tide comes (a day here is 8 minutes).
 Not verified and therefore not used: anemones closing on touch; crabs avoiding the sun; ocean (not solid-body) tides on a locked moon. The sea level does not move in this slice, so no card may say "watch the tide go out". No number is shown to children.
 
@@ -91,7 +91,7 @@ Acceptance criteria:
 4. All 8 pools, 12 shells, the chest and the arch are reachable: on land or in a pool, slope below 0.9, at least 2 m from any solid (vitest).
 5. A side-walker within 5 m of the moving local player hides in under 1.5 s, peeks 1.5 s and is fully out 4 s after that player stops; a second moving player does not reset it (client unit test of the pure behaviour function).
 6. `{ t: 'shore' }` is rejected when the player is farther than 6 m from the spot, when the index is out of range, and above 2 a second (server test + fuzz).
-7. Discoveries survive a reconnect, are removed by "Delete my player" and are part of the data download when that ships (server test).
+7. Discoveries survive a reconnect, and are removed by "Delete my player" (server test); the data download does not exist yet.
 8. Tide Shore is in `inSafe`: no spawn inside it, a chasing bot stops at its edge, no PvP hit lands there, no raid, siege or meteor targets it (server tests).
 9. Coins on the island have value 1 and their own bounded counter (ADR 001): never more than 20 items there (server test).
 10. The gift is paid once per profile even when the message is resent; the chest opens once per profile (server test).
@@ -104,7 +104,7 @@ Acceptance criteria:
 17. With the switch off, `npm run check` and all existing goldens are unchanged.
 18. [SAT] Playtest sheet: minutes each child spends on the island, the first thing each child says there, and the two learning objectives.
 
-Telemetry (local only): `shore_enter` (first step on the island per session), `shore_seen` (kind), `shore_shell`, `shore_all_pools`. Counters only, no names, same store as the existing `stats`.
+Telemetry (local only): `shore_enter` (first step on the island per session), `shore_seen` (kind), `shore_shell`, `shore_all_pools`. Counters only, no text and no positions, in the existing metrics table (rows carry the nickname, are pruned after 90 days and are deleted with the player).
 
 Switch: `NEW_LANDS` in `shared/config.ts`, a build-time constant read by both client and server (the terrain is computed on both sides and must match). It is `false` on `main` until the MacBook Air measurement passes; tests run both values. Turning it on is a one-line PR with a `GAME_VERSION` bump and a CHANGELOG entry.
 
@@ -130,6 +130,7 @@ Contract changes (shared/protocol.ts, shared/schema.ts, shared/<feature>.ts, GAM
 Files owned per lane (lane → file list; lists must not overlap):
 - Lane A (rules and server): `shared/config.ts`, `shared/shore.ts`, `shared/terrain.ts`, `shared/world.ts`, `shared/objective.ts`, `shared/schema.ts`, `shared/protocol.ts`, `shared/telemetry.ts`, `server/world/common.ts`, `server/world/combat.ts`, `server/world/items.ts`, `server/world/bots.ts`, `server/world/events.ts`, `server/world/players.ts`, `server/room.ts`, `server/guard.ts`, `science/claims.json`, `tests/shared/shore.test.ts`, `tests/server/shore.test.ts`.
 - Lane B (client): `client/src/shore.ts` (new: props, creatures, sparkle, footprints, ripples), `client/src/worldView.ts` (biome-6 branch in `colorFor`, one call to build shore props), `client/src/env.ts` (mood for biome 6), `client/src/main.ts` (minimap colour and sparkle, init, send `shore`), `client/src/ui/*` and `client/index.html` (shell button, Shore page; "?" cards in PR 1b), `tests/client/shore.test.ts`, `tests/e2e/shore.spec.ts`, goldens.
+- Built 2026-12-31, also touched (all needed): `shared/buildings.ts`, `server/server.ts`, `server/store.ts`, `tests/server/fuzz.test.ts`, `tests/shared/fixtures/*`, `client/src/audio.ts`, `vite.config.ts`, `.github/workflows/ci.yml`. `TIDE` and `NEW_LANDS` live in `shared/shore.ts`, not in `shared/config.ts`.
 - Lane A lands the contract first; lane B starts from it. Hot file with a single writer: `client/src/main.ts` (lane B only).
 
 Verification commands (per lane, targeted: npx vitest run tests/...):

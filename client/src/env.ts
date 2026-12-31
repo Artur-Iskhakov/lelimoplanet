@@ -1,5 +1,6 @@
 import { generalFlashLimiter } from '../../shared/calm';
 import { isCalm } from './calm';
+import { applyShoreMood, shoreMood } from './shore';
 import * as THREE from 'three';
 import { Sky } from 'three/addons/objects/Sky.js';
 import { DAY_SECONDS, sunElevation, VOLCANO, ICE } from '../../shared/config';
@@ -290,6 +291,8 @@ export class Env {
     this.novaDome.position.copy(cam.position); this.novaDome.visible = kN > 0;
     (this.novaDome.material as THREE.ShaderMaterial).uniforms.k.value = kN * (0.35 + 0.65 * day);
     (this.nightDome.material as THREE.ShaderMaterial).uniforms.k.value = 1 - day;
+
+    applyShoreMood(shoreMood(focus.x, focus.z), day, fog, hemi); // 🐚 Tide Shore: bright air, pale sea haze (nothing with the switch off)
 
     // rain follows the camera
     this.rain.visible = r > 0.03;

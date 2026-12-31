@@ -2,12 +2,15 @@ import { WORLD_HALF, GRID_STEP, ISLAND_RADIUS, PLAZA_RADIUS, PLAZA_HEIGHT, WORLD
 import { fbm, smoothstep, lerp, valueNoise } from './rng';
 import { NOVA, onNova } from './planets';
 import { TOY } from './toymoon';
+import { NEW_LANDS, TIDE, TIDE_BIOME, bridgeDist, onTide, tideHeight } from './shore';
+export { tideHeight } from './shore';
 
 /** Biomes: 0 Mint Meadows, 1 Violet Woods, 2 Sunny Dunes, 3 Volcano, 4 Ice Caves */
-/** 5 = the planet Nova */
-export const BIOME_NAMES = ['Mint Meadows', 'Violet Woods', 'Sunny Dunes', 'Volcano', 'Ice Caves', 'Libi Planet'];
+/** 5 = the planet Nova, 6 = Tide Shore (only when NEW_LANDS is on) */
+export const BIOME_NAMES = ['Mint Meadows', 'Violet Woods', 'Sunny Dunes', 'Volcano', 'Ice Caves', 'Libi Planet', 'Tide Shore'];
 export function biomeAt(x: number, z: number): number {
   if (onNova(x)) return 5;
+  if (onTide(x, z)) return TIDE_BIOME;
   if (Math.hypot(x - VOLCANO.x, z - VOLCANO.z) < VOLCANO.r + 6) return 3;
   if (Math.hypot(x - ICE.x, z - ICE.z) < ICE.r + 6) return 4;
   const v = valueNoise(x * 0.008 + 50, z * 0.008 - 20, WORLD_SEED + 7);
@@ -62,6 +65,13 @@ function toyHeight(x: number, z: number) {
   return lerp(TOY.h + wave, -7, smoothstep(TOY.r - 3, TOY.r + 7, d));
 }
 
+/** 🐚 Tide Shore and its land bridge on top of the old world. Points outside the island and the bridge keep their exact old value. */
+function withTide(h: number, x: number, z: number): number {
+  if (bridgeDist(x, z) < 13.5) h = Math.max(h, bridge(x, z, TIDE));
+  if (Math.hypot(x - TIDE.x, z - TIDE.z) < TIDE.r + 2) h = Math.max(h, tideHeight(x, z));
+  return h;
+}
+
 function rawHeight(x: number, z: number): number {
   let h = islandHeight(x, z);
   if (Math.hypot(x - TOY.x, z - TOY.z) < TOY.r + 10) h = Math.max(h, toyHeight(x, z));
@@ -98,6 +108,14 @@ for (let j = 0; j < GRID_N; j++) {
   for (let i = 0; i < GRID_N; i++) {
     heightGrid[j * GRID_N + i] = rawHeight(-WORLD_HALF + i * GRID_STEP, -WORLD_HALF + j * GRID_STEP);
   }
+}
+/** The world before the new lands. Everything that was placed by a seeded "try a spot, skip it if it is no good" loop
+ *  (trees, rocks, groves, camps, deposits) and the spawn rule ask THIS grid, so nothing of the old world moves when
+ *  NEW_LANDS is turned on. With the switch off it is the same array as `heightGrid`. */
+export const oldGrid = NEW_LANDS ? heightGrid.slice() : heightGrid;
+if (NEW_LANDS) for (let j = 0; j < GRID_N; j++) for (let i = 0; i < GRID_N; i++) {
+  const x = -WORLD_HALF + i * GRID_STEP, z = -WORLD_HALF + j * GRID_STEP;
+  heightGrid[j * GRID_N + i] = withTide(oldGrid[j * GRID_N + i], x, z);
 }
 
 // ---------------- 🪐 Nova: red-purple crystal desert with mesas and craters, low gravity ----------------
@@ -142,4 +160,13 @@ export function slopeAt(x: number, z: number): number {
   const dx = heightAt(x + e, z) - heightAt(x - e, z);
   const dz = heightAt(x, z + e) - heightAt(x, z - e);
   return Math.hypot(dx, dz) / (2 * e);
+}
+/** Height and slope of the world WITHOUT the new lands (see `oldGrid`). Equal to heightAt / slopeAt while NEW_LANDS is off. */
+export function oldHeightAt(x: number, z: number): number {
+  if (!NEW_LANDS || onNova(x)) return heightAt(x, z);
+  return sampleGrid(oldGrid, GRID_N, WORLD_HALF, x, z);
+}
+export function oldSlopeAt(x: number, z: number): number {
+  if (!NEW_LANDS) return slopeAt(x, z);
+  return Math.hypot(oldHeightAt(x + 1, z) - oldHeightAt(x - 1, z), oldHeightAt(x, z + 1) - oldHeightAt(x, z - 1)) / 2;
 }
