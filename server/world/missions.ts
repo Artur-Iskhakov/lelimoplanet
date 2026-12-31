@@ -43,6 +43,7 @@ function missionStep(this: World, p: Player, m: MissionDef, ev: MissionEvent, n:
     const next = currentMission(prof.mission);
     this.send(p, { t: 'radio', title: next.title, text: next.radio, goal: this.radioGoal(p, next), done: `✅ ${m.title} complete! ${rewardText}` });
     this.vaultCounts(p);
+    if (next.event === 'build_solar' && this.save.data.modules.some(b => b.type === 'solar' && b.owner === prof.name.toLowerCase())) this.event(p, 'build_solar'); // built one already: 'Power Up' is done at once
     if (next.event === 'upgrade' && Object.values(prof.arts).some(lv => (lv ?? 0) >= 2)) this.event(p, 'upgrade'); // already has an upgraded gadget: 'Upgrade!' is done at once
     if (wants(next, prof.mission, 'stage_done') && this.readyFor(p).parts.some(x => x >= 25)) this.event(p, 'stage_done'); // the team's base already has a full stage (it fires only when a stage fills up)
     if (prof.mission.i === STORY.length) this.sys(`🏆 ${prof.name} finished the HQ story missions!`);

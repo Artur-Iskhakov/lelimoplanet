@@ -418,6 +418,8 @@ export function migrateProfile(p: any): Profile {
   // v5: 'Team Spirit' now comes after 'First Contact', and 'Upgrade!' after 'Super Scout' (it needs research). Same mission for everyone
   // past them; players on 'Upgrade!', 'Team Spirit' or 'First Contact' (index 12-14) go on with 'First Contact'
   if (p.storyVer < 5) { const i = p.mission.i; if (i >= 15 && i <= 22) p.mission.i = i - 1; else if (i === 13 || i === 14) p.mission = { i: 12, p: 0 }; p.storyVer = 5; }
+  // v6: 'Power Up' and 'Treasure Hunter' changed places (EARLY_BUILD): the progress of one does not count for the other
+  if (p.storyVer < 6) { if (['m5', 'm17'].includes(STORY[p.mission.i]?.id)) p.mission = { i: p.mission.i, p: 0 }; p.storyVer = 6; }
   p.learn = { level: -1, stars: 0, starsTotal: 0, nodes: [], know: {}, research: null, ...(p.learn ?? {}) };
   if (!Number.isFinite(p.learn.stars) || p.learn.stars < 0) p.learn.stars = 0;
   p.lastSeen ??= new Date().toISOString();

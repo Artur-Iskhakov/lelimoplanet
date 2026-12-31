@@ -364,6 +364,14 @@ describe('A5 Peaceful mode, A7 where the hit came from', () => {
     w.onPeace(a.p, false); run(0.6); zap();
     expect(g.hp).toBeLessThan(hp);
   });
+  it('"Power Up": a scout who already has a Solar Panel does not have to build another one', () => {
+    const i = STORY.findIndex(m => m.id === 'm17') - 1, part = STORY[i];
+    const a = join('EarlyBird', { mission: { i, p: 0 } });
+    w.save.data.modules.push({ id: 99001, type: 'solar', x: 300, z: 300, rot: 0, owner: 'earlybird' });
+    w.event(a.p, part.event, part.count);
+    expect(a.p.profile.mission.i).toBe(i + 2);
+    w.save.data.modules = w.save.data.modules.filter((m: { id: number }) => m.id !== 99001);
+  });
   it('the story is never blocked silently: a fight mission has a peaceful way, a night still counts', () => {
     const calm = 'Peaceful way: collect';
     const a = join('Reader', { mission: { i: STORY.findIndex(m => m.id === 'm2'), p: 0 } });

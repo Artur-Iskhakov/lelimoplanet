@@ -2,8 +2,9 @@
 // Pure picker (client draws the beam, compass and minimap marker; tests check the choice).
 import { SHOP_POS, LAB_DOOR, VOLCANO, ICE } from './config';
 import { BotKind } from './protocol';
+import { placementError, type Placed } from './buildings';
 
-export type TargetKind = 'siege' | 'alarm' | 'boss' | 'meteor' | 'shop' | 'lab' | 'volcano' | 'ice' | 'chest' | 'crystal' | 'bot' | 'camp' | 'peak' | 'biome' | 'player' | 'coin' | 'bag' | 'ship' | 'shore';
+export type TargetKind = 'siege' | 'alarm' | 'boss' | 'meteor' | 'shop' | 'lab' | 'volcano' | 'ice' | 'chest' | 'crystal' | 'bot' | 'camp' | 'peak' | 'biome' | 'player' | 'coin' | 'bag' | 'ship' | 'shore' | 'site';
 export interface Target { x: number; z: number; label: string; icon: string; kind: TargetKind; color: number }
 export interface Pt { x: number; z: number }
 
@@ -44,11 +45,13 @@ export interface ObjInput {
   biomeNames?: string[];
   /** 🐚 Tide Shore not visited yet: the start of its land bridge (shared/shore.ts `shoreInvite`); null / missing = no invitation */
   shore?: Pt | null;
+  /** 'Power Up': the nearest free, flat place for a Solar Panel (`buildSpot`); null = I can build right here */
+  site?: Pt | null;
 }
 
 /** What to do there, in one or two words, so the line on top is a sentence: "Go to: Levi Shop". Labels that are a sentence already get none. */
 const VERB: Partial<Record<TargetKind, string>> = {
-  shop: 'Go to', lab: 'Go to', volcano: 'Go to', ice: 'Go to', camp: 'Go to', peak: 'Climb', biome: 'Go to', shore: 'New! Go to',
+  shop: 'Go to', lab: 'Go to', volcano: 'Go to', ice: 'Go to', camp: 'Go to', peak: 'Climb', biome: 'Go to', shore: 'New! Go to', site: 'Go to',
   chest: 'Open', crystal: 'Take', coin: 'Take', bag: 'Get back', meteor: 'Go to', bot: 'Zap', player: 'Meet', boss: 'Fight',
 };
 export const pillText = (t: Pick<Target, 'kind' | 'label'>) => VERB[t.kind] ? `${VERB[t.kind]}: ${t.label}` : t.label;
@@ -62,7 +65,7 @@ const TIPS: Record<string, string> = {
   survive_night: 'Stay near the plaza or your base until the sun comes up.',
   kill_shadow: 'They come out at night. Wait for the dark.',
   super: 'Zap monsters to fill the SUPER bar. Then press 1.',
-  build_solar: 'Leave the plaza. Press C, pick the Solar Panel, click.',
+  build_solar: 'You can build here! Press C, pick the Solar Panel, click.',
   build_oxygen: 'Stand near your Solar Panel. Press C, pick the Oxygen Generator, click.',
   build_any: 'Press C, pick a building, click.',
   panel_load: 'Press C: the ⚡ line shows how many watts are left.',
@@ -79,11 +82,21 @@ export function missionTip(ev: string, near: boolean): string {
   return TIPS[ev] ?? (ev.startsWith('kill_') ? 'None near you now. Walk around, they come back.' : '');
 }
 const DOOR_TIPS: Record<string, string> = {
+  build_solar: 'Press C, pick the Solar Panel, click.',
   deposit: 'Press E and open the Vault.', buy: 'Press E to open the shop.', upgrade: 'Press E.',
   study: 'Press E to go in.', research: 'Press E to go in. Pick a lab and a topic.', solve: 'Press E to go in.', review: 'Press E to go in.',
 };
 /** Missions about the colony: only then the 🚀 card is open; otherwise it is one line with the bar. */
 export const COLONY_EVENTS: ReadonlySet<string> = new Set(['build_solar', 'build_oxygen', 'build_any', 'stage_done', 'panel_load', 'night_machines', 'night_watts', 'perfect_greenhouse']);
+
+/** 'Power Up': the nearest place on a ring around the plaza where a Solar Panel can stand; null = right here is fine (or no place is free). */
+export function buildSpot(me: Pt, mods: Iterable<Placed>, camps: Pt[]): Pt | null {
+  const all = [...mods], free = (x: number, z: number) => placementError('solar', x, z, all, camps) === null;
+  if (Math.hypot(me.x, me.z) >= 32 && free(me.x, me.z)) return null; // a few steps away from the plaza, so the panel in front of me fits in any direction
+  const ring: Pt[] = [];
+  for (const r of [36, 40, 44]) for (let k = 0; k < 24; k++) { const a = (k / 24) * Math.PI * 2; ring.push({ x: Math.cos(a) * r, z: Math.sin(a) * r }); }
+  return nearest(me, ring, Infinity, p => free(p.x, p.z));
+}
 
 /** Closer than this = "you are there", the marker hides. */
 export const ARRIVED = 6;
@@ -158,6 +171,7 @@ function missionTarget(o: ObjInput, ev: string): Target | null {
       const at = b ?? zone;
       return fire ? { x: at.x, z: at.z, label: b ? 'Ember' : 'Volcano', icon: '🌋', kind: 'volcano', color: 0xff6a20 } : { x: at.x, z: at.z, label: b ? 'Yeti' : 'Ice Caves', icon: '❄️', kind: 'ice', color: 0x9fe8ff };
     }
+    case 'build_solar': return o.site ? { ...o.site, label: 'A good place to build', icon: '☀️', kind: 'site', color: 0xffd23a } : null;
     case 'meteor': return o.meteor ? { ...o.meteor, label: 'Fallen meteor', icon: '☄️', kind: 'meteor', color: 0xff7a2a } : null;
     case 'boss': return o.meteor ? { ...o.meteor, label: 'Overlord meteor', icon: '☄️', kind: 'meteor', color: 0xff2a10 } : null;
     case 'coin': { const c = nearest(o.me, o.coins, FAR); return c ? { x: c.x, z: c.z, label: 'Levi Coin', icon: '🪙', kind: 'coin', color: gold } : null; }
