@@ -1,5 +1,6 @@
 // 🌗 Things to find on Glowside (docs/specs/glowside.md, slice 2b): six places on the dry seabed, two glow pearls at each.
 // Pure data for both sides. The server only checks "is this player on the other side, near that pearl" and remembers the finds.
+import { BURROWS, MOUND, nearAnyLife, type GlowCall, type GlowCallView } from './glowLife';
 import { GLOWSIDE } from './glowside';
 
 export const GLOW_PLACES = ['ripples', 'columns', 'salt', 'vent', 'pillows', 'nodules'] as const;
@@ -27,8 +28,10 @@ export const PEARL_TAKE = 2.5, PEARL_REACH = 6;
 export const PEARL_COINS = 5;
 
 /** What a player has found (saved in the profile, deleted with the player). */
-export interface GlowFinds { pearls: number[] }
-export const foundAt = (f: GlowFinds | undefined, place: GlowPlace) => (f?.pearls ?? []).filter(i => PEARLS[i]?.place === place).length;
+export interface GlowFinds { pearls: number[]; /** slice 3b: flowers opened, creatures met, Dr. Molly's call */ flowers?: number[]; seen?: number[]; call?: GlowCall }
+/** …and what the page gets. */
+export interface GlowFindsView { pearls: number[]; flowers: number[]; seen: number[]; call: GlowCallView }
+export const foundAt = (f: { pearls: number[] } | undefined, place: GlowPlace) => (f?.pearls ?? []).filter(i => PEARLS[i]?.place === place).length;
 
 /** The place whose middle is within `max` metres, or null. */
 export function placeAt(x: number, z: number, max = PLACE_NEAR): GlowPlace | null {
@@ -36,7 +39,7 @@ export function placeAt(x: number, z: number, max = PLACE_NEAR): GlowPlace | nul
   return null;
 }
 /** Could a circle of 7 m (the peek lens) show anything of a place from here? */
-export const nearAnyPlace = (x: number, z: number) => GLOW_PLACES.some(k => Math.hypot(PLACES[k].x - x, PLACES[k].z - z) < 32);
+export const nearAnyPlace = (x: number, z: number) => GLOW_PLACES.some(k => Math.hypot(PLACES[k].x - x, PLACES[k].z - z) < 32) || nearAnyLife(x, z, 12);
 /** Push a walker of radius r, whose feet are `up` metres above the ground, out of the solid things of the places (they are only on Glowside, so the page does it, not shared/world.ts). */
 export function outOfPlaces(x: number, z: number, r: number, up = 0): { x: number; z: number } {
   for (const k of GLOW_PLACES) for (const [dx, dz, sr, top] of PLACES[k].solid) {
@@ -44,5 +47,6 @@ export function outOfPlaces(x: number, z: number, r: number, up = 0): { x: numbe
     const cx = PLACES[k].x + dx, cz = PLACES[k].z + dz, d = Math.hypot(x - cx, z - cz), min = sr + r;
     if (d < min) { const ux = d > 1e-4 ? (x - cx) / d : 1, uz = d > 1e-4 ? (z - cz) / d : 0; x = cx + ux * min; z = cz + uz * min; }
   }
+  for (const b of BURROWS) if (up <= MOUND.h) { const d = Math.hypot(x - b.x, z - b.z), min = MOUND.r + r; if (d < min) { const ux = d > 1e-4 ? (x - b.x) / d : 1, uz = d > 1e-4 ? (z - b.z) / d : 0; x = b.x + ux * min; z = b.z + uz * min; } }
   return { x, z };
 }

@@ -12,6 +12,7 @@ import { TOPICS } from './learning/topics';
 import { TM_COUNT, TM_KINDS, tmValid } from './telemetry';
 import { PEARLS } from './glowFinds';
 import { NEW_LANDS, SHORE_COUNT, SHORE_KINDS } from './shore';
+import { CALL_ACTS, FLOWERS, GLOW_FIND_COUNT, GLOW_FIND_KINDS } from './glowLife';
 import { GLOWSIDE, GLOW_DX } from './glowside';
 
 const num = (min: number, max: number) => z.number().finite().min(min).max(max);
@@ -82,6 +83,8 @@ export const ClientMsgSchema = z.discriminatedUnion('t', [
   // 🐚 Tide Shore discovery: a kind and an index, nothing else (the per-kind range is checked in parseClientMsg and on the server)
   z.object({ t: z.literal('shore'), kind: z.enum(SHORE_KINDS), i: int(0, Math.max(...Object.values(SHORE_COUNT)) - 1) }).strict(),
   z.object({ t: z.literal('flip'), to: int(0, 1) }).strict(), // 🌗 1 = to the other side, 0 = home (said out loud, so sending it twice is safe)
+  z.object({ t: z.literal('glowFind'), k: z.enum(GLOW_FIND_KINDS), i: int(0, FLOWERS.length - 1) }).strict(),
+  z.object({ t: z.literal('glowCall'), act: z.enum(CALL_ACTS), i: int(0, FLOWERS.length - 1).optional() }).strict(),
   z.object({ t: z.literal('pearl'), i: int(0, PEARLS.length - 1) }).strict(), // 🌗 a pearl of Glowside was picked up
   z.object({ t: z.literal('flypet'), act: z.enum(FLY_ACTS), stage: z.enum(FLY_STAGES).optional(), ts: num(0, 1e15).optional(), band: int(0, 7).optional(), tint: int(0, 3).optional(), shell: int(0, 1).optional() }).strict(),
   z.object({
@@ -102,6 +105,7 @@ export function parseClientMsg(raw: string): ValidClientMsg | null {
   if (!r.success) return null;
   // 🐚 no such message while the new lands are off; the index must fit its kind
   if (r.data.t === 'shore' && (!NEW_LANDS || r.data.i >= SHORE_COUNT[r.data.kind])) return null;
-  if ((r.data.t === 'flip' || r.data.t === 'pearl') && !GLOWSIDE) return null; // 🌗 no such message while the flip is off
+  if ((r.data.t === 'flip' || r.data.t === 'pearl' || r.data.t === 'glowFind' || r.data.t === 'glowCall') && !GLOWSIDE) return null; // 🌗 no such message while the flip is off
+  if (r.data.t === 'glowFind' && r.data.i >= GLOW_FIND_COUNT[r.data.k]) return null;
   return r.data;
 }

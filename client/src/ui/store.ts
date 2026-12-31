@@ -74,6 +74,8 @@ export interface UIState {
   glow: boolean; glowLight: boolean; atStone: boolean;
   /** 👁 the peek lens: null = not here, false = shut, true = open */
   glowPeek: boolean | null;
+  /** 🌗 which of the three lights of Glowside is on · its card is shown (the first time it is used) */
+  glowKind: import('../lifeBrain').LightKind; glowKindCard: boolean;
   /** 🌗 the page of finds · the place I stand at */
   glowOpen: boolean; glowPlace: import('../../../shared/glowFinds').GlowPlace | null;
   shoreOpen: boolean;
@@ -82,7 +84,7 @@ export interface UIState {
 
 const listeners = new Set<() => void>();
 export const ui = {
-  state: { you: null, labOpen: false, labPage: null, libraryOpen: false, task: null, taskOffer: null, result: null, library: null, lab: null, node: null, rulesOpen: false, journalOpen: false, clans: [], rels: [], offers: [], race: [], clanOpen: false, board: [], myName: '', stepHint: null, hint: null, tutorial: -1, tutCoins: 0, intro: -1, introSound: false, toyGame: null, toyRound: null, toyResult: null, toyAlbum: false, toyMenu: false, call: null, progressOpen: false, newsOpen: false, grownupsOpen: false, deleteOpen: false, deleteMsg: '', deleteBusy: false, arcade: null, arcadeOn: false, progress: null, glow: false, glowLight: false, atStone: false, glowPeek: null, glowOpen: false, glowPlace: null, shoreOpen: false, shoreNew: null } as UIState,
+  state: { you: null, labOpen: false, labPage: null, libraryOpen: false, task: null, taskOffer: null, result: null, library: null, lab: null, node: null, rulesOpen: false, journalOpen: false, clans: [], rels: [], offers: [], race: [], clanOpen: false, board: [], myName: '', stepHint: null, hint: null, tutorial: -1, tutCoins: 0, intro: -1, introSound: false, toyGame: null, toyRound: null, toyResult: null, toyAlbum: false, toyMenu: false, call: null, progressOpen: false, newsOpen: false, grownupsOpen: false, deleteOpen: false, deleteMsg: '', deleteBusy: false, arcade: null, arcadeOn: false, progress: null, glow: false, glowLight: false, atStone: false, glowPeek: null, glowKind: 'plain', glowKindCard: false, glowOpen: false, glowPlace: null, shoreOpen: false, shoreNew: null } as UIState,
   send: (_m: ClientMsg) => {},
   /** Called when a panel closes (to lock the mouse again etc.). */
   onClose: () => {},

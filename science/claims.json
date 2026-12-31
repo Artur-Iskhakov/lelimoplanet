@@ -2286,5 +2286,117 @@
       "client/src/ui/glowFinds.tsx"
     ],
     "needs_human_review": true
+  },
+  {
+    "id": "glow-bee-uv",
+    "claim": "Bees see a kind of light that we can not see: ultraviolet.",
+    "label": "REAL",
+    "source_url": "https://www.fs.usda.gov/wildflowers/pollinators/Plant_Strategies/visualcues.shtml",
+    "source_title": "USDA Forest Service, Visual Cues (bees can detect ultraviolet light, people can not)",
+    "checked_at": "2026-12-31",
+    "simplification": "'We can not see it': a healthy adult eye lets almost no ultraviolet light through. Looking at an ultraviolet lamp hurts eyes; the game never suggests it.",
+    "fiction_justification": null,
+    "where": [
+      "shared/glowLife.ts",
+      "client/src/ui/glowFinds.tsx#LIFE_TEXT"
+    ],
+    "needs_human_review": true,
+    "notes": "science-gate 2026-12-31: PASS WITH CONDITIONS, conditions applied."
+  },
+  {
+    "id": "glow-flower-guides",
+    "claim": "Some flowers have hidden patterns in that light. They can help bees find the food.",
+    "label": "REAL",
+    "source_url": "https://www.fs.usda.gov/wildflowers/pollinators/Plant_Strategies/visualcues.shtml",
+    "source_title": "USDA Forest Service, Visual Cues (nectar guides); Lunau et al. 2025, https://pmc.ncbi.nlm.nih.gov/articles/PMC12477309/",
+    "checked_at": "2026-12-31",
+    "simplification": "'Some', not all flowers. The patterns help a bee on the flower; bees do not simply fly to the middle because of the lines.",
+    "fiction_justification": null,
+    "where": [
+      "shared/glowLife.ts",
+      "client/src/ui/glowFinds.tsx#LIFE_TEXT"
+    ],
+    "needs_human_review": true,
+    "notes": "science-gate 2026-12-31: PASS WITH CONDITIONS, conditions applied."
+  },
+  {
+    "id": "glow-flower-light",
+    "claim": "We paint the hidden pattern in colours you can see. A bee does not see it like this.",
+    "label": "MODEL",
+    "source_url": "https://www.fs.usda.gov/wildflowers/pollinators/Plant_Strategies/visualcues.shtml",
+    "source_title": "USDA Forest Service, Visual Cues (people can not see ultraviolet light)",
+    "checked_at": "2026-12-31",
+    "simplification": "The flowers and their stripes are invented, not taken from ultraviolet photographs. The pink colour of everything else is decoration, not a map of ultraviolet light.",
+    "fiction_justification": null,
+    "where": [
+      "shared/glowLife.ts",
+      "client/src/ui/glowFinds.tsx#LIFE_TEXT"
+    ],
+    "needs_human_review": true,
+    "notes": "science-gate 2026-12-31: PASS WITH CONDITIONS, conditions applied."
+  },
+  {
+    "id": "glow-flies-uv",
+    "claim": "Many flying insects go to ultraviolet light more than to the light we see.",
+    "label": "REAL",
+    "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC2665173",
+    "source_title": "Gao et al. 2008, Neuron (most flying insects prefer ultraviolet to visible light; the experiments are on fruit flies)",
+    "checked_at": "2026-12-31",
+    "simplification": "It depends on the kind of insect and on how bright the lights are. That the flutterers follow flower light is a rule of the game, not a proof of this.",
+    "fiction_justification": null,
+    "where": [
+      "shared/glowLife.ts",
+      "client/src/ui/glowFinds.tsx#LIFE_TEXT"
+    ],
+    "needs_human_review": true,
+    "notes": "science-gate 2026-12-31: PASS WITH CONDITIONS, conditions applied."
+  },
+  {
+    "id": "glow-snake-warm",
+    "claim": "Some snakes can feel the warmth of an animal from a little way off.",
+    "label": "REAL",
+    "source_url": "https://pubmed.ncbi.nlm.nih.gov/20228791/",
+    "source_title": "Gracheva et al. 2010, Nature (heat sensing in the pit organ of snakes); Ebert and Westhoff 2006, https://link.springer.com/doi/10.1007/s00359-006-0131-8 (rattlesnakes reacted to a mouse-like heat source up to about 1 m away)",
+    "checked_at": "2026-12-31",
+    "simplification": "Pit vipers, boas and pythons can do it, over about a metre. They can not feel warmth through the ground or through walls.",
+    "fiction_justification": null,
+    "where": [
+      "shared/glowLife.ts",
+      "client/src/ui/glowFinds.tsx#LIFE_TEXT"
+    ],
+    "needs_human_review": true,
+    "notes": "science-gate 2026-12-31: PASS WITH CONDITIONS, conditions applied."
+  },
+  {
+    "id": "glow-warm-light",
+    "claim": "We paint warmth in colours you can see. A snake does not see these colours.",
+    "label": "MODEL",
+    "source_url": "https://pubmed.ncbi.nlm.nih.gov/20228791/",
+    "source_title": "Gracheva et al. 2010, Nature (the pit organ senses heat, it is not an eye for colours)",
+    "checked_at": "2026-12-31",
+    "simplification": "A warm shape shows only in the open mouth of a burrow, never through the ground. The amber colour of everything else is decoration, not a map of warmth; there are no degrees.",
+    "fiction_justification": null,
+    "where": [
+      "shared/glowLife.ts",
+      "client/src/ui/glowFinds.tsx#LIFE_TEXT"
+    ],
+    "needs_human_review": true,
+    "notes": "science-gate 2026-12-31: PASS WITH CONDITIONS, conditions applied."
+  },
+  {
+    "id": "glow-life-local",
+    "claim": "Made up: these flowers, flutterers and sleepy burrowers live only here. Your colour-changing light is made up too.",
+    "label": "FICTION",
+    "source_url": "https://doi.org/10.1186/1741-7007-8-31",
+    "source_title": "Disputed precedent: Levin 2010, BMC Biology 8:31 (commentary on Danovaro et al. 2010, anaerobic Loricifera under 1 mm); challenged by Bernhard et al. 2015 (PMC4676161); defended by Danovaro et al. 2016 (PMC4895820); unresolved, Mentel et al. 2016 (PMC4895889)",
+    "checked_at": "2026-12-31",
+    "simplification": "Invented local life of Leo Planet; no Earth animal lives outdoors here. Animals without oxygen are fiction with a disputed precedent (animals under 1 mm), so the line never says that such animals exist.",
+    "fiction_justification": "Biological change: these animals use nitrate instead of oxygen to get energy from food (as in shore-animals-local); the flowers live like land-native-plants. Consequence: they live where O2 = 0 %. Burrowers make their own body heat, so their opening is warm. Flowers opening at a touch, sizes and behaviour are game choices. No physical cause is claimed for Glowside itself or the lamp.",
+    "where": [
+      "shared/glowLife.ts",
+      "client/src/ui/glowFinds.tsx#LIFE_TEXT"
+    ],
+    "needs_human_review": true,
+    "notes": "science-gate 2026-12-31: PASS WITH CONDITIONS, conditions applied."
   }
 ]

@@ -341,6 +341,8 @@ function route(p: Player, m: ValidClientMsg) {
     case 'flypet': w.onFlyPet(p, m); break;
     case 'flip': w.onFlip(p, m.to); break;
     case 'pearl': w.onPearl(p, m.i); break;
+    case 'glowFind': w.onGlowFind(p, m.k, m.i); break;
+    case 'glowCall': w.onGlowCall(p, m.act, m.i ?? -1); break;
     case 'shore': w.onShore(p, m.kind, m.i); break;
   }
 }
