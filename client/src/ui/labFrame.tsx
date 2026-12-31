@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { LAB_CLOSE, LAB_READY } from './embed';
 import { ui, useUI } from './store';
+import { stopVoice } from './voice';
 
 const read = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
 
@@ -20,7 +21,7 @@ export function labUrl(id: LabPageId, little = read('leo.little') === '1', low =
   if (low) q.set('quality', 'low');
   return `/${id}.html${q.size ? `?${q}` : ''}`;
 }
-export const openLabPage = (id: LabPageId) => ui.set({ labPage: { id, url: labUrl(id) } });
+export const openLabPage = (id: LabPageId) => { stopVoice(); ui.set({ labPage: { id, url: labUrl(id) } }); }; // the lab may speak itself: never two voices at once
 export const closeLabPage = () => ui.set({ labPage: null });
 
 export function LabFrame() {

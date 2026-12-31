@@ -41,7 +41,7 @@ export const LINES = {
   help: { en: 'Molly helps. She gives the treat!', ru: 'Молли помогает. Она даёт угощение!', claims: ['neuro-dopamine-buttons-coach'] },
   test: { en: 'Now the maze: Blue in one arm, the other smell in the other.', ru: 'Теперь лабиринт: Синий в одном рукаве, другой запах в другом.', claims: ['neuro-tmaze-performance-index'] },
   again: { en: 'Let us try again!', ru: 'Давай ещё раз!', claims: [] },
-  more: { en: 'Pick another picture, or go back to the game.', ru: 'Выбери другую картинку или вернись в игру.', claims: [] },
+  more: { en: 'Pick another picture, or go back to the plaza.', ru: 'Выбери другую картинку или вернись на площадь.', claims: [] },
   still: { en: 'Still loading…', ru: 'Ещё загружается…', claims: [] },
   blocked: { en: 'Go back to the game!', ru: 'Вернись в игру!', claims: [] },
 } as const satisfies Record<string, LittleLine>;
