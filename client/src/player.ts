@@ -31,7 +31,7 @@ export class LocalPlayer {
   emoteT = 0;
   landed = 0;       // >0 right after landing (for dust)
   tookOff = false;  // true right after a jump (for the stretch and dust)
-  private assist = new JumpAssist();
+  readonly assist = new JumpAssist();
   turn = 0;
   setArts(a: Owned, tuned: Record<string, number> = {}) { this.st = stats(a, Object.fromEntries(Object.keys(tuned).map(k => [k, true]))); }
   dashReady = 0;
@@ -130,7 +130,7 @@ export class LocalPlayer {
 
     // jumping / jetpack
     if (!alive || this.frozen > 0) this.assist.cancel();
-    else if (inWater) { if (jumpPressed) { this.vy = PLAYER.jumpVel * 0.8; this.onGround = false; this.assist.cancel(); sfx.jump(); } }
+    else if (inWater) { this.assist.cancel(); if (jumpPressed) { this.vy = PLAYER.jumpVel * 0.8; this.onGround = false; sfx.jump(); } }
     else if (this.assist.step(dt, this.onGround, jumpPressed)) { this.vy = PLAYER.jumpVel * (this.hover ? 1.1 : 1); this.onGround = false; this.jumpHeld = 0; this.tookOff = true; sfx.jump(); }
     else if (jumpPressed && this.airJumps > 0) { this.airJumps--; this.vy = PLAYER.jumpVel * 0.9; this.assist.used(); this.tookOff = true; sfx.jump(true); }
     const holding = alive && keys.has('Space');

@@ -39,6 +39,14 @@ describe('jump', () => {
     p.knock(5, 6, 0); p.update(1 / 60, SPACE, true);
     expect(p.vy).toBeLessThan(6);
   });
+  it('a press just before splashing into water does not come back as a jump on the shore', () => {
+    let x = 0, z = 0; for (let i = 0; i < 40000 && heightAt(x, z) > -1.5; i++) { x = (i % 200) * 2 - 200; z = Math.floor(i / 200) * 2 - 200; }
+    expect(heightAt(x, z)).toBeLessThan(-0.4);
+    const p = new LocalPlayer(); p.x = x; p.z = z; p.y = 0.5; p.vy = -10; p.update(1 / 60, SPACE, true); expect(p.vy).toBeLessThan(0);
+    for (let i = 0; i < 60; i++) p.update(1 / 60, NONE, false);
+    p.x = 0; p.z = 0; p.y = heightAt(0, 0); p.vy = 0; p.onGround = true; p.update(1 / 60, NONE, false);
+    expect(p.vy).toBeLessThanOrEqual(0);
+  });
   it('the air jump of the Spring Shoes is used at once and only once per press', () => {
     const p = new LocalPlayer(); p.setArts({ spring: 1 }); p.y = heightAt(0, 0) + 5; p.airJumps = 1;
     p.update(1 / 60, SPACE, true);
