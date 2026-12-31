@@ -1,0 +1,49 @@
+/* 🐚 Tide Shore: the HUD shell button and the Shore page (ui/shore.tsx) */
+.shoredock { position: fixed; right: 16px; bottom: 96px; z-index: 25; pointer-events: none; }
+.shorebtn { pointer-events: auto; cursor: pointer; position: relative; width: 68px; height: 68px; padding: 0; border-radius: 16px; border: 2px solid var(--line); background: var(--glass); display: flex; align-items: center; justify-content: center; color: var(--ink); }
+.shorebtn:hover, .shorebtn:focus-visible { border-color: var(--cyan); outline: none; box-shadow: 0 0 0 3px rgba(56, 224, 255, 0.35); }
+.shorebtn .key { position: absolute; left: 6px; top: 3px; font-size: 12px; color: var(--dim); }
+.shorebtn .key::before { content: attr(data-key); } /* the key hint is a picture detail, not part of the button's name */
+body:has(#shop:not(.hidden), #trade:not(.hidden), #crewp:not(.hidden), #menu:not(.hidden)) .shoredock { display: none; }
+
+.shoreicon { display: block; }
+.shoreicon .a { fill: #ffd9a8; } .shoreicon .b { stroke: #d98a5a; fill: #d98a5a; } .shoreicon .c { fill: #fff3d6; }
+.shoreicon path[fill="none"] { fill: none; }
+.i-pool .a { fill: #5fd0dc; } .i-pool .b { stroke: #e8fbff; } .i-pool .c { fill: #d9c08c; }
+.i-arch .a { fill: #8f8799; } .i-arch .b { stroke: #5e576a; }
+.i-sidewalker .a { fill: #ff7a4f; } .i-sidewalker .b { stroke: #d9532f; } .i-sidewalker .c { fill: #fff; }
+.i-poolflower .a { fill: #d65a8e; } .i-poolflower .b { stroke: #ff9ac0; } .i-poolflower .c { fill: #ffe7a8; }
+.i-rockhat .a { fill: #e6d8b8; } .i-rockhat .b { stroke: #a8946e; } .i-rockhat .c { fill: #7a7480; }
+.i-shellwalker .a { fill: #ffd9a8; } .i-shellwalker .b { stroke: #d9532f; } .i-shellwalker .c { fill: #ff8a5c; }
+.i-stamp .a { fill: #ffc94a; } .i-stamp .c { fill: #fff6d0; }
+/* not found yet: the same shape, grey */
+.off .shoreicon .a { fill: #5d6678; } .off .shoreicon .b { stroke: #454d5d; fill: #454d5d; } .off .shoreicon .c { fill: #6d7789; }
+.off .shoreicon path[fill="none"] { fill: none; }
+
+/* the newest find flies from the middle of the screen into the button */
+.shorefly { position: absolute; left: 10px; top: 10px; pointer-events: none; animation: shorefly 1.1s cubic-bezier(.3, .7, .3, 1) both; }
+@keyframes shorefly { from { transform: translate(calc(-50vw + 60px), calc(-40vh + 120px)) scale(2.2); opacity: 0; } 15% { opacity: 1; } 80% { opacity: 1; } to { transform: none; opacity: 0; } }
+.shorefly.calm { animation: shoreland 1.6s ease-out both; }
+@keyframes shoreland { from { opacity: 1; } to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .shorefly { animation: shoreland 1.6s ease-out both; } }
+
+.shoreov { z-index: 30; }
+.panel.shorepage { width: min(720px, calc(100vw - 24px)); border-top-color: #7fe8d8; padding: 16px 22px 20px; }
+.shorehead { display: flex; align-items: center; gap: 14px; }
+.shorehead h2 { flex: 1; display: flex; align-items: center; gap: 10px; margin: 0; font-size: 28px; letter-spacing: 1px; }
+.shoreclose { min-width: 48px; min-height: 48px; border-radius: 10px; border: 2px solid var(--line); background: rgba(255, 255, 255, 0.05); color: var(--ink); font-size: 22px; cursor: pointer; }
+.shoreclose:hover, .shoreclose:focus-visible { border-color: var(--cyan); outline: none; box-shadow: 0 0 0 3px rgba(56, 224, 255, 0.35); }
+.shorestamp { display: flex; align-items: center; gap: 8px; padding: 4px 12px 4px 4px; border-radius: 40px; border: 2px dashed #5d6678; }
+.shorestamp.on { border: 2px solid #ffc94a; background: rgba(255, 201, 74, 0.14); transform: rotate(-4deg); }
+.shorestamp b { color: #ffe9a8; font-size: 17px; letter-spacing: 1px; text-transform: uppercase; }
+.shorestamp.off { padding-right: 4px; }
+.shorepage h3 { margin: 12px 0 6px; font-size: 18px; letter-spacing: 1px; text-transform: uppercase; color: var(--ink); }
+.shorepage h3 small { color: var(--dim); font-size: 15px; margin-left: 6px; }
+.shoregrid { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.shoretile { width: 64px; min-height: 64px; border-radius: 12px; border: 1px solid var(--line); background: rgba(255, 255, 255, 0.04); display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.shoretile.on { border-color: rgba(127, 232, 216, 0.7); background: rgba(127, 232, 216, 0.1); }
+.shoregrid.shorebig .shoretile { width: 112px; padding: 8px 4px 6px; }
+.shoregrid.shorebig .shoreicon { width: 64px; height: 64px; }
+.shoretile small { margin-top: 4px; font-size: 15px; color: var(--ink); text-align: center; }
+.shoretile.off small { color: var(--dim); }
+.shorerow { display: flex; gap: 28px; flex-wrap: wrap; }

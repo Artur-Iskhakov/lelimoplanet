@@ -53,6 +53,8 @@ import { petBandNext, petToggle, petTrick, setPetNear } from './ui/flypet';
 import { FLY_DANCE_NEAR_M, packPet } from '../../shared/flypet';
 import { quietRandom } from './quietRandom';
 import { SAY, SAY_BY_ID, SAY_KEYS, sayForKey, type SayId } from '../../shared/chat';
+import { NEW_LANDS, shoreInvite, shoreMapColor } from './shore';
+import { SHORE_KEY, closeShore, openShore, toggleShore } from './ui/shore';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 /** Test hooks (window.__leo, __pause) only exist when the page is opened with ?test=1 */
@@ -315,6 +317,7 @@ function wireNet(n: Net) {
   n.on('deleteResult', m => { if (!m.ok) ui.set({ deleteMsg: m.msg, deleteBusy: false }); }); // VS-19: only a refusal arrives here; success arrives as `kicked.deleted`
   n.on('kicked', m => { if (m.deleted) { store.set('name', ''); forgetLabFly(); } /* VS-19: forget the saved nickname so the login screen starts clean */ n.onClose = null; lost(m.msg); });
   n.on('welcome', m => {
+    if (!!m.newLands !== NEW_LANDS) { n.onClose = null; n.ws.close(); return lost('Game was updated — please refresh the page.'); } // 🌗 this page and the server have different lands
     if (reconnecting || inGame) resetWorldState();
     const wasReconnect = reconnecting;
     reconnecting = false; $('reconnect').classList.add('hidden');
@@ -592,6 +595,7 @@ function addItem([id, kind, x, y, z, value]: ItemSnap) {
   items.set(id, { obj, kind, x, y, z, ph: Math.random() * 6, value });
 }
 
+const shoreSend = (m: Parameters<Net['send']>[0]) => { net?.send(m); };
 /** 🪰 my own pet fly follows `you.pet` (released and out). live = the change happened while I play: it comes from the Institute door. */
 function syncMyPet(live: boolean) {
   petOwner.x = me.x; petOwner.y = me.y; petOwner.z = me.z; petOwner.yaw = me.yaw; petOwner.speed = 0;
@@ -788,6 +792,7 @@ function lock() { const r = engine.renderer.domElement.requestPointerLock?.() as
 $('shop-close').onclick = closePanels;
 $('m-resume').onclick = closePanels;
 $('m-progress').onclick = () => { closePanels(); openProgress(); if (document.pointerLockElement) document.exitPointerLock(); };
+if (NEW_LANDS) { $('m-shore').classList.remove('hidden'); $('m-shore').onclick = () => { closePanels(); openShore(); }; } // 🐚 only with the new lands
 // 💬 feedback for the playtests: a face + a few words, saved on the server (host: feedback)
 let fbFace = 0;
 $('m-feedback').onclick = () => { $('m-fbtext').classList.toggle('hidden', ui.state.toyMenu); $('m-fb').classList.toggle('hidden'); }; // little astronauts: faces only (U22)
@@ -1072,6 +1077,7 @@ window.addEventListener('keydown', e => {
     if (ui.state.deleteOpen) { if (e.code === 'Escape') closeDelete(); return; }
     if (ui.state.grownupsOpen) { if (e.code === 'Escape') closeGrownUps(); return; }
     if (ui.state.newsOpen) { if (e.code === 'Escape' || e.code === 'Enter') closeNews(); return; }
+    if (ui.state.shoreOpen) { if (e.code === 'Escape' || e.code === SHORE_KEY) closeShore(); return; } // 🐚 the Shore page
     if (ui.state.progressOpen) { if (e.code === 'Escape' || (e.code === 'KeyP' && !(e.target as HTMLElement)?.closest?.('input'))) closeProgress(); return; } // 🧸 the toy games use the mouse only
     if (e.code === 'Escape' || (e.code === 'KeyE' && !(e.target as HTMLElement)?.closest?.('input'))) { if (ui.state.rulesOpen || ui.state.journalOpen || ui.state.clanOpen) { if ((e.target as HTMLElement)?.closest?.('input, select') && e.code === 'KeyE') return; ui.set({ rulesOpen: false, journalOpen: false, clanOpen: false }); lock(); } else if (ui.state.libraryOpen) closeLibrary(); else closeLab(); }
     return;
@@ -1122,6 +1128,7 @@ window.addEventListener('keydown', e => {
     if (e.code === PET_KEY) petToggle(); // 🪰 send my fly home / call it
     if (e.code === PET_TRICK_KEY) petTrick(); // 🪰 Moonwalk (level 2)
     if (e.code === PET_BAND_KEY) petBandNext(); // 🪰 next band colour (level 2)
+    if (e.code === SHORE_KEY && NEW_LANDS) { toggleShore(); keys.clear(); return; } // 🐚 the Shore page
     if (e.code === 'Digit1') { if ((you?.superCharge ?? 0) >= 100) net?.send({ t: 'super' }); else toast('Super is charging — zap bots to fill it!'); }
     if (e.code === 'KeyF') zap();
     if (e.code === 'KeyZ') { if (riding) net?.send({ t: 'ride', id: 0 }); else if (you?.arts.rover) net?.send({ t: 'ability', a: 'rover' }); else toast('You need a Moon Rover — buy it at the Levi Shop.', 'bad'); }
@@ -1185,6 +1192,7 @@ const PEAKS: Pt[] = [], AREAS: (Pt & { b: number })[] = [];
     if (b === 3 && Math.hypot(wx - VOLCANO.x, wz - VOLCANO.z) < 9) c = [255, 110, 30];
     if (h > 1.2 && h < 21 && b < 3) { const k = 0.75 + Math.min(0.45, h / 35); c = c.map(v => Math.min(255, v * k)); }
     if (h < -0.3) { const k = 1 + Math.max(-0.5, h / 14); c = c.map(v => v * k); }
+    c = shoreMapColor(b, h, c); // 🐚 Tide Shore
     const o = (j * MAP + i) * 4; img.data[o] = c[0]; img.data[o + 1] = c[1]; img.data[o + 2] = c[2]; img.data[o + 3] = 255;
   }
   x.putImageData(img, 0, 0);
@@ -1243,7 +1251,7 @@ function pickTarget() {
   const coinList: Pt[] = [];
   if (ev === 'coin' && you && isNewbie(you)) for (const it of items.values()) if (it.kind === ItemKind.Coin && biomeAt(it.x, it.z) <= 2) coinList.push(it);
   const guide = ui.state.tutorial === 3 ? 'shop' : ui.state.tutorial === 4 ? 'lab' : null;
-  return pickObjective({ me, planet, ev, guide, coins: coinList, seen: you?.mission.seen, siege: siegeAt, alarm, meteor, boss, bots: bl, chests, crystals, camps, players, peaks: PEAKS, biomes: AREAS, biomeNames: BIOME_NAMES });
+  return pickObjective({ me, planet, ev, guide, coins: coinList, seen: you?.mission.seen, siege: siegeAt, alarm, meteor, boss, bots: bl, chests, crystals, camps, players, peaks: PEAKS, biomes: AREAS, biomeNames: BIOME_NAMES, shore: shoreInvite(!!you?.shore?.visited) });
 }
 function drawMinimap() {
   mm.save(); mm.clearRect(0, 0, MAP, MAP);
@@ -1311,6 +1319,7 @@ function drawMinimap() {
     mm.fillStyle = hex(r.snap[2]); mm.strokeStyle = r.snap[10] & F.Battle ? '#ff4f6a' : '#fff'; mm.lineWidth = 1.5;
     mm.beginPath(); mm.arc(x, y, 4, 0, 7); mm.fill(); mm.stroke();
   }
+  if (!nova) world.shore?.drawMap(mm, toMap, you?.shore); // 🐚 the island sparkles until the first visit
   const ot = objective.target;
   if (ot && !objective.off) { // 🎯 the objective, clamped to the map edge
     let [x, y] = toMap(ot.x, ot.z); const dx = x - MAP / 2, dy = y - MAP / 2, r = Math.hypot(dx, dy);
@@ -1382,6 +1391,7 @@ function frame(ts?: number) {
     myHold = Math.max(0, myHold - dt);
     myAvatar.animate(me.anim, t, myHold > 0 ? 0 : dt, hs, me.zapT, me.emoteT, me.turn);
     flyPets.track(myId, me.x, me.y, me.z, me.yaw, Math.hypot(me.vx, me.vy, me.vz));
+    world.shore?.update(t, dt, me, you?.shore, shoreSend); // 🐚 the shore animals look at MY hero only
     (($('h-fuel').firstElementChild) as HTMLElement).style.width = `${me.fuel * 100}%`;
 
     inputAcc += dt;
