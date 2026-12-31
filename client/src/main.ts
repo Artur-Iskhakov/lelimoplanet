@@ -325,7 +325,7 @@ function wireNet(n: Net) {
     if (wasReconnect) toast('Reconnected!', 'good');
     else if (fLittle.checked) ui.set({ toyMenu: true }); // 🧸 no comic, no tutorial: the picture-game menu
     else if (!store.get('seen.' + myName)) { store.set('seen.' + myName, '1'); store.set('news', String(NEWS_VERSION)); tutorialPending = true; ui.set({ intro: 0 }); introT = 0; }
-    else if (Number(store.get('news') ?? 0) < NEWS_VERSION) { ui.set({ newsOpen: true }); if (document.pointerLockElement) document.exitPointerLock(); } // 🆕 what's new since the last visit
+    else if (Number(store.get('news') ?? 0) < NEWS_VERSION) { ui.set({ newsOpen: true }); freeMouse(); } // 🆕 what's new since the last visit
     [me.x, me.y, me.z] = m.spawn;
     if (!wasReconnect) { // 5A: a new player's camera faces the Molly Institute and its star (a reconnect keeps the view; later respawns never come here)
       me.camYaw = introCamYaw(me.x, me.z); me.camDist = INTRO_CAM.dist; me.camPitch = INTRO_CAM.pitch; introEase = 1; introWait = 0;
@@ -396,7 +396,7 @@ function wireNet(n: Net) {
   n.on('task', m => {
     gameEvent('labTask');
     ui.set({ task: { task: m.task, mode: m.mode, node: m.node, diff: m.diff }, taskOffer: null, result: null, stepHint: null });
-    if ((m.mode === 'tune' || m.mode === 'call' || m.mode === 'gear') && !ui.state.labOpen) { ui.set({ labOpen: true, node: null }); if (document.pointerLockElement) document.exitPointerLock(); keys.clear(); } // 🔧 field engineering
+    if ((m.mode === 'tune' || m.mode === 'call' || m.mode === 'gear') && !ui.state.labOpen) { ui.set({ labOpen: true, node: null }); freeMouse(); keys.clear(); } // 🔧 field engineering
   });
   n.on('taskOffer', m => ui.set({ taskOffer: m, task: null, result: null, stepHint: null }));
   n.on('hint', m => ui.set({ stepHint: { tid: m.tid, step: m.step } }));
@@ -779,13 +779,16 @@ function openPanel(id: 'shop' | 'menu' | 'trade' | 'crewp') {
   if (id === 'shop') renderShop();
   if (id === 'trade') renderTrade();
   if (id === 'menu') ($('m-preset') as HTMLSelectElement).value = engine.preset;
-  if (document.pointerLockElement) document.exitPointerLock();
+  freeMouse();
 }
 function closePanels() { $('m-delete-note').classList.add('hidden'); ['shop', 'menu', 'trade', 'crewp'].forEach(i => $(i).classList.add('hidden')); crewOpen = 0; lock(); }
+/** The game lets the mouse go (a panel opens). The browser says so a moment later, maybe after the panel is closed again: `freeing` tells that news apart from the player's Esc. */
+let freeing = false;
+function freeMouse() { if (document.pointerLockElement) { freeing = true; document.exitPointerLock(); } }
 function lock() { const r = engine.renderer.domElement.requestPointerLock?.() as Promise<void> | undefined; r?.catch?.(() => { /* no click yet: the next click on the game locks the mouse */ }); }
 $('shop-close').onclick = closePanels;
 $('m-resume').onclick = closePanels;
-$('m-progress').onclick = () => { closePanels(); openProgress(); if (document.pointerLockElement) document.exitPointerLock(); };
+$('m-progress').onclick = () => { closePanels(); openProgress(); freeMouse(); };
 // 💬 feedback for the playtests: a face + a few words, saved on the server (host: feedback)
 let fbFace = 0;
 $('m-feedback').onclick = () => { $('m-fbtext').classList.toggle('hidden', ui.state.toyMenu); $('m-fb').classList.toggle('hidden'); }; // little astronauts: faces only (U22)
@@ -873,7 +876,7 @@ const keys = new Set<string>();
 let jumpPressed = false;
 // 💬 quick chat: Enter opens a grid of ready phrases (click one or press its key); there is no text box (shared/chat.ts)
 let chatOpen = false;
-function openSay() { chatOpen = true; $('say').classList.remove('hidden'); keys.clear(); if (document.pointerLockElement) document.exitPointerLock(); }
+function openSay() { chatOpen = true; $('say').classList.remove('hidden'); keys.clear(); freeMouse(); }
 function hideSay() { chatOpen = false; $('say').classList.add('hidden'); }
 function closeSay() { hideSay(); lock(); }
 function say(k: SayId) { net?.send({ t: 'say', k }); closeSay(); }
@@ -913,7 +916,7 @@ function toyHere(): { kind: 'go' | 'home' } | { kind: 'game'; game: (typeof TOY_
 }
 function interact() {
   const toy = toyHere();
-  if (toy) { if (toy.kind === 'game') { openToyGame(toy.game); if (document.pointerLockElement) document.exitPointerLock(); keys.clear(); } else net?.send({ t: 'toy', act: toy.kind }); return; }
+  if (toy) { if (toy.kind === 'game') { openToyGame(toy.game); freeMouse(); keys.clear(); } else net?.send({ t: 'toy', act: toy.kind }); return; }
   if (labNearby()) { openLab(); return; }
   if (Math.hypot(me.x - SHOP_POS.x, me.z - SHOP_POS.z) < RANGE.shop) { openPanel('shop'); return; }
   const d = downedNearby();
@@ -1041,14 +1044,14 @@ function openLab() {
   wantTopic = null;
   ui.set({ labOpen: true, node: null, task: null, result: null });
   net?.send({ t: 'study', open: true });
-  if (document.pointerLockElement) document.exitPointerLock();
+  freeMouse();
   keys.clear();
 }
 /** 🔬 Learn where you stand: the topic that opens when the server answers that it is calm here (`you.studying`). */
 let wantTopic: string | null = null;
 function showTopic(id: string) {
   ui.set({ labOpen: true, lab: labOfTech(id)?.id ?? null, node: id, task: null, taskOffer: null, result: null });
-  if (document.pointerLockElement) document.exitPointerLock();
+  freeMouse();
   keys.clear();
 }
 /** Open the Institute on one topic (or on the first topic it needs), wherever I am. At the door it opens at once, like E there.
@@ -1070,12 +1073,15 @@ function learnLocked() {
 }
 /** 🏗️ Build Mode on and off, in one place (C, Esc, "Build it now"). `sel` = the palette slot to select. */
 let buildLeftAt = -1e9;
+/** The palette at once, not on its next 0.2 s turn: that turn counts frames, so a slow computer would show the old choice for seconds. */
+function showPalette() { if (base.active && you) base.renderPalette($('palette'), you.coins + you.vault, you.learn.nodes); }
 function setBuild(on: boolean, sel = -1) {
   if (sel >= 0) base.sel = sel;
   if (base.active && !on) buildLeftAt = performance.now();
   if (on && !base.active) toast('Build Mode: aim with the camera, click to build.');
   base.setActive(on);
   document.body.classList.toggle('building', on); $('abilities').classList.toggle('hidden', on); $('palette').classList.toggle('hidden', !on);
+  showPalette();
 }
 /** 🏗️ "Build it now" on the research result: close the Institute and stand in Build Mode with the new building selected. */
 ui.buildNow = node => {
@@ -1116,9 +1122,9 @@ window.addEventListener('keydown', e => {
     return;
   }
   if (e.code === 'KeyU' && !chatOpen && !panelOpen() && !$('h-shield').classList.contains('hidden')) { net?.send({ t: 'fund', amount: 5 }); return; }
-  if (e.code === 'KeyK' && !chatOpen && !panelOpen()) { ui.set({ clanOpen: true }); if (document.pointerLockElement) document.exitPointerLock(); return; }
-  if (e.code === 'KeyJ' && !chatOpen && !panelOpen()) { ui.set({ journalOpen: true }); if (document.pointerLockElement) document.exitPointerLock(); return; }
-  if (e.code === 'KeyL' && !chatOpen && !panelOpen()) { ui.set({ libraryOpen: true }); net?.send({ t: 'library' }); if (document.pointerLockElement) document.exitPointerLock(); return; }
+  if (e.code === 'KeyK' && !chatOpen && !panelOpen()) { ui.set({ clanOpen: true }); freeMouse(); return; }
+  if (e.code === 'KeyJ' && !chatOpen && !panelOpen()) { ui.set({ journalOpen: true }); freeMouse(); return; }
+  if (e.code === 'KeyL' && !chatOpen && !panelOpen()) { ui.set({ libraryOpen: true }); net?.send({ t: 'library' }); freeMouse(); return; }
   if (chatOpen) {
     const k = e.repeat || e.ctrlKey || e.metaKey || e.altKey ? undefined : sayForKey(e.code);
     if (k) { e.preventDefault(); say(k); }
@@ -1133,7 +1139,7 @@ window.addEventListener('keydown', e => {
   if (e.code === 'KeyY') return answerOffer(true);
   if (e.code === 'KeyN') return answerOffer(false);
   if (e.code === 'KeyE') { if (!$('shop').classList.contains('hidden') || crewOpen) closePanels(); else if (!panelOpen() && !(base.active && (e.repeat || learnLocked()))) interact(); return; }
-  if (e.code === 'KeyP') { openProgress(); if (document.pointerLockElement) document.exitPointerLock(); keys.clear(); return; } // 📈 progress and goals
+  if (e.code === 'KeyP') { openProgress(); freeMouse(); keys.clear(); return; } // 📈 progress and goals
   if (e.code === 'KeyT') { if (!$('trade').classList.contains('hidden')) closePanels(); else if (!panelOpen()) openPanel('trade'); return; }
   if (panelOpen()) return;
   if (e.code === 'Enter' && ui.state.intro < 0 && TUTORIAL[ui.state.tutorial]?.enter) { e.preventDefault(); if (!e.repeat) nextTutorial(); return; } // the mouse is locked in the game: the tutorial goes on with a key
@@ -1154,6 +1160,7 @@ window.addEventListener('keydown', e => {
       if (e.code === 'Comma') base.sel = 17;
       if (e.code === 'Period') base.sel = 18;
       if (e.code === 'KeyR') base.rot = (base.rot + 1) % 4;
+      showPalette();
       if (e.code === 'Backspace' || e.code === 'Delete') { const id = base.mineNear(myName); if (id) net?.send({ t: 'demolish', id }); else toast('Aim at one of your buildings to remove it.', 'bad'); }
       if (e.code === 'Escape') setBuild(false);
       keys.add(e.code); return;
@@ -1201,9 +1208,10 @@ window.addEventListener('wheel', e => { if (inGame && !panelOpen()) introEase = 
 document.addEventListener('pointerlockchange', () => {
   const locked = document.pointerLockElement === engine.renderer.domElement;
   // the lock can arrive late (after a panel opened): a locked mouse can't click panel buttons, so let it go
-  if (locked && (panelOpen() || chatOpen)) { document.exitPointerLock(); return; }
+  const byGame = freeing; freeing = false;
+  if (locked && (panelOpen() || chatOpen)) { freeMouse(); return; }
   $('crosshair').classList.toggle('hidden', !locked);
-  if (!locked && inGame && !panelOpen() && !chatOpen) {
+  if (!locked && !byGame && inGame && !panelOpen() && !chatOpen) {
     // Esc in Build Mode (the browser takes the key to free the mouse): just leave Build Mode, no PAUSED menu
     if (base.active) { if (document.hasFocus()) setBuild(false); /* another window took the mouse: stay in Build Mode */ } else if (performance.now() - buildLeftAt > 400) openPanel('menu');
   }
@@ -1511,7 +1519,7 @@ function frame(ts?: number) {
     }
     base.update(t, dt, me.x, me.z, me.camYaw);
     if (base.deadlineAt && Math.floor(t) !== Math.floor(t - dt)) base.renderReady($('h-ready')); // ⏳ countdown once a second
-    uiAcc += dt; if (uiAcc > 0.2) { uiAcc = 0; renderAbilities(); renderBuildingCard(); if (base.active && you) base.renderPalette($('palette'), you.coins + you.vault, you.learn.nodes); }
+    uiAcc += dt; if (uiAcc > 0.2) { uiAcc = 0; renderAbilities(); renderBuildingCard(); showPalette(); }
     moodAcc += dt;
     if (moodAcc > 0.5 && flyPets.has(myId)) { // 🪰 a monster comes within 12 m: one little hop (a game animation), once per approach
       let near = false;

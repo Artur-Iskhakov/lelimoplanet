@@ -1,10 +1,11 @@
 // 🔬🏗️ One world: a locked building in Build Mode → E → its topic opens right there → closing returns to Build Mode →
 // research → "BUILD IT NOW". Also: a refused remote study leaves no dead panel, Esc in Build Mode shows no PAUSED menu,
 // and the "Click to look around" hint never covers the prompt, the ability bar, the palette or the tutorial card.
-import { expect, test, type Page } from '@playwright/test';
+import { expect as baseExpect, test, type Page } from '@playwright/test';
 import { MODULES } from '../../shared/buildings';
 import { startServer } from '../helpers';
 
+const expect = baseExpect.configure({ timeout: 15_000 }); // the CI computer draws about one picture a second
 const SHOTS = process.env.LEO_SHOTS;
 const slot = (id: string) => MODULES.findIndex(m => m.id === id);
 const boxOf = (page: Page, sel: string) => page.evaluate(s => { const el = document.querySelector<HTMLElement>(s); if (!el?.getClientRects().length) return null; const r = el.getBoundingClientRect(); return { x: r.x, y: r.y, r: r.right, b: r.bottom }; }, sel);
@@ -36,9 +37,12 @@ test('locked building → E → topic → close → Build Mode again → researc
     await expect(page.locator('#palette .bp-learn')).toHaveText('🔒 Press E to learn "Making Oxygen" and unlock it.');
     await expect(page.locator('#prompt')).toHaveText('E — 🔬 LEARN HOW TO BUILD: OXYGEN GENERATOR'); // the prompt says what E does now
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/learn-palette.png` });
-    // a building whose topic needs another topic first: E opens that first one
+    // a building whose topic needs another topic first: E opens that first one. The palette follows the key at once,
+    // even when no picture is drawn (a very slow computer): the frames are stopped here
+    await page.evaluate(() => { (window as any).__pause = true; });
     await page.keyboard.press(`Digit${slot('pump') + 1}`);
     await expect(page.locator('#palette .bp-learn')).toHaveText('🔒 Press E to learn "Electric Power" first. Then "Heat & Melting" unlocks it.');
+    await page.evaluate(() => { (window as any).__pause = false; });
     await page.keyboard.press('KeyE');
     await expect(page.locator('#lab .ntitle')).toContainText('Electric Power');
     await page.keyboard.press('Escape');
@@ -64,6 +68,14 @@ test('locked building → E → topic → close → Build Mode again → researc
     if (!(await page.evaluate(() => !!document.pointerLockElement))) await canvas.click({ position: { x: 300, y: 200 } }); // the first click only takes the mouse
     await expect.poll(() => page.evaluate(() => !!document.pointerLockElement)).toBe(true);
     expect(await building()).toBe(true);
+    // a panel opened and closed at once: the browser reports the freed mouse late. That is not the player's Esc, so Build Mode stays
+    await page.evaluate(() => new Promise<void>(done => {
+      document.addEventListener('pointerlockchange', () => setTimeout(done, 50), { once: true });
+      for (const code of ['KeyJ', 'Escape']) window.dispatchEvent(new KeyboardEvent('keydown', { code, bubbles: true }));
+    }));
+    expect(await building()).toBe(true);
+    if (!(await page.evaluate(() => !!document.pointerLockElement))) await canvas.click({ position: { x: 300, y: 200 } });
+    await expect.poll(() => page.evaluate(() => !!document.pointerLockElement)).toBe(true);
     await page.mouse.move(300, 200); await page.mouse.down(); await page.mouse.up();
     await expect(page.locator('#lab .ntitle')).toContainText('Making Oxygen');
 
