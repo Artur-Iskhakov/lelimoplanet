@@ -15,6 +15,7 @@ import { nextToLearn } from '../../shared/learning/anywhere';
 import { mkTopicOf } from '../../shared/upgrades';
 import type { Fx } from './fx';
 import type { Env } from './env';
+import type { DishSpot } from './terrarium';
 
 const OWNER_COLORS = [0x38e0ff, 0xff4f6a, 0xffc94a, 0x5cff9d, 0xb48cff, 0xff8a3a, 0xf2f2f2, 0x2f6bff];
 /** A flat ribbon ring that follows the ground (range circles in build mode, tower-defense style). */
@@ -262,6 +263,22 @@ export class BaseView {
     return null;
   }
 
+  /** 🪱 The nearest whole Worm Terrarium next to me (anybody may tap the glass). */
+  terrariumNear(x: number, z: number) {
+    let best: number | null = null, bd = 3.2;
+    for (const [id, e] of this.mods) { if (e.p.type !== 'terrarium' || e.hp <= 0) continue; const d = Math.hypot(e.p.x - x, e.p.z - z); if (d < bd) { bd = d; best = id; } }
+    return best;
+  }
+  private dishSpots: DishSpot[] = []; private dishVersion = -1;
+  /** Finished, unbroken terrariums (the list is rebuilt only when buildings change). */
+  terrariums() {
+    if (this.dishVersion !== this.modsVersion || this.rising.size) {
+      this.dishVersion = this.rising.size ? -1 : this.modsVersion; this.dishSpots = [];
+      for (const [id, e] of this.mods) if (e.p.type === 'terrarium' && e.hp > 0 && !this.rising.has(id)) this.dishSpots.push({ id, x: e.p.x, y: heightAt(e.p.x, e.p.z), z: e.p.z });
+    }
+    return this.dishSpots;
+  }
+
   /** My (or my clan's) damaged building next to me, for E = repair. */
   repairNear(x: number, z: number, mine: (owner: string) => boolean) {
     let best: { id: number; p: Placed; hp: number } | null = null, bd = 5;
@@ -412,7 +429,7 @@ export class BaseView {
     let owned = 0; for (const e of this.mods.values()) if (e.p.owner === me) owned++;
     const extra = Math.max(0, owned + 1 - CHEAP_BUILDINGS);
     const html = `<div class="bp-head">BUILD MODE · click = build · R = rotate · Backspace = remove yours · C = exit</div><div class="bp-row">` +
-      MODULES.map((m, i) => { const ok = canBuild(m.id, nodes); return `<div class="bp ${i === this.sel ? 'on' : ''} ${coins >= buildPrice(m.id, owned, engineer) ? '' : 'poor'} ${ok ? '' : 'locked'}" data-i="${i}"><span class="key">${i < 10 ? (i + 1) % 10 : ['-', '=', '[', ']', '\\', ';', "'", ',', '.'][i - 10] ?? ''}</span><span class="ic">${ok ? m.icon : '🔒'}</span><span class="pr">${buildPrice(m.id, owned, engineer)}</span></div>`; }).join('') +
+      MODULES.map((m, i) => { const ok = canBuild(m.id, nodes); return `<div class="bp ${i === this.sel ? 'on' : ''} ${coins >= buildPrice(m.id, owned, engineer) ? '' : 'poor'} ${ok ? '' : 'locked'}" data-i="${i}"><span class="key">${i < 10 ? (i + 1) % 10 : ['-', '=', '[', ']', '\\', ';', "'", ',', '.', '/'][i - 10] ?? ''}</span><span class="ic">${ok ? m.icon : '🔒'}</span><span class="pr">${buildPrice(m.id, owned, engineer)}</span></div>`; }).join('') +
       `</div><div class="bp-desc"><b>${this.selected.name}</b> <small>❤ ${this.selected.hp} HP</small> — ${canBuild(this.selected.id, nodes) ? this.selected.desc : this.lockedLine(nodes)}${this.target.err ? ` <span class="bad">· ${this.target.err}</span>` : ''}${extra ? ` <span class="bad">· 🧮 you own ${owned} buildings: +${Math.round(extra * GROW_PER_BUILDING * 100)}% price</span>` : ''}${engineer ? ' <span class="good">· 🔧 Engineer: 10% off</span>' : ''}</div>` +
       this.powerLine() + this.growthLine();
     if (el.innerHTML !== html) el.innerHTML = html;

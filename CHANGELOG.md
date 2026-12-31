@@ -9,6 +9,10 @@
 - **Planet readiness at 95%** now says what is still needed, such as a Landing Pad.
 - Rain is a grey sky, not a white screen (Medium and High). Levi Shop buttons fit their card. At your own Habitat Dome the prompt says MY HABITAT DOME, and E can repair the dome or help a friend next to it. No protocol break.
 
+## Unreleased: the Worm Terrarium (J2)
+- **New building: 🪱 Worm Terrarium** (30 coins, key `/` in Build Mode). Learn "How a Fly Learns" in the Neuroscience Lab to open it. Tiny worms crawl in a closed dish, shown much bigger than real. Press E to tap the glass: they crawl backwards. What happens after many taps? And after a rest?
+- Protocol change: one new building, `GAME_VERSION` 46 (refresh the page once).
+
 ## Unreleased: nothing gets lost when the connection drops
 - **A server restart no longer asks everyone for their PIN.** After a lost connection the Institute and the Toy Moon games work again right away.
 - **Starting another research no longer loses the first one:** it waits with its progress and continues for free.

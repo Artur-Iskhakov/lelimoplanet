@@ -61,6 +61,12 @@ export function buildingCard(m: Placed, team: Placed[], night: boolean, mine: bo
   if (m.type === 'turret') L(`🎯 Shoots monsters up to ${turretRange(m) + (tuned ? TURRET_TUNED_RANGE - TURRET_RANGE : 0)} m away${tuned ? ' (tuned)' : ''}.`, 'info');
   if (m.type === 'shieldgen') L(`🛡️ Your buildings within ${SHIELD_RADIUS} m take only HALF damage (needs ${W(wattsOf(m))}).`, 'info');
 
+  if (m.type === 'terrarium' && isBroken(m)) L('🪱 The computer worms are safe. Repair the dish to see them again.', 'info');
+  else if (m.type === 'terrarium') {
+    L('👆 E: tap the glass. Tap many times, then let the worms rest. With real pets: just look!', 'info');
+    L('🔬 Shown much bigger than real, and faster: real worms need a few minutes of rest. Meet them in the Worm Lab in the Molly Institute!', 'learn');
+  }
+
   // knowledge makes it better
   const tn = TUNABLE[m.type];
   if (tn && mine && !isBroken(m)) L(tuned ? `⚙️ Tuned: ${tn.what}.` : `🔧 E: tune it with a Lab task → ${tn.what} for 30 min.`, tuned ? 'good' : 'learn');

@@ -21,3 +21,13 @@ Not changed: dots on the nerve map stay small to look at, but a tap within 30 px
 | code-reviewer | fix before merge | worms with a part switched off now choose before the lesson too (the old "Before" bar came from other worms), with tests; a plain answer when the fly model did not load |
 
 **Open for a person:** `worm-smell-cells` (Ha et al. 2010 was read through a text extractor).
+
+# Part 3 (Worm Terrarium): gate reviews, 2026-12-30
+
+| Gate | Verdict | What changed because of it |
+|---|---|---|
+| science-gate | PASS WITH FIXES | the card says that real worms need a few minutes of rest; "adult" worms in the tap claim; backing up exactly along the track is named as ours |
+| safety-gate | PASS WITH FIXES | "computer worms" and "with real pets: look, don't tap"; a broken dish says that the worms are safe |
+| code-reviewer | request changes | the E prompt and the E action now use one rule (`dishHere`): a Gym, a ready ship or a closer building to reinforce or tune comes first; no fixed sleep in the e2e test |
+
+ux5-gate was not run.
