@@ -221,3 +221,64 @@ Out of scope for slice 2: the peek lens (slice 3), monsters or animals on Glowsi
 
 ## 2b: files
 `shared/glowFinds.ts` (new), `shared/{glowside,schema,protocol,telemetry}.ts`, `server/world/glowside.ts`, `server/{room,server,store,guard}.ts`, `client/src/{placeBrain,glowPlaces}.ts` (new), `client/src/ui/glowFinds.{tsx,css}` (new), `client/src/{glowside,main,audio}.ts`, `client/src/ui/{glowside,store,app,shore}.ts*`, `client/index.html`, `science/claims.json`, tests `tests/{shared,server,client,e2e}/glowFinds.*`, `docs/playtests/glowside.md`.
+
+# Slice 3: life on the other side (3a = the peek lens, 3b = other light, two creatures, a call from Molly)
+
+Written 2026-12-31. Requirements Ф9, Ф12 and mechanics 2, 3, 5, 6 of the requirements document. Same switch `GLOWSIDE`, off on `main`. Two PRs: 3a changes shaders (risk), 3b adds content.
+
+Goal / player fantasy: "I can look through the board before I turn it over", then "with other light I see what was hidden".
+Loop (minutes): peek at a stone (0.2) → flip (0.1) → follow a creature or a striped flower (2-4) → find the paired thing at home (1) → page of finds.
+UX for a 5-year-old (no reading): one round button with an eye. Hold it: a circle at your feet shows the other side. On Glowside the same button turns the colour of the light: sun, flower, flame.
+
+## 3a: the peek lens
+- **Look:** a circle of 7 m on the ground around my hero shows the other side: glowing ground at home, the normal ground on Glowside. It is NOT a second picture of the world (one more render pass is too expensive): the ground shader already draws both sets of colours on either side of the flip wave, so the lens is that wave standing still at 7 m. The sea gets the same hole in its own shader, so at the shore the dry seabed shows through the water.
+- **What else is in the circle:** pearls and place things near my hero (they are drawn already on Glowside; at home only those within 7 m). A pearl seen this way can not be picked up: flip first.
+- **Use:** hold key 8 or the eye button; let go and it closes in 0.3 s. A tap on the button (touch, or a child who can not hold) keeps it open for 5 s. No fuel, no pause, works everywhere on the home planet, not in the tutorial, not while riding, not on Libi or Toy Moon.
+- **Page only:** no message to the server, nothing paid, nothing saved. Other players do not see my circle.
+
+Acceptance criteria:
+1. Switch off: nothing changes (`npm run check`, goldens).
+2. Opening, moving with and closing the lens compiles no shader and adds no draw call for the ground (e2e: programs and calls before and after).
+3. With the lens open the ground 3 m away has the colours of the other side and the ground 12 m away has not (e2e: pixel check at both points, by day and at midnight).
+4. At the shore the seabed is seen through the circle, and my hero still swims or stands as before (e2e).
+5. A flip while the lens is open closes the lens first; ten fast presses leave the picture as it was (unit test of the lens state + e2e).
+6. In Calm the circle fades in evenly and its edge does not move. Never more than three light changes a second.
+7. [AIR] frame time with the lens open within 1 ms of closed.
+
+## 3b: other light, creatures, pairs
+- **Three kinds of light on Glowside** (same button, a tap goes to the next, a picture and a shape for each): plain, flower light, warm light. It changes colours of what is there; it never hides the ground, the way home or friends.
+- **Striped flowers** (12, near the stones): plain colour in plain light, stripes that point to the middle in flower light. Do: touch the middle, the flower opens. Made-up local flowers.
+- **Flutterers** (3 small groups): local, made-up fliers. They drift to the nearest flower that stands in flower light, so a child can lead them. They never come to the face, never follow the player, and scatter softly when somebody runs.
+- **Burrowers** (4 burrows): local, made-up, round and sleepy. In plain light only a mound; in warm light the mound shows a warm shape at its opening. Stand still 3 s: it looks out. Running near it: it goes in. Nothing hunts, nothing is hurt, nothing can be caught.
+- **Pairs** (4): the same spot at home has a small stone sign with the shape of what lives there on the other side, so the normal world is a map of Glowside.
+- **One call from Dr. Molly** (once, optional, no timer, solo): "Lead the flutterers to three striped flowers." Pays like the smallest home mission.
+- **Page of finds:** two more groups, "Flowers" and "Who lives here", with the same badges.
+
+Acceptance criteria:
+8. Each kind of light is told apart by picture and shape, not only by colour; no text is needed (ux5-gate).
+9. Flutterers and burrowers answer to my hero only, as pure functions with unit tests (same pattern as `ShoreBrain`).
+10. No creature ever moves towards a player who does nothing, and none comes nearer than 1.5 m on its own (unit test, 10 minutes of play).
+11. Found flowers and creatures are kept in `profile.glow`, checked for side and distance by the server, paid once, deleted with the player.
+12. The call can be refused, left and done alone; it is offered once and never again after "no" on the same day.
+13. At most 6 more draw calls in the scene; no new shader after the first frames.
+14. [SAT] A child picks the right light to find the sleepy animal, without being told.
+
+## Science content + claims (drafts for science-gate, not in the registry yet)
+| Id | Kid line | Label | Source |
+|---|---|---|---|
+| `glow-bee-uv` | "Bees see a kind of light that we can not see: ultraviolet." | REAL | USDA Forest Service, Visual Cues: https://www.fs.usda.gov/wildflowers/pollinators/Plant_Strategies/visualcues.shtml |
+| `glow-flower-guides` | "Some flowers have hidden patterns in that light. They show bees the way to the middle." | REAL ("some", never "all") | the same page (nectar guides) |
+| `glow-flower-light` | "We paint the hidden light in colours you can see. A bee does not see it like this." | MODEL | the same page (people can not see ultraviolet) |
+| `glow-flies-uv` | "Many flying insects like ultraviolet light more than the light we see." | REAL | Gao et al. 2008, Neuron: https://pmc.ncbi.nlm.nih.gov/articles/PMC2665173 |
+| `glow-snake-warm` | "Some snakes can feel the warmth of an animal from a little way off." | REAL ("feel", never "see through walls") | Gracheva et al. 2010, Nature: https://pubmed.ncbi.nlm.nih.gov/20228791/ |
+| `glow-life-local` | "Made up: the flowers, the flutterers and the sleepy burrowers live only here." | FICTION | same stated change as `shore-animals-local` (no oxygen outdoors, no Earth animals) |
+
+Sentences that must not appear: "this is how a bee sees", "all flowers have ultraviolet marks", "heat vision sees through walls".
+
+Telemetry (server only, counters): `glow_flower`, `glow_creature`. No text, no coordinates.
+Risks / safety notes: small things that fly can scare a child (criterion 10); red colours for warm light must not blink; the lens must not be the only way to find something (a child who can not hold a key).
+Out of scope: animals in the normal world changing because of Glowside, puzzles across the two sides, flipping anywhere (slice 4).
+Contract changes: 3a none. 3b: `pearl` grows into a kind + number (or one new message), `GLOW_ALLOWED`, `profile.glow` gets `flowers` and `seen`; `GAME_VERSION` only when the switch goes on.
+Files (one lane each): 3a `client/src/{glowside,worldView,main}.ts`, new `client/src/peekLens.ts`, `client/src/ui/glowside.*`; 3b new `shared/glowLife.ts`, `server/world/{glowside,calls}.ts`, new `client/src/{lifeBrain,glowLife}.ts`, `client/src/ui/glowFinds.*`, `science/claims.json`.
+Verification: `LEO_GLOWSIDE=1 npx vitest run tests/{shared,server,client}/glow*.test.ts`; `LEO_GLOWSIDE=1 npm run build && LEO_GLOWSIDE=1 npx playwright test tests/e2e/glow*.spec.ts --trace off`.
+Evidence: screenshots `lens-shore`, `lens-midnight`, `light-plain|flower|warm`, `burrow-out`.
