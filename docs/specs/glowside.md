@@ -234,6 +234,7 @@ UX for a 5-year-old (no reading): one round button with an eye. Hold it: a circl
 - **Look:** a circle of 7 m on the ground around my hero shows the other side: glowing ground at home, the normal ground on Glowside. It is NOT a second picture of the world (one more render pass is too expensive): the ground shader already draws both sets of colours on either side of the flip wave, so the lens is that wave standing still at 7 m. The sea gets the same hole in its own shader, so at the shore the dry seabed shows through the water.
 - **What else is in the circle:** pearls and place things near my hero (they are drawn already on Glowside; at home only those within 7 m). A pearl seen this way can not be picked up: flip first.
 - **Use:** hold key 8 or the eye button; let go and it closes in 0.3 s. A tap on the button (touch, or a child who can not hold) keeps it open for 5 s. No fuel, no pause, works everywhere on the home planet, not in the tutorial, not while riding, not on Libi or Toy Moon.
+- **As built:** a short press of key 8 counts as a tap too; at least 1 s between two openings; the edge is a low curtain of light, because the plaza floor looks the same on both sides; under water the circle is measured on the surface of the sea, so the hole shows only the other seabed.
 - **Page only:** no message to the server, nothing paid, nothing saved. Other players do not see my circle.
 
 Acceptance criteria:
@@ -279,6 +280,6 @@ Telemetry (server only, counters): `glow_flower`, `glow_creature`. No text, no c
 Risks / safety notes: small things that fly can scare a child (criterion 10); red colours for warm light must not blink; the lens must not be the only way to find something (a child who can not hold a key).
 Out of scope: animals in the normal world changing because of Glowside, puzzles across the two sides, flipping anywhere (slice 4).
 Contract changes: 3a none. 3b: `pearl` grows into a kind + number (or one new message), `GLOW_ALLOWED`, `profile.glow` gets `flowers` and `seen`; `GAME_VERSION` only when the switch goes on.
-Files (one lane each): 3a `client/src/{glowside,worldView,main}.ts`, new `client/src/peekLens.ts`, `client/src/ui/glowside.*`; 3b new `shared/glowLife.ts`, `server/world/{glowside,calls}.ts`, new `client/src/{lifeBrain,glowLife}.ts`, `client/src/ui/glowFinds.*`, `science/claims.json`.
+Files (one lane each): 3a (built) `client/src/{glowside,glowPlaces,worldView,main,audio}.ts`, new `client/src/peekLens.ts`, `client/src/ui/{glowside.*,store.ts}`, `shared/glowFinds.ts`; 3b new `shared/glowLife.ts`, `server/world/{glowside,calls}.ts`, new `client/src/{lifeBrain,glowLife}.ts`, `client/src/ui/glowFinds.*`, `science/claims.json`.
 Verification: `LEO_GLOWSIDE=1 npx vitest run tests/{shared,server,client}/glow*.test.ts`; `LEO_GLOWSIDE=1 npm run build && LEO_GLOWSIDE=1 npx playwright test tests/e2e/glow*.spec.ts --trace off`.
 Evidence: screenshots `lens-shore`, `lens-midnight`, `light-plain|flower|warm`, `burrow-out`.
