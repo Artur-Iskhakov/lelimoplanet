@@ -12,11 +12,17 @@
 .glowbtn.small small { font-size: 14px; line-height: 1; }
 .glowbtn:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 .glowbtn:hover { box-shadow: 0 0 0 3px rgba(79, 240, 220, 0.45); }
-.glowbtn .key { position: absolute; left: -9px; top: -11px; box-sizing: border-box; min-width: 28px; height: 28px; padding: 0 6px; display: flex; align-items: center; justify-content: center; border-radius: 7px; border: 2px solid #1a2233; border-bottom-width: 5px; background: #f4f6fb; color: #1a2233; font: 800 17px/1 system-ui, sans-serif; }
-.glowbtn .key::before { content: attr(data-key); }
+:is(.glowbtn, .eyebtn) .key { position: absolute; left: -9px; top: -11px; box-sizing: border-box; min-width: 28px; height: 28px; padding: 0 6px; display: flex; align-items: center; justify-content: center; border-radius: 7px; border: 2px solid #1a2233; border-bottom-width: 5px; background: #f4f6fb; color: #1a2233; font: 800 17px/1 system-ui, sans-serif; }
+:is(.glowbtn, .eyebtn) .key::before { content: attr(data-key); }
+/* 👁 the eye: round, on the right over the fly and the shell, the same place on both sides; the key works when a hint card lies there */
+.eyebtn { position: fixed; right: 16px; bottom: 178px; z-index: 25; width: 72px; height: 72px; padding: 0; border-radius: 50%; border: 3px solid #4ff0dc; background: #141a30; display: grid; place-items: center; cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; }
+.eyebtn[aria-pressed="true"] { border-color: #ffe14f; box-shadow: 0 0 0 5px rgba(255, 225, 79, 0.35); }
+.eyebtn:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+@media (max-height: 660px) { .eyebtn { right: 100px; bottom: 16px; } body:has(.petdock) .eyebtn { bottom: 96px; } } /* the mission card comes down that far */
+body:has(#hintcard) .eyebtn { display: none; }
 .glowname { position: fixed; left: 50%; top: 62px; transform: translateX(-50%); z-index: 5; pointer-events: none; padding: 5px 16px 6px; border-radius: 14px; background: #141a30; color: #fff; text-align: center; }
 .glowname b { display: block; font-size: 18px; letter-spacing: 1px; }
 .glowname small { font-size: 14px; color: #dfe6ff; }
-body:has(#shop:not(.hidden), #trade:not(.hidden), #crewp:not(.hidden), #menu:not(.hidden)) :is(.glowdock, .glowname) { display: none; }
+body:has(#shop:not(.hidden), #trade:not(.hidden), #crewp:not(.hidden), #menu:not(.hidden)) :is(.glowdock, .glowname, .eyebtn) { display: none; }
 /* things of the normal side */
 body.glow :is(#abilities, #h-ready, #h-mission, #crosshair) { visibility: hidden; }

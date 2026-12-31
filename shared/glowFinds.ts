@@ -35,6 +35,8 @@ export function placeAt(x: number, z: number, max = PLACE_NEAR): GlowPlace | nul
   if (GLOWSIDE) for (const k of GLOW_PLACES) if (Math.hypot(PLACES[k].x - x, PLACES[k].z - z) <= max) return k;
   return null;
 }
+/** Could a circle of 7 m (the peek lens) show anything of a place from here? */
+export const nearAnyPlace = (x: number, z: number) => GLOW_PLACES.some(k => Math.hypot(PLACES[k].x - x, PLACES[k].z - z) < 32);
 /** Push a walker of radius r, whose feet are `up` metres above the ground, out of the solid things of the places (they are only on Glowside, so the page does it, not shared/world.ts). */
 export function outOfPlaces(x: number, z: number, r: number, up = 0): { x: number; z: number } {
   for (const k of GLOW_PLACES) for (const [dx, dz, sr, top] of PLACES[k].solid) {

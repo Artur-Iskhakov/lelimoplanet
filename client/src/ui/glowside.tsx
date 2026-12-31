@@ -6,25 +6,43 @@ import { FindsButton, PlaceCard } from './glowFinds';
 import { ui, useUI } from './store';
 
 export const GLOW_TEXT = {
-  flip: `Flip to ${GLOW_NAME}`, home: 'Go home', lighter: 'Lighter', on: 'On', off: 'Off', name: GLOW_NAME,
+  flip: `Flip to ${GLOW_NAME}`, home: 'Go home', lighter: 'Lighter', peek: 'Look through', on: 'On', off: 'Off', name: GLOW_NAME,
   /** the science label (science/claims.json `glowside-flip` is FICTION) */
   madeUp: 'Made up: nobody can flip a planet',
 };
 /** the key of "Lighter" (the mouse is locked while you play) */
 export const LIGHT_KEY = 'Digit6';
+/** the key of the eye: hold it and a circle at your feet shows the other side; a short press keeps it for 5 s */
+export const PEEK_KEY = 'Digit8';
 /** With the mouse locked Enter and Space belong to the game (talk, jump): they must not press a button that still has the focus. */
 const gameKeys = (e: KeyboardEvent) => { if (document.pointerLockElement && (e.key === 'Enter' || e.key === ' ')) e.preventDefault(); };
 export function setLighter(on: boolean) { ui.set({ glowLight: on }); try { localStorage.setItem('leo.glowLight', on ? '1' : '0'); } catch { /* private mode */ } }
 export const savedLighter = () => { try { return localStorage.getItem('leo.glowLight') === '1'; } catch { return false; } };
 
+/** 👁 The eye. A finger holds it or taps it; Enter and Space (and a screen reader) count as a tap. */
+function EyeButton() {
+  const on = useUI().glowPeek;
+  if (on === null) return null;
+  const up = () => { ui.peek(false); ui.onClose(); };
+  return (
+    <button type="button" id="h-peek" class="eyebtn" aria-label={GLOW_TEXT.peek} title={GLOW_TEXT.peek} aria-keyshortcuts="8" aria-pressed={on} onKeyDown={gameKeys} onContextMenu={e => e.preventDefault()}
+      onPointerDown={e => { if (e.button) return; e.currentTarget.setPointerCapture(e.pointerId); ui.peek(true); }} onPointerUp={up} onPointerCancel={() => ui.peek(false)}
+      onClick={e => { if (e.detail === 0) { ui.peek(true); up(); } }}>
+      <svg viewBox="0 0 48 48" width="44" height="44" aria-hidden="true"><path d="M3 24 Q24 4 45 24 Q24 44 3 24 Z" fill="#fff" stroke="#1a2233" stroke-width="2" /><circle cx="24" cy="24" r="9.5" fill={on ? '#8f6bff' : '#2f9fb0'} /><circle cx="24" cy="24" r="4.5" fill="#141a30" />{!on && <path d="M3 24 Q24 4 45 24 Z" fill="#8fa0c8" stroke="#1a2233" stroke-width="2" />}</svg>
+      <span class="key" aria-hidden="true" data-key="8" />
+    </button>
+  );
+}
+
 export function GlowHud() {
   const s = useUI();
-  if (!GLOWSIDE || !s.you || s.intro >= 0 || !(s.glow || s.atStone)) return null;
+  if (!GLOWSIDE || !s.you || s.intro >= 0 ) return null;
   const busy = s.glowOpen || s.shoreOpen || s.labOpen || s.libraryOpen || s.rulesOpen || s.journalOpen || s.clanOpen || s.toyGame || s.toyAlbum || s.toyMenu || s.progressOpen || s.newsOpen || s.grownupsOpen || s.deleteOpen;
   return (
     <>
       {s.glow && <div class="glowframe" aria-hidden="true" />}
-      {!busy && <div class="glowdock" data-testid="glowdock" data-side={s.glow ? 'glow' : 'home'}>
+      {!busy && <EyeButton />}
+      {!busy && (s.glow || s.atStone) && <div class="glowdock" data-testid="glowdock" data-side={s.glow ? 'glow' : 'home'}>
         <button type="button" id="h-flip" class="glowbtn" onKeyDown={gameKeys} aria-keyshortcuts="E" onClick={() => { ui.flip(); ui.onClose(); }}>
           {s.glow
             ? <svg viewBox="0 0 48 48" width="44" height="44" aria-hidden="true"><path d="M24 6 L43 23 H38 V41 H28 V30 H20 V41 H10 V23 H5 Z" fill="#ffd98a" stroke="#1a2233" stroke-width="2" stroke-linejoin="round" /></svg>

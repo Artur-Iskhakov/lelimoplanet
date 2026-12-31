@@ -65,9 +65,9 @@ import { FLY_DANCE_NEAR_M, packPet } from '../../shared/flypet';
 import { quietRandom } from './quietRandom';
 import { SAY, SAY_BY_ID, SAY_KEYS, sayForKey, type SayId } from '../../shared/chat';
 import { FLIP_STONES, GLOWSIDE, GLOW_NAME, GlowView, glowMapColor, stoneAt } from './glowside';
-import { LIGHT_KEY, savedLighter, setLighter } from './ui/glowside';
+import { LIGHT_KEY, PEEK_KEY, savedLighter, setLighter } from './ui/glowside';
 import { FINDS_KEY, PLACE_TEXT, closeFinds, openFinds, toggleFinds } from './ui/glowFinds';
-import { GLOW_PLACES, PLACES, PLACE_NEAR, foundAt, outOfPlaces, placeAt } from '../../shared/glowFinds';
+import { GLOW_PLACES, PLACES, PLACE_NEAR, foundAt, nearAnyPlace, outOfPlaces, placeAt } from '../../shared/glowFinds';
 import { PearlSender } from './placeBrain';
 // first hour (docs/specs/first-hour.md, lane B): hit arrow, bag marker, Peaceful mode, calmer HUD
 import { isNewScout } from '../../shared/missions';
@@ -127,6 +127,9 @@ function setGlow(on: boolean, instant = false) {
 /** E and the big button: to the other side. Not in the first second after a flip (a double press would turn the picture back halfway); the server never refuses "home". */
 function flipOver() { if (performance.now() - flippedAt > 1000) net?.send({ t: 'flip', to: ui.state.glow ? 0 : 1 }); }
 ui.flip = flipOver;
+ui.peek = down => { const now = performance.now() / 1000; if (down) glowView?.lens.press(now); else glowView?.lens.release(now); };
+/** 👁 the peek lens works everywhere on the home planet, on both sides, while my hero walks or swims */
+const peekHere = () => inGame && me.life === LifeState.Alive && ui.state.tutorial < 0 && ui.state.intro < 0 && !base.active && !me.driving && !riding && !onNova(me.x) && !onToy(me.x, me.z) && !panelOpen();
 const pearlSender = new PearlSender(), glowHero = { x: 0, z: 0, ground: true, speed: 0 };
 const GO_HOME = 'Go home first (E): that is on the other side.';
 addDeposits(engine.scene);
@@ -1386,6 +1389,7 @@ window.addEventListener('keydown', e => {
       keys.add(e.code); return;
     }
     if (e.code === LIGHT_KEY && ui.state.glow) setLighter(!ui.state.glowLight); // 🌗
+    if (e.code === PEEK_KEY && GLOWSIDE) ui.peek(true); // 👁 hold it to look through
     if (e.code === FINDS_KEY && GLOWSIDE) { toggleFinds(); keys.clear(); return; } // 🌗 the page of finds
     if (e.code === PET_KEY) petToggle(); // 🪰 send my fly home / call it
     if (e.code === PET_TRICK_KEY) petTrick(); // 🪰 Moonwalk (level 2)
@@ -1408,8 +1412,8 @@ window.addEventListener('keydown', e => {
   }
   keys.add(e.code);
 });
-window.addEventListener('keyup', e => { keys.delete(e.code); if (e.code === 'Tab') $('board').classList.add('hidden'); });
-window.addEventListener('blur', () => keys.clear());
+window.addEventListener('keyup', e => { keys.delete(e.code); if (e.code === PEEK_KEY) ui.peek(false); if (e.code === 'Tab') $('board').classList.add('hidden'); });
+window.addEventListener('blur', () => { keys.clear(); ui.peek(false); });
 engine.renderer.domElement.addEventListener('mousedown', e => {
   if (!inGame || panelOpen() || ui.state.intro >= 0) return; // no zap under the opening story
   if (document.pointerLockElement !== engine.renderer.domElement) { lock(); return; }
@@ -1718,6 +1722,7 @@ function loadInterior() {
     if (perfHud) perfTargets.push({ renderer: engine.renderer, scene: built.scene });
   }).catch(e => { console.error('Institute interior failed to load; the hub stays over the plaza', e); setTimeout(() => { interiorLoading = false; }, 10_000); });
 }
+let lensWas = false;
 /** 🌗 the room and the plaza never swap in one hard cut: a short soft fade covers the change */
 let lastView = '';
 function fadeView(view: string) {
@@ -1738,10 +1743,13 @@ function frame(ts?: number) {
   world.update(t, dt);
   if (glowView) {
     glowView.lighter = ui.state.glowLight;
-    glowView.update(t, dt, engine.camera, world.water, env.dayFactor);
+    const peekOk = peekHere();
+    glowView.update(t, dt, engine.camera, world.water, env.dayFactor, me, peekOk);
+    if (glowView.lens.open !== lensWas) { lensWas = glowView.lens.open; if (lensWas) sfx.peek(); }
+    const eye = peekOk ? glowView.lens.open : null; if (eye !== ui.state.glowPeek) ui.set({ glowPeek: eye });
     world.lava.visible = glowView.wave.k < 0.5;
     const there = ui.state.glow && inGame;
-    const pearl = glowView.places.update(t, dt, glowView.wave.k > 0, there ? Object.assign(glowHero, { x: me.x, z: me.z, ground: me.onGround, speed: Math.hypot(me.vx, me.vz) }) : null, you?.glow?.pearls ?? []);
+    const pearl = glowView.places.update(t, dt, glowView.wave.k > 0, glowView.lens.a > 0 && nearAnyPlace(me.x, me.z), there ? Object.assign(glowHero, { x: me.x, z: me.z, ground: me.onGround, speed: Math.hypot(me.vx, me.vz) }) : null, you?.glow?.pearls ?? []);
     if (pearlSender.offer(pearl, performance.now())) net?.send({ t: 'pearl', i: pearl });
     const near = there ? placeAt(me.x, me.z, ui.state.glowPlace ? PLACE_NEAR + 2 : PLACE_NEAR) : null; // 2 m more to leave than to come: the card never flickers
     if (near !== ui.state.glowPlace) ui.set({ glowPlace: near });

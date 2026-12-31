@@ -72,6 +72,8 @@ export interface UIState {
   /** 🐚 the Shore page, and the newest thing found on Tide Shore (its picture flies into the shell button; n = a counter) */
   /** 🌗 I am on the other side · the "Lighter" button · I stand at a flip stone */
   glow: boolean; glowLight: boolean; atStone: boolean;
+  /** 👁 the peek lens: null = not here, false = shut, true = open */
+  glowPeek: boolean | null;
   /** 🌗 the page of finds · the place I stand at */
   glowOpen: boolean; glowPlace: import('../../../shared/glowFinds').GlowPlace | null;
   shoreOpen: boolean;
@@ -80,7 +82,7 @@ export interface UIState {
 
 const listeners = new Set<() => void>();
 export const ui = {
-  state: { you: null, labOpen: false, labPage: null, libraryOpen: false, task: null, taskOffer: null, result: null, library: null, lab: null, node: null, rulesOpen: false, journalOpen: false, clans: [], rels: [], offers: [], race: [], clanOpen: false, board: [], myName: '', stepHint: null, hint: null, tutorial: -1, tutCoins: 0, intro: -1, introSound: false, toyGame: null, toyRound: null, toyResult: null, toyAlbum: false, toyMenu: false, call: null, progressOpen: false, newsOpen: false, grownupsOpen: false, deleteOpen: false, deleteMsg: '', deleteBusy: false, arcade: null, arcadeOn: false, progress: null, glow: false, glowLight: false, atStone: false, glowOpen: false, glowPlace: null, shoreOpen: false, shoreNew: null } as UIState,
+  state: { you: null, labOpen: false, labPage: null, libraryOpen: false, task: null, taskOffer: null, result: null, library: null, lab: null, node: null, rulesOpen: false, journalOpen: false, clans: [], rels: [], offers: [], race: [], clanOpen: false, board: [], myName: '', stepHint: null, hint: null, tutorial: -1, tutCoins: 0, intro: -1, introSound: false, toyGame: null, toyRound: null, toyResult: null, toyAlbum: false, toyMenu: false, call: null, progressOpen: false, newsOpen: false, grownupsOpen: false, deleteOpen: false, deleteMsg: '', deleteBusy: false, arcade: null, arcadeOn: false, progress: null, glow: false, glowLight: false, atStone: false, glowPeek: null, glowOpen: false, glowPlace: null, shoreOpen: false, shoreNew: null } as UIState,
   send: (_m: ClientMsg) => {},
   /** Called when a panel closes (to lock the mouse again etc.). */
   onClose: () => {},
@@ -88,6 +90,8 @@ export const ui = {
   buildNow: (_node: string) => {},
   /** 🌗 Flip to the other side or go home (set by main.ts). */
   flip: () => {},
+  /** 👁 The eye button or its key goes down (true) or up (set by main.ts). */
+  peek: (_down: boolean) => {},
   set(patch: Partial<UIState>) { this.state = { ...this.state, ...patch }; for (const l of listeners) l(); },
 };
 

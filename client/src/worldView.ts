@@ -1,6 +1,6 @@
 import { disposeTree } from './dispose';
 import { NEW_LANDS, ShoreView, shoreGround } from './shore';
-import { GLOWSIDE, GLOW_GROUND } from './glowside';
+import { GLOWSIDE, GLOW_GROUND, lensSea } from './glowside';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
@@ -526,6 +526,7 @@ export class WorldView {
       color: 0x1d6f8a, transparent: true, opacity: 0.84, roughness: 0.04, metalness: 0.0,
       normalMap: this.waterNormal, normalScale: new THREE.Vector2(0.28, 0.28), envMapIntensity: 1.4, specularIntensity: 1, ior: 1.33,
     }));
+    if (GLOWSIDE) lensSea(this.water.material as THREE.Material);
     this.water.rotation.x = -Math.PI / 2;
     this.water.receiveShadow = true;
     return this.water;

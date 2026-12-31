@@ -11,23 +11,36 @@ import type { Engine } from './engine';
 import { FlipWave } from './flipWave';
 import { GlowPlaces } from './glowPlaces';
 import { makeLabel } from './models';
+import { LENS_AT, LENS_R, PeekLens } from './peekLens';
 
 export { FLIP_REACH, FLIP_STONES, GLOWSIDE, GLOW_NAME, stoneAt } from '../../shared/glowside';
 
-/** softness of the edge of the wave (m) */
-const EDGE = 16;
+/** softness of the edge of the wave and of the peek lens (m) */
+const EDGE = 16, LENS_EDGE = 1.2;
 
 /** x, z of the middle of the wave · radius · 1 = Glowside grows inside it, 0 = the normal side does. And how strong the whole recolour is. */
 const uWave = { value: new THREE.Vector4(0, 0, 1e5, 1) }, uAmount = { value: 0 };
+/** softness of the edge (m) · how strong the inside of the circle is (1, less while the lens fades in Calm) · the same for the hole in the sea (0 = no hole) */
+const uLens = { value: new THREE.Vector3(EDGE, 1, 0) };
+
+/** 👁 The sea gets a hole where the peek lens is, so the dry seabed shows through (worldView.ts, only when the switch is on). */
+export function lensSea(mat: THREE.Material) {
+  mat.onBeforeCompile = sh => {
+    sh.uniforms.uWave = uWave; sh.uniforms.uLens = uLens;
+    sh.vertexShader = 'varying vec3 vWp;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vWp = (modelMatrix * vec4(position, 1.0)).xyz;');
+    sh.fragmentShader = 'uniform vec4 uWave;\nuniform vec3 uLens;\nvarying vec3 vWp;\n' + sh.fragmentShader.replace('#include <color_fragment>',
+      '#include <color_fragment>\n diffuseColor.a *= 1.0 - uLens.z * (1.0 - smoothstep(uWave.z - uLens.x, uWave.z, distance(vWp.xz, uWave.xy)));');
+  };
+}
 
 /** The second set of colours of the ground: worldView.ts puts this into its terrain shader (only when the switch is on).
  *  Look: dark violet land and a blue seabed, with the lines that a tide leaves in the sand, shining. */
 export const GLOW_GROUND = {
-  uniforms(sh: { uniforms: Record<string, THREE.IUniform> }) { sh.uniforms.uWave = uWave; sh.uniforms.uAmount = uAmount; },
-  head: 'uniform vec4 uWave;\nuniform float uAmount;\n',
+  uniforms(sh: { uniforms: Record<string, THREE.IUniform> }) { sh.uniforms.uWave = uWave; sh.uniforms.uAmount = uAmount; sh.uniforms.uLens = uLens; },
+  head: 'uniform vec4 uWave;\nuniform float uAmount;\nuniform vec3 uLens;\n' + LENS_AT,
   body: `
   if (uAmount > 0.001) {
-    float gd = 1.0 - smoothstep(uWave.z - ${EDGE}.0, uWave.z, distance(vWp.xz, uWave.xy));
+    float gd = uLens.y * (1.0 - smoothstep(uWave.z - uLens.x, uWave.z, distance(lensAt(vWp, uLens.z), uWave.xy)));
     float gk = mix(1.0 - gd, gd, uWave.w) * uAmount;
     if (gk > 0.001) {
       float h = vWp.y, n = ln(vWp.xz * 0.07) * 0.6 + ln(vWp.xz * 0.23) * 0.4;
@@ -64,6 +77,9 @@ interface Friend { mesh: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>;
 
 export class GlowView {
   readonly wave = new FlipWave();
+  /** 👁 the peek lens: the same wave standing still at 7 m around my hero */
+  readonly lens = new PeekLens();
+  private lensDrawn = false;
   /** the six places on the dry seabed (slice 2b) */
   readonly places: GlowPlaces;
   /** the "Lighter" button; `light` follows it in half a second, so tapping it fast never flickers */
@@ -101,18 +117,18 @@ export class GlowView {
     const n = FLIP_STONES.length;
     const stones = new THREE.InstancedMesh(base, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, emissive: 0x22304a, emissiveIntensity: 0.8 }), n);
     this.gems = new THREE.InstancedMesh(new THREE.OctahedronGeometry(0.55), new THREE.MeshStandardMaterial({ color: TEAL, emissive: TEAL, emissiveIntensity: 0.9, roughness: 0.25 }), n);
-    const beam = new THREE.CylinderGeometry(0.5, 0.9, 1, 16, 1, true).translate(0, 0.5, 0);
+    const beam = new THREE.CylinderGeometry(0.5, 0.9, 1, 40, 1, true).translate(0, 0.5, 0);
     this.beams = new THREE.InstancedMesh(beam, new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, fog: false,
-      vertexShader: 'varying float vH; varying vec3 vC; void main(){ vH = position.y; vC = instanceColor; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0); }',
+      vertexShader: 'varying float vH; varying vec3 vC; void main(){ vH = position.y; vC = instanceColor; vec3 p = position; if (length(instanceMatrix[0].xyz) > 4.0) p.xz *= 0.9 / mix(0.9, 0.5, p.y); /* the edge of the lens stands straight */ gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(p, 1.0); }',
       fragmentShader: 'varying float vH; varying vec3 vC; void main(){ gl_FragColor = vec4(vC, 0.30 * pow(1.0 - vH, 1.6)); }',
-    }), n + 1 + GLOW_PLACES.length);
+    }), n + 2 + GLOW_PLACES.length); // the last one is the low curtain of light at the edge of the peek lens
     FLIP_STONES.forEach((s, i) => {
       const y = heightAt(s.x, s.z);
       stones.setMatrixAt(i, this.m4.makeTranslation(s.x, y + 0.02, s.z));
       this.beams.setMatrixAt(i, this.m4.compose(this.pos.set(s.x, y, s.z), this.q.identity(), this.s.set(1, 26, 1))); this.beams.setColorAt(i, new THREE.Color(TEAL));
     });
-    this.beams.setColorAt(n, new THREE.Color(GOLD)); GLOW_PLACES.forEach((_, i) => { this.beams.setColorAt(n + 1 + i, new THREE.Color(PLACE)); }); this.home(0);
+    this.beams.setColorAt(n, new THREE.Color(GOLD)); GLOW_PLACES.forEach((_, i) => { this.beams.setColorAt(n + 1 + i, new THREE.Color(PLACE)); }); this.rim(0, 0, 0, 0); this.home(0);
     stones.castShadow = this.gems.castShadow = stones.receiveShadow = true;
     for (const m of [stones, this.gems, this.beams]) { m.frustumCulled = false; scene.add(m); }
     this.warm = this.friend(0x38e0ff, 'x'); // one hidden friend is drawn in the first frames, so the first real one compiles nothing
@@ -125,20 +141,37 @@ export class GlowView {
     this.beams.setMatrixAt(FLIP_STONES.length, this.m4.compose(this.pos.set(0, 2, 0), this.q.identity(), this.s.set(3.2 * k + 1e-4, 90 * k + 1e-4, 3.2 * k + 1e-4))); this.beams.instanceMatrix.needsUpdate = true;
   }
 
+  /** 👁 The edge of the lens: a knee-high curtain of light (seen on the plaza floor too, which looks the same on both sides). */
+  private rim(x: number, z: number, r: number, k: number) {
+    const i = FLIP_STONES.length + 1 + GLOW_PLACES.length, s = Math.max(1e-4, r / 0.9);
+    this.beams.setMatrixAt(i, this.m4.compose(this.pos.set(x, Math.max(heightAt(x, z), this.wave.on ? -99 : 0) - 0.4, z), this.q.identity(), this.s.set(s, r > 0 ? 1.3 : 1e-4, s)));
+    this.beams.setColorAt(i, this.rimC.set(this.wave.on ? GOLD : TEAL).multiplyScalar(k));
+    this.beams.instanceMatrix.needsUpdate = this.beams.instanceColor!.needsUpdate = true;
+  }
+  private rimC = new THREE.Color();
+
   /** The player is on the other side now (the server said so); the wave starts at their feet. */
   flip(on: boolean, x: number, z: number, instant = false) {
+    this.lens.cut();
     this.wave.start(on, instant);
     uWave.value.set(x, z, 0, on ? 1 : 0);
   }
 
-  /** Every frame, before Env.update (which asks `mood`). */
-  update(t: number, dt: number, cam: THREE.Camera, sea: THREE.Object3D, day: number) {
+  /** Every frame, before Env.update (which asks `mood`). `me` = my hero, `peek` = the lens may be open here. */
+  update(t: number, dt: number, cam: THREE.Camera, sea: THREE.Object3D, day: number, me: { x: number; z: number }, peek: boolean) {
     const w = this.wave, before = w.k;
     w.step(dt);
     this.light += Math.max(-dt * 2, Math.min(dt * 2, (this.lighter ? 1 : 0) - this.light));
     // Calm: one even cross-fade instead of the wave
     if (w.moving && !isCalm()) { uAmount.value = 1; uWave.value.z = w.radius; uWave.value.w = w.on ? 1 : 0; }
     else { uAmount.value = w.k; uWave.value.z = 1e5; uWave.value.w = 1; }
+    // 👁 the lens: the circle grows in 0.3 s; in Calm it has its full size at once and fades in evenly
+    const l = this.lens; l.step(dt, performance.now() / 1000, peek && !w.moving);
+    const e = l.a * l.a * (3 - 2 * l.a), r = isCalm() ? LENS_R : LENS_R * e, s = isCalm() ? e : 1;
+    if (l.a > 0) { uAmount.value = 1; uWave.value.set(me.x, me.z, r, w.on ? 0 : 1); uLens.value.set(LENS_EDGE, s, w.on ? 0 : s); this.rim(me.x, me.z, r, s); }
+    else { uLens.value.set(EDGE, 1, 0); if (this.lensDrawn) this.rim(0, 0, 0, 0); }
+    this.lensDrawn = l.a > 0;
+    this.places.clip(me.x, me.z, w.k > 0 ? 1e5 : r, w.k > 0 ? 1 : s);
     sea.position.y = -8.5 * w.k; sea.visible = w.k < 0.999;
     if (before !== w.k || this.frames < 2) this.home(w.k);
     const first = ++this.frames < 4; // the first frames draw everything once (invisible): the shaders are ready before the first flip
