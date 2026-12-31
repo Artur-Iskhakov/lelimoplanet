@@ -29,6 +29,7 @@ import { arcadeMethods } from './world/arcade';
 import { neuroMethods } from './world/neuro';
 import { flyPetMethods } from './world/flypet';
 import { flyView } from '../shared/flypet';
+import { NEW_LANDS, TIDE_BIOME, emptyShore } from '../shared/shore';
 import { dangerMethods } from './world/danger';
 import { ZONE_COIN_VALUE } from '../shared/danger';
 import { effectiveStreak, WEEK_TASKS, weekKey } from '../shared/progress';
@@ -204,6 +205,7 @@ export class World {
       week: { count: p.profile.mollyWeek?.week === weekKey() ? p.profile.mollyWeek.count : 0, need: WEEK_TASKS, streak: effectiveStreak(p.profile.mollyWeek) },
       gearTuned: Object.fromEntries(Object.entries(p.profile.gearTuned ?? {}).filter(([, u]) => (u ?? 0) > Date.now()).map(([k, u]) => [k, Math.round(((u ?? 0) - Date.now()) / 1000)])),
       pet: flyView(p.profile.flyPet),
+      shore: NEW_LANDS ? { ...(p.profile.shore ?? emptyShore()), visited: p.profile.biomes.includes(TIDE_BIOME) } : undefined,
       team: this.team ? { title: this.team.def.title, goal: this.team.def.goal, prog: this.team.prog, count: this.team.def.count, reward: this.team.def.reward, secsLeft: Math.max(0, Math.round(this.team.endsAt - t)) } : null,
     };
   }
@@ -252,7 +254,7 @@ export class World {
     this.players.set(p.id, p);
     if (this.nextMeteorAt === Infinity) this.nextMeteorAt = this.time + Number(process.env.LEO_FIRST_METEOR ?? 75); // first meteor ~1 min after someone arrives
     this.send(p, { t: 'welcome', id: p.id, session, you: this.you(p), spawn: [s.x, s.y, s.z], phase: this.phase, weather: this.weather,
-      mods: this.save.data.modules.map(m => this.modSnap(m)), ready: this.readyFor(p),
+      mods: this.save.data.modules.map(m => this.modSnap(m)), ready: this.readyFor(p), newLands: NEW_LANDS || undefined,
       items: [...this.items.values()].map(it => [it.id, it.kind, r2(it.x), r2(it.y), r2(it.z), it.value] as ItemSnap) });
     const m = currentMission(p.profile.mission);
     this.send(p, { t: 'radio', title: m.title, text: m.radio, goal: m.goal });
