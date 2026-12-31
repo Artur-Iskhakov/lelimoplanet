@@ -32,7 +32,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #05070f; col
 /* the form scrolls, the LAND button below it never does: it is on the screen at any height */
 .login-card { width: min(516px, calc(100vw - 32px)); max-height: calc(100vh - 32px); display: flex; flex-direction: column; border-radius: 6px;
   background: var(--glass-strong); border: 1px solid var(--line); border-left: 3px solid var(--cyan); box-shadow: 0 30px 80px rgba(0, 0, 0, 0.5); }
-.login-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 18px 24px 10px; scrollbar-color: var(--cyan) transparent; scrollbar-width: thin; }
+.login-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 18px 24px 10px; scrollbar-color: var(--cyan) rgba(255, 255, 255, 0.1); scrollbar-width: thin; scrollbar-gutter: stable; }
 .login-foot { flex: none; padding: 0 24px 16px; border-top: 1px solid var(--line); }
 .login-foot .big { margin-top: 0; min-height: 52px; font-size: 19px; }
 .login-foot .err { margin: 5px 0; }
@@ -225,6 +225,8 @@ button { font: inherit; cursor: pointer; }
 .hint { font-size: 14px; color: var(--dim); margin: 12px 0 0; text-align: center; }
 .offer { position: fixed; left: 50%; bottom: 120px; transform: translateX(-50%); z-index: 30; width: min(440px, 90vw); padding: 14px 18px; border-radius: 4px; border-top: 2px solid var(--gold); font-size: 18px; text-align: center; }
 .offer .big { margin-top: 8px; }
+/* the phrase grid (Enter) fills the bottom of the screen: the trade offer moves up, so neither covers the other */
+body:has(#say:not(.hidden)) .offer { bottom: auto; top: 96px; }
 
 .cdesc { color: var(--dim); font-size: 16px; margin: 0 0 12px; }
 .fbar { position: relative; height: 10px; background: linear-gradient(90deg, rgba(255,79,106,0.25), rgba(255,255,255,0.08) 50%, rgba(92,255,157,0.25)); border-radius: 2px; overflow: hidden; }
@@ -405,7 +407,7 @@ canvas.sim { width: 100%; border-radius: 6px; border: 1px solid var(--line); dis
 .choice:hover { border-color: var(--cyan); }
 .tiles { display: flex; gap: 16px; margin: 10px 0; }
 .tilebox { padding: 10px 14px; border-radius: 6px; border: 1px solid var(--line); text-align: center; }
-.tilebox .tl { color: var(--dim); margin-bottom: 6px; }
+.tilebox .tilelabel { color: var(--dim); margin-bottom: 6px; }
 .tile { display: inline-flex; align-items: center; gap: 6px; }
 .tile b { min-width: 30px; text-align: center; font-size: 24px; color: var(--gold); }
 .equation { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin: 12px 0; font-size: 22px; }
@@ -583,6 +585,7 @@ body:has(#shop:not(.hidden)) #tutorial, body:has(#menu:not(.hidden)) #tutorial {
 .toy-say { font-size: 22px; font-weight: 700; margin: 12px 0 6px; }
 .toy-pic { min-height: 150px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; }
 .toy-big { font-size: 64px; line-height: 1.15; letter-spacing: 4px; word-break: break-all; }
+.toy-big.long { font-size: 44px; } /* 7 to 9 lights and the ? stay in one row, away from the answers */
 .toy-huge { font-size: 120px; line-height: 1.1; }
 .toy-small { font-size: 34px; }
 .toy-hole { font-size: 72px; filter: grayscale(1) brightness(0.35); opacity: 0.55; border: 5px dashed #b48cff; border-radius: 24px; padding: 4px 18px; }

@@ -5,6 +5,7 @@ import { MODULE_BY_ID, POWER_RANGE, greenhouseGrowth, hpOf, isBroken, maxHpOf, r
 import { tuneTask, TUNE_MINUTES } from '../../shared/learning/tune';
 import type { Level, Task } from '../../shared/learning/types';
 import { LifeState } from '../../shared/protocol';
+import { rocketLevel } from '../../shared/levels';
 import { toView } from '../../shared/learning/tasks';
 import { onToy } from '../../shared/toymoon';
 import { DAY_SECONDS } from '../../shared/config';
@@ -56,7 +57,7 @@ function tickCalls(this: World) {
       const mods = this.dayPower().filter(m => tf(m.owner) === k && !isBroken(m));
       const g = mods.find(m => m.type === 'greenhouse' && m.powered && near(m, 18) && (m.tunedUntil ?? 0) < now && greenhouseGrowth(m, mods).growth < 1);
       if (g) {
-        const task = tuneTask(g, mods, L.level as Level, { ice: 0 });
+        const task = tuneTask(g, mods, L.level as Level, { ice: 0, oxygenGoal: rocketLevel(this.teamState(k).level).oxygenPoints });
         if (task) { this.offerCall(p, 'greenhouse', { ...task, prompt: task.prompt.replace('🔧 TUNE YOUR GREENHOUSE', '📻 YOUR GREENHOUSE IS SLOW'), gen: 'call-greenhouse' }, g.id, '🌱 Your greenhouse grows slowly', 'Molly sees a problem with your greenhouse. Find what limits it — and she tunes it for you (+25% coins for 30 min).'); continue; }
       }
     }

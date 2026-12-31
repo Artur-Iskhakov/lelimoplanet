@@ -74,12 +74,12 @@ export class World {
   nextWeatherAt = rand(120, 240);
   nextMeteorAt = Infinity;
   meteor: { x: number; z: number; at: number } | null = null;
-  team: { def: TeamQuestDef; prog: number; who: Set<number>; endsAt: number } | null = null;
+  team: { def: TeamQuestDef; prog: number; /** lower-case names (a reload keeps them) */ who: Set<string>; endsAt: number } | null = null;
   nextTeamAt = 20;
   nextEruptAt = Number(process.env.LEO_ERUPT_AT ?? rand(120, 200));
   bombs: { x: number; z: number; at: number }[] = [];
   nextBossAt = Number(process.env.LEO_BOSS_AT ?? 600);
-  boss: { bot: Bot | null; x: number; z: number; arriveAt: number; leaveAt: number; nextRain: number; nextSummon: number; hurtBy: Set<number> } | null = null;
+  boss: { bot: Bot | null; x: number; z: number; arriveAt: number; leaveAt: number; nextRain: number; nextSummon: number } | null = null;
 
   /** 🚀 each team's readiness (team = clan, or 'free' for players without a clan) and its last landing (ms) */
   readyByTeam = new Map<string, ReadyView>();

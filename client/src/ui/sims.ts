@@ -1,5 +1,6 @@
 // Interactive science pictures for lessons and tasks, drawn on a 2D canvas.
 // reveal = false hides the outcome (used while a task is being answered); true shows what happens.
+import { cannonHit, cannonRange, domeVolume, heatIce, heatSteps } from '../../../shared/learning/physics';
 import type { SimId } from '../../../shared/learning/types';
 
 export interface SimState { sim: SimId; params: Record<string, number>; value: number; extra?: Record<string, number>; reveal: boolean; unit?: string; t: number }
@@ -104,16 +105,12 @@ function growth(x: CanvasRenderingContext2D, W: number, H: number, s: SimState) 
   if (s.reveal) text(x, `growth = smallest = ${g}`, 16, H - 18, C.green, 15);
 }
 
-// 🔥 thermometer + ice block. Cadet: value = degrees added. Engineer/Scientist: value = energy (kJ).
+// 🔥 thermometer + ice block. Cadet (unit °C): value = heat steps, one step warms the ice by 1 °C. Engineer/Scientist: value = energy (kJ).
+// The ice never gets warmer than 0 °C before it has all melted (shared/learning/physics.ts).
 function thermo(x: CanvasRenderingContext2D, W: number, H: number, s: SimState) {
   const start = s.params.start, m = s.params.mass || 1;
-  let temp: number, melted = 0;
-  if (s.unit === '°C' || s.unit === undefined) temp = start + s.value;
-  else {
-    const warm = m * 2.1 * -start; const e = s.value;
-    if (e <= warm) temp = start + e / (m * 2.1);
-    else { temp = 0; melted = Math.min(1, (e - warm) / (m * 334)); }
-  }
+  const steps = s.unit === '°C' || s.unit === undefined;
+  const { temp, melted } = heatIce(start, m, steps ? heatSteps(m, s.value) : s.value);
   const shownTemp = s.reveal ? temp : start;
   // thermometer
   const tx = 40, top = 20, bot = H - 30, t2y = (t: number) => bot - ((t + 30) / 60) * (bot - top);
@@ -122,10 +119,12 @@ function thermo(x: CanvasRenderingContext2D, W: number, H: number, s: SimState) 
   for (let t = -30; t <= 30; t += 10) { x.strokeStyle = C.dim; x.beginPath(); x.moveTo(tx + 10, t2y(t)); x.lineTo(tx + 18, t2y(t)); x.stroke(); text(x, `${t}°`, tx + 22, t2y(t), t === 0 ? C.gold : C.dim, 12); }
   // ice block
   const iw = 120 * (1 - (s.reveal ? melted : 0)), ix = W / 2 - 10;
-  x.fillStyle = 'rgba(160,220,255,0.85)'; rr(x, ix, H / 2 - 40, Math.max(6, iw), 70, 8); x.fill();
+  if (iw > 0) { x.fillStyle = 'rgba(160,220,255,0.85)'; rr(x, ix, H / 2 - 40, Math.max(6, iw), 70, Math.min(8, Math.max(6, iw) / 2)); x.fill(); } // no ice left once it has all melted
   if (s.reveal && melted > 0) { x.fillStyle = 'rgba(56,140,255,0.6)'; x.fillRect(ix - 10, H / 2 + 30, 140 * melted + 10, 10); }
   text(x, `${m} kg ice at ${start} °C`, ix, H / 2 - 54, C.ink, 14);
-  if (s.reveal) text(x, melted >= 1 ? `all melted — water at 0 °C` : melted > 0 ? `0 °C, ${Math.round(melted * 100)}% melted` : `now ${Math.round(temp * 10) / 10} °C`, ix, H - 18, temp >= 0 ? C.green : C.cyan, 15);
+  const pct = Math.floor(melted * 100), deg = Math.round(temp * 10) / 10;
+  if (s.reveal && !steps) text(x, `heater: ${s.value} kJ`, ix, 16, C.gold, 14);
+  if (s.reveal) text(x, melted >= 1 ? (deg > 0 ? `all melted — the water warms to ${deg} °C` : 'all melted — water at 0 °C') : melted > 0 ? `stays at 0 °C — ${pct < 1 ? 'starts to melt' : `${pct}% melted`}` : temp >= 0 ? '0 °C — the melting point!' : `now ${deg} °C`, ix, H - 18, temp >= 0 ? C.green : C.cyan, 15);
   else text(x, `heater: ${s.value} ${s.unit ?? ''}`, ix, H - 18, C.gold, 15);
 }
 
@@ -136,7 +135,7 @@ function area(x: CanvasRenderingContext2D, W: number, H: number, s: SimState) {
     x.strokeStyle = C.cyan; x.lineWidth = 2; x.beginPath(); x.arc(cx, cy, r * scale, Math.PI, 0); x.stroke(); x.lineWidth = 1;
     x.strokeStyle = C.dim; x.beginPath(); x.moveTo(cx - r * scale - 10, cy); x.lineTo(cx + r * scale + 10, cy); x.stroke();
     text(x, `r = ${r} m`, cx + 6, cy - 10, C.gold, 14);
-    if (s.reveal) { const v = (2 / 3) * Math.PI * r ** 3; text(x, `V ≈ ${Math.round(v)} m³ (need ${s.params.need})`, 16, 18, v >= s.params.need ? C.green : C.red, 15); }
+    if (s.reveal) { const v = domeVolume(r); text(x, `V = ⅔ × π × ${r}³ ≈ ${Math.round(v)} m³ (need ${s.params.need})`, 16, 18, v >= s.params.need ? C.green : C.red, 15); }
     return;
   }
   const w = s.params.width ?? s.extra?.width ?? 3, l = Math.round(s.value);
@@ -194,7 +193,7 @@ function bolt(x: CanvasRenderingContext2D, W: number, H: number, s: SimState) {
 function cannon(x: CanvasRenderingContext2D, W: number, H: number, s: SimState) {
   const v = s.params.speed, g = s.params.g, target = s.params.target;
   const th = (s.value * Math.PI) / 180;
-  const range = (v * v * Math.sin(2 * th)) / g, maxR = (v * v) / g;
+  const range = cannonRange(v, g, s.value), maxR = (v * v) / g;
   const scale = (W - 60) / (maxR * 1.05), ox = 30, oy = H - 24;
   x.strokeStyle = C.dim; x.beginPath(); x.moveTo(0, oy); x.lineTo(W, oy); x.stroke();
   // target flag
@@ -210,7 +209,7 @@ function cannon(x: CanvasRenderingContext2D, W: number, H: number, s: SimState) 
     x.strokeStyle = C.gold; x.setLineDash([4, 4]); x.beginPath();
     for (let i = 0; i <= 60 * k; i++) { const t = (T * i) / 60; const px = ox + v * Math.cos(th) * t * scale, py = oy - (v * Math.sin(th) * t - 0.5 * g * t * t) * scale; if (i === 0) x.moveTo(px, py); else x.lineTo(px, py); }
     x.stroke(); x.setLineDash([]);
-    const hit = Math.abs(range - target) <= Math.max(1.5, target * 0.03);
+    const hit = cannonHit({ speed: v, g, target }, s.value);
     text(x, `lands at ${Math.round(range * 10) / 10} m ${hit ? '✔ HIT' : '✘ miss'}`, W - 16, 16, hit ? C.green : C.red, 15, 'right');
   }
 }
@@ -437,8 +436,13 @@ export function lessonSlider(sim: SimId, p: Record<string, number>): { key: stri
     case 'circuit': return { key: 'panels', label: 'Solar panels', min: 0, max: Math.max(8, Math.ceil((p.machines * p.need) / p.perPanel) + 3), step: 1, start: 1 };
     case 'molecules': return { key: 'water', label: 'Water molecules', min: 2, max: 12, step: 2, start: p.water ?? 2 };
     case 'growth': return { key: 'water', label: 'Water', min: 0, max: 10, step: 1, start: p.water ?? 3 };
-    case 'thermo': return { key: 'heat', label: 'Heater (°C added)', min: 0, max: 30, step: 1, start: 0, unit: '°C' };
-    case 'area': return { key: 'length', label: 'Length', min: 1, max: 12, step: 1, start: p.length ?? 4 };
+    case 'thermo': {
+      if (!p.energy) return { key: 'heat', label: 'Heater (heat steps)', min: 0, max: 30, step: 1, start: 0, unit: '°C' };
+      const warm = (p.mass || 1) * 2.1 * -p.start, all = warm + (p.mass || 1) * 334; // Engineer: warm the ice; Scientist (melt): warm + melt, a bit more to warm the water
+      return { key: 'heat', label: 'Heater energy (kJ)', min: 0, max: Math.ceil((p.melt ? all * 1.12 : warm * 2.4) / 10) * 10, step: 1, start: 0, unit: 'kJ' };
+    }
+    case 'area': if (p.dome) return { key: 'radius', label: 'Dome radius (m)', min: 1, max: 12, step: 1, start: 2 };
+      return { key: 'length', label: 'Length', min: 1, max: 12, step: 1, start: p.length ?? 4 };
     case 'turret': return { key: 'angle', label: 'Turn (degrees)', min: 0, max: 360, step: 15, start: 0 };
     case 'bolt': return { key: 'speed', label: 'Bolt speed (m/s)', min: 1, max: 40, step: 1, start: p.speed ?? 10 };
     case 'cannon': return { key: 'angle', label: 'Angle (degrees)', min: 5, max: 85, step: 1, start: 30 };

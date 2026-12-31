@@ -55,6 +55,8 @@ export interface LearnView {
   /** daily review: tasks done today (3 = finished), and whether any topic can be reviewed */
   review: { done: number; need: number; available: boolean };
   research: { node: string; done: number; need: number } | null;
+  /** researches set aside for another one (node → tasks done): paid already, they go on where they were */
+  paused?: Record<string, number>;
   /** ⬆️ Mk II / Mk III upgrades (topic → level) */
   mk: Record<string, number>;
 }

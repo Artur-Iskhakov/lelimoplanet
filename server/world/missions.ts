@@ -1,5 +1,5 @@
 
-import { advance, bonusChoices, counts, currentMission, STORY, type MissionEvent, } from '../../shared/missions';
+import { advance, bonusChoices, counts, currentMission, STORY, wants, type MissionEvent, } from '../../shared/missions';
 import type { World } from '../room';
 import type { Player, } from './common';
 
@@ -20,15 +20,16 @@ function event(this: World, p: Player, ev: MissionEvent, n = 1) {
     const next = currentMission(prof.mission);
     this.send(p, { t: 'radio', title: next.title, text: next.radio, goal: next.goal, done: `✅ ${m.title} complete! ${rewardText}` });
     if (next.event === 'upgrade' && Object.values(prof.arts).some(lv => (lv ?? 0) >= 2)) this.event(p, 'upgrade'); // already has an upgraded gadget: 'Upgrade!' is done at once
+    if (wants(next, prof.mission, 'stage_done') && this.readyFor(p).parts.some(x => x >= 25)) this.event(p, 'stage_done'); // the team's base already has a full stage (it fires only when a stage fills up)
     if (prof.mission.i === STORY.length) this.sys(`🏆 ${prof.name} finished the HQ story missions!`);
   }
   if (r.changed) this.store.markDirty();
   if (this.team && counts(this.team.def.event, ev)) {
     this.team.prog = Math.min(this.team.def.count, this.team.prog + n);
-    this.team.who.add(p.id);
+    this.team.who.add(p.profile.name.toLowerCase());
     if (this.team.prog >= this.team.def.count) {
       for (const id of this.team.who) {
-        const q = this.players.get(id); if (!q) continue;
+        const q = this.findOnline(id); if (!q) continue;
         q.profile.coins += this.team.def.reward;
         this.send(q, { t: 'gain', amount: this.team.def.reward, x: q.x, y: q.y + 2.4, z: q.z, what: 'team quest' });
         this.sendYou(q);

@@ -26,7 +26,7 @@ export function Intro() {
     if (s.introSound) voice(INTRO[i].text); // off at the start (Artur): a tap on 🔇 turns it on
     const next = () => { ui.set({ intro: i + 1 < INTRO.length ? i + 1 : -1 }); };
     const t = setTimeout(next, INTRO[i].secs * 1000);
-    const key = (e: KeyboardEvent) => { if (e.code === 'Space' || e.code === 'Enter' || e.code === 'ArrowRight') { e.preventDefault(); next(); } else if (e.code === 'Escape') { ui.set({ intro: -1 }); } };
+    const key = (e: KeyboardEvent) => { if (e.code === 'Space' || e.code === 'Enter' || e.code === 'ArrowRight') { e.preventDefault(); e.stopPropagation(); next(); } else if (e.code === 'Escape') { e.stopPropagation(); ui.set({ intro: -1 }); } }; // stopPropagation: the key that ends the story must not also jump or open the phrases
     window.addEventListener('keydown', key, true);
     return () => { clearTimeout(t); window.removeEventListener('keydown', key, true); };
   }, [i]);

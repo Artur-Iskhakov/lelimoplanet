@@ -45,7 +45,7 @@ function tickPlayers(this: World) {
         (b as any).rammedAt = t;
         b.hp -= b.kind === BotKind.Overlord ? 3 : 2; b.vx += (b.x - p.x) / (d || 1) * 18; b.vz += (b.z - p.z) / (d || 1) * 18; b.windupUntil = 0;
         this.broadcast({ t: 'zap', id: p.id, from: [r2(p.x), r2(p.y + 0.6), r2(p.z)], to: [r2(b.x), r2(b.y + 0.6), r2(b.z)], hit: true, kind: 'pet' });
-        if (b.kind === BotKind.Overlord) this.boss?.hurtBy.add(p.id);
+        if (b.kind === BotKind.Overlord) (b.hurtBy ??= new Set()).add(p.profile.name.toLowerCase());
         if (b.hp <= 0) this.killBot(b, p);
       }
     }
@@ -95,6 +95,8 @@ function tickPlayers(this: World) {
       }
       // 'Scout Report': areas seen before the mission count too
       if (wants(currentMission(p.profile.mission), p.profile.mission, 'biome_new')) { const n = [0, 1, 2].filter(b => p.profile.biomes.includes(b)).length; if (n > p.profile.mission.p) { this.event(p, 'biome_new', n); this.sendYou(p); } }
+      // 'Stage Complete': a stage that was full before the mission counts too (also for a player who joins with this mission saved)
+      if (wants(currentMission(p.profile.mission), p.profile.mission, 'stage_done') && this.readyFor(p).parts.some(x => x >= 25)) { this.event(p, 'stage_done'); this.sendYou(p); }
       if (h > 20 && p.y > 19 && Math.hypot(p.x - VOLCANO.x, p.z - VOLCANO.z) > VOLCANO.r) { if (wants(currentMission(p.profile.mission), p.profile.mission, 'summit')) { this.event(p, 'summit'); this.sendYou(p); } }
     }
   }
