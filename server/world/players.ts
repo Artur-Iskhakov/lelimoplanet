@@ -84,9 +84,11 @@ function tickPlayers(this: World) {
       const h = heightAt(p.x, p.z);
       if (h > 1.2 && Math.hypot(p.x, p.z) > 30) {
         const b = biomeAt(p.x, p.z);
-        if (!p.profile.biomes.includes(b)) { p.profile.biomes.push(b); this.event(p, 'biome_new'); this.sendYou(p); }
+        if (!p.profile.biomes.includes(b)) { p.profile.biomes.push(b); this.store.markDirty(); this.sendYou(p); }
       }
-      if (h > 20 && p.y > 19) { if (wants(currentMission(p.profile.mission), p.profile.mission, 'summit')) { this.event(p, 'summit'); this.sendYou(p); } }
+      // 'Scout Report': areas seen before the mission count too
+      if (wants(currentMission(p.profile.mission), p.profile.mission, 'biome_new')) { const n = [0, 1, 2].filter(b => p.profile.biomes.includes(b)).length; if (n > p.profile.mission.p) { this.event(p, 'biome_new', n); this.sendYou(p); } }
+      if (h > 20 && p.y > 19 && Math.hypot(p.x - VOLCANO.x, p.z - VOLCANO.z) > VOLCANO.r) { if (wants(currentMission(p.profile.mission), p.profile.mission, 'summit')) { this.event(p, 'summit'); this.sendYou(p); } }
     }
   }
 }

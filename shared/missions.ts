@@ -9,15 +9,15 @@ export type MissionEvent =
   | 'build_solar' | 'build_oxygen' | 'build_any' | 'stage_done' | 'super'
   | 'volcano_rim' | 'ice_crystal' | 'magma_crystal' | 'kill_ember' | 'kill_yeti' | 'boss'
   | 'research' | 'solve' | 'study' | 'review' | 'tune'
-  /** state missions: the value is measured (not counted up) */
+  /** state missions: the value is measured (not counted up); so is 'biome_new' (areas seen, ever) */
   | 'panel_load' | 'night_machines' | 'night_watts' | 'perfect_greenhouse'
   | 'shield';
 
 /** Measured events: the value is the state of the world right now (machines, watts), not a count of things done. */
-export const STATE_EVENTS: ReadonlySet<MissionEvent> = new Set(['panel_load', 'night_machines', 'night_watts', 'perfect_greenhouse']);
+export const STATE_EVENTS: ReadonlySet<MissionEvent> = new Set(['biome_new', 'panel_load', 'night_machines', 'night_watts', 'perfect_greenhouse']);
 
 /** Bump when story missions are inserted, so old saves can be moved to the right mission. */
-export const STORY_VERSION = 4;
+export const STORY_VERSION = 5;
 
 /** One part of a mission: something to do (count an event) or a state of the world to reach (measured). */
 export interface PartDef { goal: string; event: MissionEvent; count: number; /** progress is a measured value (e.g. machines running), not a counter */ state?: boolean; /** unit shown after the numbers (e.g. 'W') */ unit?: string }
@@ -42,23 +42,23 @@ export const STORY: MissionDef[] = [
   { id: 'm8',  title: 'Night Watch',         radio: 'Night is coming. Shadow creatures come out in the dark. Stay alive until morning!', goal: 'Survive a whole night without getting knocked out', event: 'survive_night', count: 1, reward: 40 },
   { id: 'm9',  title: 'Meteor Chaser',       radio: 'Meteors fall here often! Run to one and grab the crystal inside.', goal: 'Grab a crystal from a fallen meteorite', event: 'meteor', count: 1, reward: 50 },
   { id: 'm10', title: 'Mountain Explorer',   radio: 'We need a view of the whole planet. Climb high!', goal: 'Reach a snowy mountain top', event: 'summit', count: 1, reward: 30 },
-  { id: 'm11', title: 'Scout Report',        radio: 'Map the planet for the colonists. Visit every area.', goal: 'Visit Mint Meadows, Violet Woods and Sunny Dunes', event: 'biome_new', count: 3, reward: 50 },
+  { id: 'm11', title: 'Scout Report',        radio: 'Map the planet for the colonists. Visit every area.', goal: 'Visit Mint Meadows, Violet Woods and Sunny Dunes', event: 'biome_new', count: 3, reward: 50, state: true },
   { id: 'm12', title: 'Golem Breaker',       radio: 'Rock golems guard the Crystal Groves. Bring friends!', goal: 'Zap away a Rocko', event: 'kill_rocko', count: 1, reward: 60 },
-  { id: 'm13', title: 'Upgrade!',            radio: 'Artifacts can get stronger. Upgrade one at the Levi Shop.', goal: 'Upgrade any artifact to level 2', event: 'upgrade', count: 1, reward: 40 },
-  { id: 'm14', title: 'Team Spirit',         radio: 'Colonists work together. Say hi to another scout!', goal: 'High-five another player (V next to them)', event: 'highfive', count: 1, reward: 20 },
   { id: 'm15', title: 'First Contact',       radio: 'We are not alone! Other crews landed here too. Visit a crew camp and give them a gift (E next to an astronaut).', goal: 'Give a gift to another crew', event: 'gift', count: 1, reward: 20 },
+  { id: 'm14', title: 'Team Spirit',         radio: 'Colonists work together. Walk up to a scout or a friendly crew astronaut and give a high-five!', goal: 'High-five a scout or a crew astronaut (V next to them)', event: 'highfive', count: 1, reward: 20 },
   { id: 'm16', title: 'Diplomat',            radio: 'Friends are stronger than enemies. Make one crew really like us.', goal: 'Reach 50 friendship with any crew', event: 'befriend', count: 1, reward: 50 },
-  { id: 'm16a', title: 'Lab Partner',       radio: 'This is Professor Dr. Molly, Chief Science Officer. To build a colony you must understand how things work. Come to the Molly Institute on the plaza and press E!', goal: 'Open the Molly Institute on the plaza (E) and choose your level', event: 'study', count: 1, reward: 15 },
+  { id: 'm16a', title: 'Lab Partner',       radio: 'This is Professor Dr. Molly, Chief Science Officer. To build a colony you must understand how things work. Come to the Molly Institute on the plaza and press E!', goal: 'Open the Molly Institute on the plaza (E)', event: 'study', count: 1, reward: 15 },
   { id: 'm16b', title: 'First Research',    radio: 'Every building starts with an idea. Research one topic in the Molly Institute: pick a lab, study the lesson and solve 3 tasks. You earn ⭐ Molly Stars for every right answer!', goal: 'Finish your first research in the Molly Institute', event: 'research', count: 1, reward: 30 },
   { id: 'm17', title: 'Power Up',            radio: 'Time to build our colony! Press C to open Build Mode and place a Solar Panel outside the plaza.', goal: 'Build a Solar Panel (C)', event: 'build_solar', count: 1, reward: 20 },
   { id: 'm18', title: 'First Breath',        radio: 'Colonists need air. Research "Making Oxygen" in the Chemistry Lab of the Molly Institute, then build an Oxygen Generator close to your Solar Panel so it gets power.', goal: 'Build an Oxygen Generator near a Solar Panel', event: 'build_oxygen', count: 1, reward: 30 },
   { id: 'm18a', title: 'Smart Grid',       radio: 'Dr. Molly here! One Solar Panel gives 900 W. An Oxygen Generator needs 200 W, a Greenhouse 250 W, a Pump 300 W. How many machines can ONE panel run? Work it out, then prove it. Tip: build mode (C) has a ⚡ power planner.', goal: 'Run 4 machines from ONE Solar Panel (no other panel nearby)', event: 'panel_load', count: 4, reward: 40, state: true },
   { id: 'm18b', title: 'Night Shift',      radio: 'At night solar panels sleep and machines stop. A Battery near a Solar Panel charges by day and gives 600 W at night. Plan the watts and keep your base alive in the dark!', goal: 'Keep 2 of your machines running at night (Battery near a panel)', event: 'night_machines', count: 2, reward: 50, state: true },
   { id: 'm19', title: 'Super Scout',         radio: 'Every hit charges your SUPER. When the bar is full, press 1 for a shockwave!', goal: 'Use your Super (key 1)', event: 'super', count: 1, reward: 25 },
+  { id: 'm13', title: 'Upgrade!',            radio: 'Artifacts can get stronger! First research how one works in the Molly Institute. Then upgrade it at the Levi Shop.', goal: 'Upgrade any artifact to level 2 (research it, then Levi Shop)', event: 'upgrade', count: 1, reward: 40 },
   { id: 'm20', title: 'Stage Complete',      radio: 'Fill a whole stage of Planet Readiness together with your friends.', goal: 'Complete a Planet Readiness stage', event: 'stage_done', count: 1, reward: 60 },
-  { id: 'm21', title: 'Into the Fire',       radio: 'Our scanners found a VOLCANO across the land bridge to the south-east! Climb to the crater rim — carefully: Ember packs hunt together there. Bring a friend!', goal: 'Reach the volcano crater rim', event: 'volcano_rim', count: 1, reward: 60 },
+  { id: 'm21', title: 'Into the Fire',       radio: 'Our scanners found a VOLCANO across the land bridge to the north-east! Climb to the crater rim — carefully: Ember packs hunt together there. Bring a friend!', goal: 'Reach the volcano crater rim', event: 'volcano_rim', count: 1, reward: 60 },
   { id: 'm22', title: 'Magma Miner',         radio: 'Magma crystals near the volcano are full of energy. The packs guard them — zap one and they ALL come. Bring some home!', goal: 'Collect 2 magma crystals at the volcano', event: 'magma_crystal', count: 2, reward: 70 },
-  { id: 'm23', title: 'Frozen Frontier',     radio: 'There is ice in the north-west — the Ice Caves! Find an ice crystal. Watch out for the slippery lakes — and the Yeti packs!', goal: 'Collect an ice crystal in the Ice Caves', event: 'ice_crystal', count: 1, reward: 60 },
+  { id: 'm23', title: 'Frozen Frontier',     radio: 'There is ice in the south-west — the Ice Caves! Find an ice crystal. Watch out for the slippery lakes — and the Yeti packs!', goal: 'Collect an ice crystal in the Ice Caves', event: 'ice_crystal', count: 1, reward: 60 },
   { id: 'm24', title: 'Ready for the Colony', radio: 'Great work, Scout! One last test before we start building the colony.', goal: 'Collect 200 more Levi Coins', event: 'coin', count: 200, reward: 0, diamond: true },
   { id: 'm25', title: 'Meteor Overlord',     radio: 'ALERT! A giant meteor carries the METEOR OVERLORD. When it lands, team up and defeat it!', goal: 'Defeat the Meteor Overlord (it comes with a giant meteor)', event: 'boss', count: 1, reward: 100 },
 ];
@@ -73,21 +73,21 @@ const REPEATABLE: Omit<MissionDef, 'id'>[] = [
   { title: 'Crystal Run',     radio: 'The lab wants more crystals.',         goal: 'Collect {n} Star Crystals', event: 'crystal', count: 3, reward: 30 },
   { title: 'Chest Finder',    radio: 'More treasure detected!',              goal: 'Open {n} treasure chests', event: 'chest', count: 2, reward: 30 },
   { title: 'Saver',           radio: 'Smart scouts keep coins safe.',        goal: 'Put {n} coins in the Vault', event: 'deposit', count: 50, reward: 15 },
-  { title: 'Meteor Hunter',   radio: 'Another meteor shower is coming.',     goal: 'Grab {n} meteor crystals', event: 'meteor', count: 1, reward: 50 },
+  { title: 'Meteor Hunter',   radio: 'Another meteor shower is coming.',     goal: 'Grab {n} meteor {crystal|crystals}', event: 'meteor', count: 1, reward: 50 },
   { title: 'Raider Trouble',  radio: 'Void Raiders are stealing from scouts.', goal: 'Knock out {n} Void Raiders', event: 'kill_raider', count: 2, reward: 45 },
-  { title: 'Daily Review', radio: 'Dr. Molly: scientists keep their skills sharp — do today\'s review in the Molly Institute (double stars!).', goal: 'Finish the daily review in the Molly Institute ({n} time)', event: 'review', count: 1, reward: 30 },
+  { title: 'Daily Review', radio: 'Dr. Molly: scientists keep their skills sharp — do today\'s review in the Molly Institute (double stars!).', goal: 'Finish the daily review in the Molly Institute ({n} {time|times})', event: 'review', count: 1, reward: 30 },
   { title: 'Science Practice', radio: 'Dr. Molly: practice makes a scientist!', goal: 'Solve {n} tasks in the Molly Institute', event: 'solve', count: 5, reward: 30 },
   { title: 'Builder',         radio: 'The colony needs more buildings.', goal: 'Build {n} modules', event: 'build_any', count: 3, reward: 30 },
-  { title: 'Shield Maker',    radio: 'HQ: when a meteor storm comes, give coins to the Meteor Shield fund (U). Together everyone wins more.', goal: 'Help fund a Meteor Shield that holds ({n} time)', event: 'shield', count: 1, reward: 30 },
+  { title: 'Shield Maker',    radio: 'HQ: when a meteor storm comes, give coins to the Meteor Shield fund (U). Together everyone wins more.', goal: 'Help fund a Meteor Shield that holds ({n} {time|times})', event: 'shield', count: 1, reward: 30 },
   { title: 'Fire Fighter',    radio: 'Embers are burning near the volcano.', goal: 'Zap away {n} Embers', event: 'kill_ember', count: 3, reward: 35 },
-  { title: 'Yeti Hunter',     radio: 'A Yeti is scaring scouts in the Ice Caves.', goal: 'Zap away {n} Yeti', event: 'kill_yeti', count: 1, reward: 50 },
-  { title: 'Siege Breaker',   radio: 'HQ: monsters attack bases from time to time. Defend a base until the siege is over!', goal: 'Help a base survive {n} Monster Siege', event: 'siege', count: 1, reward: 40 },
+  { title: 'Yeti Hunter',     radio: 'A Yeti is scaring scouts in the Ice Caves.', goal: 'Zap away {n} {Yeti|Yetis}', event: 'kill_yeti', count: 1, reward: 50 },
+  { title: 'Siege Breaker',   radio: 'HQ: monsters attack bases from time to time. Defend a base until the siege is over!', goal: 'Help a base survive {n} Monster {Siege|Sieges}', event: 'siege', count: 1, reward: 40 },
   { title: 'Monster Smasher', radio: 'Siege monsters are chewing on our buildings!', goal: 'Zap away {n} siege monsters', event: 'kill_siege', count: 6, reward: 35 },
-  { title: 'Golem Smasher',   radio: 'The golems are angry again.',          goal: 'Zap away {n} Rocko', event: 'kill_rocko', count: 1, reward: 60 },
+  { title: 'Golem Smasher',   radio: 'The golems are angry again.',          goal: 'Zap away {n} {Rocko|Rockos}', event: 'kill_rocko', count: 1, reward: 60 },
   { title: 'Field Engineer',  radio: 'Dr. Molly: knowledge is for USING! Press E next to your team\'s machines and tune them with the real numbers of your base.', goal: 'Tune {n} buildings (E next to a machine)', event: 'tune', count: 2, reward: 35 },
   // ---- mission engine v2: steps (in order), ways (any one), states of the world ----
   { title: 'Supply Drop', radio: 'HQ: the lab needs energy samples. Bring them any way you like!', goal: 'Bring energy samples — pick ONE way', event: 'crystal', count: 4, reward: 35,
-    ways: [{ goal: 'Collect {n} Star Crystals', event: 'crystal', count: 4 }, { goal: 'Open {n} treasure chests', event: 'chest', count: 2 }, { goal: 'Grab {n} meteor crystal', event: 'meteor', count: 1 }] },
+    ways: [{ goal: 'Collect {n} Star Crystals', event: 'crystal', count: 4 }, { goal: 'Open {n} treasure chests', event: 'chest', count: 2 }, { goal: 'Grab {n} meteor {crystal|crystals}', event: 'meteor', count: 1 }] },
   { title: 'Helping Hand', radio: 'HQ: colonists help each other. Do one kind thing — alone or with friends.', goal: 'Help someone — pick ONE way', event: 'gift', count: 1, reward: 30,
     ways: [{ goal: 'Give a gift to a crew (E next to an astronaut)', event: 'gift', count: 1 }, { goal: 'Revive a knocked-out scout', event: 'revive', count: 1 }, { goal: 'High-five {n} scouts (V)', event: 'highfive', count: 2 }] },
   { title: 'Field Scientist', radio: 'Dr. Molly: first sharpen your brain, then use it on a real machine!', goal: 'Practise, then tune a machine', event: 'solve', count: 3, reward: 40,
@@ -110,7 +110,7 @@ export function missionAt(i: number, pick?: number): MissionDef {
   const mul = 1 + Math.floor(k / REPEATABLE.length) * 0.5;
   const scale = <T extends PartDef>(d: T): T => { // counters with {n} grow; fixed goals and measured states (watts, machines) stay
     const n = d.state || !d.goal.includes('{n}') ? d.count : Math.max(1, Math.round(d.count * mul));
-    return { ...d, count: n, goal: d.goal.replace('{n}', String(n)) };
+    return { ...d, count: n, goal: d.goal.replace('{n}', String(n)).replace(/\{(\w+)\|(\w+)\}/, (_, one, many) => (n === 1 ? one : many)) }; // {time|times}: one or many
   };
   return { ...scale(base), id: 'r' + k, reward: Math.round(base.reward * mul), steps: base.steps?.map(scale), ways: base.ways?.map(scale) };
 }
