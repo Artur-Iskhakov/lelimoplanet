@@ -119,7 +119,7 @@ function onBuild(this: World, p: Player, type: ModuleId, x: number, z: number, r
   if (type === 'oxygen' && dayOn.get(m.id)) this.event(p, 'build_oxygen');
   if (type === 'solar') for (const o of mods) if (o.type === 'oxygen' && o.owner === owner && dayOn.get(o.id)) { this.event(p, 'build_oxygen'); break; }
   this.recompute();
-  if (def.needsPower && !dayOn.get(m.id)) this.send(p, { t: 'sys', text: `⚡ ${def.name} has no power: it needs ${def.watts} W, and no Solar Panel within 14 m has ${def.watts} W to spare (one panel = 900 W).` });
+  if (def.needsPower && !dayOn.get(m.id)) this.send(p, { t: 'sys', text: `⚡ ${def.name} has no power: it needs ${wattsOf(m)} W, and no Solar Panel within 14 m has ${wattsOf(m)} W to spare (one panel = 900 W).` });
   else if (def.needsPower && !m.powered) this.send(p, { t: 'sys', text: `🌙 ${def.name} is off for the night — a Battery near a Solar Panel gives 600 W at night.` });
   this.dirty(p);
 }
@@ -172,7 +172,7 @@ function tickBuildings(this: World) {
     if (owner) for (const n of this.npcs) {
       if (!n.alive || !isHostile(n.crew, owner.profile.friends[n.crew], this.night)) continue;
       const d = Math.hypot(n.x - m.x, n.z - m.z);
-      if (d < bd) { bd = d; target = { x: n.x, y: n.y + 1.1, z: n.z, hit: () => this.hitNpc(n, owner, 1, 0, 0) }; }
+      if (d < bd) { bd = d; target = { x: n.x, y: n.y + 1.1, z: n.z, hit: () => this.hitNpc(n, owner, 1, 0, 0, true) }; }
     }
     if (!target) continue;
     this.turretNext.set(m.id, t + 1.5);

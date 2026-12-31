@@ -1,5 +1,6 @@
 // World system: ☠️ Monster Sieges (tower defense) — see shared/siege.ts for the rules.
 import { isBroken, MODULE_BY_ID, reinforceable, type Placed } from '../../shared/buildings';
+import { SAFE_RADIUS } from '../../shared/config';
 import { BotKind, LifeState, type ServerMsg } from '../../shared/protocol';
 import { MONSTER_BUILDING_DMG, SIEGE_MIN_BUILDINGS, SIEGE_SECONDS, SIEGE_SPAWN_DIST, SIEGE_WARN, SIEGE_WAVES, braveReward, earlyBonus, siegeReward, siegeStars, waveSize } from '../../shared/siege';
 import { isSpawnable } from '../../shared/world';
@@ -39,9 +40,21 @@ function waveSpawn(S: Siege, n: number) {
   const a0 = S.side + (n - 1) * 2.1;
   for (let k = 0; k < 24; k++) {
     const a = a0 + k * 0.26, r = FAST ? 16 : SIEGE_SPAWN_DIST, x = S.x + Math.cos(a) * r, z = S.z + Math.sin(a) * r;
-    if (isSpawnable(x, z) && !inSafe(x, z)) return { x, z };
+    if (isSpawnable(x, z) && !inSafe(x, z) && Math.hypot(x, z) > SAFE_RADIUS + 6) return { x, z }; // the wave spreads ±4 m: none of it starts on the plaza
   }
   return { x: S.x, z: S.z };
+}
+/** Siege monsters never walk on the plaza (the safe zone). When it lies between a monster and its goal, the monster walks
+ *  around it: this gives the point to walk to now (the goal itself when the straight way is free). */
+export const SIEGE_PLAZA_GAP = 1.5; // metres kept from the safe zone's edge (its bollards stand on the edge)
+export function aroundPlaza(x: number, z: number, gx: number, gz: number): { x: number; z: number } {
+  const R = SAFE_RADIUS + SIEGE_PLAZA_GAP, vx = gx - x, vz = gz - z, vv = vx * vx + vz * vz;
+  const k = vv > 0 ? -(x * vx + z * vz) / vv : 0; // where the straight way comes closest to the plaza centre (0 = here, 1 = the goal)
+  if (k <= 0 || k >= 1 || Math.hypot(x + vx * k, z + vz * k) >= R) return { x: gx, z: gz };
+  // the shorter way round; walk to the tangent point of the circle, or along the circle when already next to it
+  const d = Math.hypot(x, z), side = x * gz - z * gx < 0 ? -1 : 1;
+  const a = Math.atan2(z, x) + side * Math.max(d > R ? Math.acos(R / d) : 0, 0.3);
+  return { x: Math.cos(a) * R, z: Math.sin(a) * R };
 }
 /** The next wave can be called now: the last one is all zapped and the next is still a while away. */
 function canCallEarly(w: World) {
@@ -217,7 +230,7 @@ function monsterGoal(this: World, b: Bot, alive: Player[]): { x: number; z: numb
       if (wall) s.target = wall.id;
     }
   }
-  return { x: m.x, z: m.z, speed: d.speed * (this.night ? 1.1 : 1) };
+  return { ...aroundPlaza(b.x, b.z, m.x, m.z), speed: d.speed * (this.night ? 1.1 : 1) };
 }
 
 /** Monsters choose: Mites go for machines, Brutes for walls and turrets, the Queen for the Landing Pad (then the beacon). */

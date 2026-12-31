@@ -17,6 +17,14 @@ describe('🎯 objective marker', () => {
     expect(pickObjective({ me, planet: 0, ev: 'deposit' })).toMatchObject({ kind: 'shop', x: SHOP_POS.x });
     expect(pickObjective({ me, planet: 0, ev: 'volcano_rim' })).toMatchObject({ kind: 'volcano', x: VOLCANO.x });
   });
+  it('crystal missions point at a crystal in the zone, never at the lava; upgrade points at the Institute while research is missing', () => {
+    const at = { x: VOLCANO.x + 40, z: VOLCANO.z }, rim = { x: VOLCANO.x + 14, z: VOLCANO.z };
+    expect(pickObjective({ me: rim, planet: 0, ev: 'magma_crystal', crystals: [{ x: 5, z: 5 }, at] })).toMatchObject({ x: at.x, label: 'Magma crystal' });
+    expect(pickObjective({ me: rim, planet: 0, ev: 'magma_crystal', crystals: [{ x: 5, z: 5 }] })).toBeNull();
+    expect(pickObjective({ me, planet: 0, ev: 'magma_crystal', crystals: [] })).toMatchObject({ kind: 'volcano' });
+    expect(pickObjective({ me, planet: 0, ev: 'upgrade', needLab: true })?.kind).toBe('lab');
+    expect(pickObjective({ me, planet: 0, ev: 'upgrade' })?.kind).toBe('shop');
+  });
   it('picks the nearest chest / matching bot, ignores far ones', () => {
     expect(pickObjective({ me, planet: 0, ev: 'chest', chests: [{ x: 90, z: 0 }, { x: 20, z: 0 }] })).toMatchObject({ x: 20 });
     expect(pickObjective({ me, planet: 0, ev: 'chest', chests: [{ x: 500, z: 0 }] })).toBeNull();
