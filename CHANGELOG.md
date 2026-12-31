@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased: clans keep everything, ice packs walk on ice, Neuro Lab on small screens
+- **Clans that merge keep everything:** landing rewards, roles, Libi storage and a running siege. An old offer can no longer say Yes to a different one. Leaving a clan asks twice.
+- **Monster packs:** ice monsters walk on the frozen lake, packs go round the volcano crater, and the Invisibility Cloak really hides you from a pack. Yeti and Ember missions have a marker, and a killed Yeti comes back after a few quiet minutes.
+- **Tuning:** the task closes when you are knocked out. Speed Boots tasks use true numbers.
+- **Neuro Lab:** the reward stops when the NOW! button goes away. "?" cards always keep their ✕ on the screen. On a phone the page scrolls and nothing is hidden.
+- **Fly School** never starts frozen and shows the ⭐ you earn. The robot fly's scientist coat has a blue collar and hem. Two children on one computer each keep their own lessons.
+- Rain is a grey sky, not a white screen (Medium and High). Levi Shop buttons fit their card. At your own Habitat Dome the prompt says MY HABITAT DOME, and E can repair the dome or help a friend next to it. No protocol break.
+
 ## Unreleased: nothing gets lost when the connection drops
 - **A server restart no longer asks everyone for their PIN.** After a lost connection the Institute and the Toy Moon games work again right away.
 - **Starting another research no longer loses the first one:** it waits with its progress and continues for free.
