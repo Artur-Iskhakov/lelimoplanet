@@ -9,6 +9,7 @@ export const ARCADE_WIN_STARS = 2;
 export const ARCADE_STAR_WINS_PER_DAY = 3;
 export const ARCADE_QUESTIONS = 40; // more than anyone answers in 60 s
 
+/** q is the whole question as the player reads it: it has exactly one "?" (the client prints it as it is and adds nothing). */
 export interface ArcadeQ { q: string; a: number }
 
 /** small seeded random (mulberry32) so the server and tests get the same questions */
@@ -21,24 +22,24 @@ export function arcadeQuestion(level: Level, r: () => number): ArcadeQ {
   const n = (a: number, b: number) => a + Math.floor(r() * (b - a + 1));
   const k = r();
   if (level === 0) { // Cadet: times tables, adding, simple watts
-    if (k < 0.45) { const a = n(2, 10), b = n(2, 10); return { q: `${a} × ${b}`, a: a * b }; }
-    if (k < 0.7) { const a = n(11, 60), b = n(5, 39); return { q: `${a} + ${b}`, a: a + b }; }
-    if (k < 0.85) { const b = n(2, 9), a = b * n(2, 9); return { q: `${a} ÷ ${b}`, a: a / b }; }
+    if (k < 0.45) { const a = n(2, 10), b = n(2, 10); return { q: `${a} × ${b} = ?`, a: a * b }; }
+    if (k < 0.7) { const a = n(11, 60), b = n(5, 39); return { q: `${a} + ${b} = ?`, a: a + b }; }
+    if (k < 0.85) { const b = n(2, 9), a = b * n(2, 9); return { q: `${a} ÷ ${b} = ?`, a: a / b }; }
     const p = n(2, 6); return { q: `${p} panels × 100 W = ? W`, a: p * 100 };
   }
   if (level === 1) { // Engineer: bigger tables, watts, simple percent, P = V × I
-    if (k < 0.3) { const a = n(6, 15), b = n(6, 15); return { q: `${a} × ${b}`, a: a * b }; }
+    if (k < 0.3) { const a = n(6, 15), b = n(6, 15); return { q: `${a} × ${b} = ?`, a: a * b }; }
     if (k < 0.5) { const p = n(2, 9), w = [200, 250, 300, 900][n(0, 3)]; return { q: `${p} × ${w} W = ? W`, a: p * w }; }
-    if (k < 0.7) { const pc = [10, 20, 25, 50][n(0, 3)], x = n(2, 20) * 20; return { q: `${pc}% of ${x}`, a: (pc * x) / 100 }; }
+    if (k < 0.7) { const pc = [10, 20, 25, 50][n(0, 3)], x = n(2, 20) * 20; return { q: `${pc}% of ${x} = ?`, a: (pc * x) / 100 }; }
     if (k < 0.85) { const v = [12, 24, 230][n(0, 2)], i = n(2, 10); return { q: `P = ${v} V × ${i} A = ? W`, a: v * i }; }
-    const b = n(3, 12), a = b * n(3, 12); return { q: `${a} ÷ ${b}`, a: a / b };
+    const b = n(3, 12), a = b * n(3, 12); return { q: `${a} ÷ ${b} = ?`, a: a / b };
   }
   // Scientist: percent change, unit conversions, squares, efficiency
-  if (k < 0.25) { const a = n(11, 25); return { q: `${a}²`, a: a * a }; }
+  if (k < 0.25) { const a = n(11, 25); return { q: `${a}² = ?`, a: a * a }; }
   if (k < 0.45) { const kw = n(1, 9) / 2; return { q: `${kw} kW = ? W`, a: kw * 1000 }; }
   if (k < 0.65) { const e = [20, 25, 40, 50][n(0, 3)], inp = n(2, 10) * 100; return { q: `${e}% efficient, ${inp} J in → ? J out`, a: (e * inp) / 100 }; }
   if (k < 0.85) { const s = n(2, 12) * 5, t = n(2, 6); return { q: `${s} m/s for ${t} s = ? m`, a: s * t }; }
-  const b = n(6, 19), a = b * n(6, 19); return { q: `${a} ÷ ${b}`, a: a / b };
+  const b = n(6, 19), a = b * n(6, 19); return { q: `${a} ÷ ${b} = ?`, a: a / b };
 }
 
 export function arcadeSet(level: Level, seed: number, count = ARCADE_QUESTIONS): ArcadeQ[] {
