@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased: ways in that are easy to find
+- **Walk into the rainbow ring and you are on Toy Moon.** No key needed; the ring there brings you home. E still works.
+- **E opens the Molly Institute along its whole glass front,** not only on the steps. No protocol change.
+
 ## Unreleased: learn where you stand, build at once
 - **A locked building? Press E right there.** In Build Mode a locked 🔒 building opens its lesson where you stand; no walk back to the plaza. When the research is done, press **🏗️ BUILD IT NOW**. Away from the plaza this works only when it is calm: no monster near, no fight, Battle Mode off.
 - Levi Shop: a **🔬 Learn it** button next to an upgrade that needs research.

@@ -35,7 +35,7 @@ import { GEAR_TUNABLE, TUNABLE } from '../../shared/learning/tune';
 import { gearBlocker, GEAR_TOPIC, MK, TOPIC_NODE } from '../../shared/upgrades';
 import { TOPIC_BY_ID } from '../../shared/learning/topics';
 import { LEVELS } from '../../shared/learning/types';
-import { TOY_GAMES, TOY_HOME_PORTAL, TOY_PORTAL, TOY_STATIONS, onToy } from '../../shared/toymoon';
+import { TOY_GAMES, TOY_HOME_PORTAL, TOY_PORTAL, TOY_STATIONS, onToy, ringStep } from '../../shared/toymoon';
 import { clanOfName, relOf, ui } from './ui/store';
 import { closeDelete, closeGrownUps } from './ui/grownups';
 import { INTRO, NEWS_VERSION, TUTORIAL, closeNews, nextTutorial } from './ui/guide';
@@ -926,6 +926,14 @@ function toyHere(): { kind: 'go' | 'home' } | { kind: 'game'; game: (typeof TOY_
   const st = TOY_STATIONS.find(s => Math.hypot(s.x - me.x, s.z - me.z) < 4.5);
   return st ? { kind: 'game', game: st.game } : null;
 }
+/** 🧸 Walking into the rainbow ring travels too: no key needed. */
+let ringArmed = false;
+function toyRing() {
+  const p = onToy(me.x, me.z) ? TOY_HOME_PORTAL : TOY_PORTAL;
+  const r = ringStep(ringArmed, Math.hypot(me.x - p.x, me.z - p.z));
+  ringArmed = r.armed;
+  if (r.go) net?.send({ t: 'toy', act: p === TOY_PORTAL ? 'go' : 'home' });
+}
 function interact() {
   const toy = toyHere();
   if (toy) { if (toy.kind === 'game') { openToyGame(toy.game); freeMouse(); keys.clear(); } else net?.send({ t: 'toy', act: toy.kind }); return; }
@@ -1525,6 +1533,7 @@ function frame(ts?: number) {
     guideTick(dt);
 
     const nearShop = Math.hypot(me.x - SHOP_POS.x, me.z - SHOP_POS.z) < RANGE.shop;
+    if (me.life === LifeState.Alive && !riding && !panelOpen() && !base.active && !ui.state.toyMenu) toyRing();
     const dn = downedNearby();
     const prompt = $('prompt');
     { const st = stepEPrompt(ePrompt, !panelOpen() && !nearShop && !toyHere() && labNearby(), dt); prompt.classList.toggle('hard', st === 'hard'); }
