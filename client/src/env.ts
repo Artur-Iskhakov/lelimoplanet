@@ -13,6 +13,8 @@ const C = (h: number) => new THREE.Color(h);
 const FOG_DAY = C(0xdcd8d0), FOG_SET = C(0xf0b982), FOG_NIGHT = C(0x0a0f22), FOG_RAIN = C(0x7d8899);
 const HEMI_SKY_DAY = C(0xbcd8ff), HEMI_SKY_NIGHT = C(0x4a62a8), HEMI_GND_DAY = C(0x4a4038), HEMI_GND_NIGHT = C(0x242a46);
 const FOG_SMOKE = C(0x5a4642), FOG_FROST = C(0x9db8d8), FOG_NOVA = C(0xc48aa8), HEMI_NOVA = C(0xffb0d0);
+/** 🌱 dust over sleeping land (registry land-dust-sky): butterscotch, like the day sky of Mars */
+const FOG_DUST = C(0xd9a878), DUST_ZEN = C(0xdcae7c), DUST_HOR = C(0xffdfb4);
 const SUN_DAY = C(0xfff2df), SUN_SET = C(0xffa060), MOON = C(0x9fb6ff);
 
 /**
@@ -84,6 +86,8 @@ export class Env {
   private rainAmount = 0;
   private lockZen = new THREE.Color(); private lockHor = new THREE.Color();
   lightDir = new THREE.Vector3(0, 1, 0);
+  /** dust in the air over sleeping land, 0..1 (set by livingLand.ts) */
+  dust = 0;
   dayFactor = 1;                 // 1 = full day, 0 = night
   private lightning = 0;
   private readonly boltFlash = generalFlashLimiter();
@@ -252,15 +256,18 @@ export class Env {
     const kV = 1 - THREE.MathUtils.smoothstep(Math.hypot(focus.x - VOLCANO.x, focus.z - VOLCANO.z), VOLCANO.r * 0.6, VOLCANO.r * 1.25);
     const kI = 1 - THREE.MathUtils.smoothstep(Math.hypot(focus.x - ICE.x, focus.z - ICE.z), ICE.r * 0.6, ICE.r * 1.25);
     fog.color.lerp(FOG_SMOKE, kV * 0.55 * Math.max(0.35, day)).lerp(FOG_FROST, kI * 0.6 * day);
+    const dst = this.dust * (1 - r * 0.7) * (1 - kV) * (1 - kI); // rain washes most of it out
+    fog.color.lerp(FOG_DUST, dst * 0.6 * Math.max(0.12, day));
     // 🪐 Nova: a pink-amber alien sky
     const kN = onNova(focus.x) ? 1 : 0;
     fog.color.lerp(FOG_NOVA, kN * 0.6 * Math.max(0.35, day)); hemi.color.lerp(HEMI_NOVA, kN * 0.45 * day);
     const far = PRESETS[this.engine.preset].far;
-    fog.far = far * (1 - r * 0.35) * (1 - kV * 0.15); fog.near = fog.far * (0.66 - r * 0.4 + kI * 0.15);
+    fog.far = far * (1 - r * 0.35) * (1 - kV * 0.15) * (1 - dst * 0.12); fog.near = fog.far * (0.66 - r * 0.4 + kI * 0.15);
     this.engine.renderer.toneMappingExposure = 0.55 + 0.3 * day;
     const sw = 1 - THREE.MathUtils.smoothstep(e, 0.1, 0.5); // 1 when the sun is low: gold horizon
-    (this.sky.material.uniforms as any).lockMix.value = kN ? 0 : 0.8 * day * (1 - r);
+    (this.sky.material.uniforms as any).lockMix.value = kN ? 0 : (0.8 + 0.15 * dst) * day * (1 - r);
     this.lockZen.copy(ENV_NOON[0]).lerp(ENV_SET[0], sw); this.lockHor.copy(ENV_NOON[1]).lerp(ENV_SET[1], sw);
+    this.lockZen.lerp(DUST_ZEN, dst * 0.95 * (1 - sw * 0.6)); this.lockHor.lerp(DUST_HOR, dst * 0.95 * (1 - sw * 0.6));
     this.sky.material.uniforms.rayleigh.value = kN ? 0.45 : 1.6 + r * 2;
     this.sky.material.uniforms.time.value = performance.now() / 1000;
     this.sky.material.uniforms.cloudCoverage.value = 0.45 + r * 0.45;

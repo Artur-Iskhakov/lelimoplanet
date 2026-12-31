@@ -58,8 +58,8 @@ describe('claim ids on Neuro Lab strings', () => {
 });
 
 describe('world "Why so?" cards', () => {
-  it('four cards (S11, S13, S14, S17) with ids in the registry, EN and RU lines of at most 12 words', () => {
-    expect(Object.keys(WORLD_CARDS).sort()).toEqual(['why-barbara-limbs', 'why-giant-fixed', 'why-saved-fly-paused', 'why-suit-uv']);
+  it('five cards (S11, S13, S14, S17, living land) with ids in the registry, EN and RU lines of at most 12 words', () => {
+    expect(Object.keys(WORLD_CARDS).sort()).toEqual(['why-barbara-limbs', 'why-giant-fixed', 'why-land-asleep', 'why-saved-fly-paused', 'why-suit-uv']);
     for (const c of Object.values(WORLD_CARDS)) {
       expect(LABELS).toContain(c.label);
       for (const id of c.claims) expect(ids.has(id), `${c.id}: ${id}`).toBe(true);

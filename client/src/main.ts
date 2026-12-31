@@ -3,6 +3,7 @@ import { Engine, PRESETS, type Preset } from './engine';
 import { Env } from './env';
 import { shopView } from './plaza';
 import { WorldView } from './worldView';
+import { LivingLand } from './livingLand';
 import { addDeposits } from './deposits';
 import { models } from './modelLib';
 import { DEPOSITS } from '../../shared/resources';
@@ -78,6 +79,9 @@ addDeposits(engine.scene);
 const fx = new Fx(engine.scene);
 const coins = new CoinField(engine.scene);
 const base = new BaseView(engine.scene, fx, env);
+// 🌱 the ground sleeps until buildings wake it (docs/specs/living-land.md)
+const land = new LivingLand(engine.scene, world, env, () => base.allMods(), o => base.teamOf(o), o => base.teamOf(o) === base.teamOf(myName));
+land.onFirst = k => toast(k === 'air' ? '🫧 Your Oxygen Generator filters the dust. The sky is clearing!' : k === 'water' ? '💧 Your pump works. A pond is filling!' : '🌱 Wild plants wake up around your Greenhouse!', 'good');
 // 🪰 every pet fly of the scene (mine and the other players'): 2 draw calls in all (flyPet.ts). quietRandom: its objects must not shift the page's random stream
 const flyPets = quietRandom(() => new FlyPets(engine.scene));
 const petOwner = { x: 0, y: 0, z: 0, yaw: 0, speed: 0 };
@@ -329,7 +333,7 @@ function wireNet(n: Net) {
     me.emoteT = 1.4; // your hero waves hello
     env.set(m.phase, m.weather);
     m.items.forEach(addItem);
-    base.apply(m.mods); base.ready = m.ready; base.renderReady($('h-ready'));
+    base.apply(m.mods); land.snap(); base.ready = m.ready; base.renderReady($('h-ready'));
     applyYou(m.you, true);
     $('login').classList.add('hidden'); $('hud').classList.remove('hidden');
     music?.setVolume(parseFloat(store.get('music') || '0.5')); music?.start();
@@ -456,7 +460,7 @@ function wireNet(n: Net) {
     $('offer-text').innerHTML = `<b>${esc(m.from)}</b> offers you <b>${a.icon} ${a.name}</b> (level ${m.level}) for <b style="color:var(--gold)">${m.price} LEVI</b>`;
     $('offer').classList.remove('hidden'); offerEndsAt = performance.now() + 30_000; sfx.radio();
   });
-  n.on('mods', m => { if (m.add) base.apply(m.add, true); if (m.rem) base.remove(m.rem); });
+  n.on('mods', m => { if (m.add) base.apply(m.add, true); if (m.rem) base.remove(m.rem); land.changed(); });
   n.on('ready', m => { base.ready = m.r; base.deadlineAt = m.r.deadline !== undefined ? performance.now() + m.r.deadline * 1000 : 0; base.renderReady($('h-ready')); });
   n.on('super', m => {
     const p = m.id === myId ? null : remotes.get(m.id);
@@ -561,7 +565,7 @@ function wireNet(n: Net) {
       if (m.state === 'won') sfx.mission(); else sfx.boom(0.6);
     }
   });
-  n.on('clans', m => { ui.set({ clans: m.clans, rels: m.rels }); base.refreshTags(); base.renderReady($('h-ready')); });
+  n.on('clans', m => { ui.set({ clans: m.clans, rels: m.rels }); base.refreshTags(); land.changed(); base.renderReady($('h-ready')); });
   n.on('alarm', m => { toast(m.text, 'bad'); sfx.alarm(); alarms = [...alarms.filter(a => a.until > performance.now()), { x: m.x, z: m.z, until: performance.now() + 20_000 }]; });
   n.on('clanOffer', m => {
     const now = Date.now();
@@ -1171,7 +1175,7 @@ const PEAKS: Pt[] = [], AREAS: (Pt & { b: number })[] = [];
       if (h > 22) PEAKS.push({ x: wx, z: wz });
       else if (b <= 2 && h > 1.6 && Math.hypot(wx, wz) > 40 && biomeAt(wx + 9, wz) === b && biomeAt(wx - 9, wz) === b && biomeAt(wx, wz + 9) === b && biomeAt(wx, wz - 9) === b) AREAS.push({ x: wx, z: wz, b });
     }
-    let c = h < -0.3 ? [18, 70, 100] : b === 3 ? [55, 42, 38] : b === 4 ? (h < 0.4 ? [150, 200, 235] : [225, 232, 242]) : h < 1.2 ? [190, 170, 120] : h > 21 ? [225, 230, 240] : b === 1 ? [100, 75, 150] : b === 2 ? [190, 155, 95] : [70, 125, 55];
+    let c = h < -0.3 ? [18, 70, 100] : b === 3 ? [55, 42, 38] : b === 4 ? (h < 0.4 ? [150, 200, 235] : [225, 232, 242]) : h < 1.2 ? [190, 170, 120] : h > 21 ? [225, 230, 240] : b === 1 ? [100, 75, 150] : b === 2 ? [190, 155, 95] : [168, 96, 66];
     if (b === 3 && Math.hypot(wx - VOLCANO.x, wz - VOLCANO.z) < 9) c = [255, 110, 30];
     if (h > 1.2 && h < 21 && b < 3) { const k = 0.75 + Math.min(0.45, h / 35); c = c.map(v => Math.min(255, v * k)); }
     if (h < -0.3) { const k = 1 + Math.max(-0.5, h / 14); c = c.map(v => v * k); }
@@ -1240,6 +1244,7 @@ function drawMinimap() {
   mm.beginPath(); mm.arc(MAP / 2, MAP / 2, MAP / 2, 0, Math.PI * 2); mm.clip();
   const nova = onNova(me.x);
   mm.drawImage(nova ? novaBg : mapBg, 0, 0);
+  if (!nova) mm.drawImage(land.mapLayer(MAP), 0, 0);
   if (env.dayFactor < 0.9) { mm.fillStyle = `rgba(5,10,30,${(1 - env.dayFactor) * 0.45})`; mm.fillRect(0, 0, MAP, MAP); }
   if (!nova) {
     const [cx, cz] = toMap(0, 0);
@@ -1478,6 +1483,7 @@ function frame(ts?: number) {
     engine.camera.lookAt(TITLE_HERO.x, hy + 1.35, TITLE_HERO.z + 1.75);
     focus.set(TITLE_HERO.x, hy, TITLE_HERO.z);
   }
+  land.update(dt, focus);
   env.update(dt, engine.camera, focus);
   engine.followLight(focus.x, focus.y, focus.z, env.lightDir);
 
@@ -1583,4 +1589,4 @@ function frame(ts?: number) {
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
-if (TEST_MODE) { (window as any).__leo = { THREE, me, engine, env, items, bots, remotes, npcs, fx, world, base, models, myAvatar, Avatar, objective, gameEvent, ePrompt, flyPets }; (window as any).__ui = ui; (window as any).__interior = () => interior; }
+if (TEST_MODE) { (window as any).__leo = { THREE, me, engine, env, items, bots, remotes, npcs, fx, world, base, land, models, myAvatar, Avatar, objective, gameEvent, ePrompt, flyPets }; (window as any).__ui = ui; (window as any).__interior = () => interior; }
