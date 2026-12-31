@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased: every child has their own lab medals
+- **Two children on one computer:** each child sees their own Worm Lab and Space Map medals. They come back when the child logs in again. Medals from before stay with the child who logged in last on this computer.
+- **Neuro Lab** no longer throws away the trained fly of the other child.
+
 ## Unreleased: clans keep everything, ice packs walk on ice, Neuro Lab on small screens
 - **Clans that merge keep everything:** landing rewards, roles, Libi storage and a running siege. An old offer can no longer say Yes to a different one. Leaving a clan asks twice.
 - **Monster packs:** ice monsters walk on the frozen lake, packs go round the volcano crater, and the Invisibility Cloak really hides you from a pack. Yeti and Ember missions have a marker, and a killed Yeti comes back after a few quiet minutes.
