@@ -437,6 +437,7 @@ function TaskScreen() {
             ? <p class="ok">🔬 Research complete! You can now build: {TECH_BY_ID[r.researched].unlocks.map(m => MODULE_BY_ID[m].icon + ' ' + MODULE_BY_ID[m].name).join(', ')}. Press C to build.</p>
             : <p class="ok">🔬 Research complete! You got: {TECH_BY_ID[r.researched].perk}.</p>)}
           {reviewDone && finished && <p class="ok">🔁 Daily review done — great memory!</p>}
+          {finished && !field && r.researched && TECH_BY_ID[r.researched].unlocks.length > 0 && <button class="buildnow" onClick={() => ui.buildNow(r.researched!)}>🏗️ BUILD IT NOW</button>}
           {finished && <button class="big" onClick={next}>{field ? (r.ok ? '⚙️ BACK TO MY BASE' : 'BACK TO MY BASE') : r.researched ? 'BACK TO THE LAB' : reviewDone ? 'BACK TO THE INSTITUTE' : 'NEXT TASK →'}</button>}
         </div>
       )}

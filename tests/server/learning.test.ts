@@ -19,12 +19,81 @@ async function atLab(name: string) {
 }
 
 describe('learning', () => {
-  it('cannot study away from the Molly Institute', async () => {
+  // 🔬 Learn where you stand: away from the Institute door studying is allowed only when it is calm (it shields you)
+  /** Stand somewhere far from the plaza where no monster is near, and open the Institute there. */
+  async function studyFarAway(c: Client, name: string) {
+    for (const [x, z] of [[40, 30], [-45, 25], [30, -50], [70, 0], [-70, -35], [0, 75], [-25, 60], [55, 55]]) {
+      await c.act(() => srv.admin(`tp ${name} ${x} ${z}`), m => m.t === 'tp');
+      const r = await c.act(() => c.send({ t: 'study', open: true }), m => (m.t === 'you' && m.you.studying) || m.t === 'err');
+      if (r.t === 'you') return { x, z };
+      expect(r.msg).toMatch(/monster|fight/); // not calm here: try the next place
+    }
+    throw new Error('no calm place found');
+  }
+
+  it('calm and far from the plaza: the Institute opens, and a research can be started and finished there', async () => {
     const c = await open();
     await c.join('Faraway');
-    await c.walkTo(30, 30);
-    const r = await c.act(() => c.send({ t: 'study', open: true }), m => m.t === 'err');
-    expect(r.msg).toMatch(/Molly Institute/);
+    const at = await studyFarAway(c, 'Faraway');
+    expect(Math.hypot(at.x - LAB_DOOR.x, at.z - LAB_DOOR.z)).toBeGreaterThan(30);
+    await c.act(() => c.send({ t: 'learnLevel', level: 0 }), m => m.t === 'you' && m.you.learn.level === 0);
+    await c.act(() => c.send({ t: 'research', node: 'oxygen' }), m => m.t === 'you' && m.you.learn.research?.node === 'oxygen');
+    for (let i = 0; i < 3; i++) {
+      const t = await c.act(() => c.send({ t: 'task', mode: 'research', diff: 1 }), m => m.t === 'task');
+      const res = await c.act(() => c.send({ t: 'answer', tid: t.task.tid, resp: t.task.answer, hint: false }), m => m.t === 'result');
+      expect(res.ok).toBe(true);
+      if (i === 2) expect(res.researched).toBe('oxygen');
+    }
+    await c.wait(m => m.t === 'you' && m.you.learn.nodes.includes('oxygen'));
+    // studying there keeps you in place, like at the door
+    const i = c.mark();
+    c.send({ t: 'in', x: at.x + 0.5, y: c.pos.y, z: at.z, yaw: 0, anim: 1 });
+    const snap = await c.ticks(2, i);
+    const me = snap.p.find((q: any[]) => q[1] === 'Faraway');
+    expect(Math.hypot(me[3] - at.x, me[5] - at.z)).toBeLessThan(0.2);
+    await c.act(() => c.send({ t: 'study', open: false }), m => m.t === 'you' && !m.you.studying);
+    c.close();
+  });
+
+  it('on the plaza away from the door (the Levi Shop) the Institute opens too', async () => {
+    const c = await open();
+    await c.join('Shopper');
+    await c.act(() => srv.admin('tp Shopper 0 -9'), m => m.t === 'tp');
+    const r = await c.act(() => c.send({ t: 'study', open: true }), m => (m.t === 'you' && m.you.studying) || m.t === 'err');
+    expect(r.t).toBe('you');
+    // shielded while studying, so no fighting either
+    const i = c.mark();
+    c.send({ t: 'zap', yaw: 0 }); c.send({ t: 'battle', on: true });
+    await c.ticks(3, i);
+    expect(c.msgs.slice(i).some(m => m.t === 'zap')).toBe(false);
+    expect(c.you.battle).toBe(false);
+    c.close();
+  });
+
+  it('not calm: Battle Mode, a monster pack near, Toy Moon → a short "no", and the player is not studying', async () => {
+    const c = await open();
+    await c.join('Runner');
+    const refused = async () => {
+      const r = await c.act(() => c.send({ t: 'study', open: true }), m => m.t === 'err' || (m.t === 'you' && m.you.studying));
+      expect(r.t).toBe('err');
+      expect(r.msg.length).toBeLessThan(70);
+      expect(c.you.studying).toBe(false);
+      // refused means refused: the Institute's own messages do not work either
+      const q = await c.act(() => c.send({ t: 'research', node: 'oxygen' }), m => m.t === 'err');
+      expect(q.msg).toMatch(/Institute/);
+      return r.msg as string;
+    };
+    // a monster pack 10 m away (the Ice Caves)
+    const pack = (await srv.admin('packs')).split('\n').find(l => l.startsWith('ice'))!.match(/at \((-?\d+), (-?\d+)\)/)!;
+    await c.act(() => srv.admin(`tp Runner ${+pack[1] + 10} ${pack[2]}`), m => m.t === 'tp');
+    expect(await refused()).toMatch(/monster|fight/);
+    // Toy Moon is for playing
+    await c.act(() => srv.admin('tp Runner 30 248'), m => m.t === 'tp');
+    expect(await refused()).toMatch(/Toy Moon/);
+    // Battle Mode, on the quiet plaza
+    await c.act(() => srv.admin('tp Runner 0 -9'), m => m.t === 'tp');
+    await c.act(() => c.send({ t: 'battle', on: true }), m => m.t === 'you' && m.you.battle);
+    expect(await refused()).toMatch(/Battle Mode/);
     c.close();
   });
 

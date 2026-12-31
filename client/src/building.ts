@@ -10,7 +10,8 @@ import { heightAt } from '../../shared/terrain';
 import type { ModSnap, RaceRow, ReadyView } from '../../shared/protocol';
 import { ghostify, makeColonyShip, makeModule } from './models';
 import { ModuleBatch } from './moduleBatch';
-import { canBuild, nodeForModule } from '../../shared/learning/tech';
+import { canBuild, nodeForModule, TECH_BY_ID } from '../../shared/learning/tech';
+import { nextToLearn } from '../../shared/learning/anywhere';
 import { mkTopicOf } from '../../shared/upgrades';
 import type { Fx } from './fx';
 import type { Env } from './env';
@@ -44,6 +45,8 @@ export class BaseView {
   clanTag: (id: number) => { tag: string; color: number } | undefined = () => undefined;
   active = false;
   sel = 0;
+  /** my Molly Stars and running research (which topic E opens for a locked building) */
+  learnOf: { stars: number; running: string | null } = { stars: 0, running: null };
   rot = 0;
   ready: ReadyView = { parts: [0, 0, 0, 0], total: 0, stage: 0, landed: false, level: 1 };
   private ghost: THREE.Group | null = null;
@@ -407,9 +410,17 @@ export class BaseView {
     const extra = Math.max(0, owned + 1 - CHEAP_BUILDINGS);
     const html = `<div class="bp-head">BUILD MODE · click = build · R = rotate · Backspace = remove yours · C = exit</div><div class="bp-row">` +
       MODULES.map((m, i) => { const ok = canBuild(m.id, nodes); return `<div class="bp ${i === this.sel ? 'on' : ''} ${coins >= buildPrice(m.id, owned) ? '' : 'poor'} ${ok ? '' : 'locked'}" data-i="${i}"><span class="key">${i < 10 ? (i + 1) % 10 : ['-', '=', '[', ']', '\\', ';', "'", ',', '.'][i - 10] ?? ''}</span><span class="ic">${ok ? m.icon : '🔒'}</span><span class="pr">${buildPrice(m.id, owned)}</span></div>`; }).join('') +
-      `</div><div class="bp-desc"><b>${this.selected.name}</b> <small>❤ ${this.selected.hp} HP</small> — ${canBuild(this.selected.id, nodes) ? this.selected.desc : `🔒 Research "${nodeForModule(this.selected.id)?.title}" in the Molly Institute first.`}${this.target.err ? ` <span class="bad">· ${this.target.err}</span>` : ''}${extra ? ` <span class="bad">· 🧮 you own ${owned} buildings: +${Math.round(extra * GROW_PER_BUILDING * 100)}% price</span>` : ''}</div>` +
+      `</div><div class="bp-desc"><b>${this.selected.name}</b> <small>❤ ${this.selected.hp} HP</small> — ${canBuild(this.selected.id, nodes) ? this.selected.desc : this.lockedLine(nodes)}${this.target.err ? ` <span class="bad">· ${this.target.err}</span>` : ''}${extra ? ` <span class="bad">· 🧮 you own ${owned} buildings: +${Math.round(extra * GROW_PER_BUILDING * 100)}% price</span>` : ''}</div>` +
       this.powerLine() + this.growthLine();
     if (el.innerHTML !== html) el.innerHTML = html;
+  }
+
+  /** 🔒 What to do about a locked building: E opens its topic right here (or the first topic that one needs). */
+  private lockedLine(nodes: string[]) {
+    const n = nodeForModule(this.selected.id); if (!n) return '🔒 Locked.';
+    const first = TECH_BY_ID[nextToLearn(n.id, nodes, this.learnOf.stars, this.learnOf.running) ?? n.id];
+    return first.id === n.id ? `<span class="bp-learn">🔒 Press <kbd>E</kbd> to learn "${n.title}" and unlock it.</span>`
+      : `<span class="bp-learn">🔒 Press <kbd>E</kbd> to learn "${first.title}" first. Then "${n.title}" unlocks it.</span>`;
   }
 
   /** 🌱 Greenhouse planner: growth = the smallest of light, water and CO₂ at the spot you aim at. */

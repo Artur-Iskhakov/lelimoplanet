@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased: learn where you stand, build at once
+- **A locked building? Press E right there.** In Build Mode a locked 🔒 building opens its lesson where you stand; no walk back to the plaza. When the research is done, press **🏗️ BUILD IT NOW**. Away from the plaza this works only when it is calm: no monster near, no fight, Battle Mode off.
+- Levi Shop: a **🔬 Learn it** button next to an upgrade that needs research.
+- Esc in Build Mode just leaves Build Mode. A small "🖱️ Click to look around" hint shows when the mouse is free.
+- While you study you are shielded, and now you also cannot zap, use SUPER or switch Battle Mode on. No protocol change.
+
 ## Unreleased: the whole story can be played alone, fairer sieges and rewards
 - **No more dead ends in the HQ story.** "Scout Report" counts the areas you already visited. "Team Spirit" also works alone: press V next to a friendly crew astronaut. "Upgrade!" now comes later, when you have the Molly Stars for its research, and the marker leads to the Institute first. If you were on "Upgrade!", "Team Spirit" or "First Contact", you go on with "First Contact".
 - **"Magma Miner" and "Frozen Frontier" point at a real crystal** (the marker used to lead into the lava). The Volcano is in the north-east and the Ice Caves in the south-west, and HQ now says so.
