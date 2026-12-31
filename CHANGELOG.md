@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased: Molly has a real-sounding voice
+- **Dr. Molly speaks with recordings** (a warm British voice, "Alice") on **Toy Moon** and in **Fly School**, in English. In the story and the tutorial the voice is off at the start: tap 🔇 to hear it. 🔊 on Toy Moon says the line again.
+- Only recorded lines are spoken. Everything else stays silent, and every line is still written on the screen. Fixed "a apple" on Toy Moon. No protocol change.
+
 ## Unreleased: hits and jumps you can feel
 - **Zaps hit harder to the eye:** a monster squashes, jumps back and stands still for a blink (0.07 s) when you hit it. A beaten monster swells and pops away with its own happy sound. Raiders of the rival crews react too, and the SUPER shakes everybody around you.
 - **Jumps forgive you:** press Space up to 0.1 s too late (just over an edge, or running down a hill) or 0.1 s too early (just before landing) and you still jump. **Hold Space to jump about a quarter higher;** a short tap jumps as high as before. Your hero stretches on take-off and squashes on landing.

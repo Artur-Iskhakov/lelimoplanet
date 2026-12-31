@@ -114,6 +114,8 @@ export interface LabApi {
   setCoach(on: boolean): void;
   setCalm(on: boolean): void;
   setMuted(on: boolean): void;
+  /** say this caption again (English recordings only) */
+  sayAgain(text: string): void;
   setRunning(on: boolean): void;
   setSpeed(x: number): void;
   setLang(l: Lang): void;
