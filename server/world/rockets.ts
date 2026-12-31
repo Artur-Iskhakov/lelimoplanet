@@ -16,7 +16,7 @@ import type { World } from '../room';
 import type { Player } from './common';
 
 /** lastLanding: when this team's last ship landed (ms) */
-export interface TeamState { level: number; landed: boolean; lastLanding?: number; /** ⏳ seconds of play left on a level with a deadline */ deadline?: number; /** ⛏️ the team's storage */ res?: TeamRes; /** 🪐 storage on Libi Planet (Cargo Launchers ship it home) */ libiRes?: TeamRes; /** 🚩 highest Libi colony stage reached */ libi?: number; /** ⏱️ seconds played (someone of the team online) and real time since this level began — to tune the levels */ playSecs?: number; levelSince?: number; /** 🧸🔋 a little one on Toy Moon charged the batteries: +25% at night until then (ms) */ turboUntil?: number; /** ☠️ sieges this team has had (the first one is a practice siege) */ sieges?: number }
+export interface TeamState { level: number; landed: boolean; lastLanding?: number; /** ⏳ seconds of play left on a level with a deadline */ deadline?: number; /** ⛏️ the team's storage */ res?: TeamRes; /** 🪐 storage on Libi Planet (Cargo Launchers ship it home) */ libiRes?: TeamRes; /** 🚩 highest Libi colony stage reached */ libi?: number; /** ⏱️ seconds played (someone of the team online) and real time since this level began — to tune the levels */ playSecs?: number; levelSince?: number; /** 🧸🔋 a little one on Toy Moon charged the batteries: +25% at night until then (ms) */ turboUntil?: number; /** ☠️ sieges this team has had (the first one is a practice siege) */ sieges?: number; /** ⏳ seconds of play left before the first siege may come (set when the team first has enough buildings) */ siegeWait?: number; /** 🎉 stages finished once already, as "level:stage" (the celebration comes only the first time) */ stagesDone?: string[] }
 
 // a team lands at most one ship per 10 minutes (an over-built base can't land L1, L2, L3… in a row)
 const LANDING_PAUSE_MS = Number(process.env.LEO_LANDING_PAUSE ?? 600) * 1000;
@@ -84,6 +84,11 @@ function updateTeams(this: World, announce: boolean) {
     this.readyByTeam.set(k, view);
     if (!g.day.length && k !== FREE_TEAM) this.readyByTeam.delete(k);
     if (!had !== !this.readyByTeam.has(k) || old.total !== view.total || old.level !== view.level || old.libi !== view.libi) raceChanged = true;
+    // 🎉 a stage finished for the first time (per rocket level): the team's players get a celebration
+    for (let i = 0; i < 4; i++) if (r.parts[i] >= 25 && !(st.stagesDone ??= []).includes(`${lv.n}:${i}`)) {
+      st.stagesDone.push(`${lv.n}:${i}`); this.save.markDirty();
+      if (announce) for (const p of this.teamPlayers(k)) this.send(p, { t: 'stage', n: i, title: STAGES[i].name });
+    }
     if (!announce) continue;
     const resChanged = JSON.stringify(old.res) !== JSON.stringify(view.res) || JSON.stringify(old.libiRes) !== JSON.stringify(view.libiRes) || old.libi !== view.libi;
     if (old.total !== view.total || old.level !== view.level || old.landed !== view.landed || old.broken !== view.broken || resChanged) for (const p of this.teamPlayers(k)) this.send(p, { t: 'ready', r: view });
