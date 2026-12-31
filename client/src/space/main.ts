@@ -3,7 +3,6 @@
 import { SPACE_KEY } from '../../../shared/neuro';
 import { isCalm, isCalmLocked, isMuted, onCalmChange, setCalm, setMuted } from '../calm';
 import { achText, NeuroLink, starsText } from '../neuro/achievements';
-import { speak } from '../ui/speak';
 import { sound } from '../worm/sound';
 import { DAY } from './ephem';
 import { STEPS, SpaceGame, loadMedals, saveMedals, type Mode } from './game';
@@ -54,19 +53,8 @@ function start(stars: ArrayBuffer) {
   };
   view.calm = S.calm;
 
-  // ---- Molly's line: always written, spoken while read-aloud is on (after the first tap: browsers block it before)
-  let tapped = false;
-  addEventListener('pointerdown', () => { tapped = true; }, { once: true, capture: true });
-  addEventListener('keydown', () => { tapped = true; }, { once: true, capture: true });
-  function voice(l: Line) {
-    if (isMuted() || typeof speechSynthesis === 'undefined') return;
-    if (S.lang === 'en') { speak(l.en); return; }
-    speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(l.ru); u.lang = 'ru-RU'; u.rate = 0.95;
-    u.voice = speechSynthesis.getVoices().find(v => /^ru/i.test(v.lang)) ?? null;
-    speechSynthesis.speak(u);
-  }
-  function say(l: Line | LineId, mood: SpaceState['say'] = 'plain') { S.line = typeof l === 'string' ? T[l] : l; S.say = mood; if (tapped) voice(S.line); paint(); }
+  // ---- Molly's line: always written
+  function say(l: Line | LineId, mood: SpaceState['say'] = 'plain') { S.line = typeof l === 'string' ? T[l] : l; S.say = mood; paint(); }
   const both = (a: Line, b: Line): Line => ({ en: `${a.en} ${b.en}`, ru: `${a.ru} ${b.ru}`, claims: [...b.claims, ...a.claims] });
 
   // ---- timers that die with the activity they belong to
@@ -141,16 +129,14 @@ function start(stars: ArrayBuffer) {
     },
     marsRetry() { game.setDay(game.mars.day); showDay(); say(game.mars.hint ? 'marsHint' : 'marsStart'); },
     lang() { S.lang = S.lang === 'en' ? 'ru' : 'en'; document.documentElement.lang = S.lang; try { localStorage.setItem('neuro.lang', S.lang); } catch { /* private mode */ } say(S.line, S.say); },
-    mute() { setMuted(!isMuted()); S.muted = isMuted(); if (!S.muted) voice(S.line); paint(); },
+    mute() { setMuted(!isMuted()); S.muted = isMuted(); paint(); },
     calm() { setCalm(!isCalm()); },
     about(on) { S.about = on; paint(); if (!on) (document.querySelector('[data-testid="sm-about"]') as HTMLElement | null)?.focus(); },
-    back() { try { window.close(); } catch { /* blocked */ } setTimeout(() => { if (!window.closed) { S.blocked = true; voice(T.blocked); paint(); setTimeout(() => { S.blocked = false; paint(); }, 5000); } }, 350); },
-    hear() { if (isMuted()) api.mute(); else voice(S.line); },
+    back() { try { window.close(); } catch { /* blocked */ } setTimeout(() => { if (!window.closed) { S.blocked = true; paint(); setTimeout(() => { S.blocked = false; paint(); }, 5000); } }, 350); },
   };
   onCalmChange(() => { S.calm = view.calm = isCalm(); S.muted = isMuted(); paint(); });
   // "Delete my player" in the game tab removes the medals: forget them here too, or the next medal would write them back
   addEventListener('storage', e => { if ((e.key === SPACE_KEY || e.key === null) && e.newValue === null) { game.medals.clear(); paint(); } });
-  addEventListener('pagehide', () => { if (typeof speechSynthesis !== 'undefined') speechSynthesis.cancel(); });
 
   function landed() {
     const r = game.land(); if (!r) return;

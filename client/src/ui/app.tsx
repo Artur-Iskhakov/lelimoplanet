@@ -1,6 +1,6 @@
 // 🏛️ Molly Institute (8 labs → tech nodes, lessons, tasks) and the Library — Preact panels on top of the game.
 import { render } from 'preact';
-import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useEffect, useMemo, useState } from 'preact/hooks';
 import { CHALLENGE_TASKS, TECH_BY_ID, researchBlocker, type TechNode } from '../../../shared/learning/tech';
 import { labTm } from '../../../shared/telemetry';
 import { INSTITUTE_SUBTITLE, LABS, PENDING_TECH, isLabId, labOfTech, labPending, labTech, type LabDef } from '../../../shared/learning/labs';
@@ -12,10 +12,9 @@ import { GEAR_L3_MASTERY, GEAR_TOPIC, MK_BY_TOPIC, mkBlocker } from '../../../sh
 import { ARTIFACT_BY_ID } from '../../../shared/artifacts';
 import { lessonSlider } from './sims';
 import { exploreGoal } from '../../../shared/learning/explore';
-import { speak, stopSpeaking } from './speak';
-import { SILENT_LEVEL, hoverDwell, labSpeech, pictureFirst } from '../../../shared/picture';
+import { SILENT_LEVEL, pictureFirst } from '../../../shared/picture';
 import { ui, useUI } from './store';
-import { SimCanvas, Speak, TaskWidget, Tex } from './widgets';
+import { SimCanvas, TaskWidget, Tex } from './widgets';
 import { DeleteMe, GrownUps } from './grownups';
 import { HintCard, Intro, Journal, News, Rules, Tutorial } from './guide';
 import { ClanPanel } from './clans';
@@ -59,8 +58,8 @@ const Mastery = ({ v }: { v: number }) => (
 );
 const Stars = ({ n }: { n: number }) => <span class="stars-n"><img src={STAR} alt="" />{n}</span>;
 
-function closeLab() { stopSpeaking(); ui.send({ t: 'study', open: false }); ui.set({ labOpen: false, task: null, result: null, lab: null, node: null, arcade: null, arcadeOn: false }); ui.onClose(); }
-function closeLibrary() { stopSpeaking(); ui.set({ libraryOpen: false }); ui.onClose(); }
+function closeLab() { ui.send({ t: 'study', open: false }); ui.set({ labOpen: false, task: null, result: null, lab: null, node: null, arcade: null, arcadeOn: false }); ui.onClose(); }
+function closeLibrary() { ui.set({ libraryOpen: false }); ui.onClose(); }
 
 // ---------------- Molly Institute ----------------
 function Lab() {
@@ -84,7 +83,6 @@ function Lab() {
           <div class="lab-title"><h2>{s.task?.mode === 'tune' || s.task?.mode === 'gear' ? '🔧 FIELD ENGINEERING' : s.task?.mode === 'call' ? '📻 MOLLY IS CALLING' : 'MOLLY INSTITUTE'}</h2><small>{s.task?.mode === 'tune' || s.task?.mode === 'gear' ? 'Real numbers from YOUR base — use what you learned' : s.task?.mode === 'call' ? 'A real problem at your base — solve it and help arrives' : <><span class="inst-sub">{INSTITUTE_SUBTITLE}</span>🛡️ Safe zone — you are shielded while you study</>}</small></div>
           <div class="lab-right">
             <Stars n={L.stars} />
-            <ReadAloudPill level={L.level} icon={pics} />
             {pics ? (
               <div class="molly-more"><button class="pill" aria-label="More" title="More" aria-expanded={more} onClick={() => setMore(!more)}>⋯</button>
                 {more && <div><button class="pill" onClick={() => { setMore(false); setPickLevel(true); }}>Level</button><button class="pill" onClick={() => { setMore(false); ui.set({ libraryOpen: true }); ui.send({ t: 'library' }); }}>📚 Library</button></div>}
@@ -102,17 +100,10 @@ function Lab() {
   );
 }
 
-/** 🔊 Read every task aloud: on by default for Cadets, a switch for everyone. */
-function readAloud(level: number) { try { const v = localStorage.getItem('leo.readAloud'); return v ? v === '1' : level === 0 || isLittle(); } catch { return level === 0; } }
 const labSeen = () => { try { return localStorage.getItem('leo.labSeen') === '1'; } catch { return true; } }; // storage blocked: not "new", keep the normal picker
 const markLabSeen = () => { try { localStorage.setItem('leo.labSeen', '1'); } catch { /* */ } };
 /** Little profile: set at login (🧸 box), kept in localStorage. */
 function isLittle() { try { return localStorage.getItem('leo.little') === '1'; } catch { return false; } }
-function ReadAloudPill({ level, icon = false }: { level: number; icon?: boolean }) {
-  const [, force] = useState(0);
-  const on = readAloud(level);
-  return <button class={`pill ${on ? 'go' : ''}`} title="Read every task aloud" aria-label="Read aloud" onClick={() => { try { localStorage.setItem('leo.readAloud', on ? '0' : '1'); } catch { /* */ } if (on) stopSpeaking(); force(x => x + 1); }}>{on ? '🔊' : '🔈'}{!icon && ' Read aloud'}</button>;
-}
 
 function LevelPick({ current, done }: { current: number; done: () => void }) {
   const opts = [
@@ -122,7 +113,7 @@ function LevelPick({ current, done }: { current: number; done: () => void }) {
   ];
   return (
     <div class="levelpick">
-      <p class="say">Hello, scout! I'm Professor Dr. Molly. Choose your level — you can change it any time. <Speak text="Hello, scout! I'm Professor Doctor Molly. Choose your level. You can change it any time." /></p>
+      <p class="say">Hello, scout! I'm Professor Dr. Molly. Choose your level — you can change it any time.</p>
       <div class="levels">{opts.map(o => (
         <button class={`levelcard ${current === o.l ? 'on' : ''}`} onClick={() => { ui.send({ t: 'learnLevel', level: o.l }); done(); }}>
           <b>{o.title}</b><small>{o.who}</small><span>{o.what}</span>
@@ -173,17 +164,9 @@ function LabCard({ lab }: { lab: LabDef }) {
   const st = labStats(lab, L);
   const extra = lab.special.map(x => SPECIAL_NAME[x]);
   const hot = st.open || st.running;
-  const say = labSpeech(lab.id, lab.name);
-  const dwell = useRef<null | (() => void)>(null);
-  const stop = () => { dwell.current?.(); dwell.current = null; };
-  // hover and keyboard focus both speak once after 600 ms, only when read-aloud is on (speak() also respects mute)
-  const later = () => { stop(); dwell.current = hoverDwell(() => { dwell.current = null; if (readAloud(L.level)) speak(say); }); };
-  useEffect(() => stop, []);
   return (
     <div class="labwrap">
-    <button class={`labcard${hot ? ' hot' : ''}`} style={{ '--lc': lab.color }} data-lab={lab.id} onClick={() => { stop(); ui.send({ t: 'tm', k: 'lab_open', v: labTm(lab.id) }); ui.set({ lab: lab.id, node: null }); }}
-      onFocus={e => { if ((e.currentTarget as HTMLElement).matches(':focus-visible')) later(); }} onBlur={stop}
-      onPointerEnter={later} onPointerLeave={stop}>
+    <button class={`labcard${hot ? ' hot' : ''}`} style={{ '--lc': lab.color }} data-lab={lab.id} onClick={() => { ui.send({ t: 'tm', k: 'lab_open', v: labTm(lab.id) }); ui.set({ lab: lab.id, node: null }); }}>
       {st.running ? <span class="lbadge run">⏳ researching</span> : st.open ? <span class="lbadge new">NEW!</span> : st.total > 0 && st.done === st.total ? <span class="lbadge all">✔ all done</span> : null}
       <span class="li">{lab.icon}</span>
       <b class="ln">{lab.name}</b>
@@ -197,7 +180,6 @@ function LabCard({ lab }: { lab: LabDef }) {
       </span>
       <small class="lmast">{st.mastery === null ? (st.total ? 'research progress' : 'experiments inside') : `mastery ${st.mastery}%`}</small>
     </button>
-    <button class="lspeak" aria-label={`Say: ${say}`} title="Say the name" onClick={() => speak(say)}>🔊</button>
     </div>
   );
 }
@@ -316,7 +298,7 @@ function Lesson({ topic, level }: { topic: TopicDef; level: Level }) {
     <div class="lesson">
       <div class="tabs">{tabs.map((t, i) => <button class={tab === i ? 'on' : ''} onClick={() => setTab(i)}>{t}</button>)}</div>
       {tab === 0 && <LessonSim part={part} onSolved={() => setSolved(true)} />}
-      {tab === 1 && <div class="ltext"><p>{part.concept} <Speak text={part.concept} /></p><p class="real">🌍 In real life: {part.realLife}</p></div>}
+      {tab === 1 && <div class="ltext"><p>{part.concept}</p><p class="real">🌍 In real life: {part.realLife}</p></div>}
       {tab === 2 && (
         <div class="formula">
           <Tex tex={part.formula} block />
@@ -355,8 +337,8 @@ function LessonSim({ part, onSolved }: { part: LessonPart; onSolved: () => void 
     <div>
       <p class="say">🔭 Play first: move the slider and watch. {part.simCaption}</p>
       {goal && <div class={`challenge${won !== null ? ' won' : ''}`}>{won === null
-        ? <>🎯 <b>Molly's challenge:</b> {goal.ask} <Speak text={goal.ask} /></>
-        : <>✅ <b>Solved!</b> {goal.done(won)} <Speak text={goal.done(won)} /></>}</div>}
+        ? <>🎯 <b>Molly's challenge:</b> {goal.ask}</>
+        : <>✅ <b>Solved!</b> {goal.done(won)}</>}</div>}
       <SimCanvas state={{ sim: part.sim, params, value: part.sim === 'molecules' ? 0 : v, reveal: true, unit: cfg.unit }} height={180} />
       <div class="sliderrow"><span class="slabel">{cfg.label}</span>
         <input type="range" min={cfg.min} max={cfg.max} step={cfg.step} value={v} onInput={e => setV(parseFloat((e.target as HTMLInputElement).value))} />
@@ -371,7 +353,7 @@ function Example({ topic, level }: { topic: TopicDef['id']; level: Level }) {
   useEffect(() => setShown(0), [topic, level]);
   return (
     <div class="example">
-      <p class="q">{ex.prompt} <Speak text={ex.prompt} /></p>
+      <p class="q">{ex.prompt}</p>
       <ol>{ex.steps.slice(0, shown).map(st => <li>{st}</li>)}</ol>
       {shown < ex.steps.length ? <button class="pill go" onClick={() => setShown(shown + 1)}>show next step</button>
         : <p class="ok">That's the answer! Now try one yourself. 💪</p>}
@@ -411,7 +393,6 @@ function TaskScreen() {
   const tm = s.task!; const t = tm.task; const r = s.result && s.result.tid === t.tid ? s.result : null;
   const [hint, setHint] = useState(false);
   useEffect(() => setHint(false), [t.tid]);
-  useEffect(() => { if (readAloud(t.level)) speak(t.prompt.replace(/^Robot Bolt-9[^\n]*\n/, 'Robot Bolt nine made a mistake. ')); }, [t.tid]); // 🔊 Cadets hear every task (like Synthesis)
   const step = s.stepHint?.tid === t.tid ? s.stepHint.step : null;
   // bring the feedback into view (the panel scrolls on small screens)
   useEffect(() => { if (r) document.querySelector('#lab .resultbox')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, [r?.tid, r?.triesLeft, r?.ok]);
@@ -432,7 +413,7 @@ function TaskScreen() {
         <span class="tmode">{TOPIC_BY_ID[t.topic].icon} {TOPIC_BY_ID[t.topic].title} · {modeText} · {LEVELS[t.level]}{diffText}</span>
         <span class="kind">{kindTag}</span>
       </div>
-      <p class="q">{t.prompt.split('\n').map((line, i) => i ? <><br />{line}</> : line)} <Speak text={t.prompt} /></p>
+      <p class="q">{t.prompt.split('\n').map((line, i) => i ? <><br />{line}</> : line)}</p>
       <TaskWidget key={t.tid} task={t} locked={finished} revealed={t.kind === 'choice' ? finished : !!r} onSubmit={submit} verdict={r ? (r.ok ? 'good' : finished ? 'bad' : 'try') : undefined} />
       {!finished && (
         <div class="hints">
@@ -487,7 +468,7 @@ function Library() {
           return (
             <div class="libtopic">
               <h3>{t.icon} {t.title} {L.nodes.includes(t.id) && <span class="badge">researched</span>} <small>{k ? `${k.solved}/${k.tries} solved` : ''}</small> <Mastery v={L.mastery[t.id] ?? 0} /></h3>
-              <p>{part.concept} <Speak text={part.concept} /></p>
+              <p>{part.concept}</p>
               <Tex tex={part.formula} block />
               <p class="real">🌍 {part.realLife}</p>
             </div>

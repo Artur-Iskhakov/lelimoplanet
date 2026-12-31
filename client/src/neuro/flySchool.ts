@@ -360,7 +360,7 @@ export interface SchoolMore {
   ask: 'floor' | 'puff' | 'brake' | null;
   /** groom: two tries without a wipe, the puff asks a little louder */
   askNudge: boolean;
-  /** brake: the switch as drawn, the finished runs with their spoken lines, whether a run is going */
+  /** brake: the switch as drawn, the finished runs with their lines, whether a run is going */
   brake: { on: boolean; rows: (BrakeRun & { text: string })[]; running: boolean };
   /** brake: lit Kenyon-cell dots (0..KC_DOTS) */
   dots: number;

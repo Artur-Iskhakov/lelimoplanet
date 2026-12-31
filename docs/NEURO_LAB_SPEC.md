@@ -176,7 +176,7 @@ Layout on a 1440×900 MacBook screen, dark lab look matching the game's glass pa
   - optogenetics (search a cell type, activate or silence it; FLY67 had 8,840 types);
   - a "save this trained fly" slot.
 - **Learning curve chart**: trials on x; time-to-food or PI on y; a dashed line at chance.
-- **Molly narration**: short captions bottom-left, tied to real events, EN/RU, with optional read-aloud (reuse `client/src/ui/speak.ts`). Examples:
+- **Molly narration**: short captions bottom-left, tied to real events, EN/RU (written only: the browser voice was removed on 2026-12-31). Examples:
   - "⚡ Giant Fiber fired → jump! This is a reflex, no learning needed."
   - "🍬 Dopamine! The KC→MBON synapses that were active just got weaker. That is a memory being written."
   - "APL is off: 3,000 Kenyon cells fire for every smell, so Blue and Orange look the same to the fly."

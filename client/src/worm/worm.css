@@ -61,7 +61,6 @@ button:focus-visible, .wl-about:focus-visible { outline: 3px solid #ffd54a; outl
 .wl-says img { border-radius: 50%; }
 .wl-says p { margin: 0; font-size: 21px; line-height: 1.2; }
 .wl-says.good { border-color: rgba(77, 255, 143, 0.6); } .wl-says.think { border-color: rgba(255, 194, 61, 0.6); }
-.wl-hear { border-radius: 50%; }
 .wl-row { display: flex; align-items: stretch; justify-content: center; flex-wrap: wrap; gap: 10px; min-height: 104px; }
 .wl-btn { min-width: 128px; min-height: 96px; padding: 8px 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border-radius: 20px; border: 2px solid #5b8fd6; background: #132a4f; font-size: 18px; }
 .wl-btn:hover:not(:disabled) { background: #1d3d70; }

@@ -1,28 +1,25 @@
-// VS-13: the Neuro Lab little path (`?path=little&mock=1`): no text box, three picture cards with shapes, read-aloud with
-// captions, an untimed NOW! (no countdown, no "missed"), a 6-picture result that matches Molly's count, Back to the plaza.
+// VS-13: the Neuro Lab little path (`?path=little&mock=1`): no text box, three picture cards with shapes, captions,
+// an untimed NOW! (no countdown, no "missed"), a 6-picture result that matches Molly's count, Back to the plaza.
 import { expect, test, type Page } from '@playwright/test';
 import { startServer } from '../helpers';
 
-/** silent device: speechSynthesis is stubbed; every spoken text is recorded, every caption shown is recorded */
-function stubSpeech() {
+/** every caption shown is recorded; window.close is counted */
+function recordCaptions() {
   const w = window as any;
-  w.__spoken = [] as string[]; w.__caps = [] as string[]; w.__closed = 0;
-  const syn = { speak: (u: any) => { w.__spoken.push(u.text); }, cancel: () => {}, getVoices: () => [], onvoiceschanged: null };
-  Object.defineProperty(window, 'speechSynthesis', { value: syn, configurable: true });
-  (window as any).SpeechSynthesisUtterance = function (this: any, t: string) { this.text = t; } as any;
+  w.__caps = [] as string[]; w.__closed = 0;
   window.close = () => { w.__closed++; };
   new MutationObserver(() => { for (const el of document.querySelectorAll('.lt-cap')) { const t = el.textContent ?? ''; if (t && !w.__caps.includes(t)) w.__caps.push(t); } }).observe(document, { childList: true, subtree: true, characterData: true });
 }
 
 async function open(page: Page, port: number, size = { width: 1280, height: 720 }) {
   await page.setViewportSize(size);
-  await page.addInitScript(stubSpeech);
+  await page.addInitScript(recordCaptions);
   await page.goto(`http://127.0.0.1:${port}/neurolab.html?mock=1&path=little&quality=low`);
   await page.waitForFunction(() => (window as any).__neuro?.ready === true, null, { timeout: 60_000, polling: 250 });
   await expect(page.getByTestId('little-path')).toBeVisible();
 }
 
-test('little path: no text box, 3 picture cards with shapes, targets, no off-origin links, speech has captions', async ({ page }) => {
+test('little path: no text box, 3 picture cards with shapes, targets, no off-origin links, captions', async ({ page }) => {
   const srv = await startServer();
   const errors: string[] = [];
   page.on('pageerror', e => errors.push(e.message));
@@ -40,7 +37,7 @@ test('little path: no text box, 3 picture cards with shapes, targets, no off-ori
       for (const c of await cards.all()) { const b = (await c.boundingBox())!; expect(b.width).toBeGreaterThanOrEqual(64); expect(b.height).toBeGreaterThanOrEqual(64); }
       // U8: the big targets ≥ 64, every other visible control ≥ 44
       await expect(page.getByTestId('lt-calm')).toHaveAttribute('aria-pressed', 'true'); // U17: Calm lights on by default
-      for (const id of ['lt-back', 'lt-speak', 'lt-calm']) { const b = (await page.getByTestId(id).boundingBox())!; expect(b.width, id).toBeGreaterThanOrEqual(64); expect(b.height, id).toBeGreaterThanOrEqual(64); }
+      for (const id of ['lt-back', 'lt-sound', 'lt-calm']) { const b = (await page.getByTestId(id).boundingBox())!; expect(b.width, id).toBeGreaterThanOrEqual(64); expect(b.height, id).toBeGreaterThanOrEqual(64); }
       for (const el of await page.locator('.nl button:visible, .nl summary:visible, .nl a:visible').all()) {
         const b = (await el.boundingBox())!;
         expect(b.width, await el.innerHTML()).toBeGreaterThanOrEqual(44); expect(b.height, await el.innerHTML()).toBeGreaterThanOrEqual(44);
@@ -51,9 +48,9 @@ test('little path: no text box, 3 picture cards with shapes, targets, no off-ori
       // U19: no off-origin link
       const hrefs = await page.locator('a[href]').evaluateAll(as => as.map(a => (a as HTMLAnchorElement).href));
       for (const h of hrefs) expect(new URL(h).origin).toBe(location_origin(srv.port));
-      // read-aloud is on and captioned: the pick prompt was spoken and written
-      expect(await page.evaluate(() => (window as any).__spoken)).toContain('Tap a picture!');
-      await expect(page.getByTestId('lt-speak')).toHaveAttribute('aria-pressed', 'true');
+      // the pick prompt is written, and the 🔊 button is for sounds (on)
+      expect(await page.evaluate(() => (window as any).__caps)).toContain('Tap a picture!');
+      await expect(page.getByTestId('lt-sound')).toHaveAttribute('aria-pressed', 'true');
     }
     expect(errors).toEqual([]);
   } finally { await srv.stop(); }
@@ -92,12 +89,8 @@ test('little path: teach Blue with no input at all: untimed NOW!, nudge, Molly h
     const filled = await page.locator('[data-testid=lt-result] .lt-shape.filled').count();
     const cap = await page.getByTestId('lt-caption').textContent();
     expect(cap).toBe(`Our model fly went to Blue ${filled} times out of 6.`);
-    expect(await page.evaluate(() => (window as any).__spoken)).toContain(cap);
     d = await dom();
     expect(d.text).not.toMatch(/%|\bPI\b|perfect/i);
-    // silent device: every spoken line was also written
-    const { spoken, caps } = await page.evaluate(() => ({ spoken: (window as any).__spoken as string[], caps: (window as any).__caps as string[] }));
-    for (const t of spoken) expect(caps, `spoken but not captioned: ${t}`).toContain(t);
     // U15: Back to the plaza calls window.close(); blocked → a picture of the game tab, no shortcut text
     await page.getByTestId('lt-back').click();
     expect(await page.evaluate(() => (window as any).__closed)).toBeGreaterThanOrEqual(1);

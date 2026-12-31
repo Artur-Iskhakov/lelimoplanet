@@ -16,7 +16,6 @@ import { fetchBytes } from './loader';
 import { resolveCircuits } from './circuits';
 import { MockBrain, type BrainPort } from './mock';
 import { optoPolicy as simOptoPolicy, optoPolicyReason } from './sim';
-import { speak, stopSpeaking } from '../ui/speak';
 import { initAudio, sfx } from '../audio';
 import { isCalm, isMuted, onCalmChange, setCalm, setMuted } from '../calm';
 import { LINES, LITTLE_CARDS, LITTLE_PONG_MS, LITTLE_WINDOW_MS, STILL_LOADING_MS, choiceOf, filledCount, isLittlePath, lineForNarration, nudgeFor, resultLine, smellName, type LineId } from './little';
@@ -48,11 +47,9 @@ $('load-title').textContent = tr(lang, 'loadTitle');
 $('fact-k').textContent = tr(lang, 'didYouKnow');
 showFact();
 const factTimer = window.setInterval(showFact, 5200);
-// U20: the fly outline fills up (no percent); after 10 s without progress "Still loading…" is captioned and spoken once
+// U20: the fly outline fills up (no percent); after 10 s without progress "Still loading…" is captioned once
 const PATH_LITTLE = qs.get('path') === 'little';
 let earlyLittle = false; // a little profile in the game tab answers the ping while the 33 MB download runs (U9)
-/** Read-aloud gate for everything the little path says, also before the lab has started: the stored mute (VS-00c). */
-const readAloudAllowed = (): boolean => !isMuted();
 let loadP = 0, loadAt = performance.now(), stillSaid = false;
 const setLoad = (p: number, msg: string) => {
   if (p > loadP) { loadP = p; loadAt = performance.now(); }
@@ -63,7 +60,6 @@ const stillTimer = window.setInterval(() => {
   if (stillSaid || performance.now() - loadAt < STILL_LOADING_MS) return;
   stillSaid = true;
   $('load-still').textContent = LINES.still[lang];
-  if ((PATH_LITTLE || earlyLittle) && readAloudAllowed()) speak(LINES.still.en);
 }, 1000);
 try {
   if (typeof BroadcastChannel !== 'undefined' && !PATH_LITTLE) {
@@ -200,7 +196,7 @@ function start(port: BrainPort, neurons: NeuronTable, mb: MBData, hook: (h: Hook
   // ---- state shared with the UI
   const S: LabState = {
     lang, mock: MOCK, exp: null, coach: true, calm: isCalm(), muted: isMuted(), running: true, speed: 1, manual: { pam: 0, ppl1: 0 }, reinforce: { pam: 0, ppl1: 0 },
-    captions: [], autoSpeak: false, selected: -1, selRate: 0, simTime: 0, spikeRate: 0, brainSpeed: 0, fps: 60, quality,
+    captions: [], selected: -1, selRate: 0, simTime: 0, spikeRate: 0, brainSpeed: 0, fps: 60, quality,
     apl: true, learnRate: 1, forget: 0.02, opto: [], saves: [], tool: 'look', cam: 'chase', drawer: false, credits: false,
     goalMenu: false, tellMsg: '', tellBusy: false, aiHelper: false, hl: null, kcActive: 0, sparseness: 0, valence: 0, smell: null, flyState: 'resting', now: null,
     starLink: null, starToasts: [],
@@ -225,7 +221,6 @@ function start(port: BrainPort, neurons: NeuronTable, mb: MBData, hook: (h: Hook
     lastSaid.set(key, now);
     S.captions.push({ id: ++capId, text, kind });
     if (S.captions.length > 12) S.captions.shift();
-    if (S.autoSpeak) say(text);
     notify();
   };
   const narr = (key: string, vars: Record<string, string | number> = {}) => {
@@ -241,16 +236,6 @@ function start(port: BrainPort, neurons: NeuronTable, mb: MBData, hook: (h: Hook
     return fill((lang === 'ru' ? STATUS_RU[key] : undefined) ?? STATUS_EN[key] ?? key, v);
   };
   const kindOf = (key: string): Caption['kind'] => key.includes('punish') ? 'punish' : key.startsWith('coach') || key.includes('reward') ? 'reward' : key.includes('escape') || key.includes('groom') ? 'reflex' : key.startsWith('mem') || key.includes('memory') ? 'memory' : 'info';
-  function say(text: string) {
-    const clean = text.replace(/[\u{1F300}-\u{1FAFF}☀-➿]/gu, '').replace(/→/g, lang === 'ru' ? ' — ' : ' → ');
-    if (lang === 'ru') {
-      if (typeof speechSynthesis === 'undefined' || isMuted()) return;
-      speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(clean);
-      u.lang = 'ru-RU'; u.voice = speechSynthesis.getVoices().find(v => /^ru/i.test(v.lang)) ?? null; u.rate = 0.95;
-      speechSynthesis.speak(u);
-    } else speak(clean.replace(/KC→MBON/g, 'Kenyon cell to MBON'));
-  }
 
   // ---- ⭐ Molly Stars: experiments that succeed go to the game tab over a BroadcastChannel (achievements.ts)
   const ach = new AchievementDetector();
@@ -276,9 +261,9 @@ function start(port: BrainPort, neurons: NeuronTable, mb: MBData, hook: (h: Hook
   const link = new NeuroLink({ onPet, onLinked: () => { if (!openSent) { openSent = true; link.tm('neuro_open', S.little || qs.get('little') === '1' ? 0 : 1); } }, onChange: () => { S.starLink = link.linked; if (link.linked === false) school.onUnlinked(); syncLittle(); notify(); }, onStars: m => labOf(m.kind) === '🪰 Neuro Lab' && starToast(starsText(m, lang), m.stars > 0 ? 'stars' : 'none') });
   const achieved = (kinds: NeuroKind[]) => { for (const k of kinds) { starToast(achText(k, lang, link.linked), link.linked ? 'sent' : 'wait'); link.achieve(k); } };
 
-  // ---- VS-13 little path (U9–U15): pictures first, voice + captions, untimed NOW!, a 6-picture result
+  // ---- VS-13 little path (U9–U15): pictures first, captions, untimed NOW!, a 6-picture result
   const littleCs: OdorId = 'blue';
-  /** a caption in the little path; it is spoken too while read-aloud is on, so every spoken line is also written (U1) */
+  /** a caption in the little path (U1) */
   function littleText(text: string, kind: Caption['kind'] = 'info') {
     littleOnly = true;
     try { caption(text, kind, text, 0); } finally { littleOnly = false; }
@@ -292,7 +277,6 @@ function start(port: BrainPort, neurons: NeuronTable, mb: MBData, hook: (h: Hook
     S.little = want;
     document.body.classList.toggle('little', want);
     if (want) {
-      S.autoSpeak = readAloudAllowed(); // U1: read-aloud is on by default in the little path, unless a mute is stored (the 🔊 turns it off)
       // U17: Calm lights is on by default in the little path unless the player stored a choice (calm.ts covers `?path=little`; a little profile arrives here)
       let storedCalm: string | null = null;
       try { storedCalm = localStorage.getItem('leo.calm'); } catch { /* private mode */ }
@@ -302,7 +286,7 @@ function start(port: BrainPort, neurons: NeuronTable, mb: MBData, hook: (h: Hook
       S.captions = []; S.choices = [];
       loadPet(); // the Fly School fly comes back with what it learned (reserved slot, this browser only)
       showScene('pick'); littleSay('pick');
-    } else { endDrive(); endExtra(); setStage(null); stopSpeaking(); }
+    } else { endDrive(); endExtra(); setStage(null); }
     notify();
   }
   // ---- 🎓 Fly School stages. Nothing here pays stars; nothing starts by itself (S5).
@@ -532,7 +516,7 @@ function start(port: BrainPort, neurons: NeuronTable, mb: MBData, hook: (h: Hook
     if (id === 'jump' && S.school.stage === 'jump') stageDone('jump'); // the Giant Fiber jump happened in the model
     littleSay(id);
   }
-  /** a goal finished: the cards come back; the T-maze result is six pictures and one spoken count that matches them */
+  /** a goal finished: the cards come back; the T-maze result is six pictures and one count that matches them */
   function littleDone() {
     const st = S.school.stage;
     if (st === 'danger') {
@@ -748,10 +732,9 @@ function start(port: BrainPort, neurons: NeuronTable, mb: MBData, hook: (h: Hook
         const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 10_000);
         const r = await fetch('/api/fly-goal', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text }), signal: ctl.signal });
         clearTimeout(to);
-        const used = r.ok; // the helper answered: it picked (or tried to pick) the card, so say so aloud (U18)
         const j = r.ok ? ((await r.json()) as { kind: GoalKind | null; odor?: string}) : null;
         // model-written text is never shown to the child: we show our own card text for the goal it picked
-        if (j?.kind && GOALS.some(g => g.kind === j.kind)) { api.setGoal(j.kind, isOdorId(j.odor) ? j.odor : undefined, undefined, 'helper'); const g = GOALS.find(x => x.kind === j.kind)!; S.tellMsg = `${g.emoji} ${g.name[lang]}: ${g.blurb[lang]}`; if (used) say(tr(lang, 'aiLine')); }
+        if (j?.kind && GOALS.some(g => g.kind === j.kind)) { api.setGoal(j.kind, isOdorId(j.odor) ? j.odor : undefined, undefined, 'helper'); const g = GOALS.find(x => x.kind === j.kind)!; S.tellMsg = `${g.emoji} ${g.name[lang]}: ${g.blurb[lang]}`; }
         else S.tellMsg = goalHint(lang);
       } catch { S.tellMsg = goalHint(lang); }
       S.tellBusy = false; notify();
@@ -772,7 +755,7 @@ function start(port: BrainPort, neurons: NeuronTable, mb: MBData, hook: (h: Hook
       updManual(now); S.manual = { ...manual }; notify();
     },
     setCalm(on) { setCalm(on); },
-    setMuted(on) { setMuted(on); if (on) stopSpeaking(); if (on && typeof speechSynthesis !== 'undefined') speechSynthesis.cancel(); },
+    setMuted(on) { setMuted(on); },
     setCoach(on) { runner.setCoach(on); S.coach = on; notify(); },
     setRunning(on) { S.running = on; port.postMessage({ t: 'control', running: on }); notify(); },
     setSpeed(x) { S.speed = x; port.postMessage({ t: 'control', speed: x }); notify(); },
@@ -780,7 +763,7 @@ function start(port: BrainPort, neurons: NeuronTable, mb: MBData, hook: (h: Hook
       lang = l; S.lang = l; document.documentElement.lang = l;
       try { localStorage.setItem('neuro.lang', l); } catch { /* private mode */ }
       mbView.setLang(l); setModelTag(tr(l, 'model').toLowerCase()); fly.lang = l; raster.setGroups(rasterGroups(), 3); fly.setScaleLabel(tr(l, 'scaleBar'));
-      stopSpeaking(); notify(); curveDirty = true;
+      notify(); curveDirty = true;
     },
     resetMemory() { port.postMessage({ t: 'resetMemory' }); probeGen++; for (const k in byOdor) delete byOdor[k as OdorId]; caption(narr('viz.reset'), 'info'); },
     setTool(t) { S.tool = t; fly.tool = t; notify(); },
@@ -837,13 +820,11 @@ function start(port: BrainPort, neurons: NeuronTable, mb: MBData, hook: (h: Hook
       try { localStorage.removeItem(`neuro.save.${id}`); S.saves = S.saves.filter(s => s.id !== id); localStorage.setItem('neuro.saves', JSON.stringify(S.saves)); } catch { /* ignore */ }
       notify();
     },
-    say(text) { say(text); },
-    setAutoSpeak(on) { S.autoSpeak = on; if (!on) stopSpeaking(); notify(); },
     set(p) {
       Object.assign(S, p);
       // a grown-up chose the full lab from the fold (U9): bring the panels back
       if (p.grown) { schoolForced = false; endDrive(); endExtra(); setStage(null); }
-      if (p.grown && !S.little) { document.body.classList.remove('little'); brain.setQuality(quality); stopSpeaking(); }
+      if (p.grown && !S.little) { document.body.classList.remove('little'); brain.setQuality(quality); }
       notify();
     },
     littleStart, littleReset, wireTap, hatch, puffTap, brakeFlip,
@@ -861,7 +842,7 @@ function start(port: BrainPort, neurons: NeuronTable, mb: MBData, hook: (h: Hook
     else if (['sugar', 'bitter', 'water', 'threat', 'puff'].includes(tool)) caption(narr(`viz.place.${tool}`), tool === 'threat' ? 'reflex' : 'info', `viz.place.${tool}`, 12000);
   };
   brain.onPick = i => api.select(i);
-  onCalmChange(() => { S.calm = isCalm(); S.muted = isMuted(); if (S.muted) S.autoSpeak = false; brain.setCalm(S.calm); notify(); });
+  onCalmChange(() => { S.calm = isCalm(); S.muted = isMuted(); brain.setCalm(S.calm); notify(); });
   mountUI(S, api, statusFmt);
   link.start();
   syncLittle(); // `?path=little`, or the game tab's profile (U9)
@@ -948,7 +929,6 @@ function start(port: BrainPort, neurons: NeuronTable, mb: MBData, hook: (h: Hook
 
   addEventListener('pagehide', () => {
     cancelAnimationFrame(raf);
-    stopSpeaking();
     link.stop();
     port.terminate();
     unmountUI();

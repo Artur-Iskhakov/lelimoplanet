@@ -1,4 +1,4 @@
-// 🪰 Fly School: EVERY line a child or a grown-up can see or hear on a Fly School screen, in one table (FP-15).
+// 🪰 Fly School: EVERY line a child or a grown-up can see on a Fly School screen, in one table (FP-15).
 // Each line: EN + RU, its honesty label(s), where it shows, and the science/claims.json ids it stands on.
 // `claims` must exist in the registry today; `planned` are the ids of docs/specs/fly-pet.md §10 that the producer adds
 // (tests/neuro/little.test.ts checks both lists). Wording follows the science-gate verdict of 2026-12-18:
@@ -7,7 +7,7 @@ import { LINES } from './little';
 
 export type FlyLabel = 'REAL' | 'MODEL' | 'GAME_RULE' | 'FICTION';
 /**
- * spoken = Molly says it (and it is captioned); pad / strip / result = always visible there; fold = under "For grown-ups";
+ * spoken = Molly's caption (written; the game has no voice); pad / strip / result = always visible there; fold = under "For grown-ups";
  * field = shown in the game tab next to the pet, not in the lab (kept here so every Fly School line is in one table)
  */
 export type FlyWhere = 'spoken' | 'pad' | 'strip' | 'result' | 'fold' | 'field';
@@ -80,7 +80,7 @@ export const FLY_LINES = {
 } as const satisfies Record<string, FlyLine>;
 export type FlyLineId = keyof typeof FLY_LINES;
 
-/** The spoken count of stage `danger`: n = the choices that went to the other arm, so it matches the pictures. */
+/** The count said in stage `danger`: n = the choices that went to the other arm, so it matches the pictures. */
 export function dangerResultLine(lang: 'en' | 'ru', n: number): string { return FLY_LINES.dangerResult[lang].replace('{n}', String(n)); }
 /** One result row of stage `brake`: the switch state of that run and its honest count. */
 export function brakeRowLine(lang: 'en' | 'ru', on: boolean, n: number): string {

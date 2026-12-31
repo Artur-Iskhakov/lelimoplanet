@@ -21,7 +21,7 @@ export interface WormState {
 }
 export interface WormApi {
   enter(m: Mode): void; touch(e: End): void; zap(g: Group): void; guess(g: Guess): void; fresh(): void; accuse(g: Group): void; nextCase(): void;
-  part(p: WormState['mapPart']): void; zoom(): void; lang(): void; mute(): void; calm(): void; about(on: boolean): void; back(): void; hear(): void;
+  part(p: WormState['mapPart']): void; zoom(): void; lang(): void; mute(): void; calm(): void; about(on: boolean): void; back(): void;
   choose(): void; teach(): void; most(m: Most): void; again(): void; cut(p: SmellPart): void;
   who(w: Who): void; duelNext(): void; duelAgain(): void;
 }
@@ -235,7 +235,6 @@ function Says({ s, a }: P) {
       <img src="/assets/molly/molly-avatar-256.png" alt="" width="54" height="54" />
       <p role="status" aria-live="polite">{l[s.lang]}</p>
       {l.claims.length > 0 && <WhyChip claims={l.claims} line={l[s.lang]} lang={s.lang} links={false} />}
-      <button class="wl-ic wl-hear" onClick={a.hear} aria-label={tx(s, 'sound')} title={tx(s, 'sound')} data-testid="wl-hear"><Icon d="M8 18 H16 L26 9 V39 L16 30 H8 Z M33 17 a10 10 0 0 1 0 14" /></button>
     </div>
   );
 }

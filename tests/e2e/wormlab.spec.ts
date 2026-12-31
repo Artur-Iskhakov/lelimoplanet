@@ -2,14 +2,13 @@
 // Needs `npm run build` first. The model clock is pushed with __worm.advance, so the test does not wait on software WebGL.
 import { expect, test, type Page } from '@playwright/test';
 import { startServer, type TestServer } from '../helpers';
-import { releaseGameGpu, runAxe, smallTargets, stubSpeech } from './a11y-helpers';
+import { releaseGameGpu, runAxe, smallTargets } from './a11y-helpers';
 
 let srv: TestServer;
 test.beforeAll(async () => { srv = await startServer({ LEO_NO_BOTS: '1' }); });
 test.afterAll(async () => { await srv?.stop(); });
 
 async function open(page: Page, q = '') {
-  await stubSpeech(page);
   await page.goto(`http://127.0.0.1:${srv.port}/wormlab.html?test=1&quality=low${q}`);
   await page.waitForFunction(() => document.body.dataset.ready === '1', null, { timeout: 30_000, polling: 200 });
 }

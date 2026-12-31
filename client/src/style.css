@@ -307,7 +307,6 @@ button.x { background: none; border: 1px solid var(--line); color: var(--ink); b
 .pill:hover, .pill.go { border-color: var(--cyan); color: #fff; }
 .back { background: none; border: 0; color: var(--cyan); font-size: 15px; padding: 4px 0; }
 .say { color: var(--ink); font-size: 17px; line-height: 1.35; font-weight: 500; }
-.speak { background: none; border: 0; font-size: 18px; padding: 0 4px; vertical-align: middle; min-width: 44px; min-height: 44px; }
 .levels { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
 .levelcard { display: flex; flex-direction: column; gap: 6px; text-align: left; padding: 16px; border-radius: 6px; border: 1px solid var(--line); background: rgba(255, 255, 255, 0.04); color: var(--ink); }
 .levelcard b { font-family: 'Exo 2', sans-serif; font-size: 22px; color: var(--gold); }
@@ -722,13 +721,11 @@ body:has(#shop:not(.hidden)) #tutorial, body:has(#menu:not(.hidden)) #tutorial {
 .hub-pics .inst-grid { grid-template-columns: repeat(4, 1fr); }
 .hub-pics .labcard { min-width: 120px; min-height: 120px; }
 .hub-pics .labcard.neuro-first { box-shadow: 0 0 0 3px var(--lc); }
-.labwrap .lspeak { min-width: 44px; min-height: 44px; }
 .labcard { position: relative; }
-.labwrap .lspeak { position: absolute; z-index: 2; top: 4px; right: 4px; border-radius: 10px; border: 1px solid var(--line); background: rgba(255,255,255,0.08); font-size: 18px; padding: 0; }
 .hub-pics .lab-right .pill, .hub-pics .lab-right .x { min-height: 44px; min-width: 44px; }
 .molly-more { position: relative; }
 .molly-more > div { position: absolute; right: 0; top: 48px; z-index: 5; display: flex; flex-direction: column; gap: 6px; padding: 8px; background: var(--glass-strong); border: 1px solid var(--line); border-radius: 8px; }
-.labwrap { position: relative; display: flex; min-width: 0; } .labwrap > .labcard { flex: 1; } .labwrap .lbadge { right: 54px !important; }
+.labwrap { position: relative; display: flex; min-width: 0; } .labwrap > .labcard { flex: 1; } .labwrap .lbadge { right: 10px !important; }
 /* VS-15 "Why so?" chips of the plaza (the cards themselves are styled by client/src/whySo.tsx) */
 .why-plaza { position: absolute; left: 12px; bottom: 120px; display: flex; align-items: center; gap: 2px; font-size: 18px; }
 #why-barbara { text-align: center; }

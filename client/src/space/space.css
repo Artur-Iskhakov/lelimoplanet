@@ -60,7 +60,6 @@ button:focus-visible, input:focus-visible, .sm-about:focus-visible { outline: 3p
 .sm-says img { border-radius: 50%; }
 .sm-says p { margin: 0; font-size: 21px; line-height: 1.2; }
 .sm-says.good { border-color: rgba(77, 255, 143, 0.6); } .sm-says.think { border-color: rgba(255, 194, 61, 0.6); }
-.sm-hear { border-radius: 50%; }
 .sm-row { display: flex; align-items: stretch; justify-content: center; flex-wrap: wrap; gap: 10px; min-height: 84px; pointer-events: auto; max-width: 100%; }
 .sm-worlds { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
 .sm-world { min-width: 76px; min-height: 76px; padding: 4px 6px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border-radius: 16px; border: 2px solid #46689c; background: #10213f; font-size: 15px; line-height: 1.05; }

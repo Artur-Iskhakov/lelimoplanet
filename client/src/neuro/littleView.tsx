@@ -151,7 +151,7 @@ function BackButton({ s, a }: { s: LabState; a: LabApi }) {
   const go = () => {
     try { window.close(); } catch { /* blocked */ }
     // a tab that really closed never runs this; a blocked one is still here a moment later
-    later(() => { if (!window.closed) { a.set({ blocked: true }); a.say(LINES.blocked[s.lang]); } }, 350);
+    later(() => { if (!window.closed) { a.set({ blocked: true }); } }, 350);
   };
   return (
     <button class="lt-btn lt-back" onClick={go} aria-label={label} title={label} data-testid="lt-back">
@@ -160,12 +160,12 @@ function BackButton({ s, a }: { s: LabState; a: LabApi }) {
   );
 }
 
-/** The game tab as a picture (never a keyboard shortcut): a browser window, its first tab glowing with the Leo Planet star, and an arrow. A click tries again and answers (pulse + voice); it never just vanishes. */
+/** The game tab as a picture (never a keyboard shortcut): a browser window, its first tab glowing with the Leo Planet star, and an arrow. A click tries again and answers with a pulse; it never just vanishes. */
 function TabPicture({ s, a }: { s: LabState; a: LabApi }) {
   const cap = text(s, 'blocked');
   const [tapped, setTapped] = useState(false);
   const later = useTimers();
-  const tap = () => { try { window.close(); } catch { /* blocked */ } a.say(cap); setTapped(true); later(() => setTapped(false), 900); };
+  const tap = () => { try { window.close(); } catch { /* blocked */ } setTapped(true); later(() => setTapped(false), 900); };
   return (
     <button class={`lt-tabpic ${tapped ? 'tapped' : ''}`} data-testid="lt-tabpic" onClick={tap} aria-label={cap}>
       <svg viewBox="0 0 320 170" width="100%" aria-hidden="true" focusable="false">
@@ -426,8 +426,8 @@ export function LittlePath({ s, a }: { s: LabState; a: LabApi }) {
   return (
     <div class="lt" data-scene={s.scene} data-testid="little-path">
       <BackButton s={s} a={a} />
-      <button class={`lt-btn lt-speak ${s.autoSpeak ? 'on' : ''}`} aria-pressed={s.autoSpeak} aria-label={s.lang === 'ru' ? 'Читать вслух' : 'Read aloud'} data-testid="lt-speak"
-        onClick={() => { const on = !s.autoSpeak; a.setMuted(!on); a.setAutoSpeak(on); if (on && last) a.say(last.text); }}>{s.autoSpeak ? '🔊' : '🔇'}</button>
+      <button class={`lt-btn lt-sound ${s.muted ? '' : 'on'}`} aria-pressed={!s.muted} aria-label={s.lang === 'ru' ? 'Звук' : 'Sound'} data-testid="lt-sound"
+        onClick={() => a.setMuted(!s.muted)}>{s.muted ? '🔇' : '🔊'}</button>
       <button class={`lt-btn lt-calm ${s.calm ? 'on' : ''}`} aria-pressed={s.calm} disabled={isCalmLocked()} data-testid="lt-calm" aria-label={s.lang === 'ru' ? 'Спокойный свет' : 'Calm lights'}
         onClick={() => a.setCalm(!s.calm)}>🌙</button>
       {again && <School s={s} a={a} />}

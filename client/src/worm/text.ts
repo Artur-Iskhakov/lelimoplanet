@@ -1,5 +1,5 @@
 // 🪱 Worm Lab: every word on the page, EN and RU. A science line names its claim ids (science/claims.json, checked by
-// tests/worm/text.test.ts); [] = plain UI. Simple words: young children read or hear them.
+// tests/worm/text.test.ts); [] = plain UI. Simple words: young children read them.
 import type { Group, Guess, Mode, What } from './game';
 import type { Reaction } from './brain';
 import type { Round, Who } from './duel';
@@ -17,7 +17,7 @@ export const T = {
   retry: ui('Try again', 'Ещё раз'),
   back: ui('Back to the plaza', 'Назад на площадь'),
   blocked: ui('Go back to the game tab!', 'Вернись на вкладку с игрой!'),
-  sound: ui('Read aloud', 'Читать вслух'), calm: ui('Calm lights', 'Спокойный свет'), lang: ui('Русский', 'English'),
+  sound: ui('Sound', 'Звук'), calm: ui('Calm lights', 'Спокойный свет'), lang: ui('Русский', 'English'),
   zoomIn: ui('Look closer', 'Ближе'), zoomOut: ui('See the dish', 'Вся чашка'),
   about: ui('For grown-ups: what is real here?', 'Для взрослых: что здесь настоящее?'), close: ui('Close', 'Закрыть'),
   touchHead: ui('Touch the front', 'Тронь спереди'), touchTail: ui('Touch the back', 'Тронь сзади'),

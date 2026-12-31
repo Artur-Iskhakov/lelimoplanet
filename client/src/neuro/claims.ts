@@ -38,7 +38,6 @@ export const KEY_CLAIMS: Record<Key, ClaimRef> = {
   resetMemoryHint: ['neuro-learning-rule-model'],
   experiments: UI,
   credits: UI,
-  readAloud: UI,
   arena: UI,
   brain: UI,
   brainSub: ['neuro-flywire-neuron-count', 'neuro-flywire-connection-count'],

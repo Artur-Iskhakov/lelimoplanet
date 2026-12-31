@@ -1,30 +1,7 @@
-// VS-18 accessibility harness: axe runner, target-size helper, silent speechSynthesis stub with a speak() call counter.
+// VS-18 accessibility harness: axe runner and target-size helper.
 // Helpers only (no tests here). Used by a11y.spec.ts and, later, VS-12 / VS-13 / VS-15.
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
-
-/** Install BEFORE page.goto. Replaces speechSynthesis with a silent stub; every speak() is recorded in window.__speech. */
-export async function stubSpeech(page: Page) {
-  await page.addInitScript(() => {
-    const log: { text: string; lang: string; t: number }[] = [];
-    const stub = {
-      speaking: false, pending: false, paused: false,
-      getVoices: () => [] as unknown[],
-      speak(u: { text?: string; lang?: string }) { log.push({ text: String(u?.text ?? ''), lang: String(u?.lang ?? ''), t: performance.now() }); },
-      cancel() { /* silent */ }, pause() { /* silent */ }, resume() { /* silent */ },
-      onvoiceschanged: null as unknown, addEventListener() { /* silent */ }, removeEventListener() { /* silent */ },
-    };
-    Object.defineProperty(window, 'speechSynthesis', { value: stub, configurable: true });
-    if (typeof (window as any).SpeechSynthesisUtterance === 'undefined') (window as any).SpeechSynthesisUtterance = class { text: string; lang = ''; rate = 1; pitch = 1; voice: unknown = null; constructor(t = '') { this.text = t; } };
-    (window as any).__speech = { calls: log };
-  });
-}
-/** Number of speak() calls so far (optionally only those whose text matches). */
-export async function speakCount(page: Page, match?: RegExp): Promise<number> {
-  const texts = await page.evaluate(() => ((window as any).__speech?.calls ?? []).map((c: { text: string }) => c.text) as string[]);
-  return match ? texts.filter(t => match.test(t)).length : texts.length;
-}
-export const speakLog = (page: Page) => page.evaluate(() => ((window as any).__speech?.calls ?? []) as { text: string; lang: string; t: number }[]);
 
 export interface TargetSize { selector: string; text: string; w: number; h: number }
 /** Every VISIBLE button / link / input / [role=button] inside `scope` with its rendered size (hidden controls don't count, U8). */

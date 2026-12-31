@@ -38,14 +38,14 @@ export const PET_TEXT = {
   band4: { en: 'Pink band', ru: 'Розовая ленточка', claims: [] },
   band5: { en: 'Green band', ru: 'Зелёная ленточка', claims: [] },
   band6: { en: 'Gold band', ru: 'Золотая ленточка', claims: [] },
-  // level 3: wing tints; level 4: the lab-coat shell (pictures on the buttons, these are the spoken names)
+  // level 3: wing tints; level 4: the lab-coat shell (pictures on the buttons, these are the names)
   tint: { en: 'Wing colour', ru: 'Цвет крыльев', claims: [] },
   tint0: { en: 'Clear wings', ru: 'Прозрачные крылья', claims: [] },
   tint1: { en: 'Pink wings', ru: 'Розовые крылья', claims: [] },
   tint2: { en: 'Sky-blue wings', ru: 'Голубые крылья', claims: [] },
   tint3: { en: 'Yellow wings', ru: 'Жёлтые крылья', claims: [] },
   shell: { en: "Scientist's coat", ru: 'Халат учёного', claims: [] },
-  // spoken once, when the robot first comes out (two short sentences each)
+  // said once (a toast), when the robot first comes out (two short sentences each)
   first1: { en: 'A real fruit fly is tiny: 2 to 3 mm. And it needs oxygen.', ru: 'Настоящая плодовая мушка крошечная: 2–3 мм. И ей нужен кислород.', claims: ['flypet-robot-body'], label: 'FICTION' },
   first2: { en: 'Out here there is none. So a robot fly comes instead.', ru: 'Здесь его нет. Поэтому вместо неё летает муха-робот.', claims: ['flypet-robot-body'], label: 'FICTION' },
   // the "?" chip on the pet button

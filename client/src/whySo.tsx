@@ -1,7 +1,7 @@
 // "Why so?" cards (VS-15, spec U14 + U19). A small "?" chip next to a science string opens ONE card for that claim id.
 // Rules: only a click, Enter or Space opens it; it never pops up by itself; it is NOT modal (no scrim, no focus trap),
 // so the next-step button stays clickable; Esc closes it and focus goes back to the chip; no quiz.
-// Layout: label (icon + word + shape), one sentence (read aloud only on click of the 🔊), the "for grown-ups" fold with
+// Layout: label (icon + word + shape), one sentence, the "for grown-ups" fold with
 // the registry text, the simplification and the source. Claim text comes from science/claims.json (loaded on first open).
 // Used by Neuro Lab (neurolab.html) and by the plaza (main game).
 import { render } from 'preact';
@@ -32,8 +32,8 @@ const NEUTRAL = { icon: '?', shape: '', en: '', ru: '' };
 /** Label for a card; a missing or unknown label is neutral, never REAL. */
 export const labelFor = (l: ClaimLabel | undefined) => (l && LABELS[l]) || NEUTRAL;
 const TX = {
-  en: { why: 'Why so?', close: 'Close', speak: 'Read aloud', grown: 'For grown-ups', source: 'Source', simp: 'Simplified', out: '↗ leaves Leo Planet', loading: '…' },
-  ru: { why: 'Почему так?', close: 'Закрыть', speak: 'Читать вслух', grown: 'Для взрослых', source: 'Источник', simp: 'Упрощено', out: '↗ уводит из Leo Planet', loading: '…' },
+  en: { why: 'Why so?', close: 'Close', grown: 'For grown-ups', source: 'Source', simp: 'Simplified', out: '↗ leaves Leo Planet', loading: '…' },
+  ru: { why: 'Почему так?', close: 'Закрыть', grown: 'Для взрослых', source: 'Источник', simp: 'Упрощено', out: '↗ уводит из Leo Planet', loading: '…' },
 };
 
 let registry: Promise<Map<string, Entry>> | null = null;
@@ -90,21 +90,12 @@ function WhyHost() {
   // never guess a label: until the registry answers (or if the id is missing) show a neutral "?" instead of REAL
   const label = labelFor(w.label ?? main?.label);
   const entries = w.claims.map(id => reg?.get(id)).filter((e): e is Entry => !!e);
-  const speak = () => {
-    try {
-      speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(w.line);
-      u.lang = w.lang === 'ru' ? 'ru-RU' : 'en-GB';
-      speechSynthesis.speak(u);
-    } catch { /* no speech on this device: the text is still there */ }
-  };
   return (
     <div class="why-card" role="dialog" aria-modal="false" aria-label={t.why} tabIndex={-1} ref={card} data-testid="why-card" data-claim={w.claims[0]}>
       <h3>{t.why}</h3>
       <span class="why-label" data-label={w.label ?? main?.label ?? 'unknown'}>{label.icon} {label[w.lang]} {label.shape}</span>
       <p class="why-line">{w.line}</p>
       <div class="why-row">
-        <button type="button" onClick={speak} aria-label={t.speak}>🔊</button>
         <button type="button" class="why-x" onClick={closeWhy} aria-label={t.close}>✕</button>
       </div>
       <details>
@@ -138,7 +129,7 @@ function ensureHost() {
   render(<WhyHost />, host);
 }
 
-/** The "?" chip. `line` = the sentence it belongs to (shown in the card, read aloud on click of the 🔊). */
+/** The "?" chip. `line` = the sentence it belongs to (shown in the card). */
 export function WhyChip({ claims, line, lang, more, label, links = true, name }: { claims: readonly string[]; line: string; lang: Lang; more?: string; label?: ClaimLabel; links?: boolean; name?: string }) {
   const ref = useRef<HTMLButtonElement>(null);
   const t = TX[lang];
