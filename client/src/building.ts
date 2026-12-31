@@ -4,7 +4,7 @@ import { BEACON_CAP } from '../../shared/raids';
 import { rocketLevel } from '../../shared/levels';
 import { LIBI_STAGES } from '../../shared/planets';
 import { isTunable } from '../../shared/learning/tune';
-import { POWER_RANGE, SHIELD_RADIUS, turretRange, wattsOf, buildPrice, CHEAP_BUILDINGS, GROW_PER_BUILDING, MODULES, MODULE_BY_ID, maxHpOf, reinforceable, STAGES, STAGE_CAP, greenhouseGrowth, moduleSolids, placementError, powerAt, snap, type ModuleId, type Placed } from '../../shared/buildings';
+import { POWER_RANGE, SHIELD_RADIUS, turretRange, wattsOf, buildPrice, CHEAP_BUILDINGS, GROW_PER_BUILDING, MODULES, MODULE_BY_ID, maxHpOf, reinforceable, STAGES, STAGE_CAP, greenhouseGrowth, moduleSolids, placementError, powerAt, LACKS, snap, type ModuleId, type Placed } from '../../shared/buildings';
 import { setDynamicSolids, camps } from '../../shared/world';
 import { heightAt } from '../../shared/terrain';
 import type { ModSnap, RaceRow, ReadyView } from '../../shared/protocol';
@@ -419,7 +419,7 @@ export class BaseView {
     const lr = r.libiRes, lrAny = lr && (lr.ore || lr.ice || lr.fuel);
     const libi = ls || lrAny ? `<div class="g res">🪐 Libi: ${ls ? `${LIBI_STAGES[ls - 1].icon} ${LIBI_STAGES[ls - 1].name}` : 'no colony yet'}${nextS ? ` → ${nextS.icon} ${nextS.name}: ${nextS.need}` : ''}${lrAny ? ` · stored there: ⛏️ ${lr.ore} 🧊 ${lr.ice} ⛽ ${lr.fuel} (📦 Cargo Launcher ships it home)` : ''}</div>` : '';
     const html = `<div class="k">${lv.icon} Level ${lv.n} · ${lv.name} <b>${r.total}%</b></div><div class="segs">${segs}</div>
-      ${r.broken ? `<div class="g bad">⚠️ ${r.broken} broken building${r.broken === 1 ? '' : 's'} — they don't work. Repair: E next to it</div>` : ''}<div class="g">${r.stage >= 4 ? 'Ready!' : `Stage ${r.stage + 1}: ${st.name} — ${st.goal}${need}`}</div>${twist ? `<div class="g twist">${twist}</div>` : ''}${rivals ? `<div class="g race">🏁 ${rivals}</div>` : ''}${r.res ? `<div class="g res">⛏️ ${r.res.ore} ore · 🧊 ${r.res.ice} ice · ⛽ ${r.res.fuel}${lv.fuel ? ` / ${lv.fuel}` : ''} fuel</div>` : ''}${libi}${this.deadlineAt ? `<div class="g bad">⏳ ${mmss(Math.max(0, (this.deadlineAt - performance.now()) / 1000))} of play left — or back to level ${lv.fallTo}!</div>` : ''}`;
+      ${r.broken ? `<div class="g bad">⚠️ ${r.broken} broken building${r.broken === 1 ? '' : 's'} — they don't work. Repair: E next to it</div>` : ''}<div class="g">${r.stage >= 4 ? 'Ready!' : r.miss ? `Almost there! Still needed: ${LACKS[r.miss]}` : `Stage ${r.stage + 1}: ${st.name} — ${st.goal}${need}`}</div>${twist ? `<div class="g twist">${twist}</div>` : ''}${rivals ? `<div class="g race">🏁 ${rivals}</div>` : ''}${r.res ? `<div class="g res">⛏️ ${r.res.ore} ore · 🧊 ${r.res.ice} ice · ⛽ ${r.res.fuel}${lv.fuel ? ` / ${lv.fuel}` : ''} fuel</div>` : ''}${libi}${this.deadlineAt ? `<div class="g bad">⏳ ${mmss(Math.max(0, (this.deadlineAt - performance.now()) / 1000))} of play left — or back to level ${lv.fallTo}!</div>` : ''}`;
     if (el.innerHTML !== html) el.innerHTML = html;
   }
 

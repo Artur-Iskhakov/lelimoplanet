@@ -246,6 +246,10 @@ export function greenhouseGrowth(m: { x: number; z: number; powered?: boolean },
   return { light, water, co2, growth, coins: Math.round(growth * 2) };
 }
 
+/** What the last 5% of the planet readiness waits for, in simple words. */
+export const LACKS = { pad: '🚀 a powered Landing Pad', turret: '🛡️ a powered Laser Turret near the Landing Pad', school: '🏫 a powered School', fuel: '⛽ more rocket fuel' } as const;
+export type Lack = keyof typeof LACKS;
+
 /** Planet readiness for a rocket level: each stage counts only when the stage before it is full.
  *  `mods` = modules with their DAYTIME power; `nightMods` (same order) = with night power, used on 🌙 levels.
  *  parts are percent (0–25 each): points ÷ points needed × 25. */
@@ -273,8 +277,10 @@ export function readiness(mods: Placed[], lv: RocketLevel = rocketLevel(1), nigh
   // the last 5% needs a Landing Pad (guarded by a turret on 🛡 levels)
   // (and a working School on 🏫 levels)
   // (and enough ⛽ rocket fuel on fuel levels)
-  if (!pad || (lv.guard && !guarded) || (lv.school && !school) || fuel < lv.fuel) parts[3] = Math.min(parts[3], STAGE_CAP - 5);
+  const lacks: Lack | undefined = !pad ? 'pad' : lv.guard && !guarded ? 'turret' : lv.school && !school ? 'school' : fuel < lv.fuel ? 'fuel' : undefined;
+  const miss = lacks && parts[3] > STAGE_CAP - 5 ? lacks : undefined; // enough points, one thing is still missing: the HUD names it
+  if (lacks) parts[3] = Math.min(parts[3], STAGE_CAP - 5);
   const total = parts.reduce((a, b) => a + b, 0);
   const stage = parts.findIndex(p => p < STAGE_CAP);
-  return { parts, total, stage: stage === -1 ? 4 : stage, pad, guarded, raw };
+  return { parts, total, stage: stage === -1 ? 4 : stage, pad, guarded, raw, miss };
 }

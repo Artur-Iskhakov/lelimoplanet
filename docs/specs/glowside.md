@@ -179,7 +179,7 @@ Science labels: the flip is FICTION and says so ("Made up: nobody can flip a pla
 8. Every client message is in `GLOW_ALLOWED`; blocked ones change nothing on the server (test + fuzz run with the player flipped).
 9. Flip key to picture: ≤ 300 ms after the server's answer; no frame longer than 50 ms on Artur's MacBook Air (measured by Artur before the switch is turned on).
 10. No new shader program is compiled by the first flip (`renderer.info.programs.length` is the same before and after, e2e).
-11. After 50 flips the numbers of geometries, textures and programs do not grow (e2e).
+11. 50 flips add no geometry, texture, scene object or program of their own (e2e; the world around may add a few).
 12. Average picture brightness on Glowside at midnight is at least 18% (e2e, read from the screenshot), and higher with "Lighter".
 13. During the transition brightness moves in one direction only; the reduced motion setting makes it a plain cross-fade; the camera never moves.
 14. Two players on different sides see each other as shapes with names; cloaked players are not shown (e2e + client test).

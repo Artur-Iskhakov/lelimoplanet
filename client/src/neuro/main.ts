@@ -21,7 +21,7 @@ import { stopVoice, voice } from '../ui/voice';
 import { isCalm, isMuted, onCalmChange, setCalm, setMuted } from '../calm';
 import { LINES, LITTLE_CARDS, LITTLE_PONG_MS, LITTLE_WINDOW_MS, STILL_LOADING_MS, choiceOf, filledCount, isLittlePath, lineForNarration, nudgeFor, resultLine, smellName, type LineId } from './little';
 import {
-  BrakeLesson, CARD_STAGE, FlySchool, KcDots, NO_FRAME, NO_MORE, PET_SAVE_KEY, Ribbon, SugarLesson, WIRE_BACK_TYPE, WirePad, avoidedCount, beadNeedsHelp, beadSpot,
+  BrakeLesson, CARD_STAGE, FlySchool, KcDots, NO_FRAME, NO_MORE, PET_SAVE_KEY, Ribbon, SCHOOL_KEY, SugarLesson, WIRE_BACK_TYPE, WirePad, avoidedCount, beadNeedsHelp, beadSpot,
   RIB, bluePassed, canStart, dangerPassed, groomNudge, hatchState, isExtraStage, medallions, stageLine, sugarSpot,
   type ExtraStage, type RibbonFrame, type SchoolApi, type SchoolCard, type SchoolMore, type Wire,
 } from './flySchool';
@@ -241,9 +241,9 @@ function start(port: BrainPort, neurons: NeuronTable, mb: MBData, hook: (h: Hook
   // ---- ⭐ Molly Stars: experiments that succeed go to the game tab over a BroadcastChannel (achievements.ts)
   const ach = new AchievementDetector();
   let starId = 0;
-  const starToast = (text: string, kind: LabState['starToasts'][number]['kind']) => {
+  const starToast = (text: string, kind: LabState['starToasts'][number]['kind'], n?: number) => {
     const id = ++starId;
-    S.starToasts = [...S.starToasts, { id, text, kind }].slice(-3); notify();
+    S.starToasts = [...S.starToasts, { id, text, kind, n }].slice(-3); notify();
     setTimeout(() => { S.starToasts = S.starToasts.filter(t => t.id !== id); notify(); }, 7000);
   };
   let openSent = false; // 📊 neuro_open: once per tab, when a game tab is first linked (0 = little path via ?little=1, 1 = full)
@@ -258,8 +258,10 @@ function start(port: BrainPort, neurons: NeuronTable, mb: MBData, hook: (h: Hook
     onForeign: () => { port.postMessage({ t: 'resetMemory' }); probeGen++; for (const k in byOdor) delete byOdor[k as OdorId]; },
   });
   syncSchool();
+  // the game tab cleared the kept lessons (another child logged in, or "Delete my player") while this page is open
+  addEventListener('storage', e => { if (e.key === SCHOOL_KEY && e.newValue === null) school.forgotten(); });
   const onPet = (pet: Parameters<FlySchool['onServer']>[0], why?: Parameters<FlySchool['onServer']>[1]) => { school.onServer(pet, why); setTimeout(() => school.pump(), FlySchool.SEND_GAP_MS + 50); };
-  const link = new NeuroLink({ onPet, onLinked: () => { if (!openSent) { openSent = true; link.tm('neuro_open', S.little || qs.get('little') === '1' ? 0 : 1); } }, onChange: () => { S.starLink = link.linked; if (link.linked === false) school.onUnlinked(); syncLittle(); notify(); }, onStars: m => labOf(m.kind) === '🪰 Neuro Lab' && starToast(starsText(m, lang), m.stars > 0 ? 'stars' : 'none') });
+  const link = new NeuroLink({ onPet, onLinked: () => { if (!openSent) { openSent = true; link.tm('neuro_open', S.little || qs.get('little') === '1' ? 0 : 1); } }, onChange: () => { S.starLink = link.linked; if (link.linked === false) school.onUnlinked(); syncLittle(); notify(); }, onStars: m => labOf(m.kind) === '🪰 Neuro Lab' && starToast(starsText(m, lang), m.stars > 0 ? 'stars' : 'none', m.stars) });
   const achieved = (kinds: NeuroKind[]) => { for (const k of kinds) { starToast(achText(k, lang, link.linked), link.linked ? 'sent' : 'wait'); link.achieve(k); } };
 
   // ---- VS-13 little path (U9–U15): pictures first, captions, untimed NOW!, a 6-picture result
@@ -284,6 +286,7 @@ function start(port: BrainPort, neurons: NeuronTable, mb: MBData, hook: (h: Hook
       try { storedCalm = localStorage.getItem('leo.calm'); } catch { /* private mode */ }
       if (storedCalm === null && !S.calm) { S.calm = true; brain.setCalm(true); }
       brain.setQuality('low'); // no bloom, and the brain panel is not shown: nothing flashes (U17)
+      api.setRunning(true); api.setSpeed(1); // a lab left paused or slow: the little path has no buttons for that, its lessons would stand still
       api.setGoal('free'); // nothing starts by itself: the child picks a picture
       S.captions = []; S.choices = [];
       loadPet(); // the Fly School fly comes back with what it learned (reserved slot, this browser only)
@@ -849,7 +852,7 @@ function start(port: BrainPort, neurons: NeuronTable, mb: MBData, hook: (h: Hook
   mountUI(S, api, statusFmt);
   link.start();
   syncLittle(); // `?path=little`, or the game tab's profile (U9)
-  const legendInset = () => { const el = document.querySelector('.legend') as HTMLElement | null; brain.setInset(el ? el.offsetWidth + 10 : 0); };
+  const legendInset = () => { const el = document.querySelector('.legend') as HTMLElement | null; brain.setInset(el && getComputedStyle(el).position === 'absolute' ? el.offsetWidth + 10 : 0); /* on a phone the legend is under the brain, not over it */ };
   legendInset(); addEventListener('resize', legendInset);
   const legendEl = document.querySelector('.legend');
   if (legendEl && 'ResizeObserver' in window) new ResizeObserver(legendInset).observe(legendEl);
