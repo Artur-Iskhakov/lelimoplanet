@@ -111,6 +111,18 @@ describe("🔭 Molly's challenge (explore goals)", () => {
     expect(pickObjective({ me, planet: 0, bag, siege: { x: 80, z: 0 } })?.kind).toBe('siege');
     expect(pickObjective({ me, planet: 0, ev: 'study', bag: null })?.kind).toBe('lab');
   });
+  it('👜 a bag far away gives the marker back to the mission after a while', () => {
+    const far = { x: me.x + 90, z: me.z, value: 5 };
+    expect(pickObjective({ me, planet: 0, ev: 'study', bag: { ...far, fresh: true } })?.kind).toBe('bag');
+    expect(pickObjective({ me, planet: 0, ev: 'study', bag: far })?.kind).toBe('lab');
+    expect(pickObjective({ me, planet: 0, ev: 'study', bag: { ...far, x: me.x + 20 } })?.kind).toBe('bag');
+  });
+  it('the first fight points a new scout to a Gloop, never to a nearer Rocko', () => {
+    const bots = [{ x: me.x + 5, z: me.z, kind: BotKind.Rocko }, { x: me.x + 40, z: me.z, kind: BotKind.Gloop }];
+    expect(pickObjective({ me, planet: 0, ev: 'kill_any', newScout: true, bots })).toMatchObject({ x: me.x + 40, label: 'Gloop' });
+    expect(pickObjective({ me, planet: 0, ev: 'kill_any', newScout: true, bots: bots.slice(0, 1) })).toBeNull();
+    expect(pickObjective({ me, planet: 0, ev: 'kill_any', bots })).toMatchObject({ x: me.x + 5, label: 'Bot' });
+  });
   it('the boss never takes the marker from a new scout, unless the mission is about the boss', () => {
     const boss = { x: 90, z: 9 };
     expect(pickObjective({ me, planet: 0, ev: 'coin', newScout: true, boss, coins: [{ x: 5, z: 5 }] })?.kind).toBe('coin');

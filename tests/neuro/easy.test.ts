@@ -1,6 +1,6 @@
 // 🙂 The easy view of the Neuro Lab: same keys as the full lab (so the same claims), short lines, no science words.
 import { describe, expect, it } from 'vitest';
-import { EASY_LINES, EASY_UI, initialEasy, trView } from '../../client/src/neuro/easy';
+import { EASY_LINES, EASY_UI, initialEasy, trView, verdict } from '../../client/src/neuro/easy';
 import { NARRATION_EN, STATUS_EN } from '../../client/src/neuro/experiments';
 import { NARR, tr, type Key } from '../../client/src/neuro/i18n';
 
@@ -20,11 +20,16 @@ describe('Neuro Lab easy view', () => {
       expect(s, `${l} ${k}`).not.toMatch(HARD);
       expect(s.split(/\s+/).length, `${l} ${k}: ${s}`).toBeLessThanOrEqual(20);
       const known = holes(full[k] ?? tr(l, k as Key)); if (k.endsWith('.pi')) { known.add('odor'); known.add('k'); }
-      for (const h of holes(s)) expect(known.has(h), `${l} ${k} {${h}}`).toBe(true);
+      for (const h of holes(s)) expect(known.has(h) || (k === 'result.pi' && h === 'verdict') /* filled in by main.ts */, `${l} ${k} {${h}}`).toBe(true);
     }
   });
   it('opens only when the game asks, and the full lab keeps its words', () => {
     expect(initialEasy(null)).toBe(false); expect(initialEasy('easy')).toBe(true);
     expect(trView(true, 'en', 'reward')).toBe('Treat'); expect(trView(false, 'en', 'reward')).toBe('Reward'); expect(trView(true, 'en', 'close')).toBe('Close');
+  });
+  it('the result says if the fly did what it was taught', () => {
+    for (const l of ['en', 'ru'] as const) { expect(EASY_LINES[l]['result.pi']).toContain('{verdict}'); expect(verdict(l, true)).not.toBe(verdict(l, false)); }
+    expect(verdict('en', true)).toBe('🎉 Just as you taught it!');
+    expect(verdict('en', false)).toContain('Try the lesson again!');
   });
 });

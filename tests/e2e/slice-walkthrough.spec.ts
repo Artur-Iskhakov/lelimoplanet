@@ -81,7 +81,7 @@ test('slice walk-through: Finn, plaza, Institute, Neuroscience Lab, Neuro Lab li
     // ---- 5 the Neuro Lab button opens the page inside the game (lab-in-game.spec.ts walks through that); for speed the page itself is opened here in a tab with ?mock=1 and the little path
     await step('5 neurolab-open', async () => {
       await page.locator('.neurocard .go').click();
-      await expect(page.locator('#labframe iframe')).toHaveAttribute('src', '/neurolab.html?quality=low'); // the game runs on Low
+      await expect(page.locator('#labframe iframe')).toHaveAttribute('src', '/neurolab.html?view=easy&quality=low'); // the game runs on Low
       await page.evaluate(() => (window as any).__ui.set({ labPage: null }));
       await expect(page.locator('.neurocard .go')).toBeVisible(); // the same lab page is still there
       // Root cause of the CI timeout (measured with `taskset -c 0`: Neuro Lab boot 4 s alone, 41 s with the game tab's idle WebGL

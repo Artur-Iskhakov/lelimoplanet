@@ -391,6 +391,7 @@ button.x { background: none; border: 1px solid var(--line); color: var(--ink); b
 .ok { color: var(--green); font-size: 17px; }
 .warn { color: var(--gold); font-size: 16px; }
 .actions { margin-top: 14px; position: sticky; bottom: -22px; padding: 10px 0 12px; background: linear-gradient(transparent, var(--glass-strong) 30%); z-index: 2; }
+.actions.flow { position: static; background: none; }
 .actions .big { width: auto; padding: 12px 22px; }
 canvas.sim { width: 100%; border-radius: 6px; border: 1px solid var(--line); display: block; margin: 6px 0; }
 .sliderrow { display: flex; align-items: center; gap: 10px; margin: 6px 0; }
@@ -805,7 +806,7 @@ body.calm #hud .radio, body.calm #tutorial, body.calm #hintcard { animation: non
 #tutorial .wasd { grid-template-columns: repeat(3, 32px); gap: 4px; } #tutorial .wasd kbd { min-width: 32px; height: 32px; padding: 0; font-size: 17px; }
 #tutorial .tut-foot { flex-wrap: wrap; gap: 6px; }
 /* the team quest and Molly's hints wait while the radio or the tutorial talks; boxes of a too long right column wait too */
-body:has(#radio:not(.hidden)) #tutorial, body:has(#radio:not(.hidden)) #h-team, body:has(#tutorial) #h-team, body:has(#tutorial) #h-mission, body:has(#radio:not(.hidden)) #hintcard, body:has(#tutorial) #hintcard, body:has(.stagebanner) #hintcard, body:has(.siegeres) #hintcard, #hud .mission.fold { display: none; }
+body:has(#radio:not(.hidden)) #tutorial, body:has(#radio:not(.hidden)) #h-team, body:has(#tutorial) #h-team, body:has(#tutorial:not([data-last])) #h-mission, body:has(#radio:not(.hidden)) #hintcard, body:has(#tutorial) #hintcard, body:has(.stagebanner) #hintcard, body:has(.siegeres) #hintcard, #hud .mission.fold { display: none; }
 /* bottom left: the "why" chips, above them chat lines that fade, above them the building card */
 .bl { bottom: 172px; width: min(420px, var(--side-w)); display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
 .bcard { position: static; width: min(300px, 100%); box-sizing: border-box; }

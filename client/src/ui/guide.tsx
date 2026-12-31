@@ -68,7 +68,7 @@ export function Tutorial() {
   if (i < 0 || s.intro >= 0) return null;
   const st = TUTORIAL[i];
   return (
-    <div id="tutorial" class="glass">
+    <div id="tutorial" class="glass" data-last={i === TUTORIAL.length - 1 ? '' : undefined}>
       <div class="tut-head"><img src="/assets/molly/molly-avatar-256.png" alt="" /><b>{i + 1}/{TUTORIAL.length} · {st.title}</b>
         <button class="x" title="Skip the tutorial" onClick={() => ui.set({ tutorial: -1 })}>✕</button></div>
       <div class="tut-body">

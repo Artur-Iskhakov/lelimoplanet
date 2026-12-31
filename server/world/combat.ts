@@ -162,7 +162,7 @@ function onPeace(this: World, p: Player, on: boolean) {
   p.hunter = undefined;
   this.send(p, { t: 'sys', text: on ? '🌿 Peaceful mode is ON: monsters and raiders leave you alone, and you cannot zap them. Coins, chests, building and labs work as always.' : '🌿 Peaceful mode is off: monsters can hurt you again, and you can zap them.' });
   const m = currentMission(p.profile.mission), goal = this.radioGoal(p, m);
-  if (on && goal !== this.radioGoal(p, m, false)) this.send(p, { t: 'radio', title: m.title, text: `${m.radio} This mission needs zapping: switch Peaceful mode off when you are ready.`, goal }); // the story is never blocked silently
+  if (on && goal !== this.radioGoal(p, m, false)) this.send(p, { t: 'radio', title: m.title, text: `${m.radio} In Peaceful mode you do not have to fight: collect Levi Coins instead.`, goal }); // the story is never blocked silently
   this.dirty(p);
 }
 

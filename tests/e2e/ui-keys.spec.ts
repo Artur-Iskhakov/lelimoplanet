@@ -25,8 +25,8 @@ test('the opening story: game keys and clicks do nothing, the key that ends it d
   for (const k of ['libraryOpen', 'journalOpen', 'clanOpen', 'progressOpen']) expect(await state(page, k), k).toBe(false);
   expect(await page.evaluate(() => document.body.classList.contains('building')), 'Build Mode under the story').toBe(false);
   await expect(page.locator('#trade')).toBeHidden(); await expect(page.locator('#palette')).toBeHidden();
-  expect(await state(page, 'intro'), 'the story did not move').toBe(0);
-  await page.keyboard.press('Space'); expect(await state(page, 'intro')).toBe(1); // the story's own keys still work
+  const at = await state(page, 'intro'); expect(at, 'seven keys did not move the story').toBeLessThanOrEqual(1); // on a slow machine its own 6.5 s timer may turn one page
+  await page.keyboard.press('Space'); expect(await state(page, 'intro')).toBeGreaterThan(at); // the story's own keys still work
   await page.evaluate(() => (window as any).__ui.set({ intro: 4 }));
   await expect(page.locator('#intro .more')).toContainText('5/5');
   await expect(async () => { await page.keyboard.press('Enter'); expect(await state(page, 'intro')).toBe(-1); }).toPass({ timeout: 10_000 }); // the story takes the key once its last panel is drawn

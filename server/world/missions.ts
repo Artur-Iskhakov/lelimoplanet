@@ -1,16 +1,13 @@
 
-import { activeParts, advance, bonusChoices, counts, currentMission, STORY, wants, type MissionDef, type MissionEvent, } from '../../shared/missions';
+import { activeParts, advance, bonusChoices, counts, currentMission, peaceWay, STORY, wants, type MissionDef, type MissionEvent, } from '../../shared/missions';
 import type { World } from '../room';
 import type { Player, } from './common';
 
 // ---------- missions ----------
-/** Missions a 🌿 peaceful player cannot do: they need a zap, a freeze or a Super. */
-const needsZap = (ev: MissionEvent) => ev.startsWith('kill_') || ev === 'boss' || ev === 'super' || ev === 'freeze';
-export const PEACE_NOTE = ' (needs Peaceful mode off)';
-/** The goal line HQ radios for the player's current part of mission `m`. A peaceful player is told when it needs zapping. */
+/** The goal line HQ radios for the player's current part of mission `m`. A peaceful player gets the peaceful way. */
 function radioGoal(this: World, p: Player, m: MissionDef, note = true) {
   const parts = activeParts(m, p.profile.mission), goal = m.steps ? parts[0].goal : m.goal;
-  return note && p.profile.peace && parts.every(q => needsZap(q.event)) ? goal + PEACE_NOTE : goal;
+  return (note && p.profile.peace && peaceWay(m, p.profile.mission)?.goal) || goal;
 }
 /** 'Safe Keeping' (m4): the coins already in the Vault when the mission starts count. */
 function vaultCounts(this: World, p: Player) {
@@ -21,6 +18,18 @@ function vaultCounts(this: World, p: Player) {
 function event(this: World, p: Player, ev: MissionEvent, n = 1) {
   const prof = p.profile;
   const m = currentMission(prof.mission);
+  const calm = prof.peace && ev === 'coin' ? peaceWay(m, prof.mission) : null;
+  if (calm) { // 🌿 the peaceful way: coins instead of the fight
+    prof.mission.q = Math.min(calm.count, (prof.mission.q ?? 0) + n);
+    this.store.markDirty();
+    if (prof.mission.q >= calm.count) { const part = activeParts(m, prof.mission)[0]; delete prof.mission.q; missionStep.call(this, p, m, part.event, part.count); }
+  } else missionStep.call(this, p, m, ev, n);
+  teamStep.call(this, p, ev, n);
+}
+
+/** One event for the player's own mission: progress, the next step, the reward and the next mission. */
+function missionStep(this: World, p: Player, m: MissionDef, ev: MissionEvent, n: number) {
+  const prof = p.profile;
   const r = advance(m, prof.mission, ev, n); // mission engine v2: one part, steps in order, or any one of several ways
   if (r.step !== undefined && m.steps) { // a step is done: HQ radios the next one
     const next = m.steps[r.step + 1];
@@ -39,6 +48,9 @@ function event(this: World, p: Player, ev: MissionEvent, n = 1) {
     if (prof.mission.i === STORY.length) this.sys(`🏆 ${prof.name} finished the HQ story missions!`);
   }
   if (r.changed) this.store.markDirty();
+}
+
+function teamStep(this: World, p: Player, ev: MissionEvent, n: number) {
   if (this.team && counts(this.team.def.event, ev)) {
     this.team.prog = Math.min(this.team.def.count, this.team.prog + n);
     this.team.who.add(p.profile.name.toLowerCase());

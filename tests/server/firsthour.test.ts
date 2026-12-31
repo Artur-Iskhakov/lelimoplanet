@@ -21,7 +21,7 @@ delete process.env.LEO_BOSS_AT; delete process.env.LEO_FREEZE_PHASE; delete proc
 type W = import('../../server/room').World;
 type P = import('../../server/room').Player;
 let w: W, db: import('../../server/store').Database, dir: string, newPlayer: typeof import('../../server/room').newPlayer;
-let bossHp: typeof import('../../server/world/bots').bossHp, PEACE_NOTE: string, CREW_TALK_SECS: number;
+let bossHp: typeof import('../../server/world/bots').bossHp, CREW_TALK_SECS: number;
 const online = new Map<string, P>();
 const VETERAN = STORY.findIndex(m => m.id === 'm12'); // past "Night Watch": not a new scout
 const run = (secs: number) => { for (let i = 0; i < Math.round(secs * 20); i++) w.tick(); };
@@ -32,7 +32,6 @@ beforeAll(async () => {
   const { Database, Store, WorldSave } = await import('../../server/store');
   const room = await import('../../server/room');
   ({ bossHp } = await import('../../server/world/bots'));
-  ({ PEACE_NOTE } = await import('../../server/world/missions'));
   ({ CREW_TALK_SECS } = await import('../../server/world/crews'));
   newPlayer = room.newPlayer;
   dir = fs.mkdtempSync(path.join(os.tmpdir(), 'leo-firsthour-'));
@@ -365,16 +364,25 @@ describe('A5 Peaceful mode, A7 where the hit came from', () => {
     w.onPeace(a.p, false); run(0.6); zap();
     expect(g.hp).toBeLessThan(hp);
   });
-  it('the story is never blocked silently: kill missions say "needs Peaceful mode off", a night still counts', () => {
+  it('the story is never blocked silently: a fight mission has a peaceful way, a night still counts', () => {
+    const calm = 'Peaceful way: collect';
     const a = join('Reader', { mission: { i: STORY.findIndex(m => m.id === 'm2'), p: 0 } });
-    expect(a.last('radio').goal).not.toContain(PEACE_NOTE);
+    expect(a.last('radio').goal).not.toContain(calm);
     w.onPeace(a.p, true);
-    expect(a.last('radio').goal).toBe(STORY.find(m => m.id === 'm2')!.goal + PEACE_NOTE);
+    expect(a.last('radio').goal).toBe('Peaceful way: collect 15 Levi Coins');
+    expect(a.last('you').you.mission).toMatchObject({ title: 'First Fight', goal: 'Peaceful way: collect 15 Levi Coins', prog: 0, count: 15, ev: 'coin' });
+    w.event(a.p, 'coin', 10);
+    expect(a.p.profile.mission).toMatchObject({ i: 1, p: 0, q: 10 });
+    w.event(a.p, 'coin', 10);
+    expect(a.p.profile.mission).toEqual({ i: 2, p: 0 }); // First Fight is done without a fight, the next one starts clean
+    const z = join('Fighter', { mission: { i: STORY.findIndex(m => m.id === 'm2'), p: 0 } });
+    w.event(z.p, 'coin', 50); // not peaceful: coins do not count
+    expect(z.p.profile.mission).toEqual({ i: 1, p: 0 });
     const b = join('Rejoiner', { mission: { i: STORY.findIndex(m => m.id === 'm12'), p: 0 }, peace: true });
-    expect(b.last('radio').goal).toContain(PEACE_NOTE);
+    expect(b.last('radio').goal).toContain(calm);
     // Night Watch (m8) for a peaceful player: the night passes, the mission is done
     const c = join('Sleepy', { mission: { i: STORY.findIndex(m => m.id === 'm8'), p: 0 }, peace: true });
-    expect(c.last('radio').goal).not.toContain(PEACE_NOTE);
+    expect(c.last('radio').goal).not.toContain(calm);
     const nights = w.nightNo;
     w.startPhase = 0.6 - w.time / DAY_SECONDS; w.time = Math.round(w.time); // (the fake clock: any phase will do)
     const toNight = () => { for (let i = 0; i < DAY_SECONDS * 20 && !w.night; i++) w.tick(); };

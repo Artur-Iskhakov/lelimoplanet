@@ -19,7 +19,7 @@ import { optoPolicy as simOptoPolicy, optoPolicyReason } from './sim';
 import { initAudio, sfx } from '../audio';
 import { stopVoice, voice } from '../ui/voice';
 import { isCalm, isMuted, onCalmChange, setCalm, setMuted } from '../calm';
-import { EASY_LINES, VIEW_KEY, initialEasy } from './easy';
+import { EASY_LINES, VIEW_KEY, initialEasy, verdict } from './easy';
 import { LINES, LITTLE_CARDS, LITTLE_PONG_MS, LITTLE_WINDOW_MS, STILL_LOADING_MS, choiceOf, filledCount, isLittlePath, lineForNarration, nudgeFor, resultLine, smellName, type LineId } from './little';
 import {
   BrakeLesson, CARD_STAGE, FlySchool, KcDots, NO_FRAME, NO_MORE, PET_SAVE_KEY, isWaitingFly, Ribbon, SCHOOL_KEY, SugarLesson, WIRE_BACK_TYPE, WirePad, avoidedCount, beadNeedsHelp, beadSpot,
@@ -229,6 +229,7 @@ function start(port: BrainPort, neurons: NeuronTable, mb: MBData, hook: (h: Hook
     const v = { ...vars };
     for (const k of ['odor', 'control', 'chosen']) if (typeof v[k] === 'string' && isOdorId(v[k])) { const o = odorById(v[k] as string)!; v[k] = `${o.emoji} ${o.name[lang]}`; }
     if (typeof v.pi === 'number') v.pi = (v.pi >= 0 ? '+' : '') + v.pi.toFixed(2);
+    if (key === 'result.pi') v.verdict = verdict(lang, !!v.good);
     const s = (S.easy ? EASY_LINES[lang][key] : undefined) ?? NARR[lang][key] ?? (lang === 'en' ? NARRATION_EN[key] : undefined) ?? NARR.en[key] ?? NARRATION_EN[key] ?? key;
     return fill(s, v);
   };

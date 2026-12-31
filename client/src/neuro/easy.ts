@@ -59,7 +59,7 @@ export const EASY_LINES: Record<Lang, Record<string, string>> = {
     'train.hit': 'Just in time! The signal and {odor} came together.', 'train.missed': 'Too late! The fly learned nothing this time. Try again!',
     'coach.helps': 'Molly helps. The signal must come while the fly smells it!',
     'test.choice': 'The fly went to {chosen}.', 'test.pi': 'To {odor}: {k} of {n} times.', 'test.nochoice': 'The fly did not choose this time.',
-    'result.pi': 'Our model fly went to {odor} {k} times out of {n}.',
+    'result.pi': 'Our model fly went to {odor} {k} times out of {n}. {verdict}',
     'mem.formed': 'A new memory! Now this smell means something to the fly.',
     'escape.shadow': 'A shadow is growing!', 'escape.jump': 'The fly jumped! Nobody taught it. That is a reflex.', 'escape.miss': 'The fly did not jump this time.',
     'groom.puff': 'Whoosh! Air on the antennae.', 'groom.done': 'The fly cleans its antennae. Nobody taught it.', 'groom.miss': 'The fly did not clean itself this time.',
@@ -98,7 +98,7 @@ export const EASY_LINES: Record<Lang, Record<string, string>> = {
     'train.hit': 'Точно вовремя! Сигнал и {odor} пришли вместе.', 'train.missed': 'Поздно! Мушка ничему не научилась. Попробуй ещё!',
     'coach.helps': 'Молли помогает. Сигнал нужен, пока мушка чует запах!',
     'test.choice': 'Мушка пошла туда, где {chosen}.', 'test.pi': '{odor}: {k} из {n} раз.', 'test.nochoice': 'В этот раз мушка не выбрала.',
-    'result.pi': 'Наша модель мушки выбрала {odor} {k} из {n} раз.',
+    'result.pi': 'Наша модель мушки выбрала {odor} {k} из {n} раз. {verdict}',
     'mem.formed': 'Новая память! Теперь этот запах что-то значит для мушки.',
     'escape.shadow': 'Тень растёт!', 'escape.jump': 'Мушка прыгнула! Её никто не учил. Это рефлекс.', 'escape.miss': 'В этот раз мушка не прыгнула.',
     'groom.puff': 'Фух! Ветер на усики.', 'groom.done': 'Мушка чистит усики. Её никто не учил.', 'groom.miss': 'В этот раз мушка не умылась.',
@@ -120,6 +120,12 @@ export const EASY_LINES: Record<Lang, Record<string, string>> = {
   },
 };
 
+/** After the numbers: did the fly do what the lesson taught? [no, yes] (`good` comes from the test, experiments.ts) */
+const VERDICT: Record<Lang, [string, string]> = {
+  en: ['Not what you taught yet. Try the lesson again!', '🎉 Just as you taught it!'],
+  ru: ['Пока не так, как ты учил(а). Повтори урок!', '🎉 Всё, как на уроке!'],
+};
+export const verdict = (lang: Lang, good: boolean) => VERDICT[lang][good ? 1 : 0];
 export const trView = (easy: boolean, lang: Lang, key: Key, vars?: Record<string, string | number>): string => {
   let s = easy ? EASY_UI[lang][key] : undefined;
   if (s === undefined) return tr(lang, key, vars);
