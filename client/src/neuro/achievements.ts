@@ -2,7 +2,7 @@
 // (AchievementDetector, pure logic, unit-tested) and posts it on a BroadcastChannel (NeuroLink). The game tab
 // (client/src/neuroBridge.ts) forwards it to the server and sends the answer back the same way.
 import type { TmKind } from '../../../shared/telemetry';
-import { labOf, NEURO_CHANNEL, NEURO_LABEL, parseNeuroBus, type NeuroBus, type NeuroKind } from '../../../shared/neuro';
+import { labOf, NEURO_CHANNEL, NEURO_LABEL, NEURO_MIN_GAP_S, parseNeuroBus, type NeuroBus, type NeuroKind } from '../../../shared/neuro';
 import type { FlyPetView, FlyWhy } from '../../../shared/flypet';
 import type { MotorKey, Reinforce } from './types';
 
@@ -155,13 +155,21 @@ export interface LinkOptions {
   clock?: () => number;
 }
 
+/** Achievements go to the server ONE at a time: it ignores any that comes sooner than NEURO_MIN_GAP_S after another (spam guard),
+ *  so the next one waits that long; one with no answer (ignored, or lost on the way) is sent again, a few times. */
+export const LINK = { gapMs: NEURO_MIN_GAP_S * 1000 + 500, retryMs: 6000, tries: 5 };
+
 export class NeuroLink {
   /** null = not known yet; true = a logged-in game tab answers; false = no game tab (or not logged in) */
   linked: boolean | null = null;
   /** the game tab says the profile is a little astronaut (U9): the Neuro Lab opens the little path */
   little = false;
   private bus: Bus | null;
-  private queue: { kind: NeuroKind; ts: number }[] = [];
+  /** waiting for the server's answer, oldest first, one per kind (tries = times sent) */
+  private queue: { kind: NeuroKind; ts: number; tries: number }[] = [];
+  private sentAt = -Infinity;
+  private nextAt = -Infinity;
+  private wake = 0;
   private lastPong = -Infinity;
   private started = 0;
   private timer = 0;
@@ -175,17 +183,18 @@ export class NeuroLink {
     this.ping();
     if (typeof window !== 'undefined') this.timer = window.setInterval(() => this.ping(), this.o.pingMs ?? 3000);
   }
-  stop() { if (this.timer) clearInterval(this.timer); this.bus?.close(); this.bus = null; }
+  stop() { if (this.timer) clearInterval(this.timer); if (this.wake) clearTimeout(this.wake); this.bus?.close(); this.bus = null; }
   /** ask for a game tab; also re-checks whether the last one went away */
   ping() {
     const now = this.clock();
     this.bus?.postMessage({ t: 'neuroPing' } satisfies NeuroBus);
     const lost = this.o.lostMs ?? 7000;
     this.setLinked(now - this.lastPong < lost ? true : now - this.started >= Math.min(1500, lost) || !this.bus ? false : null);
+    this.flush();
   }
   /** an experiment succeeded: send it now, or keep it until a game tab shows up */
   achieve(kind: NeuroKind, ts = Date.now()) {
-    this.queue = [...this.queue.filter(q => q.kind !== kind), { kind, ts }].slice(-5);
+    if (!this.queue.some(q => q.kind === kind)) this.queue.push({ kind, ts, tries: 0 }); // the same kind again while it waits: one answer is enough
     this.flush();
   }
   /** 📊 telemetry number for the game tab (dropped when no game tab is linked; never queued) */
@@ -197,10 +206,25 @@ export class NeuroLink {
     if (this.linked && this.bus) this.bus.postMessage(m);
   }
   get pending() { return this.queue.length; }
+  /** send the oldest waiting achievement when it is time (called on every change, on every ping, and by its own timer) */
   private flush() {
-    if (!this.linked || !this.bus) return;
-    for (const q of this.queue) this.bus.postMessage({ t: 'neuroAch', kind: q.kind, ts: q.ts } satisfies NeuroBus);
-    this.queue = [];
+    if (this.wake) { clearTimeout(this.wake); this.wake = 0; }
+    if (!this.linked || !this.bus || !this.queue.length) return;
+    const now = this.clock();
+    if (now >= this.nextAt) {
+      while (this.queue.length && this.queue[0].tries >= LINK.tries) this.queue.shift(); // never answered: give up on it
+      const q = this.queue[0]; if (!q) return;
+      q.tries++; this.sentAt = now; this.nextAt = now + LINK.retryMs;
+      this.bus.postMessage({ t: 'neuroAch', kind: q.kind, ts: q.ts } satisfies NeuroBus);
+    }
+    if (!this.o.clock && typeof setTimeout !== 'undefined') this.wake = setTimeout(() => { this.wake = 0; this.flush(); }, Math.max(50, this.nextAt - now)) as unknown as number;
+  }
+  /** the server answered about a kind: it is paid (or refused), the next one can go after the gap */
+  private answered(kind: NeuroKind) {
+    const q = this.queue[0];
+    if (!q || q.kind !== kind || !q.tries) return;
+    this.queue.shift(); this.nextAt = this.sentAt + LINK.gapMs;
+    this.flush();
   }
   private setLinked(v: boolean | null) {
     if (v === this.linked) return;
@@ -215,7 +239,7 @@ export class NeuroLink {
       if (m.ready) { this.lastPong = this.clock(); this.setLinked(true); this.o.onPet?.(m.pet); }
     }
     else if (m?.t === 'neuroFlyState') this.o.onPet?.(m.pet, m.why);
-    else if (m?.t === 'neuroStars') this.o.onStars(m);
+    else if (m?.t === 'neuroStars') { this.answered(m.kind); this.o.onStars(m); }
   }
 }
 

@@ -1,5 +1,23 @@
 # Changelog
 
+## Unreleased: ways in that are easy to find
+- **Walk into the rainbow ring and you are on Toy Moon.** No key needed; the ring there brings you home. E still works.
+- **E opens the Molly Institute along its whole glass front,** not only on the steps. No protocol change.
+
+## Unreleased: learn where you stand, build at once
+- **A locked building? Press E right there.** In Build Mode a locked 🔒 building opens its lesson where you stand; no walk back to the plaza. When the research is done, press **🏗️ BUILD IT NOW**. Away from the plaza this works only when it is calm: no monster near, no fight, Battle Mode off.
+- Levi Shop: a **🔬 Learn it** button next to an upgrade that needs research.
+- Esc in Build Mode just leaves Build Mode. A small "🖱️ Click to look around" hint shows when the mouse is free.
+- While you study you are shielded, and now you also cannot zap, use SUPER or switch Battle Mode on. No protocol change.
+
+## Unreleased: the whole story can be played alone, fairer sieges and rewards
+- **No more dead ends in the HQ story.** "Scout Report" counts the areas you already visited. "Team Spirit" also works alone: press V next to a friendly crew astronaut. "Upgrade!" now comes later, when you have the Molly Stars for its research, and the marker leads to the Institute first. If you were on "Upgrade!", "Team Spirit" or "First Contact", you go on with "First Contact".
+- **"Magma Miner" and "Frozen Frontier" point at a real crystal** (the marker used to lead into the lava). The Volcano is in the north-east and the Ice Caves in the south-west, and HQ now says so.
+- **Siege monsters walk around the plaza** instead of stopping at its edge.
+- **Your Laser Turret no longer makes the Void Raiders your enemies.**
+- **Molly Stars:** several lab rewards earned together are all paid (only the first one was).
+- The Meteor Overlord and the rock golems are solid again, with no holes. Far monsters keep moving when the server is busy. If you join during the meteor warning, you see the meteor. No protocol change.
+
 ## Unreleased: Molly has a real-sounding voice
 - **Dr. Molly speaks with recordings** (a warm British voice, "Alice") on **Toy Moon** and in **Fly School**, in English. In the story and the tutorial the voice is off at the start: tap 🔇 to hear it. 🔊 on Toy Moon says the line again.
 - Only recorded lines are spoken. Everything else stays silent, and every line is still written on the screen. Fixed "a apple" on Toy Moon. No protocol change.
@@ -9,6 +27,15 @@
 - **Jumps forgive you:** press Space up to 0.1 s too late (just over an edge, or running down a hill) or 0.1 s too early (just before landing) and you still jump. **Hold Space to jump about a quarter higher;** a short tap jumps as high as before. Your hero stretches on take-off and squashes on landing.
 - Zap, hit, hurt, jump and landing sounds have 3 or 4 versions and never play the same one twice in a row. Far fights are quieter.
 - Calm lights: no standing still, no camera shake, and the squash is about a third. Who is hit, and how hard, is still decided only by the server. No protocol change.
+
+## Unreleased: the labs are part of the game
+- **Neuro Lab, Worm Lab and Space Map open inside the game,** not in a new browser tab. The house button brings you back to the same page of the Molly Institute; you stay online and shielded. Mute and Calm lights work for the lab and the game together.
+- **The way into the Institute is smooth:** the room is ready before you reach the door, and the picture fades instead of jumping. No protocol change.
+
+## Unreleased: the land wakes up around your base
+- **The meadows and dunes start asleep:** dry red ground, trees with closed buds, dust in the sky. **Your machines wake them.** A working Greenhouse brings back the planet's own wild plants (further with a Pump and a Habitat nearby), a Water Pump fills a pond, an Oxygen Generator filters the dust until the sky is blue.
+- It needs power, and a broken machine lets the land fall asleep again. A base that already stands is awake as soon as you log in, and everybody sees the same land. The minimap shows it too.
+- New "Why so?" card on the plaza: why is the ground bare? Nobody can breathe outside yet: these plants give off no oxygen. Looks only: no coins, no protocol change.
 
 ## Unreleased: no more mechanical voice
 - **The computer voice is gone everywhere:** login, story, tutorial, What's New, Molly Institute, tasks, Toy Moon, "Why so?" cards, Neuro Lab, Fly School, Worm Lab and Space Map, in English and Russian. Every line it said is written on the screen. The buttons that only started the voice are gone too.

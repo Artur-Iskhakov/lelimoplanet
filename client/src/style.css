@@ -117,6 +117,8 @@ button { font: inherit; cursor: pointer; }
 .toast.bad { border-color: var(--red); color: #ffc4cd; }
 .toast.good { border-color: var(--gold); color: #ffe6a6; }
 @keyframes fadein { from { opacity: 0; transform: translateY(-6px); } }
+/* 🖱️ the mouse is free and no panel is open: say why the camera does not turn (never catches clicks) */
+#lookhint { position: absolute; left: 50%; bottom: 236px; transform: translateX(-50%); padding: 6px 16px; border-radius: 999px; background: var(--glass-strong); border: 1px solid rgba(255,255,255,0.35); font-size: 16px; font-weight: 600; white-space: nowrap; pointer-events: none; }
 .abilities { position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%); display: flex; gap: 8px; }
 .ab { position: relative; width: 58px; height: 58px; border-radius: 4px; background: var(--glass); border: 1px solid var(--line); display: flex; align-items: center; justify-content: center; font-size: 26px; overflow: hidden; }
 .ab .key { position: absolute; left: 4px; top: 2px; font-size: 12px; color: var(--dim); }
@@ -211,6 +213,8 @@ button { font: inherit; cursor: pointer; }
 .sell { padding: 8px 10px; border-radius: 3px; border: 1px solid var(--line); background: transparent; color: var(--dim); font-size: 13px; }
 .tune { padding: 8px 10px; border-radius: 3px; border: 1px solid rgba(255,210,90,0.5); background: rgba(255,210,90,0.08); color: #ffd25a; font-size: 13px; cursor: pointer; }
 .tune:disabled { opacity: 0.7; cursor: default; }
+.next .learn { margin-left: 6px; padding: 4px 9px; border-radius: 3px; border: 1px solid rgba(255,95,216,0.6); background: rgba(255,95,216,0.12); color: #ffb3ee; font-size: 13px; cursor: pointer; white-space: nowrap; }
+.next .learn:hover { background: rgba(255,95,216,0.25); }
 .sell:hover { color: #fff; border-color: var(--red); }
 .item.owned { border-color: rgba(56, 224, 255, 0.45); }
 .vault-tab { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
@@ -277,6 +281,8 @@ button { font: inherit; cursor: pointer; }
 .bp.poor { opacity: 0.45; }
 .bp-desc { margin-top: 6px; font-size: 14px; color: #c9d6ee; }
 .bp-desc .bad { color: var(--red); }
+.bp-learn { color: #ffd25a; font-weight: 600; }
+.bp-learn kbd { display: inline-block; min-width: 20px; padding: 0 5px; border: 1px solid currentColor; border-radius: 4px; font-family: inherit; text-align: center; }
 .g.bad { color: var(--red); font-size: 13px; }
 .bp-power { margin-top: 4px; font-size: 14px; color: var(--gold); display: flex; gap: 14px; flex-wrap: wrap; }
 .bp-power .good { color: var(--green); } .bp-power .bad, .bp-power.bad { color: var(--red); } .bp-power .dim { color: var(--dim); }
@@ -456,6 +462,10 @@ canvas.sim { width: 100%; border-radius: 6px; border: 1px solid var(--line); dis
 .leveltip.down { border-color: var(--line); background: rgba(255, 255, 255, 0.04); }
 .big-msg { font-family: 'Exo 2', sans-serif; font-weight: 800; font-size: 20px; margin: 0 0 6px; display: flex; align-items: center; gap: 6px; }
 .big-msg img { width: 28px; }
+/* 🏗️ research done → straight into Build Mode (the primary button; the old one stays under it) */
+.buildnow { width: 100%; margin-top: 14px; padding: 14px; border: 0; border-radius: 4px; font-family: 'Exo 2', sans-serif; font-size: 19px; font-weight: 800; letter-spacing: 2px; color: #04121a; background: linear-gradient(180deg, #7dffb4, #2fd47c); box-shadow: 0 4px 0 #128a4a; cursor: pointer; }
+.buildnow:hover { filter: brightness(1.1); }
+.buildnow + .big { margin-top: 8px; background: none; border: 1px solid rgba(255,255,255,0.35); color: #dfe8fa; }
 .libtopic { padding: 10px 0; border-bottom: 1px solid var(--line); }
 .libtopic h3 { margin: 4px 0; font-family: 'Exo 2', sans-serif; }
 .libtopic h3 small { color: var(--dim); font-size: 14px; }
@@ -774,3 +784,17 @@ body.intro-cam #tutorial { display: none; }
 .dm-err { color: #ff7b7b; font-weight: 600; }
 .dm-del { border-color: #ff5a5a; color: #ff9a9a; }
 .gu-del { margin-top: 10px; max-width: 280px; }
+
+/* 🚪 a lab page inside the game (ui/labFrame.tsx) */
+#labframe { position: fixed; inset: 0; z-index: 40; pointer-events: auto; background: #050b18; animation: lfIn .22s ease-out; }
+#labframe iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #050b18; }
+.lf-door { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; color: #fff; font: 800 30px "Exo 2", system-ui, sans-serif;
+  background: radial-gradient(circle at 50% 45%, #1c3a68, #050b18 70%); transition: opacity .35s; }
+.lf-door.open { opacity: 0; pointer-events: none; }
+.lf-door .lf-ic { font-size: 84px; line-height: 1; }
+.lf-out { position: absolute; top: 14px; left: 14px; min-height: 44px; font-size: 16px; background: #10233f; }
+#reconnect { z-index: 50; } /* also over a lab page */
+@keyframes lfIn { from { opacity: 0; } }
+/* 🌗 plaza ⇄ Institute room: a soft fade over the 3D view only (panels and the HUD stay) */
+#viewfade { position: fixed; inset: 0; z-index: 6; pointer-events: none; background: #0a1830; opacity: 0; animation: viewFade .45s ease-out; }
+@keyframes viewFade { from { opacity: 1; } to { opacity: 0; } }

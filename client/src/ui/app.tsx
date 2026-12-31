@@ -20,16 +20,17 @@ import { HintCard, Intro, Journal, News, Rules, Tutorial } from './guide';
 import { ClanPanel } from './clans';
 import { ToyScreen } from './toy';
 import { ProgressPanel } from './progress';
+import { LabFrame, openLabPage } from './labFrame';
 import { ArcadeCard, ArcadeScreen } from './arcade';
 import { FlyPetDock } from './flypet';
 import { ShoreDock, ShorePage } from './shore';
 
-/** 🪰 Neuro Lab: a real fruit-fly brain (FlyWire connectome) to experiment with — opens in a new tab, the game keeps running. */
+/** 🪰 Neuro Lab: a real fruit-fly brain (FlyWire connectome) to experiment with. It opens inside the game (labFrame.tsx). */
 function NeuroLabCard() {
   return (
     <div class="arcadecard neurocard">
       <div><b>🪰 Neuro Lab</b> <small>Be a brain scientist! A real fruit-fly brain — 138,639 neurons — lives here. Set the fly a goal, give it dopamine, and watch it learn.</small></div>
-      <button class="pill go" title="Opens in a new tab — the game keeps running" onClick={() => { window.open('/neurolab.html', '_blank', 'noopener'); }}>OPEN NEURO LAB ↗</button>
+      <button class="pill go" onClick={() => openLabPage('neurolab')}>OPEN NEURO LAB</button>
     </div>
   );
 }
@@ -38,7 +39,7 @@ function WormLabCard() {
   return (
     <div class="arcadecard wormcard">
       <div><b>🪱 Worm Lab</b> <small>NEW! Meet a tiny computer worm with 302 nerve cells, wired like a real one. Touch it, switch cells off and solve the mystery.</small></div>
-      <button class="pill go" title="Opens in a new tab — the game keeps running" onClick={() => { window.open(isLittle() ? '/wormlab.html?path=little' : '/wormlab.html', '_blank', 'noopener'); }}>OPEN WORM LAB ↗</button>
+      <button class="pill go" onClick={() => openLabPage('wormlab')}>OPEN WORM LAB</button>
     </div>
   );
 }
@@ -47,7 +48,7 @@ function SpaceMapCard() {
   return (
     <div class="arcadecard wormcard spacecard">
       <div><b>🚀 Space Map</b> <small>NEW! Fly to the real planets, see how big they are, jump on the Moon and catch Mars with a rocket.</small></div>
-      <button class="pill go" title="Opens in a new tab — the game keeps running" onClick={() => { window.open(isLittle() ? '/spacemap.html?path=little' : '/spacemap.html', '_blank', 'noopener'); }}>OPEN SPACE MAP ↗</button>
+      <button class="pill go" onClick={() => openLabPage('spacemap')}>OPEN SPACE MAP</button>
     </div>
   );
 }
@@ -59,7 +60,7 @@ const Mastery = ({ v }: { v: number }) => (
 );
 const Stars = ({ n }: { n: number }) => <span class="stars-n"><img src={STAR} alt="" />{n}</span>;
 
-function closeLab() { ui.send({ t: 'study', open: false }); ui.set({ labOpen: false, task: null, result: null, lab: null, node: null, arcade: null, arcadeOn: false }); ui.onClose(); }
+function closeLab() { ui.send({ t: 'study', open: false }); ui.set({ labOpen: false, labPage: null, task: null, result: null, lab: null, node: null, arcade: null, arcadeOn: false }); ui.onClose(); }
 function closeLibrary() { ui.set({ libraryOpen: false }); ui.onClose(); }
 
 // ---------------- Molly Institute ----------------
@@ -438,6 +439,7 @@ function TaskScreen() {
             ? <p class="ok">🔬 Research complete! You can now build: {TECH_BY_ID[r.researched].unlocks.map(m => MODULE_BY_ID[m].icon + ' ' + MODULE_BY_ID[m].name).join(', ')}. Press C to build.</p>
             : <p class="ok">🔬 Research complete! You got: {TECH_BY_ID[r.researched].perk}.</p>)}
           {reviewDone && finished && <p class="ok">🔁 Daily review done — great memory!</p>}
+          {finished && !field && r.researched && TECH_BY_ID[r.researched].unlocks.length > 0 && <button class="buildnow" onClick={() => ui.buildNow(r.researched!)}>🏗️ BUILD IT NOW</button>}
           {finished && <button class="big" onClick={next}>{field ? (r.ok ? '⚙️ BACK TO MY BASE' : 'BACK TO MY BASE') : r.researched ? 'BACK TO THE LAB' : reviewDone ? 'BACK TO THE INSTITUTE' : 'NEXT TASK →'}</button>}
         </div>
       )}
@@ -507,7 +509,7 @@ function CallCard() {
 }
 export function answerCall(accept: boolean) { const c = ui.state.call; if (!c) return; ui.send({ t: 'callReply', id: c.id, accept }); ui.set({ call: null }); }
 
-function App() { return <><Lab /><Library /><Rules /><Journal /><ClanPanel /><ToyScreen /><ProgressPanel /><News /><CallCard /><Intro /><Tutorial /><HintCard /><GrownUps /><DeleteMe /><FlyPetDock /><ShoreDock /><ShorePage /></>; }
+function App() { return <><Lab /><LabFrame /><Library /><Rules /><Journal /><ClanPanel /><ToyScreen /><ProgressPanel /><News /><CallCard /><Intro /><Tutorial /><HintCard /><GrownUps /><DeleteMe /><FlyPetDock /><ShoreDock /><ShorePage /></>; }
 
 export function mountUI(root: HTMLElement) { render(<App />, root); }
 export const uiPanelOpen = () => ui.state.labOpen || ui.state.libraryOpen || ui.state.rulesOpen || ui.state.journalOpen || ui.state.clanOpen || !!ui.state.toyGame || ui.state.toyAlbum || ui.state.toyMenu || ui.state.progressOpen || ui.state.newsOpen || ui.state.grownupsOpen || ui.state.deleteOpen || ui.state.shoreOpen;

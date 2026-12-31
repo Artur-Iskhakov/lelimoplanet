@@ -107,7 +107,7 @@ function damageModule(this: World, m: Placed, dmg: number, by: string, attacker?
     log.event(`[raid] ${ltag(by)} broke ${ltag(m.owner)}'s ${m.type} #${m.id}`);
     if (m.type === 'beacon' && (attacker || npc)) this.capture(m, by, attacker, npc); // a meteor breaks it but steals nothing
   }
-  this.alarm(m, by, m.hp <= 0 ? `💥 ${by} broke your ${def.name}! Repair it with E.${lost}` : `🚨 ${by} is attacking your ${def.name}!`);
+  this.alarm(m, by, m.hp <= 0 ? `💥 ${by} broke your ${def.name}! Repair it with E.${lost}` : `🚨 ${by} ${npc ? 'are' : 'is'} attacking your ${def.name}!`);
 }
 
 /** Tell the owner's clan (or the owner) that their base is under attack — at most every 8 s per base. */

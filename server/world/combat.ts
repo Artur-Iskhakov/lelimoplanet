@@ -4,7 +4,7 @@ import { heightAt, } from '../../shared/terrain';
 import { onNova } from '../../shared/planets';
 import { onToy } from '../../shared/toymoon';
 import { onTide } from '../../shared/shore';
-import { isHostile, } from '../../shared/crews';
+import { CREWS, isHostile } from '../../shared/crews';
 import { BotKind, ItemKind, LifeState, } from '../../shared/protocol';
 import type { World } from '../room';
 import { r2, inSafe, type Player, type Bot, type Npc, } from './common';
@@ -41,7 +41,7 @@ function aim(this: World, p: Player, yaw: number, range: number, players: boolea
 }
 
 function onZap(this: World, p: Player, yaw: number) {
-  if (!Number.isFinite(yaw) || p.life !== LifeState.Alive || p.frozenUntil > this.time || p.hover || p.rover) return;
+  if (!Number.isFinite(yaw) || p.life !== LifeState.Alive || p.frozenUntil > this.time || p.hover || p.rover || p.studying) return; // a shielded student never fights
   if (this.time - p.lastZap < PLAYER.zapCooldown) return;
   p.lastZap = this.time; p.yaw = yaw; p.cloakUntil = 0;
   const range = PLAYER.zapRange * p.st.zapRangeMul;
@@ -123,7 +123,7 @@ function onAbility(this: World, p: Player, a: string, yaw?: number) {
 }
 
 function onBattle(this: World, p: Player, on: boolean) {
-  if (p.battle === on) return;
+  if (p.battle === on || (on && p.studying)) return;
   if (this.time - p.battleToggleAt < 3) return this.err(p, 'Wait a moment before switching Battle Mode again.');
   p.battleToggleAt = this.time;
   if (!on && this.time - p.lastHitAt < 10) return this.err(p, 'You were just in a fight — wait 10 seconds.');
@@ -145,6 +145,13 @@ function onEmote(this: World, p: Player) {
       for (const q of [p, o]) { q.profile.coins += 2; this.send(q, { t: 'gain', amount: 2, x: q.x, y: q.y + 2.4, z: q.z, what: 'high five' }); this.event(q, 'highfive'); this.sendYou(q); }
     }
     break;
+  }
+  if (!five) { // no scout here: a friendly crew astronaut gives the high-five (so 'Team Spirit' works alone too; no coins)
+    const n = this.npcs.find(n => n.alive && Math.hypot(n.x - p.x, n.z - p.z) <= 3.5 && !isHostile(n.crew, p.profile.friends[n.crew], this.night));
+    if (n) {
+      five = n.id;
+      if ((p.lastFive.get(n.id) ?? -99) + 30 < t) { p.lastFive.set(n.id, t); n.yaw = Math.atan2(p.x - n.x, p.z - n.z); this.send(p, { t: 'sys', text: `✋ ${n.name} of the ${CREWS[n.crew].name} gives you a high-five!` }); this.event(p, 'highfive'); this.sendYou(p); }
+    }
   }
   this.broadcast({ t: 'emote', id: p.id, five });
 }
@@ -181,7 +188,7 @@ function charge(this: World, p: Player, n: number) {
 
 /** Super: a shockwave around the player (Brawl Stars style). */
 function onSuper(this: World, p: Player) {
-  if (p.life !== LifeState.Alive || p.profile.superCharge < 100) return;
+  if (p.life !== LifeState.Alive || p.profile.superCharge < 100 || p.studying) return;
   p.profile.superCharge = 0;
   const R = 9, dmg = 2 + Math.floor(p.st.zapDmg / 2);
   this.broadcast({ t: 'super', id: p.id, x: r2(p.x), y: r2(p.y), z: r2(p.z) });
@@ -245,7 +252,7 @@ function knockOut(this: World, p: Player, by?: Player) {
   const s = home ? { x: home.x + 2.8, y: heightAt(home.x + 2.8, home.z) + 0.5, z: home.z } : this.spawnPoint();
   p.life = LifeState.Alive; p.hearts = this.maxHearts(p); p.invulnUntil = this.time + 3;
   this.teleport(p, s);
-  this.send(p, { t: 'sys', text: lost > 0 ? `💊 HQ sent a med-kit. You lost ${lost} carried coins — they're in a bag where you fell. Go get it!` : '💊 HQ sent a med-kit. You are back at the base.' });
+  this.send(p, { t: 'sys', text: lost > 0 ? `💊 HQ sent a med-kit. You lost ${lost} carried ${lost === 1 ? 'coin' : 'coins'}. Look for the bag where you fell and go get it!` : '💊 HQ sent a med-kit. You are back at the base.' });
   this.dirty(p);
 }
 

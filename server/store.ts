@@ -381,6 +381,9 @@ export function migrateProfile(p: any): Profile {
   if (p.storyVer < 3) { if (p.mission.i >= 20) p.mission.i += 2; p.storyVer = 3; }
   // v4 (mission engine v2) added bonus missions: the bonus a player is on may now be a different one, so its progress starts again
   if (p.storyVer < 4) { if (p.mission.i >= STORY.length) p.mission = { i: p.mission.i, p: 0 }; p.storyVer = 4; }
+  // v5: 'Team Spirit' now comes after 'First Contact', and 'Upgrade!' after 'Super Scout' (it needs research). Same mission for everyone
+  // past them; players on 'Upgrade!', 'Team Spirit' or 'First Contact' (index 12-14) go on with 'First Contact'
+  if (p.storyVer < 5) { const i = p.mission.i; if (i >= 15 && i <= 22) p.mission.i = i - 1; else if (i === 13 || i === 14) p.mission = { i: 12, p: 0 }; p.storyVer = 5; }
   p.learn = { level: -1, stars: 0, starsTotal: 0, nodes: [], know: {}, research: null, ...(p.learn ?? {}) };
   if (!Number.isFinite(p.learn.stars) || p.learn.stars < 0) p.learn.stars = 0;
   p.lastSeen ??= new Date().toISOString();

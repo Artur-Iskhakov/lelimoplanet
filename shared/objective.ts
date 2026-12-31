@@ -19,6 +19,8 @@ export interface ObjInput {
   guide?: 'shop' | 'lab' | null;
   /** Levi Coins lying around: given only for the first mission, so a new scout sees where to go */
   coins?: Pt[];
+  /** 'Upgrade!': every gadget I own still needs its research, so go to the Institute first */
+  needLab?: boolean;
   siege?: Pt | null;
   alarm?: Pt | null;
   meteor?: Pt | null;
@@ -72,10 +74,18 @@ export function pickObjective(o: ObjInput): Target | null {
 function missionTarget(o: ObjInput, ev: string): Target | null {
   const gold = 0xffd23a;
   switch (ev) {
-    case 'buy': case 'upgrade': case 'deposit': return { ...SHOP_POS, label: ev === 'deposit' ? 'Vault (Levi Shop)' : 'Levi Shop', icon: '🛒', kind: 'shop', color: 0x38e0ff };
+    case 'upgrade': if (o.needLab) return missionTarget(o, 'research'); return missionTarget(o, 'buy');
+    case 'buy': case 'deposit': return { ...SHOP_POS, label: ev === 'deposit' ? 'Vault (Levi Shop)' : 'Levi Shop', icon: '🛒', kind: 'shop', color: 0x38e0ff };
     case 'study': case 'research': return { ...LAB_DOOR, label: 'Molly Institute', icon: '🔬', kind: 'lab', color: 0xff5fd8 };
-    case 'volcano_rim': case 'magma_crystal': return { x: VOLCANO.x, z: VOLCANO.z, label: ev === 'volcano_rim' ? 'Volcano rim' : 'Volcano', icon: '🌋', kind: 'volcano', color: 0xff6a20 };
-    case 'ice_crystal': return { x: ICE.x, z: ICE.z, label: 'Ice Caves', icon: '❄️', kind: 'ice', color: 0x9fe8ff };
+    case 'volcano_rim': return { x: VOLCANO.x, z: VOLCANO.z, label: 'Volcano rim', icon: '🌋', kind: 'volcano', color: 0xff6a20 };
+    // a crystal inside the zone, not its middle: the middle of the volcano is lava
+    case 'magma_crystal': case 'ice_crystal': {
+      const zone = ev === 'magma_crystal' ? VOLCANO : ICE, inZone = (p: Pt) => Math.hypot(p.x - zone.x, p.z - zone.z) < zone.r;
+      const c = nearest(o.me, o.crystals, Infinity, inZone);
+      if (!c && inZone(o.me)) return null; // all taken: new ones grow soon
+      const at = c ?? zone;
+      return ev === 'magma_crystal' ? { x: at.x, z: at.z, label: c ? 'Magma crystal' : 'Volcano', icon: '🌋', kind: 'volcano', color: 0xff6a20 } : { x: at.x, z: at.z, label: c ? 'Ice crystal' : 'Ice Caves', icon: '❄️', kind: 'ice', color: 0x9fe8ff };
+    }
     case 'meteor': return o.meteor ? { ...o.meteor, label: 'Fallen meteor', icon: '☄️', kind: 'meteor', color: 0xff7a2a } : null;
     case 'boss': return o.meteor ? { ...o.meteor, label: 'Overlord meteor', icon: '☄️', kind: 'meteor', color: 0xff2a10 } : null;
     case 'coin': { const c = nearest(o.me, o.coins, FAR); return c ? { x: c.x, z: c.z, label: 'Levi Coin', icon: '🪙', kind: 'coin', color: gold } : null; }
