@@ -1,5 +1,6 @@
 // 🚀 Space Map: every word on the page, EN and RU. A science line names its claim ids (science/claims.json, checked by
 // tests/space/text.test.ts); [] = plain UI. Simple words: young children read them.
+import { BACK } from '../ui/embed';
 import type { Far, Mode } from './game';
 import type { Height, WorldId } from './worlds';
 export type Lang = 'en' | 'ru';
@@ -13,7 +14,7 @@ export const T = {
   loading: ui('Looking for the planets…', 'Ищем планеты…'),
   loadError: ui('The map did not load. Try again!', 'Карта не загрузилась. Попробуй ещё раз!'),
   retry: ui('Try again', 'Ещё раз'),
-  back: ui('Back to the plaza', 'Назад на площадь'), blocked: ui('Go back to the game tab!', 'Вернись на вкладку с игрой!'),
+  back: ui(BACK.en, BACK.ru), blocked: ui('Go back to the game tab!', 'Вернись на вкладку с игрой!'),
   sound: ui('Sound', 'Звук'), calm: ui('Calm lights', 'Спокойный свет'), lang: ui('Русский', 'English'),
   about: ui('For grown-ups: what is real here?', 'Для взрослых: что здесь настоящее?'), close: ui('Close', 'Закрыть'),
   zoomIn: ui('Closer', 'Ближе'), zoomOut: ui('Farther', 'Дальше'), all: ui('Back to the big map', 'Назад к большой карте'),

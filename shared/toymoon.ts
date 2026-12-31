@@ -8,6 +8,12 @@ export const TOY = { x: 30, z: 248, r: 30, h: 2.6 };
 /** Portals: on the plaza (to Toy Moon) and on Toy Moon (home). */
 export const TOY_PORTAL = { x: 7.5, z: -11 };
 export const TOY_HOME_PORTAL = { x: TOY.x, z: TOY.z - 20 };
+/** Walking into the ring travels, like E does. `armed` = you were outside the ring since the last trip, so standing in it never sends you twice. */
+export const TOY_RING = { in: 1.2, out: 2.4 };
+export function ringStep(armed: boolean, dist: number): { armed: boolean; go: boolean } {
+  if (dist > TOY_RING.out) return { armed: true, go: false };
+  return armed && dist < TOY_RING.in ? { armed: false, go: true } : { armed, go: false };
+}
 export const onToy = (x: number, z: number) => Math.hypot(x - TOY.x, z - TOY.z) < TOY.r + 6;
 
 export type ToyGame = 'count' | 'shapes' | 'sort' | 'pattern' | 'more';

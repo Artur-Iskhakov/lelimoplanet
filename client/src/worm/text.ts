@@ -1,5 +1,6 @@
 // 🪱 Worm Lab: every word on the page, EN and RU. A science line names its claim ids (science/claims.json, checked by
 // tests/worm/text.test.ts); [] = plain UI. Simple words: young children read them.
+import { BACK } from '../ui/embed';
 import type { Group, Guess, Mode, What } from './game';
 import type { Reaction } from './brain';
 import type { Round, Who } from './duel';
@@ -15,7 +16,7 @@ export const T = {
   loading: ui('Waking up the worm…', 'Будим червя…'),
   loadError: ui('The worm did not load. Try again!', 'Червь не загрузился. Попробуй ещё раз!'),
   retry: ui('Try again', 'Ещё раз'),
-  back: ui('Back to the plaza', 'Назад на площадь'),
+  back: ui(BACK.en, BACK.ru),
   blocked: ui('Go back to the game tab!', 'Вернись на вкладку с игрой!'),
   sound: ui('Sound', 'Звук'), calm: ui('Calm lights', 'Спокойный свет'), lang: ui('Русский', 'English'),
   zoomIn: ui('Look closer', 'Ближе'), zoomOut: ui('See the dish', 'Вся чашка'),
