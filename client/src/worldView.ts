@@ -1,4 +1,5 @@
 import { disposeTree } from './dispose';
+import { NEW_LANDS, ShoreView, shoreGround } from './shore';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
@@ -93,6 +94,8 @@ function noiseTexture(size: number, seed: number, lo: number, hi: number) {
 
 export class WorldView {
   water!: THREE.Mesh;
+  /** 🐚 Tide Shore: arch, pools, animals (null while the NEW_LANDS switch is off) */
+  shore: ShoreView | null = null;
   shopCoin!: THREE.Object3D;
   grass!: THREE.InstancedMesh;
   flowers!: THREE.InstancedMesh;
@@ -105,6 +108,7 @@ export class WorldView {
     scene.add(this.buildNova());
     scene.add(this.buildToyMoon());
     scene.add(this.buildWater());
+    if (NEW_LANDS) this.shore = quietRandom(() => new ShoreView(engine, env));
     scene.add(this.buildDecorations());
     if (!PRESETS[engine.preset].shadows) scene.add(this.buildBlobShadows()); // Low graphics: soft round shadows instead of real ones
     scene.add(this.buildPlaza());
@@ -475,6 +479,7 @@ export class WorldView {
       out.setHSL((Math.floor(d / 4.5) * 0.17 + 0.05) % 1, 0.62, 0.68 + (n - 0.5) * 0.05);
       return out;
     }
+    if (b === 6 && y > -0.3) { shoreGround(y, slope, n, n2, out); return; } // 🐚 Tide Shore: wet sand, dark rock
     if (b === 3 && y > -0.3) {
       const dv = Math.hypot(x - VOLCANO.x, z - VOLCANO.z);
       out.copy(PAL3.basalt).lerp(PAL3.ash, n * 0.8).lerp(PAL3.scorch, Math.max(0, 1 - dv / 20) * 0.8);

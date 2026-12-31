@@ -7,6 +7,7 @@
 //    sent by a visitor is ignored (the domain is DNS-only, Cloudflare does not proxy it).
 import type { IncomingMessage } from 'node:http';
 import { TM_MAX_PER_SESSION, TM_MIN_GAP_MS } from '../shared/telemetry';
+import { SHORE_PER_SEC } from '../shared/shore';
 
 const one = (h: string | string[] | undefined) => (Array.isArray(h) ? h[h.length - 1] : h);
 
@@ -88,5 +89,14 @@ export interface TmState { last: Record<string, number>; n: number }
 export function tmAllowed(st: TmState, kind: string, now = Date.now()): boolean {
   if (st.n >= TM_MAX_PER_SESSION || now - (st.last[kind] ?? -Infinity) < TM_MIN_GAP_MS) return false;
   st.last[kind] = now; st.n++;
+  return true;
+}
+
+/** 🐚 `shore` messages: at most SHORE_PER_SEC handled per player in any one second (on top of the connection's cap); the rest are dropped without an answer. */
+export interface ShoreGuard { times: number[] }
+export function shoreAllowed(st: ShoreGuard, now = Date.now()): boolean {
+  st.times = st.times.filter(t => now - t < 1000);
+  if (st.times.length >= SHORE_PER_SEC) return false;
+  st.times.push(now);
   return true;
 }
