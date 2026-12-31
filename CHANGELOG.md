@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased: a big map and small fixes from the second role-play playtest
+- **🗺️ Press M for a big map** with names on it: the plaza, crew camps, ore and ice, your lost coins and 🏠 your base. The round map shows a little house at your base too. The sound switch is in the Esc menu.
+- **Ore and ice tell you what to do:** stand next to a deposit and the prompt says to build a Mine.
+- **The Golden Helmet shows on every hero** as a gold crown.
+- Yetis freeze you only when they hit you, and not again and again: you always get 5 seconds to run.
+- Answer boxes take your keys at once, in every task and in Race Molly. The Toy Moon game is now called "More or Fewer?". No protocol change.
+
 ## Unreleased: a fair and calm first hour
 - **Knocked out? New scouts keep half of their coins.** A 👜 marker shows everybody the bag with the coins they dropped.
 - **Hearts come back by themselves:** fast on the plaza and at your base, slowly everywhere else. New scouts get more time to run after a hit, HQ comes in 4 seconds when you play alone, and nobody bites while you answer Molly's call.

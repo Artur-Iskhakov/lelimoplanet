@@ -301,7 +301,9 @@ export class Avatar {
   private hat?: THREE.Group;
   private hatSpin?: THREE.Object3D;
   private headBone?: THREE.Object3D;
-  setHat(n: number) {
+  private toyHat = 0;
+  setHat(n: number) { this.toyHat = n; this.wearHat(n || (this.goldLevel ? 4 : 0)); } // 👑 the Golden Helmet shows as a crown (on an animal hero the helmet itself cannot turn gold)
+  private wearHat(n: number) {
     if (n === this.hatId) return;
     this.hatId = n;
     if (this.hat) { this.hat.removeFromParent(); this.hat.traverse(o => { const m = o as THREE.Mesh; if (m.isMesh) { m.geometry.dispose(); (m.material as THREE.Material).dispose(); } }); this.hat = undefined; this.hatSpin = undefined; }
@@ -565,7 +567,7 @@ export class Avatar {
 
   setGold(level: number) {
     if (level === this.goldLevel) return;
-    this.goldLevel = level;
+    this.goldLevel = level; this.setHat(this.toyHat);
     this.helmetMat.color.setHex(level ? (level >= 2 ? 0xffd25a : 0xe8b850) : 0xf2f3f6);
     this.helmetMat.metalness = level ? 1 : 0.15;
     this.helmetMat.roughness = level ? (level >= 2 ? 0.1 : 0.2) : 0.22;

@@ -30,11 +30,13 @@ export function ArcadeScreen() {
   const [flash, setFlash] = useState<{ ok: boolean; answer: number; k: number } | null>(null);
   const [now, setNow] = useState(performance.now());
   const startAt = useRef(0), input = useRef<HTMLInputElement>(null), sentEnd = useRef(false);
-  // a new race: start the clock
-  useEffect(() => { if (m?.state === 'q' && m.i === 0) { startAt.current = performance.now(); sentEnd.current = false; setVal(''); setFlash(null); } }, [m?.state === 'q' && m.i === 0 ? m : null]);
+  // a new race: start the clock before the first question is drawn (in an effect it came one frame late: "Time!" and a box that took no keys)
+  const race = useRef<typeof m>(null), first = m?.state === 'q' && m.i === 0 ? m : null;
+  if (first && race.current !== first) { race.current = first; startAt.current = performance.now(); sentEnd.current = false; }
+  useEffect(() => { if (first) { setVal(''); setFlash(null); } }, [first]);
   useEffect(() => { if (m?.last) setFlash({ ...m.last, k: m.i ?? 0 }); setVal(''); input.current?.focus(); }, [m?.i]);
   useEffect(() => { const t = setInterval(() => setNow(performance.now()), 100); return () => clearInterval(t); }, []);
-  const elapsed = Math.min(ARCADE_SECONDS, (now - startAt.current) / 1000);
+  const elapsed = Math.min(ARCADE_SECONDS, Math.max(0, now - startAt.current) / 1000);
   const left = Math.max(0, Math.ceil(ARCADE_SECONDS - elapsed));
   useEffect(() => { if (m?.state === 'q' && left <= 0 && !sentEnd.current) { sentEnd.current = true; ui.send({ t: 'arcade', act: 'end' }); } }, [left, m?.state]);
   const quit = () => { ui.send({ t: 'arcade', act: 'quit' }); ui.set({ arcade: null, arcadeOn: false }); };
