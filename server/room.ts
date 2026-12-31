@@ -52,6 +52,9 @@ export class World {
   skipSnap = false;
   /** 📡 snapshots not sent because a client's connection was still busy with older ones (this minute) */
   snapSkips = 0;
+  /** 📡 per player: which half of the far monsters got a position in the last snapshot sent to them, and when they last got every crew astronaut.
+   *  Counted per snapshot SENT (not per tick): a catch-up batch or a busy connection skips ticks, and tick parity would then starve half the far monsters. */
+  snapState = new WeakMap<Player, { odd: number; npcAt: number }>();
   nextTaskId = 1;
   players = new Map<number, Player>();
   bots: Bot[] = [];
@@ -257,6 +260,7 @@ export class World {
     this.trackTeams();
     this.sendClans(p); this.offersFor(p); this.sendRace(p);
     if (this.shield) this.send(p, this.shieldView(p));
+    if (this.boss && !this.boss.bot) { const B = this.boss; this.send(p, { t: 'boss', state: 'incoming', x: r2(B.x), y: r2(heightAt(B.x, B.z)), z: r2(B.z), eta: r2(Math.max(0, B.arriveAt - this.time)) }); } // joined during the warning: the meteor is on its way
     this.sys(`${p.profile.name} landed on Leo Planet!`);
   }
 

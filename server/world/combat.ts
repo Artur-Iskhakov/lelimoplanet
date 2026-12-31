@@ -3,7 +3,7 @@ import { PLAYER, RANGE, } from '../../shared/config';
 import { heightAt, } from '../../shared/terrain';
 import { onNova } from '../../shared/planets';
 import { onToy } from '../../shared/toymoon';
-import { isHostile, } from '../../shared/crews';
+import { CREWS, isHostile } from '../../shared/crews';
 import { BotKind, ItemKind, LifeState, } from '../../shared/protocol';
 import type { World } from '../room';
 import { r2, inSafe, type Player, type Bot, type Npc, } from './common';
@@ -145,6 +145,13 @@ function onEmote(this: World, p: Player) {
     }
     break;
   }
+  if (!five) { // no scout here: a friendly crew astronaut gives the high-five (so 'Team Spirit' works alone too; no coins)
+    const n = this.npcs.find(n => n.alive && Math.hypot(n.x - p.x, n.z - p.z) <= 3.5 && !isHostile(n.crew, p.profile.friends[n.crew], this.night));
+    if (n) {
+      five = n.id;
+      if ((p.lastFive.get(n.id) ?? -99) + 30 < t) { p.lastFive.set(n.id, t); n.yaw = Math.atan2(p.x - n.x, p.z - n.z); this.send(p, { t: 'sys', text: `✋ ${n.name} of the ${CREWS[n.crew].name} gives you a high-five!` }); this.event(p, 'highfive'); this.sendYou(p); }
+    }
+  }
   this.broadcast({ t: 'emote', id: p.id, five });
 }
 
@@ -244,7 +251,7 @@ function knockOut(this: World, p: Player, by?: Player) {
   const s = home ? { x: home.x + 2.8, y: heightAt(home.x + 2.8, home.z) + 0.5, z: home.z } : this.spawnPoint();
   p.life = LifeState.Alive; p.hearts = this.maxHearts(p); p.invulnUntil = this.time + 3;
   this.teleport(p, s);
-  this.send(p, { t: 'sys', text: lost > 0 ? `💊 HQ sent a med-kit. You lost ${lost} carried coins — they're in a bag where you fell. Go get it!` : '💊 HQ sent a med-kit. You are back at the base.' });
+  this.send(p, { t: 'sys', text: lost > 0 ? `💊 HQ sent a med-kit. You lost ${lost} carried ${lost === 1 ? 'coin' : 'coins'}. Look for the bag where you fell and go get it!` : '💊 HQ sent a med-kit. You are back at the base.' });
   this.dirty(p);
 }
 

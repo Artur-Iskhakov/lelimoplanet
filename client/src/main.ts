@@ -1029,7 +1029,7 @@ function guideTick(dt: number) {
     ['carry', you.coins >= 40 && Math.hypot(me.x - SHOP_POS.x, me.z - SHOP_POS.z) > 25, `You carry ${you.coins} coins. If you get knocked out you drop them! Put them in the Vault at the Levi Shop.`],
     ['night', !isNight(ph) && isNight((ph + 25 / 480) % 1), 'Night comes in about 25 seconds. Shadow Gloops come out — stay with friends or near your turrets.'],
     ['mission-lab', you.mission.title === 'First Breath' && !L.nodes.includes('oxygen'), 'To build an Oxygen Generator, first research "Making Oxygen" in the Chemistry Lab of the Molly Institute on the plaza.'],
-    ['first-lab', L.nodes.length === 0 && you.mission.n > 16, 'Come to the Molly Institute on the plaza (the golden star), pick a lab and research your first topic. Every right answer gives you ⭐ Molly Stars!'],
+    ['first-lab', L.nodes.length === 0 && you.mission.n > 15, 'Come to the Molly Institute on the plaza (the golden star), pick a lab and research your first topic. Every right answer gives you ⭐ Molly Stars!'],
     ['unpowered', !!dark && !env.isNight, dark ? `Your ${MODULE_BY_ID[dark.p.type].name} has no power — it needs ${MODULE_BY_ID[dark.p.type].watts} W. A Solar Panel gives 900 W to machines within 14 m. Press C: the power planner shows the watts.` : ''],
     ['night-power', !!dark && env.isNight && !mine.some(e => e.p.type === 'battery'), 'At night solar panels sleep. A Battery near a Solar Panel gives 600 W at night (research Electric Power).'],
     ['research', TECH.some(n => !L.nodes.includes(n.id) && n.cost > 0 && L.stars >= n.cost && n.requires.every(r => L.nodes.includes(r))) && !L.research, `You have ${L.stars} ⭐ — enough for a new research in my Lab!`],
@@ -1309,13 +1309,18 @@ function pickTarget() {
     if (b.snap[1] === BotKind.Overlord) boss = { x: p.x, z: p.z }; else bl.push({ x: p.x, z: p.z, kind: b.snap[1] });
   }
   const chests: Pt[] = [], crystals: Pt[] = [];
-  if (ev === 'chest' || ev === 'crystal') for (const it of items.values()) { if (it.kind === ItemKind.Chest) chests.push(it); else if (it.kind === ItemKind.Crystal) crystals.push(it); }
+  if (ev === 'chest' || ev === 'crystal' || ev === 'magma_crystal' || ev === 'ice_crystal') for (const it of items.values()) { if (it.kind === ItemKind.Chest) chests.push(it); else if (it.kind === ItemKind.Crystal) crystals.push(it); }
   const players: Pt[] = [];
-  if (ev === 'highfive') for (const r of remotes.values()) if (!(r.snap[10] & F.Invisible)) players.push({ x: r.av.root.position.x, z: r.av.root.position.z });
+  if (ev === 'highfive') {
+    for (const r of remotes.values()) if (!(r.snap[10] & F.Invisible)) players.push({ x: r.av.root.position.x, z: r.av.root.position.z });
+    for (const n of npcs.values()) if (n.snap[10] && you && !isHostile(n.snap[1], you.friends[n.snap[1]], env.isNight)) players.push({ x: n.av.root.position.x, z: n.av.root.position.z }); // crew astronauts high-five too
+  }
+  const open = ev === 'upgrade' && you ? Object.entries(you.arts).filter(([, lv]) => lv! < MAX_LEVEL) : []; // my gadgets that can still go up
+  const needLab = open.length > 0 && open.every(([id, lv]) => !!gearBlocker(id as ArtifactId, lv! + 1, you!.learn.nodes, you!.learn.mastery, t => t));
   const coinList: Pt[] = [];
   if (ev === 'coin' && you && isNewbie(you)) for (const it of items.values()) if (it.kind === ItemKind.Coin && biomeAt(it.x, it.z) <= 2) coinList.push(it);
   const guide = ui.state.tutorial === 3 ? 'shop' : ui.state.tutorial === 4 ? 'lab' : null;
-  return pickObjective({ me, planet, ev, guide, coins: coinList, seen: you?.mission.seen, siege: siegeAt, alarm, meteor, boss, bots: bl, chests, crystals, camps, players, peaks: PEAKS, biomes: AREAS, biomeNames: BIOME_NAMES });
+  return pickObjective({ me, planet, ev, guide, coins: coinList, needLab, seen: you?.mission.seen, siege: siegeAt, alarm, meteor, boss, bots: bl, chests, crystals, camps, players, peaks: PEAKS, biomes: AREAS, biomeNames: BIOME_NAMES });
 }
 function drawMinimap() {
   mm.save(); mm.clearRect(0, 0, MAP, MAP);

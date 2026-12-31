@@ -6,6 +6,14 @@
 - Esc in Build Mode just leaves Build Mode. A small "🖱️ Click to look around" hint shows when the mouse is free.
 - While you study you are shielded, and now you also cannot zap, use SUPER or switch Battle Mode on. No protocol change.
 
+## Unreleased: the whole story can be played alone, fairer sieges and rewards
+- **No more dead ends in the HQ story.** "Scout Report" counts the areas you already visited. "Team Spirit" also works alone: press V next to a friendly crew astronaut. "Upgrade!" now comes later, when you have the Molly Stars for its research, and the marker leads to the Institute first. If you were on "Upgrade!", "Team Spirit" or "First Contact", you go on with "First Contact".
+- **"Magma Miner" and "Frozen Frontier" point at a real crystal** (the marker used to lead into the lava). The Volcano is in the north-east and the Ice Caves in the south-west, and HQ now says so.
+- **Siege monsters walk around the plaza** instead of stopping at its edge.
+- **Your Laser Turret no longer makes the Void Raiders your enemies.**
+- **Molly Stars:** several lab rewards earned together are all paid (only the first one was).
+- The Meteor Overlord and the rock golems are solid again, with no holes. Far monsters keep moving when the server is busy. If you join during the meteor warning, you see the meteor. No protocol change.
+
 ## Unreleased: Molly has a real-sounding voice
 - **Dr. Molly speaks with recordings** (a warm British voice, "Alice") on **Toy Moon** and in **Fly School**, in English. In the story and the tutorial the voice is off at the start: tap 🔇 to hear it. 🔊 on Toy Moon says the line again.
 - Only recorded lines are spoken. Everything else stays silent, and every line is still written on the screen. Fixed "a apple" on Toy Moon. No protocol change.

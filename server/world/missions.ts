@@ -19,6 +19,7 @@ function event(this: World, p: Player, ev: MissionEvent, n = 1) {
     prof.mission = { i: prof.mission.i + 1, p: 0 };
     const next = currentMission(prof.mission);
     this.send(p, { t: 'radio', title: next.title, text: next.radio, goal: next.goal, done: `✅ ${m.title} complete! ${rewardText}` });
+    if (next.event === 'upgrade' && Object.values(prof.arts).some(lv => (lv ?? 0) >= 2)) this.event(p, 'upgrade'); // already has an upgraded gadget: 'Upgrade!' is done at once
     if (prof.mission.i === STORY.length) this.sys(`🏆 ${prof.name} finished the HQ story missions!`);
   }
   if (r.changed) this.store.markDirty();

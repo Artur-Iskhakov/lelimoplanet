@@ -13,7 +13,7 @@ describe('snapshots', () => {
     for (let i = 0; i < 6; i++) { const c = await Client.open(srv.port, { 'cf-connecting-ip': `10.6.0.${i}` }); await c.join(`Snapper${'abcdef'[i]}`); cs.push(c); }
     const c = cs[0];
     const m0 = c.mark();
-    await new Promise(r => setTimeout(r, 1500));
+    await c.ticks(30, m0, 15_000); // 30 snapshots, however long a busy test machine takes (was: a fixed 1.5 s)
     const snaps = c.msgs.slice(m0).filter(m => m.t === 'snap');
     expect(snaps.length).toBeGreaterThan(15);
     const bytes = snaps.reduce((a, s) => a + JSON.stringify(s).length, 0) / snaps.length;
@@ -22,7 +22,8 @@ describe('snapshots', () => {
     for (let i = 1; i < snaps.length; i++) {
       const ids = (s: { b: number[][]; k?: number[] }) => new Set([...s.b.map(b => b[0]), ...(s.k ?? [])]);
       const a = snaps[i - 1], b = snaps[i];
-      // a far monster kept without a position was updated in the snapshot before (unless it just came into view)
+      // a far monster kept without a position was updated in the snapshot before (unless it just came into view);
+      // also when the server is behind and sends one snapshot for two ticks: tests/server/snapbatch.test.ts
       for (const id of b.k ?? []) { kept++; if (ids(a).has(id)) expect(a.b.some((x: number[]) => x[0] === id), `bot ${id} skipped twice`).toBe(true); }
     }
     expect(kept).toBeGreaterThan(0);

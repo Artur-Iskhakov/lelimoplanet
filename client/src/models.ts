@@ -719,7 +719,17 @@ export class BotView {
         emissive: boss ? 0xff3a00 : brute ? 0x5a2aff : queen ? 0x1aff6a : 0xff4a00, emissiveIntensity: boss ? 0.25 : siege ? 0.2 : 0 });
       const lava = new THREE.MeshStandardMaterial({ color: 0x220800, emissive: yeti ? 0x5fc8ff : brute ? 0xa070ff : queen ? 0xc8ff3a : 0xff5a10, emissiveIntensity: boss ? 3.5 : 2 });
       this.flashMats.push(rockMat);
-      const rock = (r: number) => { const g = new THREE.DodecahedronGeometry(r, 1); const pa = g.attributes.position as THREE.BufferAttribute; for (let i = 0; i < pa.count; i++) pa.setXYZ(i, pa.getX(i) * (0.85 + Math.random() * 0.3), pa.getY(i) * (0.85 + Math.random() * 0.3), pa.getZ(i) * (0.85 + Math.random() * 0.3)); g.computeVertexNormals(); return new THREE.Mesh(g, rockMat); };
+      // a lumpy rock: every CORNER is moved once (the geometry repeats a corner for each face around it; moving the copies apart tore the rock into loose shards)
+      const rock = (r: number) => {
+        const g = new THREE.DodecahedronGeometry(r, 1), pa = g.attributes.position as THREE.BufferAttribute, moved = new Map<string, number[]>();
+        for (let i = 0; i < pa.count; i++) {
+          const x = pa.getX(i), y = pa.getY(i), z = pa.getZ(i), key = `${Math.round(x * 1e3 / r)},${Math.round(y * 1e3 / r)},${Math.round(z * 1e3 / r)}`;
+          let m = moved.get(key);
+          if (!m) moved.set(key, m = [x * (0.85 + Math.random() * 0.3), y * (0.85 + Math.random() * 0.3), z * (0.85 + Math.random() * 0.3)]);
+          pa.setXYZ(i, m[0], m[1], m[2]);
+        }
+        g.computeVertexNormals(); return new THREE.Mesh(g, rockMat); // not indexed: one normal per face (flat), as before
+      };
       const torso = rock(1.15); torso.position.y = 1.75; torso.scale.set(1.15, 1, 0.9);
       const crack = new THREE.Mesh(new THREE.TorusGeometry(0.75, 0.05, 6, 20), lava); crack.position.set(0, 1.8, 0.35); crack.rotation.set(0.2, 0, 0);
       const head = rock(0.55); head.position.y = 3.0;
