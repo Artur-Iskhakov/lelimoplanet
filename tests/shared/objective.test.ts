@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { arrowAngle, pickObjective } from '../../shared/objective';
 import { LAB_DOOR, SHOP_POS, VOLCANO } from '../../shared/config';
 import { BotKind } from '../../shared/protocol';
+import { ICE } from '../../shared/config';
 
 const me = { x: 0, z: 0 };
 
@@ -24,6 +25,13 @@ describe('🎯 objective marker', () => {
     expect(pickObjective({ me, planet: 0, ev: 'magma_crystal', crystals: [] })).toMatchObject({ kind: 'volcano' });
     expect(pickObjective({ me, planet: 0, ev: 'upgrade', needLab: true })?.kind).toBe('lab');
     expect(pickObjective({ me, planet: 0, ev: 'upgrade' })?.kind).toBe('shop');
+  });
+  it('Yeti and Ember missions point at the monster, or at its zone while none is in sight', () => {
+    const bots = [{ x: 20, z: 0, kind: BotKind.Rocko }, { x: ICE.x + 30, z: ICE.z, kind: BotKind.Yeti }], near = { x: ICE.x + 50, z: ICE.z };
+    expect(pickObjective({ me, planet: 0, ev: 'kill_yeti', bots: [] })).toMatchObject({ kind: 'ice', x: ICE.x, z: ICE.z, label: 'Ice Caves' });
+    expect(pickObjective({ me: near, planet: 0, ev: 'kill_yeti', bots })).toMatchObject({ x: ICE.x + 30, label: 'Yeti' });
+    expect(pickObjective({ me: near, planet: 0, ev: 'kill_yeti', bots: [] })).toBeNull();
+    expect(pickObjective({ me, planet: 0, ev: 'kill_ember' })).toMatchObject({ kind: 'volcano', x: VOLCANO.x, label: 'Volcano' });
   });
   it('picks the nearest chest / matching bot, ignores far ones', () => {
     expect(pickObjective({ me, planet: 0, ev: 'chest', chests: [{ x: 90, z: 0 }, { x: 20, z: 0 }] })).toMatchObject({ x: 20 });

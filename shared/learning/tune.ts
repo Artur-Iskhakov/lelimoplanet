@@ -86,16 +86,18 @@ export function tuneTask(m: Placed, mods: Placed[], level: Level, res: { ice: nu
   return null;
 }
 
-/** 🔧 Gear tuning: a task from the real numbers of your own gadget (motion: speed, distance, time; rates). */
+/** 🔧 Gear tuning: a task from the real numbers of your own gadget (motion: speed, distance, time; rates).
+ *  `distHome`: metres to the player's nearest building on this planet, null = no base here (then the distance is an "imagine" one). */
 export const GEAR_TUNABLE = ['boots', 'jetpack', 'hoverboard', 'rover'] as const;
 export type GearTunable = (typeof GEAR_TUNABLE)[number];
-export function gearTuneTask(id: GearTunable, level: Level, s: { walk: number; speedMul: number; jetFuel: number; hoverMul: number; roverSpeed: number }, distHome: number, r: () => number): Task {
+export function gearTuneTask(id: GearTunable, level: Level, s: { walk: number; speedMul: number; jetFuel: number; hoverMul: number; roverSpeed: number }, distHome: number | null, r: () => number): Task {
   const base = (topic: TopicId, prompt: string, hint: string) => ({ topic, level, prompt: `🔧 TUNE YOUR ${id === 'boots' ? 'SPEED BOOTS' : id === 'jetpack' ? 'JET PACK' : id === 'hoverboard' ? 'HOVERBOARD' : 'MOON ROVER'}\n${prompt}`, hint, triz: H, gen: `gear-${id}` });
-  const d = Math.max(20, Math.round(distHome / 5) * 5 + Math.floor(r() * 4) * 5); // a little different every time
   switch (id) {
     case 'boots': {
+      const home = distHome === null ? 0 : Math.round(distHome / 5) * 5, real = home >= 20; // a base next door makes no task
+      const d = real ? home : 30 + Math.floor(r() * 9) * 5;
       const v = Math.round(s.walk * s.speedMul * 10) / 10, t = Math.round((d / v) * 10) / 10;
-      return { ...base('motion', `With your Speed Boots you run ${v} m every second. Your base is about ${d} m away. How many seconds do you need to get there?`, 'time = distance ÷ speed'),
+      return { ...base('motion', `With your Speed Boots you walk ${v} m every second (running with Shift is even faster). ${real ? `Your base is about ${d} m away.` : `Imagine a Star Crystal ${d} m away.`} How many seconds do you need to WALK there?`, 'time = distance ÷ speed'),
         kind: 'number', unit: 's', answer: t, tol: 0.2, steps: [`t = ${d} m ÷ ${v} m/s ≈ ${t} s`] };
     }
     case 'hoverboard': {

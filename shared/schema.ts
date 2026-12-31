@@ -81,6 +81,7 @@ export const ClientMsgSchema = z.discriminatedUnion('t', [
     t: z.literal('clan'), act: z.enum(['create', 'invite', 'join', 'decline', 'leave', 'kick', 'lead', 'rel', 'answer', 'merge', 'role']),
     name: z.string().max(32).optional(), tag: z.string().max(8).optional(), color: int(0, 64).optional(), clan: id.optional(),
     rel: z.enum(['ally', 'neutral', 'war']).optional(), yes: z.boolean().optional(), role: z.enum(['engineer', 'defender', 'scientist', 'none']).optional(),
+    kind: z.enum(['ally', 'peace', 'merge']).optional(), // answer: the kind of offer on the screen
   }),
 ]);
 

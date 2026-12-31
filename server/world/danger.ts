@@ -7,9 +7,16 @@ import { isSpawnable } from '../../shared/world';
 import { BOT_DEF, rand, type Bot, type Player } from './common';
 
 const HP_MUL = Number(process.env.LEO_ZONE_HP_MUL ?? ZONE_HP_MUL); // tests can make packs weak
+/** seconds without a hunt and without a player near until the killed members of a partly killed pack come back */
+const REFILL = Number(process.env.LEO_PACK_REFILL ?? 180), REFILL_CLEAR = 50;
 const RESPAWN = Number(process.env.LEO_PACK_RESPAWN ?? PACK_RESPAWN);
 
-export interface Pack { id: number; zone: DangerZone; x: number; z: number; members: Bot[]; alertUntil: number; target: number; respawnAt: number }
+export interface Pack { id: number; zone: DangerZone; x: number; z: number; members: Bot[]; alertUntil: number; target: number; respawnAt: number; /** when the killed members of a partly killed pack come back (it is quiet) */ refillAt?: number }
+
+function revive(P: Pack, b: Bot) {
+  const at = packMemberSpot(P, !!b.leader);
+  b.alive = true; b.hp = b.maxHp; b.x = b.homeX = at.x; b.z = b.homeZ = at.z; b.lastHp = b.hp; b.vx = b.vz = 0;
+}
 
 function spawnPacks(this: World) {
   for (const zone of Object.keys(DANGER) as DangerZone[]) {
@@ -46,14 +53,17 @@ function tickPacks(this: World, alive: Player[]) {
       if (!P.respawnAt) P.respawnAt = t + RESPAWN;
       if (t >= P.respawnAt && !process.env.LEO_NO_BOTS) {
         P.respawnAt = 0; P.alertUntil = 0;
-        for (const b of P.members) {
-          const at = packMemberSpot(P, !!b.leader);
-          b.alive = true; b.hp = b.maxHp; b.x = b.homeX = at.x; b.z = b.homeZ = at.z; b.lastHp = b.hp; b.vx = b.vz = 0;
-        }
+        for (const b of P.members) revive(P, b);
         this.broadcast({ t: 'poof', x: P.x, y: 1, z: P.z, color: P.zone === 'ice' ? 0x9fe8ff : 0xff5a14 });
       }
+      P.refillAt = undefined;
       continue;
     }
+    // a partly killed pack fills up again when it is quiet (a killed Yeti must not stay away because its friends live on)
+    if (living.length < P.members.length && P.alertUntil <= t && ![...this.players.values()].some(p => Math.hypot(p.x - P.x, p.z - P.z) < REFILL_CLEAR)) {
+      P.refillAt ??= t + REFILL;
+      if (t >= P.refillAt && !process.env.LEO_NO_BOTS) { P.refillAt = undefined; for (const b of P.members) if (!b.alive) revive(P, b); continue; }
+    } else P.refillAt = undefined;
     // a hit on any member (zap, Super, turret, pet…) or a member seeing a player alerts the whole pack
     let hitBy = 0;
     for (const b of living) {
@@ -77,13 +87,16 @@ function packTarget(this: World, b: Bot): Player | null {
   if (!b.pack) return null;
   const P = this.packs[b.pack - 1];
   if (!P || P.alertUntil <= this.time) return null;
-  return this.players.get(P.target) ?? null;
+  const tp = this.players.get(P.target);
+  if (tp && tp.cloakUntil > this.time) { P.alertUntil = 0; return null; } // 🫥 invisible: the pack lost them (it may see somebody else)
+  return tp ?? null;
 }
-/** A member saw a player: the whole pack hunts them. */
+/** A member saw a player: the whole pack hunts them. A hunting pack turns to a player who is much nearer than its target. */
 function alertPack(this: World, b: Bot, p: Player) {
   const P = b.pack ? this.packs[b.pack - 1] : undefined;
   if (!P) return;
-  if (P.alertUntil <= this.time) P.target = p.id;
+  const cur = P.alertUntil > this.time ? this.players.get(P.target) : undefined;
+  if (!cur || Math.hypot(p.x - b.x, p.z - b.z) < Math.hypot(cur.x - b.x, cur.z - b.z) / 2) P.target = p.id;
   P.alertUntil = this.time + PACK_ALERT;
 }
 

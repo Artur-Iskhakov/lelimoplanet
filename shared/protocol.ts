@@ -66,7 +66,7 @@ export interface AttemptView { ts: string; topic: string; level: number; mode: s
 /** [id, type index, x, z, rot, owner, powered, hp %, occupied by clan, beacon coins, wall/gate level, 🔧 tuned 0/1, ⬆️ Mk 1–3] */
 export type ModSnap = [number, number, number, number, number, string, number, number, number, number, number?, number?, number?];
 /** level = the rocket being built now (1 = Colony Ship); landed = at least one ship has landed already. */
-export interface ReadyView { parts: number[]; total: number; stage: number; landed: boolean; level: number; /** my team's broken buildings */ broken?: number; /** ⏳ seconds of play left for this level (level 5) */ deadline?: number; /** ⛏️ my team's storage */ res?: { ore: number; ice: number; fuel: number }; /** 🪐 storage on Libi Planet (shipped home by Cargo Launchers) */ libiRes?: { ore: number; ice: number; fuel: number }; /** 🚩 colony stage on Libi Planet */ libi?: number }
+export interface ReadyView { parts: number[]; total: number; stage: number; landed: boolean; level: number; /** 95%: the one thing the last 5% waits for (LACKS) */ miss?: 'pad' | 'turret' | 'school' | 'fuel'; /** my team's broken buildings */ broken?: number; /** ⏳ seconds of play left for this level (level 5) */ deadline?: number; /** ⛏️ my team's storage */ res?: { ore: number; ice: number; fuel: number }; /** 🪐 storage on Libi Planet (shipped home by Cargo Launchers) */ libiRes?: { ore: number; ice: number; fuel: number }; /** 🚩 colony stage on Libi Planet */ libi?: number }
 // [id, name, color, x, y, z, yaw, anim, hearts, life, flags, goldLevel, visorColor, ridingWithDriverId, species, hat, pet]  pet = shared/flypet packPet (0 = none)
 export type PlayerSnap = [number, string, number, number, number, number, number, number, number, number, number, number, number, number, number?, number?, number?];
 // [id, kind, x, y, z, yaw, hp, maxHp, alive 0/1, carrying, state, variant] state: 0 normal, 1 windup (about to attack), 2 frozen; variant: shared/danger variantOf
@@ -144,7 +144,7 @@ export type ClientMsg =
   | { t: 'flypet'; act: import('./flypet').FlyAct; stage?: import('./flypet').FlyStage; ts?: number; band?: number; tint?: number; shell?: number }
   /** 🐚 Tide Shore: "I found this" (i = pool 0–7, shell 0–11, animal 0–3 for `seen`, 0 for arch and chest). The server checks the distance. No answer: the new state comes in `you.shore`. */
   | { t: 'shore'; kind: import('./shore').ShoreKind; i: number }
-  | { t: 'clan'; act: 'create' | 'invite' | 'join' | 'decline' | 'leave' | 'kick' | 'lead' | 'rel' | 'answer' | 'merge' | 'role'; name?: string; tag?: string; color?: number; clan?: number; rel?: Rel; yes?: boolean; role?: string };
+  | { t: 'clan'; act: 'create' | 'invite' | 'join' | 'decline' | 'leave' | 'kick' | 'lead' | 'rel' | 'answer' | 'merge' | 'role'; name?: string; tag?: string; color?: number; clan?: number; rel?: Rel; yes?: boolean; role?: string; /** answer: the kind of offer that was on the screen (missing = any) */ kind?: 'ally' | 'peace' | 'merge' };
 
 export type ServerMsg =
   | { t: 'welcome'; id: number; session: string; you: YouState; items: ItemSnap[]; spawn: [number, number, number]; phase: number; weather: Weather; mods: ModSnap[]; ready: ReadyView; /** 🌗 the server runs with NEW_LANDS on (missing = off); a client built with the other value has a different terrain */ newLands?: boolean }

@@ -62,7 +62,7 @@ function BrakePic({ on, size = 56 }: { on: boolean; size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 48 48" aria-hidden="true" focusable="false" data-brake={on ? 'on' : 'off'}>
       <circle cx="20" cy="28" r="14" fill="#16294a" stroke="#fff" stroke-width="3" /><circle cx="20" cy="28" r="3.5" fill="#fff" />
-      <g transform={on ? 'translate(0 0)' : 'translate(7 -9) rotate(18 38 14)'}>
+      <g transform={on ? 'translate(0 0)' : 'translate(5.5 -6) rotate(10 38 14)'}>
         <rect x="31" y="9" width="9" height="20" rx="3" fill={on ? '#ffc23d' : '#8fb3e6'} stroke="#fff" stroke-width="2" transform="rotate(-22 35 19)" />
       </g>
     </svg>
@@ -415,6 +415,15 @@ function Grown({ s, a }: { s: LabState; a: LabApi }) {
   );
 }
 
+/** ⭐ Molly Stars a lesson has just earned, as pictures (no words: the game's own toast is hidden under the lab page). */
+function StarsPic({ s }: { s: LabState }) {
+  return (
+    <div class="lt-stars" role="status">
+      {s.starToasts.filter(t => t.kind === 'stars').map(t => <span key={t.id} role="img" aria-label={t.text} data-testid="lt-stars">{'⭐'.repeat(Math.min(5, t.n ?? 1))}</span>)}
+    </div>
+  );
+}
+
 export function LittlePath({ s, a }: { s: LabState; a: LabApi }) {
   const last = s.captions[s.captions.length - 1];
   const again = s.scene === 'pick' || s.scene === 'again';
@@ -443,6 +452,7 @@ export function LittlePath({ s, a }: { s: LabState; a: LabApi }) {
         <button class="lt-btn lt-again" onClick={() => a.littleReset()} aria-label={s.lang === 'ru' ? 'Ещё раз' : 'Again'} data-testid="lt-again">↻</button>
       )}
       {s.blocked && <TabPicture s={s} a={a} />}
+      <StarsPic s={s} />
       <div class="lt-molly" aria-live="polite">
         <img src="/assets/molly/molly-avatar-256.png" alt="" />
         {last && <p class="lt-cap" data-testid="lt-caption">{last.text}</p>}

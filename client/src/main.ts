@@ -38,6 +38,7 @@ import { TOPIC_BY_ID } from '../../shared/learning/topics';
 import { LEVELS } from '../../shared/learning/types';
 import { TOY_GAMES, TOY_HOME_PORTAL, TOY_PORTAL, TOY_STATIONS, onToy, ringStep } from '../../shared/toymoon';
 import { clanOfName, relOf, ui } from './ui/store';
+import { offersThatFit } from './ui/clans';
 import { closeDelete, closeGrownUps } from './ui/grownups';
 import { INTRO, NEWS_VERSION, TUTORIAL, closeNews, nextTutorial } from './ui/guide';
 import { MODULE_BY_ID, MODULES, REINFORCE_ORE, repairCost, type Placed } from '../../shared/buildings';
@@ -51,7 +52,9 @@ import { ARRIVED, pickObjective, type Pt } from '../../shared/objective';
 import { TAP_TEXT, TerrariumView } from './terrarium';
 import { buildingCard } from '../../shared/buildingInfo';
 import { ObjectiveView } from './objective';
+import { edgeDist, labHere } from './labHere';
 import { forgetLabFly, startNeuroBridge } from './neuroBridge';
+import { claimFlySchool } from './neuro/flySchool';
 import { POD_POS, camClearOfShop } from '../../shared/plaza';
 import { IntroSpace, SPACE_PANELS } from './introSpace';
 import { FlyPets, PET_BAND_KEY, PET_KEY, PET_TRICK_KEY, petText } from './flyPet';
@@ -260,7 +263,9 @@ let reconnecting = false;
 // 🅴 the Institute door prompt: a pulsing key picture + the Institute star, the words are only a caption (U4)
 const ePrompt = newEPrompt();
 function showLabPrompt(prompt: HTMLElement) {
-  if (!prompt.querySelector('.keyE')) prompt.innerHTML = '<span class="keyE" aria-hidden="true">E</span><img class="instIcon" src="/assets/molly/molly-star-48.png" alt="" width="40" height="40" /><span class="ptext">MOLLY INSTITUTE · learn & research (you are safe here)</span>';
+  if (!prompt.querySelector('.keyE')) prompt.innerHTML = '<span class="keyE" aria-hidden="true">E</span><img class="instIcon" src="/assets/molly/molly-star-48.png" alt="" width="40" height="40" /><span class="ptext"></span>';
+  const name = labDoor() === 'dome' ? 'MY HABITAT DOME' : 'MOLLY INSTITUTE', tx = prompt.querySelector('.ptext')!, text = `${name} · learn & research (you are safe here)`;
+  if (tx.textContent !== text) tx.textContent = text;
   prompt.classList.remove('hidden');
 }
 
@@ -305,14 +310,22 @@ async function reconnect() {
   lost('Connection lost. Join again!');
 }
 
+/** 🔧 A tuning, call or gear task on the screen that the server has dropped (its buttons are dead): close it. True = there was an unfinished one. */
+function closeFieldTask() {
+  const tm = ui.state.task?.mode;
+  if (!ui.state.labOpen || (tm !== 'tune' && tm !== 'call' && tm !== 'gear')) return false;
+  const r = ui.state.result, over = !!r && (r.ok || r.triesLeft === 0); // the answer was already in: nothing is lost
+  closeLab(); ui.set({ taskOffer: null, stepHint: null });
+  return !over;
+}
+
 /** After a reconnect the server has a fresh player: not studying, no task, no Toy Moon round, standing at the landing spot.
  *  Screens left open from before would be dead (answers go nowhere), so bring them back to a state where the buttons work. */
 function resumeAfterReconnect(n: Net) {
   const s = ui.state;
   let text = 'Reconnected!';
   if (s.labOpen) {
-    const tm = s.task?.mode, field = tm === 'tune' || tm === 'call' || tm === 'gear';
-    if (field) { closeLab(); ui.set({ taskOffer: null, stepHint: null }); text = 'Reconnected! Your task was closed. Try it again.'; }
+    if (closeFieldTask()) text = 'Reconnected! Your task was closed. Try it again.';
     else { // you land on the calm plaza, where studying is allowed: still in the Institute (or in the lab page over it), shielded again
       if (!s.labPage) text = 'Reconnected! Pick your task again.';
       ui.set({ task: null, taskOffer: null, result: null, stepHint: null, arcade: null, arcadeOn: false }); n.send({ t: 'study', open: true });
@@ -369,6 +382,7 @@ function wireNet(n: Net) {
     session.set({ name: myName || fName.value.trim().toLowerCase(), token: m.session, pass: fPass.value.trim() || session.get()?.pass || '' });
     myId = m.id; inGame = true;
     ui.set({ myName: myName || fName.value.trim().toLowerCase() });
+    claimFlySchool(ui.state.myName); // 🎓 two children, one browser: Fly School lessons kept here never go to the other child
     base.me = ui.state.myName; base.teamOf = teamOfName;
     if (wasReconnect) $('h-shield').classList.add('hidden'); // a stale Meteor Shield bar: the server sends it again right after `welcome` if it is still open (the toast: resumeAfterReconnect below)
     else if (fLittle.checked) ui.set({ toyMenu: true }); // 🧸 no comic, no tutorial: the picture-game menu
@@ -620,7 +634,7 @@ function wireNet(n: Net) {
       if (m.state === 'won') sfx.mission(); else sfx.boom(0.6);
     }
   });
-  n.on('clans', m => { ui.set({ clans: m.clans, rels: m.rels }); base.refreshTags(); land.teams(); base.renderReady($('h-ready')); });
+  n.on('clans', m => { ui.set({ clans: m.clans, rels: m.rels, offers: offersThatFit(ui.state.offers, myName, m) }); base.refreshTags(); land.teams(); base.renderReady($('h-ready')); });
   n.on('alarm', m => { toast(m.text, 'bad'); sfx.alarm(); alarms = [...alarms.filter(a => a.until > performance.now()), { x: m.x, z: m.z, until: performance.now() + 20_000 }]; });
   n.on('clanOffer', m => {
     const now = Date.now();
@@ -659,7 +673,7 @@ function applyYou(y: YouState, first = false) {
   }
   if (you && Object.keys(y.arts).length > Object.keys(you.arts).length) sfx.buy();
   if (you && you.life !== LifeState.Alive && y.life === LifeState.Alive) sfx.revive();
-  if (you && you.life === LifeState.Alive && y.life !== LifeState.Alive) gameEvent('ko');
+  if (you && you.life === LifeState.Alive && y.life !== LifeState.Alive) { gameEvent('ko'); if (closeFieldTask()) toast('Your task was closed. Try it again.'); }
   you = y;
   base.mkOf = y.learn.mk ?? {};
   base.learnOf = { stars: y.learn.stars, running: y.learn.research?.node ?? null };
@@ -1120,12 +1134,18 @@ function guideTick(dt: number) {
   for (const [id, cond, text] of checks) if (cond && showHint(id, text)) break;
 }
 
-/** Dr. Molly's Lab on the plaza, or one of your own Habitat Domes. */
-function labNearby() {
-  if (labDist(me.x, me.z) < RANGE.lab) return true;
-  for (const e of base.mods.values()) if (e.p.type === 'habitat' && e.p.owner === myName && Math.hypot(e.p.x - me.x, e.p.z - me.z) < 4.5) return true;
-  return false;
+/** Dr. Molly's Lab on the plaza, or one of your own Habitat Domes (labHere.ts: at a dome the nearest thing wins). */
+function labDoor() {
+  const domes = [...base.mods.values()].filter(e => e.p.type === 'habitat' && e.p.owner === myName).map(e => e.p);
+  return labHere(me.x, me.z, domes, !!downedNearby(), () => { // the other things E does here (see interact)
+    const rp = repairable(), ids = [rp && you && you.coins + you.vault >= repairCost(rp.p) ? rp.id : undefined, /* cannot pay: the repair does not hide the lab */ base.beaconNear(me.x, me.z, myName)?.id];
+    if (!you?.training) { const tn = base.tuneNear(me.x, me.z); ids.push(gymNear() ?? undefined, base.reinforceNear(me.x, me.z)?.id, dishHere() ?? undefined, tn && !tn.tuned ? tn.id : undefined); }
+    const out = ids.flatMap(id => { const e = id === undefined ? undefined : base.mods.get(id); return e ? [{ d: edgeDist(e.p, me.x, me.z) }] : []; });
+    const rv = roverNearby(); if (rv) { const p = remotes.get(rv)!.av.root.position; out.push({ d: Math.hypot(p.x - me.x, p.z - me.z) - 1.2 }); }
+    return out;
+  });
 }
+const labNearby = () => labDoor() !== null;
 function openLab() {
   wantTopic = null;
   ui.set({ labOpen: true, node: null, task: null, result: null });
