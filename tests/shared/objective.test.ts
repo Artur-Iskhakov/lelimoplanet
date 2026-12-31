@@ -1,7 +1,8 @@
 import { STORY } from '../../shared/missions';
 import { describe, expect, it } from 'vitest';
-import { SIEGE_NEAR, arrowAngle, pickObjective, COLONY_EVENTS, missionTip, pillText } from '../../shared/objective';
+import { SIEGE_NEAR, arrowAngle, buildSpot, pickObjective, COLONY_EVENTS, missionTip, pillText } from '../../shared/objective';
 import { LAB_DOOR, SHOP_POS, VOLCANO } from '../../shared/config';
+import { placementError } from '../../shared/buildings';
 import { BotKind } from '../../shared/protocol';
 import { ICE } from '../../shared/config';
 
@@ -110,6 +111,15 @@ describe("🔭 Molly's challenge (explore goals)", () => {
     expect(pickObjective({ me, planet: 1, bag })?.kind).toBe('bag');
     expect(pickObjective({ me, planet: 0, bag, siege: { x: 80, z: 0 } })?.kind).toBe('siege');
     expect(pickObjective({ me, planet: 0, ev: 'study', bag: null })?.kind).toBe('lab');
+  });
+  it('"Power Up" leads out of the plaza to a place where a Solar Panel can really stand', () => {
+    const spot = buildSpot({ x: 0, z: 0 }, [], [])!;
+    expect(placementError('solar', spot.x, spot.z, [], [])).toBeNull();
+    expect(pickObjective({ me: { x: 0, z: 0 }, planet: 0, ev: 'build_solar', site: spot })).toMatchObject({ kind: 'site', x: spot.x, z: spot.z });
+    expect(buildSpot(spot, [], [])).toBeNull(); // I stand on it: the card says "Press C"
+    const taken = [{ id: 1, type: 'solar' as const, x: spot.x, z: spot.z, rot: 0, owner: 'a' }];
+    expect(buildSpot({ x: 0, z: 0 }, taken, [])).not.toEqual(spot);
+    expect(missionTip('build_solar', false)).toContain('Press C'); expect(missionTip('build_solar', true)).toContain('Press C');
   });
   it('👜 a bag far away gives the marker back to the mission after a while', () => {
     const far = { x: me.x + 90, z: me.z, value: 5 };
