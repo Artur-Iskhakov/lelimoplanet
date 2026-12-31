@@ -12,7 +12,7 @@ function updateEnv(this: World) {
   const night = isNight(this.phase);
   if (night !== this.night) {
     this.night = night;
-    if (night) this.nightStartMs = Date.now();
+    if (night) { this.nightStartMs = Date.now(); this.nightNo++; }
     this.recompute(); // batteries take over at night, panels in the morning
     if (night) {
       this.sys('🌙 Night falls… Shadow creatures are coming out!');
@@ -52,7 +52,7 @@ function updateEnv(this: World) {
     if (Math.random() < 0.3) this.dropItem(ItemKind.Diamond, { x: x + rand(-1.5, 1.5), z: z + rand(-1.5, 1.5) });
     for (const p of this.players.values()) {
       const d = Math.hypot(p.x - x, p.z - z);
-      if (d < 8) this.hurt(p, 1, ((p.x - x) / (d || 1)) * 14, ((p.z - z) / (d || 1)) * 14);
+      if (d < 8) this.hurt(p, 1, ((p.x - x) / (d || 1)) * 14, ((p.z - z) / (d || 1)) * 14, undefined, { x, z });
     }
   }
   // volcano eruptions
@@ -73,7 +73,7 @@ function updateEnv(this: World) {
     this.bombs.splice(i, 1);
     for (const p of this.players.values()) {
       const d = Math.hypot(p.x - b.x, p.z - b.z);
-      if (d < 3.5) this.hurt(p, 1, ((p.x - b.x) / (d || 1)) * 12, ((p.z - b.z) / (d || 1)) * 12);
+      if (d < 3.5) this.hurt(p, 1, ((p.x - b.x) / (d || 1)) * 12, ((p.z - b.z) / (d || 1)) * 12, undefined, b);
     }
     if (Math.random() < 0.3 && isSpawnable(b.x, b.z)) this.dropItem(ItemKind.Crystal, { x: b.x, z: b.z }, 15);
   }

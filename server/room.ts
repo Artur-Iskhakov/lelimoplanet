@@ -1,5 +1,5 @@
 
-import { PLAYER, TICK_HZ, ISLAND_RADIUS, PLAZA_HEIGHT, DAY_SECONDS, BATTLE_BONUS, VOLCANO, ICE, SAFE_RADIUS, introCamYaw } from '../shared/config';
+import { PLAYER, TICK_HZ, ISLAND_RADIUS, PLAZA_HEIGHT, phaseAfter, BATTLE_BONUS, VOLCANO, ICE, SAFE_RADIUS, introCamYaw } from '../shared/config';
 import { heightAt, } from '../shared/terrain';
 import { groves, camps, resolveCollision, setDynamicSolids } from '../shared/world';
 import { moduleSolids, } from '../shared/buildings';
@@ -67,8 +67,10 @@ export class World {
   time = 0;
   pendingAdd: ItemSnap[] = [];
   pendingRem: [number, number][] = [];
-  phaseOffset = Number(process.env.LEO_PHASE ?? 0.04) * DAY_SECONDS; // start in the morning (env for tests)
+  startPhase = Number(process.env.LEO_PHASE ?? 0.04); // start in the morning (env for tests)
   night = false;
+  /** 🌙 nights since the server started (goes up at every nightfall) */
+  nightNo = 0;
   weather: Weather = Number(process.env.LEO_WEATHER ?? 0);
   nextWeatherAt = rand(120, 240);
   nextMeteorAt = Infinity;
@@ -166,7 +168,7 @@ export class World {
 
   get phase() {
     if (process.env.LEO_FREEZE_PHASE) return Number(process.env.LEO_FREEZE_PHASE); // for screenshots/tests only
-    return ((this.time + this.phaseOffset) % DAY_SECONDS) / DAY_SECONDS;
+    return phaseAfter(this.startPhase, this.time); // the night runs faster than the day (shared/config.ts)
   }
 
 
@@ -191,7 +193,7 @@ export class World {
     const t = this.time;
     return {
       coins: p.profile.coins, vault: p.profile.vault, arts: p.profile.arts, hearts: p.hearts, maxHearts: this.maxHearts(p),
-      life: p.life, lifeUntil: Math.max(0, p.lifeUntil - t), battle: p.battle,
+      life: p.life, lifeUntil: Math.max(0, p.lifeUntil - t), battle: p.battle, peace: !!p.profile.peace, bag: this.bagOf(p),
       cd: { freeze: Math.max(0, p.cdFreeze - t), cloak: Math.max(0, p.cdCloak - t), teleport: Math.max(0, p.cdTeleport - t) },
       cloakLeft: Math.max(0, p.cloakUntil - t),
       mission: missionView(p.profile.mission, p.profile.biomes),
@@ -206,6 +208,13 @@ export class World {
       pet: flyView(p.profile.flyPet),
       team: this.team ? { title: this.team.def.title, goal: this.team.def.goal, prog: this.team.prog, count: this.team.def.count, reward: this.team.def.reward, secsLeft: Math.max(0, Math.round(this.team.endsAt - t)) } : null,
     };
+  }
+  /** 👜 The player's newest lost coin bag that still lies on the ground (items keep the order they were dropped in). */
+  bagOf(p: Player): YouState['bag'] {
+    const me = p.profile.name.toLowerCase();
+    let bag: Item | undefined;
+    for (const it of this.items.values()) if (it.kind === ItemKind.Bag && it.owner === me) bag = it;
+    return bag ? { x: r2(bag.x), z: r2(bag.z), value: bag.value } : null;
   }
   sendYou(p: Player) { this.send(p, { t: 'you', you: this.you(p) }); }
   dirty(p: Player) { this.store.markDirty(p.profile.name); this.sendYou(p); }
@@ -255,7 +264,8 @@ export class World {
       mods: this.save.data.modules.map(m => this.modSnap(m)), ready: this.readyFor(p),
       items: [...this.items.values()].map(it => [it.id, it.kind, r2(it.x), r2(it.y), r2(it.z), it.value] as ItemSnap) });
     const m = currentMission(p.profile.mission);
-    this.send(p, { t: 'radio', title: m.title, text: m.radio, goal: m.goal });
+    this.send(p, { t: 'radio', title: m.title, text: m.radio, goal: this.radioGoal(p, m) });
+    this.vaultCounts(p);
     if (p.profile.mission.i === 0 && p.profile.mission.p === 0) this.firstCoins(p.profile.name, s);
     this.trackTeams();
     this.sendClans(p); this.offersFor(p); this.sendRace(p);

@@ -7,7 +7,6 @@ import type { Level, Task } from '../../shared/learning/types';
 import { LifeState } from '../../shared/protocol';
 import { toView } from '../../shared/learning/tasks';
 import { onToy } from '../../shared/toymoon';
-import { DAY_SECONDS } from '../../shared/config';
 import { log, tag as ltag } from '../log';
 import type { World } from '../room';
 import type { Player } from './common';
@@ -104,7 +103,7 @@ function callSolved(this: World, p: Player, node: string) {
   if (kind === 'blackout') {
     const ts = this.teamState(k); ts.turboUntil = Math.min(now + 10 * 60_000, Math.max(now, ts.turboUntil ?? 0) + 5 * 60_000); this.save.markDirty(); // never more than 10 min ahead
     // the coins for a Battery: once per player per game night (no farming a dark machine every night-call)
-    const nightNo = Math.floor(this.time / DAY_SECONDS);
+    const nightNo = this.nightNo; // counted at nightfall: the day clock is not even any more (short nights)
     const gift = p.batteryGiftNight === nightNo ? 0 : BATTERY_GIFT; p.batteryGiftNight = nightNo;
     if (gift) { p.profile.vault += gift; this.store.markDirty(p.profile.name); this.send(p, { t: 'gain', amount: gift, x: p.x, y: p.y + 2.5, z: p.z, what: 'FOR A BATTERY' }); }
     this.tellTeam(k, `📻 ${p.profile.name} solved Molly's blackout task: emergency power (+25% batteries for 5 min)${gift ? ` and ${gift} coins for a new Battery` : ''}!`);

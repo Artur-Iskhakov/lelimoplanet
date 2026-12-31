@@ -295,6 +295,7 @@ function route(p: Player, m: ValidClientMsg) {
     case 'sellback': w.onSellBack(p, m.id as any); break;
     case 'vault': w.onVault(p, m.op, m.amount); break;
     case 'battle': w.onBattle(p, m.on); break;
+    case 'peace': w.onPeace(p, m.on); break;
     case 'ability': w.onAbility(p, m.a, m.yaw); break;
     case 'offer': w.onOffer(p, m.to, m.id as any, m.price); break;
     case 'offerReply': w.onOfferReply(p, m.accept, m.offer, m.price); break;
