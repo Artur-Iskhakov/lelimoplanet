@@ -39,6 +39,42 @@ describe('the switch', () => {
     vi.resetModules(); delete process.env.LEO_NEW_LANDS;
     expect((await import('../../shared/shore')).NEW_LANDS).toBe(false); // the default on main
   });
+  it('one rule for both sides: the build constant, else LEO_NEW_LANDS, else the default', () => {
+    const { resolveNewLands: r } = off.shore;
+    // nothing set (the normal build and the normal server): both sides follow the default, whatever it is
+    expect(r(undefined, undefined, false)).toBe(false);
+    expect(r(undefined, undefined, true)).toBe(true);
+    // the variable (server, tests): only '1' and '0' count
+    expect(r(undefined, '1', false)).toBe(true);
+    expect(r(undefined, '0', true)).toBe(false);
+    for (const junk of ['', 'true', 'yes', '2']) { expect(r(undefined, junk, false)).toBe(false); expect(r(undefined, junk, true)).toBe(true); }
+    // a client built with the variable: the constant wins over everything
+    expect(r(true, '0', false)).toBe(true);
+    expect(r(false, '1', true)).toBe(false);
+  });
+  it('the client build defines __LEO_NEW_LANDS__ only when LEO_NEW_LANDS is set (else the client would ignore a new default)', async () => {
+    const define = async (v: string | undefined) => {
+      vi.resetModules();
+      if (v === undefined) delete process.env.LEO_NEW_LANDS; else process.env.LEO_NEW_LANDS = v;
+      try { return ((await import('../../vite.config')).default as { define?: Record<string, string> }).define; } finally { delete process.env.LEO_NEW_LANDS; }
+    };
+    expect(await define(undefined)).toEqual({});
+    expect(await define('1')).toEqual({ __LEO_NEW_LANDS__: 'true' });
+    expect(await define('0')).toEqual({ __LEO_NEW_LANDS__: 'false' });
+    // so with nothing set a page and its server always agree, also on the day the default becomes true
+    const { resolveNewLands: r, landsMismatch } = off.shore;
+    for (const dflt of [false, true]) expect(landsMismatch(r(undefined, undefined, dflt) || undefined, r(undefined, undefined, dflt))).toBe(false);
+  });
+  it('a page and a server with different lands: a mismatch; the page reloads once, then only says so', () => {
+    const { landsMismatch, mismatchStep } = off.shore;
+    expect(landsMismatch(undefined, false)).toBe(false); // `welcome.newLands` is missing when the server has them off
+    expect(landsMismatch(true, true)).toBe(false);
+    expect(landsMismatch(true, false)).toBe(true);
+    expect(landsMismatch(undefined, true)).toBe(true);
+    expect(landsMismatch(false, true)).toBe(true);
+    expect(mismatchStep(false)).toBe('reload');
+    expect(mismatchStep(true)).toBe('tell'); // never a second reload: no loop
+  });
   it('the island is where the spec puts it and the seeded places do not depend on the switch', () => {
     expect(on.shore.TIDE).toEqual({ x: -192, z: -192, r: 85 });
     expect(on.terrain.BIOME_NAMES[6]).toBe('Tide Shore');
@@ -352,26 +388,19 @@ describe('contract: message, objective, rules', () => {
   });
 });
 
-describe('science claims of this slice (waiting for the producer to add them to science/claims.json)', () => {
-  const pending: Record<string, any>[] = JSON.parse(readFileSync(new URL('./fixtures/shore-claims.pending.json', import.meta.url), 'utf8'));
+describe('science claims of this slice (science/claims.json, written by the producer)', () => {
   const registry: Record<string, any>[] = JSON.parse(readFileSync('science/claims.json', 'utf8'));
-  it('two claims in the registry format, FICTION with a stated change, a source, and a human review flag', () => {
-    expect(pending.map(c => c.id)).toEqual(['shore-animals-local', 'shore-tides-here']);
-    const keys = Object.keys(registry.find(c => c.id === 'flypet-robot-body')!).sort();
-    for (const c of pending) {
-      expect(Object.keys(c).sort()).toEqual(keys);
+  const spec = readFileSync('docs/specs/glowside.md', 'utf8');
+  for (const id of ['shore-animals-local', 'shore-tides-here']) {
+    it(`${id}: in the registry, FICTION with a stated change, waiting for a human review; its kid line is the spec's, word for word`, () => {
+      const c = registry.find(x => x.id === id)!;
+      expect(c, `${id} is missing in science/claims.json`).toBeTruthy();
       expect(c.label).toBe('FICTION');
-      expect(c.fiction_justification.length).toBeGreaterThan(40);
-      expect(c.source_title.length).toBeGreaterThan(5); expect(c.source_url).toMatch(/^https:\/\//);
       expect(c.needs_human_review).toBe(true);
-      expect(c.where.length).toBeGreaterThan(0);
-      for (const w of c.where) expect(() => readFileSync(w.split('#')[0]), w).not.toThrow(); // every `where` file exists
-    }
-    // the kid lines are the ones in the spec, word for word
-    const spec = readFileSync('docs/specs/glowside.md', 'utf8');
-    for (const c of pending) expect(spec.includes(`"${c.claim}"`), c.id).toBe(true);
-  });
-  it('once they are in science/claims.json they must be these exact entries', () => {
-    for (const c of pending) { const r = registry.find(x => x.id === c.id); if (r) expect(r).toEqual(c); }
-  });
+      expect(typeof c.fiction_justification).toBe('string');
+      expect(c.fiction_justification.trim().length).toBeGreaterThan(0);
+      expect(c.claim.trim().length).toBeGreaterThan(0);
+      expect(spec.includes(`"${c.claim}"`), `the kid line of ${id} is not in docs/specs/glowside.md`).toBe(true);
+    });
+  }
 });

@@ -24,6 +24,14 @@ const hatSpot = (() => { const p = SHORE_POOLS[HAT.pool], d = Math.hypot(p.x - H
 /** a shell that lies still (not a shell-walker) */
 const SHELL = SHORE_SHELLS.findIndex((_, i) => !isShellWalker(i));
 const r1 = (n: number) => n.toFixed(1);
+/** how many minimap pixels around the island's middle have the sparkle's own colour (#fff7c2; sand is 226, 208, 160) */
+const sparklePixels = (page: Page) => page.evaluate(([cx, cz]) => {
+  const d = document.querySelector<HTMLCanvasElement>('#minimap')!.getContext('2d')!.getImageData(0, 0, 200, 200).data;
+  const mx = Math.round(((cx + 310) / 620) * 200), my = Math.round(((cz + 310) / 620) * 200);
+  let n = 0;
+  for (let y = my - 16; y <= my + 16; y++) for (let x = mx - 16; x <= mx + 16; x++) { const o = (y * 200 + x) * 4; if (Math.abs(d[o] - 255) < 10 && Math.abs(d[o + 1] - 247) < 10 && Math.abs(d[o + 2] - 194) < 14) n++; }
+  return n;
+}, [TIDE.x, TIDE.z]);
 
 async function join(page: Page, srv: TestServer, name: string, preset: 'low' | 'medium', query = '') {
   await page.route(/fonts\.(googleapis|gstatic)\.com/, r => r.abort());
@@ -54,6 +62,9 @@ test('one player: the island is on the map, a pool is seen, a shell is picked up
     const box = (await btn.boundingBox())!;
     expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(64);
     await expect(btn).toHaveAttribute('aria-label', 'Shore page');
+    // the key hint is a key cap with a digit a child can read (16 px or more)
+    const cap = await btn.locator('.key').evaluate(el => { const c = getComputedStyle(el, '::before'), k = getComputedStyle(el); return { text: c.content, px: parseFloat(k.fontSize), w: el.getBoundingClientRect().width, border: parseFloat(k.borderBottomWidth) }; });
+    expect(cap.text).toBe('"5"'); expect(cap.px).toBeGreaterThanOrEqual(16); expect(cap.w).toBeGreaterThanOrEqual(24); expect(cap.border).toBeGreaterThan(2);
     expect((await shore(page)).visited).toBe(false);
 
     // criterion 13: the minimap shows the island, the bridge and (before the first visit) the sparkle
@@ -69,13 +80,16 @@ test('one player: the island is on the map, a pool is seen, a shell is picked up
     }, [(SHORE_BRIDGE_HEAD.x + TIDE.x) / 2 + 10, (SHORE_BRIDGE_HEAD.z + TIDE.z) / 2 + 10]);
     expect(mapPx.bridge[2], `bridge ${mapPx.bridge} is land, not sea`).toBeLessThan(mapPx.bridge[0] + 30);
     expect(mapPx.sea[2], `beside the bridge ${mapPx.sea} is sea`).toBeGreaterThan(mapPx.sea[0] + 20);
-    expect(mapPx.middle[0], `the sparkle ${mapPx.middle} is bright`).toBeGreaterThan(200);
+    // the sparkle, by its own colour (plain sand is bright too): there before the first visit, gone after it (below)
+    const sparkleBefore = await sparklePixels(page);
+    expect(sparkleBefore, `sparkle-coloured pixels on the island, middle = ${mapPx.middle}`).toBeGreaterThan(40);
     save('shore-minimap', await page.locator('#minimap').screenshot());
 
     // see a pool: stand still by a rock hat at the water
     await srv.admin(`tp Ann ${r1(hatSpot.x)} ${r1(hatSpot.z)}`);
     await until(page, 'the pool and the rock hat are seen', HAT.pool, a => (window as any).__ui.state.you.shore.pools.includes(a) && (window as any).__ui.state.you.shore.seen.includes('rockhat'));
     expect((await shore(page)).visited).toBe(true);
+    await expect.poll(() => sparklePixels(page), { message: `the sparkle is gone after the first visit (it had ${sparkleBefore} pixels)` }).toBe(0);
     expect(await page.evaluate(i => (window as any).__leo.world.shore.brain.has('pool', i), HAT.pool)).toBe(true);
     // the first pool pays the gift once
     expect((await page.evaluate(() => (window as any).__ui.state.you.shore.gift))).toBe(true);
@@ -102,6 +116,17 @@ test('one player: the island is on the map, a pool is seen, a shell is picked up
     await expect(pg.locator('[data-testid=shore-animals] li')).toHaveCount(4);
     await expect(pg.locator('[data-testid=shore-animals] li[data-on="1"] small')).toHaveText('Rock hat');
     await expect(pg.locator('[data-testid=shore-stamp]')).toHaveAttribute('data-on', '0');
+    // found / not found is a mark with its own shape and sign, not a colour: ✓ on every found tile, ? on every other
+    for (const [grid, found, all] of [['pools', 1, 8], ['shells', 1, 12], ['animals', 1, 4], ['arch', 0, 1]] as const) {
+      await expect(pg.locator(`[data-testid=shore-${grid}] li[data-on="1"] .shoremark[data-mark=tick]`)).toHaveCount(found);
+      await expect(pg.locator(`[data-testid=shore-${grid}] li[data-on="0"] .shoremark[data-mark=q]`)).toHaveCount(all - found);
+      await expect(pg.locator(`[data-testid=shore-${grid}] .shoremark`)).toHaveCount(all);
+    }
+    await expect(pg.locator('[data-testid=shore-pools] li[data-on="1"] .shoremark')).toHaveText('✓');
+    await expect(pg.locator('[data-testid=shore-pools] li[data-on="0"] .shoremark').first()).toHaveText('?');
+    await expect(pg.locator('[data-testid=shore-pools] li[data-on="0"] .shoremark').first()).toBeVisible();
+    // the science label beside "Animals": icon + words + shape, as on the "Why so?" cards
+    await expect(pg.locator('[data-testid=shore-fiction]')).toHaveText('✨ Made-up animals ◆');
     await expect(pg.getByRole('img', { name: `Pool ${HAT.pool + 1}: found` })).toBeVisible();
     const axe = await runAxe(page, { include: '#shore-page' });
     expect(axe, JSON.stringify(axe)).toEqual([]); // criterion 16
@@ -116,6 +141,28 @@ test('one player: the island is on the map, a pool is seen, a shell is picked up
     await expect(pg.getByRole('button', { name: 'Close' })).toBeFocused();
     await page.keyboard.press('Enter');
     await expect(pg).toBeHidden();
+    await expect(btn).toBeFocused(); // the focus goes back to the shell button
+    if (await page.evaluate(() => !!document.pointerLockElement)) { // playing with the mouse locked: a key never presses the focused button
+      await page.keyboard.press('Enter');
+      await expect(page.locator('#say')).toBeVisible(); // Enter did its game job (the phrase wheel) ...
+      await expect(pg).toBeHidden();                    // ... and did not press the shell button
+      await page.keyboard.press('Escape');
+      await expect(page.locator('#say')).toBeHidden();
+    }
+    // a narrow screen (a phone held upright): the header wraps, nothing is cut off or pushed out
+    await page.setViewportSize({ width: 400, height: 760 });
+    await page.keyboard.press('Digit5');
+    await expect(pg).toBeVisible();
+    const narrow = await page.evaluate(() => {
+      const pg = document.getElementById('shore-page')!, box = (q: string) => pg.querySelector(q)!.getBoundingClientRect();
+      const h = box('.shorehead'), t = box('#shore-title'), c = box('.shoreclose'), st = box('.shorestamp');
+      return { over: pg.scrollWidth - pg.clientWidth, inside: [t, c, st].every(r => r.left >= h.left - 1 && r.right <= h.right + 1 && r.right <= innerWidth), stampUnder: st.top >= t.bottom - 1, closeBesideTitle: c.top < t.bottom && c.left >= t.right - 1 };
+    });
+    expect(narrow).toEqual({ over: 0, inside: true, stampUnder: true, closeBesideTitle: true });
+    save('shore-page-narrow', await page.screenshot());
+    await page.keyboard.press('Escape');
+    await expect(pg).toBeHidden();
+    await page.setViewportSize({ width: 1100, height: 620 });
     // with a mouse: Esc frees the pointer and opens the menu, which has the page too
     await page.evaluate(() => document.exitPointerLock());
     await page.evaluate(() => { const m = document.getElementById('menu')!; if (m.classList.contains('hidden')) document.dispatchEvent(new Event('pointerlockchange')); }); // headless: the lock may never have been taken

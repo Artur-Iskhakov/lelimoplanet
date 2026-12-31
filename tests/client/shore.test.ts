@@ -7,7 +7,7 @@ vi.hoisted(() => { process.env.LEO_NEW_LANDS = '1'; });
 
 import * as THREE from 'three';
 import {
-  SEND_GAP, RESEND_AFTER, FOOT_SECS, FOOT_STEP, POOL_NEAR, ShoreBrain, ShoreOutbox, applyShoreMood, shoreGround, shoreHas, shoreMapColor, shoreMood, type ShoreMe,
+  SEND_GAP, RESEND_AFTER, SEND_TRIES, FOOT_SECS, FOOT_STEP, POOL_NEAR, ShoreBrain, ShoreOutbox, applyShoreMood, shoreGround, shoreHas, shoreMapColor, shoreMood, type ShoreMe,
 } from '../../client/src/shore';
 import {
   NEW_LANDS, POOL_WATER, SEA_ARCH, SHORE_ANIMALS, SHORE_CHEST, SHORE_CREATURES, SHORE_PER_SEC, SHORE_POOLS, SHORE_REACH, SHORE_SHELLS, SHELL_WALKERS, TIDE,
@@ -186,6 +186,52 @@ describe('`shore` messages: at most 2 a second, again until you.shore confirms',
     for (let k = 0; k < 600; k++) if (o.next(k / 60, v)) sent.push(k / 60); // 10 s at 60 frames a second, the server never answers
     for (let k = 0; k + 2 < sent.length; k++) expect(sent[k + 2] - sent[k]).toBeGreaterThan(1); // any 3 messages take more than a second
     expect(sent.length).toBeGreaterThan(12); // and they keep going
+  });
+
+  it('a find the server never takes is sent SEND_TRIES times, then given up', () => {
+    const o = new ShoreOutbox(), v = view();
+    o.add('shell', 3);
+    const sent: number[] = [], dropped: unknown[] = [];
+    for (let k = 0; k < 60 * 30; k++) { if (o.next(k / 60, v)) sent.push(k / 60); dropped.push(...o.dropped); } // 30 s, no answer
+    expect(SEND_TRIES).toBe(4);
+    expect(sent.length).toBe(SEND_TRIES);
+    expect(dropped).toEqual([{ kind: 'shell', i: 3 }]);
+    expect(o.size).toBe(0);
+    // it was given up only after the last send had its RESEND_AFTER seconds to be answered
+    const o2 = new ShoreOutbox(); o2.add('pool', 1);
+    let t = 0;
+    for (let n = 0; n < SEND_TRIES; n++) { expect(o2.next(t, v)).toEqual({ t: 'shore', kind: 'pool', i: 1 }); t += RESEND_AFTER; }
+    expect(o2.next(t - 0.2, v)).toBeNull(); expect(o2.size).toBe(1);
+    expect(o2.next(t - 0.1, view({ pools: [1] }))).toBeNull(); // the answer came in time: confirmed, not given up
+    expect(o2.dropped).toEqual([]); expect(o2.size).toBe(0);
+  });
+
+  it('a shell picked up while running away: the server says nothing, so the shell (and its sparkle) comes back', () => {
+    const b = new ShoreBrain(), s = SHORE_SHELLS[3], far = at(s.x + 30, s.z, 6);
+    run(b, 0.1, at(s.x + 1, s.z, 6));
+    expect(b.has('shell', 3)).toBe(true); // shown as found at once
+    let sent = 0;
+    for (let k = 0; k < Math.round((SEND_TRIES + 1) * RESEND_AFTER / DT) + 2; k++) { b.step(DT, far, view()); if (b.toSend()) sent++; }
+    expect(sent).toBe(SEND_TRIES);
+    expect(b.outbox.size).toBe(0);
+    expect(b.has('shell', 3)).toBe(false); // back on the sand
+    for (let k = 0; k < 200; k++) { b.step(DT, far, view()); expect(b.toSend()).toBeNull(); } // and nothing is sent any more
+    // the child comes back: found again, sent again, and this time the server has it
+    expect(run(b, 0.1, at(s.x + 1, s.z, 0))).toEqual(['shell:3']);
+    expect(b.toSend()).toEqual({ t: 'shore', kind: 'shell', i: 3 });
+    run(b, 0.1, at(s.x + 1, s.z, 0), view({ shells: [3] }));
+    expect(b.toSend()).toBeNull(); expect(b.has('shell', 3)).toBe(true);
+  });
+
+  it('an animal the server did not take has to be looked at again', () => {
+    const b = new ShoreBrain(), hi = first('rockhat'), h = SHORE_CREATURES[hi], ai = SHORE_ANIMALS.indexOf('rockhat');
+    const found = run(b, 8, at(h.x + 1, h.z, 0));
+    expect(found).toContain(`seen:${ai}`);
+    const far = at(h.x + 60, h.z, 0);
+    for (let k = 0; k < 400 && b.has('seen', ai); k++) { b.step(DT, far, view()); b.toSend(); }
+    expect(b.has('seen', ai)).toBe(false);
+    expect(b.looking[hi]).toBe(0);
+    expect(run(b, 0.2, at(h.x + 1, h.z, 0))).not.toContain(`seen:${ai}`); // not at once: a real look again
   });
 
   it('the brain sends what it found and stops when the server has it', () => {

@@ -13,6 +13,7 @@ vi.hoisted(() => { process.env.LEO_NEW_LANDS = '1'; });
 import { mulberry32 } from '../../shared/rng';
 import { BotKind, ItemKind, LifeState } from '../../shared/protocol';
 import { biomeAt, heightAt } from '../../shared/terrain';
+import { isSpawnable } from '../../shared/world';
 import { STORY } from '../../shared/missions';
 import {
   NEW_LANDS, POOL_COUNT, SEA_ARCH, SHORE_CHEST, SHORE_CHEST_COINS, SHORE_COINS_MAX, SHORE_CREATURES, SHORE_GIFT, SHORE_POOLS, SHORE_REACH, SHORE_SHELLS,
@@ -236,7 +237,7 @@ describe('World (in this process, NEW_LANDS on)', () => {
     w.remove(p);
   });
 
-  it('criterion 8: nothing spawns on the island, also through a whole night with a player there; nothing hurts them', () => {
+  it('criterion 8: nothing spawns on the island, also through a whole night with a player there; nothing hurts them (meteors: see the next test, they cannot reach it at all)', () => {
     expect(w.bots.filter(b => onTide(b.x, b.z) || onTide(b.homeX, b.homeZ))).toEqual([]);
     const p = join('Sleeper', onLine(20));
     const start = msgs(p, 'meteor').length;
@@ -248,8 +249,8 @@ describe('World (in this process, NEW_LANDS on)', () => {
     expect(intruders).toBe(0);
     expect(w.bots.some(b => b.kind === BotKind.Shadow)).toBe(true); // the night did bring monsters, elsewhere
     expect(p.hearts).toBe(w.maxHearts(p)); expect(p.life).toBe(LifeState.Alive);
-    for (const t of ['meteor', 'impact', 'boss'] as const) for (const m of msgs(p, t)) expect(onTide(m.x, m.z), `${t} at ${m.x}, ${m.z}`).toBe(false);
-    expect(msgs(p, 'meteor').length).toBeGreaterThan(start);         // meteors did fall, on the main island
+    for (const m of msgs(p, 'boss')) expect(onTide(m.x, m.z), `boss at ${m.x}, ${m.z}`).toBe(false);
+    expect(msgs(p, 'meteor').length).toBeGreaterThan(start);         // meteors did fall (the night was a real one)
     for (const m of msgs(p, 'erupt')) for (const b of m.bombs) expect(onTide(b[0], b[2])).toBe(false);
     for (const it of w.items.values()) if (onTide(it.x, it.z)) expect([it.kind, it.value]).toEqual([ItemKind.Coin, 1]);
     // nothing can be built there, so no raid and no siege has a base to go for
@@ -262,6 +263,22 @@ describe('World (in this process, NEW_LANDS on)', () => {
     expect(p.hearts).toBe(w.maxHearts(p));
     w.remove(p);
   }, 60_000);
+
+  it('criterion 8: the spot picker (meteors, monsters, loot) never gives a place on the island, also when asked for the island\'s distance', () => {
+    // A meteor is aimed with randomSpot(30, 120), and the island starts 180 m from the plaza: by range alone it can never be hit,
+    // so "no meteor fell on the island" would prove nothing. This is the guard that holds if that range ever grows.
+    const near = Math.hypot(TIDE.x, TIDE.z) - EDGE;
+    expect(near).toBeGreaterThan(120);
+    // the guard itself: no place on the island is spawnable (the picker asks this for every candidate)
+    let asked = 0;
+    for (let a = 0; a < 64; a++) for (const d of [0, 20, 40, 60, 80, EDGE - 1]) {
+      const x = TIDE.x + Math.cos(a) * d, z = TIDE.z + Math.sin(a) * d; asked++;
+      expect(isSpawnable(x, z), `${x}, ${z}`).toBe(false);
+    }
+    expect(asked).toBe(384);
+    // the picker, forced to the ring where the island lies: it still answers, never with a place on the island
+    for (let k = 0; k < 400; k++) { const s = w.randomSpot(near, near + 2 * EDGE); expect(onTide(s.x, s.z), `${s.x}, ${s.z}`).toBe(false); }
+  });
 
   it('criterion 8: a chasing monster stops at the edge of the island', () => {
     w.bots = []; w.boss = null; w.nextBossAt = Infinity; // only the one monster of this test

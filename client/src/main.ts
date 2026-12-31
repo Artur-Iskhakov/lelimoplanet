@@ -58,7 +58,7 @@ import { petBandNext, petToggle, petTrick, setPetNear } from './ui/flypet';
 import { FLY_DANCE_NEAR_M, packPet } from '../../shared/flypet';
 import { quietRandom } from './quietRandom';
 import { SAY, SAY_BY_ID, SAY_KEYS, sayForKey, type SayId } from '../../shared/chat';
-import { NEW_LANDS, shoreInvite, shoreMapColor } from './shore';
+import { NEW_LANDS, landsMismatch, mismatchStep, shoreInvite, shoreMapColor } from './shore';
 import { SHORE_KEY, closeShore, openShore, toggleShore } from './ui/shore';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -314,6 +314,18 @@ function resetWorldState() {
 }
 
 // ---------------- networking ----------------
+const LANDS_KEY = 'leo.lands', LANDS_MSG = 'Game was updated — please refresh the page.';
+/** 🌗 The page and the server have different lands (shared/shore.ts NEW_LANDS). The page reloads itself ONCE: a fresh page may be the
+ *  right build. If it is still wrong after that, it only shows the message on the join screen: it never reloads in a loop. */
+function wrongLands(n: Net) {
+  n.onClose = null; n.ws.close();
+  let again = false;
+  try { again = sessionStorage.getItem(LANDS_KEY) === '1'; sessionStorage.setItem(LANDS_KEY, '1'); } catch { again = true; /* no storage: never reload */ }
+  if (mismatchStep(again) === 'reload' || inGame) return lost(LANDS_MSG); // in the game (a reconnect) the world is on the screen: the join screen needs a reload
+  session.set(null); reconnecting = false;
+  $('f-err').textContent = LANDS_MSG; sfx.err();
+  const btn = $<HTMLButtonElement>('f-join'); btn.disabled = false; btn.textContent = 'LAND ON LEO PLANET';
+}
 function wireNet(n: Net) {
   n.onClose = () => { if (net !== n) return; if (inGame) reconnect(); };
   n.on('err', m => {
@@ -327,7 +339,8 @@ function wireNet(n: Net) {
   n.on('deleteResult', m => { if (!m.ok) ui.set({ deleteMsg: m.msg, deleteBusy: false }); }); // VS-19: only a refusal arrives here; success arrives as `kicked.deleted`
   n.on('kicked', m => { if (m.deleted) { store.set('name', ''); forgetLabFly(); } /* VS-19: forget the saved nickname so the login screen starts clean */ n.onClose = null; lost(m.msg); });
   n.on('welcome', m => {
-    if (!!m.newLands !== NEW_LANDS) { n.onClose = null; n.ws.close(); return lost('Game was updated — please refresh the page.'); } // 🌗 this page and the server have different lands
+    if (landsMismatch(m.newLands, NEW_LANDS)) return wrongLands(n); // 🌗 this page and the server have different lands
+    try { sessionStorage.removeItem(LANDS_KEY); } catch { /* ignore */ }
     if (reconnecting || inGame) resetWorldState();
     const wasReconnect = reconnecting;
     reconnecting = false; $('reconnect').classList.add('hidden');
@@ -1343,7 +1356,7 @@ function pickTarget() {
   const coinList: Pt[] = [];
   if (ev === 'coin' && you && isNewbie(you)) for (const it of items.values()) if (it.kind === ItemKind.Coin && biomeAt(it.x, it.z) <= 2) coinList.push(it);
   const guide = ui.state.tutorial === 3 ? 'shop' : ui.state.tutorial === 4 ? 'lab' : null;
-  return pickObjective({ me, planet, ev, guide, coins: coinList, needLab, seen: you?.mission.seen, siege: siegeAt, alarm, meteor, boss, bots: bl, chests, crystals, camps, players, peaks: PEAKS, biomes: AREAS, biomeNames: BIOME_NAMES, shore: shoreInvite(!!you?.shore?.visited) });
+  return pickObjective({ me, planet, ev, guide, coins: coinList, needLab, seen: you?.mission.seen, siege: siegeAt, alarm, meteor, boss, bots: bl, chests, crystals, camps, players, peaks: PEAKS, biomes: AREAS, biomeNames: BIOME_NAMES, shore: you && !isNewbie(you) ? shoreInvite(!!you.shore?.visited) : null }); // 🐚 no beam to the island for a new scout (the minimap sparkle stays)
 }
 function drawMinimap() {
   mm.save(); mm.clearRect(0, 0, MAP, MAP);

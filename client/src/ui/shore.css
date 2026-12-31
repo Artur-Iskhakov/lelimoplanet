@@ -2,7 +2,8 @@
 .shoredock { position: fixed; right: 16px; bottom: 96px; z-index: 25; pointer-events: none; }
 .shorebtn { pointer-events: auto; cursor: pointer; position: relative; width: 68px; height: 68px; padding: 0; border-radius: 16px; border: 2px solid var(--line); background: var(--glass); display: flex; align-items: center; justify-content: center; color: var(--ink); }
 .shorebtn:hover, .shorebtn:focus-visible { border-color: var(--cyan); outline: none; box-shadow: 0 0 0 3px rgba(56, 224, 255, 0.35); }
-.shorebtn .key { position: absolute; left: 6px; top: 3px; font-size: 12px; color: var(--dim); }
+/* the key that opens the page, drawn as a key cap (a picture of the key, 16 px digit) */
+.shorebtn .key { position: absolute; left: -9px; top: -9px; box-sizing: border-box; min-width: 28px; height: 28px; padding: 0 6px; display: flex; align-items: center; justify-content: center; border-radius: 7px; border: 2px solid #1a2233; border-bottom-width: 5px; background: #f4f6fb; color: #1a2233; font: 800 17px/1 system-ui, sans-serif; }
 .shorebtn .key::before { content: attr(data-key); } /* the key hint is a picture detail, not part of the button's name */
 body:has(#shop:not(.hidden), #trade:not(.hidden), #crewp:not(.hidden), #menu:not(.hidden)) .shoredock { display: none; }
 
@@ -40,10 +41,27 @@ body:has(#shop:not(.hidden), #trade:not(.hidden), #crewp:not(.hidden), #menu:not
 .shorepage h3 { margin: 12px 0 6px; font-size: 18px; letter-spacing: 1px; text-transform: uppercase; color: var(--ink); }
 .shorepage h3 small { color: var(--dim); font-size: 15px; margin-left: 6px; }
 .shoregrid { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
-.shoretile { width: 64px; min-height: 64px; border-radius: 12px; border: 1px solid var(--line); background: rgba(255, 255, 255, 0.04); display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.shoretile { position: relative; width: 64px; min-height: 64px; border-radius: 12px; border: 1px solid var(--line); background: rgba(255, 255, 255, 0.04); display: flex; flex-direction: column; align-items: center; justify-content: center; }
 .shoretile.on { border-color: rgba(127, 232, 216, 0.7); background: rgba(127, 232, 216, 0.1); }
 .shoregrid.shorebig .shoretile { width: 112px; padding: 8px 4px 6px; }
 .shoregrid.shorebig .shoreicon { width: 64px; height: 64px; }
 .shoretile small { margin-top: 4px; font-size: 15px; color: var(--ink); text-align: center; }
 .shoretile.off small { color: var(--dim); }
 .shorerow { display: flex; gap: 28px; flex-wrap: wrap; }
+/* found / not found without colour: ✓ in a light disc, ? in a dark square (top right corner of every tile) */
+.shoremark { position: absolute; right: -5px; top: -5px; box-sizing: border-box; width: 22px; height: 22px; display: flex; align-items: center; justify-content: center; font: 800 15px/1 system-ui, sans-serif; font-style: normal; }
+.shoremark[data-mark="tick"] { border-radius: 50%; background: #eafff7; color: #0b3b2e; border: 2px solid #0b3b2e; }
+.shoremark[data-mark="q"] { border-radius: 5px; background: #1a2233; color: #fff; border: 2px solid #aab3c5; }
+.shoregrid.shorebig .shoremark { width: 28px; height: 28px; font-size: 19px; right: -6px; top: -6px; }
+.shoregrid { padding-top: 5px; }
+/* the science label: icon + words + shape, like the "Why so?" cards */
+.shorelabel { display: inline-flex; align-items: center; gap: 6px; margin-left: 8px; padding: 3px 10px; border-radius: 12px; background: #22305a; color: #fff; font-weight: 700; font-size: 14px; letter-spacing: 0; text-transform: none; vertical-align: middle; white-space: nowrap; }
+/* narrow screens: the title and Close stay on the first line, the stamp goes under them */
+@media (max-width: 480px) {
+  .panel.shorepage { padding: 12px 12px 16px; }
+  .shorehead { flex-wrap: wrap; gap: 8px 10px; }
+  .shorehead h2 { font-size: 22px; min-width: 0; flex: 1 1 calc(100% - 58px); } /* the title and the 48 px Close fill the first line */
+  .shorehead h2 .shoreicon { width: 36px; height: 36px; flex: none; }
+  .shorestamp { order: 3; max-width: 100%; box-sizing: border-box; }
+  .shorestamp b { font-size: 15px; }
+}

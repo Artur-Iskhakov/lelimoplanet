@@ -67,7 +67,7 @@ export interface Profile {
   coach?: { day: string; n: number };
   /** 👨‍👧 the parent account that may see this player's progress and set goals */
   parent?: string;
-  /** 🐚 Tide Shore discoveries (game progress: deleted with the player, part of the data download) */
+  /** 🐚 Tide Shore discoveries (game progress: deleted with the player) */
   shore?: import('../shared/shore').ShoreState;
 }
 

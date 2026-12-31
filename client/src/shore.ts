@@ -23,7 +23,7 @@ import { disposeTree } from './dispose';
 import { PRESETS, type Engine, type Preset } from './engine';
 import { ui } from './ui/store';
 
-export { NEW_LANDS, shoreInvite } from '../../shared/shore';
+export { NEW_LANDS, landsMismatch, mismatchStep, shoreInvite } from '../../shared/shore';
 
 // ---------------------------------------------------------------- rules of this client (pure)
 /** a shell is picked up from this close (m); a shell-walker lets you this close to its place when it is back and you stand still */
@@ -34,6 +34,8 @@ export const ARCH_NEAR = 3.5, CHEST_NEAR = 2.2;
 export const POOL_NEAR = SHORE_REACH - 0.3;
 /** seconds between two `shore` messages (the server takes 2 a second), and before one that got no answer is sent again */
 export const SEND_GAP = 0.55, RESEND_AFTER = 1.5;
+/** a find is sent this many times; with no answer after the last one the server has said no (the player was too far): it is given up */
+export const SEND_TRIES = 4;
 /** footprints: one every FOOT_STEP m, gone after FOOT_SECS s (they fade over the last FOOT_FADE s) */
 export const FOOT_STEP = 0.8, FOOT_SECS = 20, FOOT_FADE = 6;
 export const RIPPLE_SECS = 1.4, RIPPLE_EVERY = 0.45;
@@ -48,21 +50,29 @@ export function shoreHas(v: ShoreState | undefined | null, kind: ShoreKind, i: n
   return kind === 'pool' ? v.pools.includes(i) : kind === 'shell' ? v.shells.includes(i) : kind === 'seen' ? v.seen.includes(SHORE_ANIMALS[i]) : kind === 'arch' ? v.arch : v.chest;
 }
 
-/** Messages that still have to reach the server: at most one every SEND_GAP s, each one again after RESEND_AFTER s until `you.shore` has it. */
+/** Messages that still have to reach the server: at most one every SEND_GAP s, each one again after RESEND_AFTER s until `you.shore` has it.
+ *  The server never says "no", it just does not save (the player ran more than SHORE_REACH away): after SEND_TRIES sends with no
+ *  answer a find is given up and listed in `dropped`, so the shell or the sparkle can come back. */
 export class ShoreOutbox {
-  private wait = new Map<string, { kind: ShoreKind; i: number; at: number }>();
+  private wait = new Map<string, { kind: ShoreKind; i: number; at: number; tries: number }>();
   private last = -1e9;
-  add(kind: ShoreKind, i: number) { if (!this.wait.has(key(kind, i))) this.wait.set(key(kind, i), { kind, i, at: -1e9 }); }
+  /** finds given up in the last `next()` call */
+  dropped: ShoreFound[] = [];
+  add(kind: ShoreKind, i: number) { if (!this.wait.has(key(kind, i))) this.wait.set(key(kind, i), { kind, i, at: -1e9, tries: 0 }); }
   has(kind: ShoreKind, i: number) { return this.wait.has(key(kind, i)); }
   get size() { return this.wait.size; }
   /** now = seconds on any steady clock. Returns the one message to send now, or null. */
   next(now: number, v: ShoreState | undefined | null): ShoreMsg | null {
-    for (const [k, w] of this.wait) if (shoreHas(v, w.kind, w.i)) this.wait.delete(k);
+    this.dropped = [];
+    for (const [k, w] of this.wait) {
+      if (shoreHas(v, w.kind, w.i)) this.wait.delete(k);
+      else if (w.tries >= SEND_TRIES && now - w.at >= RESEND_AFTER - EPS) { this.wait.delete(k); this.dropped.push({ kind: w.kind, i: w.i }); }
+    }
     if (now - this.last < SEND_GAP - EPS) return null;
-    let pick: { kind: ShoreKind; i: number; at: number } | null = null;
+    let pick: { kind: ShoreKind; i: number; at: number; tries: number } | null = null;
     for (const w of this.wait.values()) if (now - w.at >= RESEND_AFTER - EPS && (!pick || w.at < pick.at)) pick = w;
     if (!pick) return null;
-    pick.at = this.last = now;
+    pick.at = this.last = now; pick.tries++;
     return { t: 'shore', kind: pick.kind, i: pick.i };
   }
 }
@@ -191,7 +201,18 @@ export class ShoreBrain {
   }
 
   /** The `shore` message to send now, if any (call once a frame). */
-  toSend() { return this.outbox.next(this.t, this.view); }
+  toSend() {
+    const m = this.outbox.next(this.t, this.view);
+    for (const d of this.outbox.dropped) this.forget(d.kind, d.i);
+    return m;
+  }
+  /** The server did not take this find: it is not found any more on this client (the shell lies there again, the pool sparkles
+   *  again), and the player can find it again the usual way. */
+  private forget(kind: ShoreKind, i: number) {
+    this.local.delete(key(kind, i));
+    if (kind === 'seen') SHORE_CREATURES.forEach((c, ci) => { if (c.kind === SHORE_ANIMALS[i]) this.looking[ci] = 0; }); // look at it again
+    if (kind === 'arch') this.underArch = false;
+  }
 }
 
 // ---------------------------------------------------------------- look: ground, map, mood (called from worldView.ts, main.ts, env.ts)
@@ -307,11 +328,13 @@ function archGeo() {
   const line = new THREE.CatmullRomCurve3([[-half - 0.2, -2.5], [-half - 0.35, 3.5], [-half + 0.5, 8], [-2.6, top - 3.1], [0.3, top - 2.1], [3, top - 3.3], [half - 0.2, 7.6], [half + 0.3, 3.4], [half + 0.1, -2.5]].map(([x, y]) => new THREE.Vector3(x, y, 0)), false, 'catmullrom', 0.5);
   const N = 46, M = 11, pos: number[] = [], col: number[] = [], idx: number[] = [];
   const P = new THREE.Vector3(), T = new THREE.Vector3(), c = new THREE.Color();
-  const strata = [C(0x6a6470), C(0x8a8290), C(0x766e78), C(0x9a8f92), C(0x80788a), C(0xa89c98)], wetRock = C(0x4a4650);
+  // paler than the headland it stands on (GROUND.rock), with a sunlit top edge: the arch must read as a shape from the main coast
+  const strata = [C(0xa39caa), C(0xc2b9c4), C(0xaea5b0), C(0xd0c5c4), C(0xb6aebf), C(0xddd1c8)], wetRock = C(0x5a5560), sun = C(0xfff0d6);
   const sq = (v: number) => Math.sign(v) * Math.abs(v) ** 0.7; // a squarer cross-section: blocks, not a pipe
   const shade = (x: number, y: number, z: number) => {
     const band = y * 0.55 + fbm(x * 0.2 + z * 0.3, y * 0.1, 311, 2) * 2.2, k = Math.floor(band), f = THREE.MathUtils.smoothstep(band - k, 0.75, 1);
     c.copy(strata[((k % strata.length) + strata.length) % strata.length]).lerp(strata[(((k + 1) % strata.length) + strata.length) % strata.length], f);
+    c.lerp(sun, 0.45 * THREE.MathUtils.smoothstep(y, top - 4.5, top - 0.5)); // the sun edge on top (painted: no new light)
     return c.lerp(wetRock, 1 - THREE.MathUtils.smoothstep(y, 0.2, 2.6)); // darker where the sea reaches it
   };
   for (let i = 0; i <= N; i++) {
@@ -371,6 +394,8 @@ const flat = () => new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
 /** the animals are small, but a child must see them from a few steps away */
 const CRAB_SIZE = 1.4, FLOWER_SIZE = 1.25, HAT_SIZE = 1.3;
 const MAX_PRINTS = 48, MAX_RIPPLES = 12, POOL_SPARKS = 4;
+/** ✨ the minimap sparkle: its colour and its size (px, from the middle to a point) */
+export const MAP_SPARKLE_COLOR = '#fff7c2', MAP_SPARKLE = 15;
 const SHELL_TINTS = [0xfff1dc, 0xffc9b8, 0xf7d9a8, 0xe9c8f0, 0xffe0c8, 0xd8ecf0];
 const PRINTS: Record<Preset, number> = { low: 12, medium: 32, high: MAX_PRINTS };
 
@@ -466,7 +491,7 @@ export class ShoreView {
       for (let k = 0; k < 8; k++) { const a = (k / 8) * Math.PI * 2, r = k % 2 ? s * 0.06 : s * 0.48; x.lineTo(s / 2 + Math.cos(a) * r, s / 2 + Math.sin(a) * r); }
       x.fill();
     });
-    this.sparks = add(new THREE.Points(sg, new THREE.PointsMaterial({ map: starTex, size: 0.95, sizeAttenuation: true, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })));
+    this.sparks = add(new THREE.Points(sg, new THREE.PointsMaterial({ map: starTex, size: 1.9, sizeAttenuation: true, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })));
     this.sparks.renderOrder = 4;
 
     engine.scene.add(g);
@@ -540,7 +565,7 @@ export class ShoreView {
     });
     this.shells.instanceMatrix.needsUpdate = this.legs.instanceMatrix.needsUpdate = true;
     this.chest.visible = !b.has('chest', 0);
-    // sparkles: soft, slow (never a flash); Calm lights: a steady small glow
+    // sparkles: big, soft and slow: one swell every 3.7 s (pools) or 4.5 s (shells), far under 3 flashes a second; Calm lights: a steady glow
     const col = this.sparks.geometry.attributes.color as THREE.BufferAttribute;
     for (let i = 0; i < SHORE_POOLS.length; i++) for (let k = 0; k < POOL_SPARKS; k++) {
       const n = i * POOL_SPARKS + k, v = b.has('pool', i) ? 0 : calm ? 0.35 : Math.max(0, Math.sin(t * 1.7 + n * 2.4)) ** 3 * 1.1;
@@ -573,11 +598,12 @@ export class ShoreView {
   /** ✨ on the minimap: the island sparkles until this player has been there (steady in Calm lights). */
   drawMap(mm: CanvasRenderingContext2D, toMap: (x: number, z: number) => number[], view: ShoreState | undefined | null) {
     if (view?.visited) return;
-    const [x, y] = toMap(TIDE.x, TIDE.z), k = isCalm() ? 0.8 : 0.75 + 0.25 * Math.sin(performance.now() / 420), r = 9 * k;
+    // clearly the biggest mark on the map (the others are 3 to 6 px); one slow swell every 2.6 s, steady in Calm lights
+    const [x, y] = toMap(TIDE.x, TIDE.z), k = isCalm() ? 0.9 : 0.8 + 0.2 * Math.sin(performance.now() / 420), r = MAP_SPARKLE * k;
     mm.save();
-    mm.fillStyle = '#fff7c2'; mm.strokeStyle = 'rgba(60,40,0,0.85)'; mm.lineWidth = 1.2;
+    mm.fillStyle = MAP_SPARKLE_COLOR; mm.strokeStyle = 'rgba(60,40,0,0.9)'; mm.lineWidth = 1.6;
     mm.beginPath();
-    for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2 - Math.PI / 2, d = i % 2 ? r * 0.36 : r; mm.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d); }
+    for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2 - Math.PI / 2, d = i % 2 ? r * 0.42 : r; mm.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d); }
     mm.closePath(); mm.fill(); mm.stroke();
     mm.restore();
   }

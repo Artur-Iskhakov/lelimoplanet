@@ -4,6 +4,7 @@ import './shore.css';
 import { useEffect, useRef } from 'preact/hooks';
 import { NEW_LANDS, POOL_COUNT, SHELL_COUNT, SHORE_ANIMALS, shoreExplorer, type ShoreAnimal, type ShoreKind } from '../../../shared/shore';
 import { isCalm } from '../calm';
+import { LABELS } from '../whySo';
 import { ui, useUI } from './store';
 
 /** The key that opens and closes the page (the mouse is locked while playing). */
@@ -12,13 +13,20 @@ export const SHORE_KEY = 'Digit5';
 export const SHORE_TEXT = {
   title: 'Tide Shore', button: 'Shore page', close: 'Close',
   pools: 'Pools', shells: 'Shells', animals: 'Animals', arch: 'Sea Arch', stamp: 'Shore Explorer',
-  pool: 'Pool', shell: 'Shell', found: 'found', notYet: 'not found yet', unknown: '?',
+  pool: 'Pool', shell: 'Shell', found: 'found', notYet: 'not found yet', unknown: '?', tick: '✓',
+  /** the science label beside "Animals" (science/claims.json `shore-animals-local` is FICTION) */
+  madeUp: 'Made-up animals',
   animalNames: { sidewalker: 'Side-walker', poolflower: 'Pool flower', rockhat: 'Rock hat', shellwalker: 'Shell-walker' } as Record<ShoreAnimal, string>,
 };
 type IconName = 'pool' | 'shell' | 'arch' | 'stamp' | ShoreAnimal;
 
 export function openShore() { if (!NEW_LANDS || !ui.state.you || ui.state.intro >= 0) return; ui.set({ shoreOpen: true }); if (document.pointerLockElement) document.exitPointerLock(); }
-export function closeShore() { if (!ui.state.shoreOpen) return; ui.set({ shoreOpen: false }); ui.onClose(); }
+/** the page was just closed: the shell button takes the focus back when it is drawn again */
+let focusBack = false;
+export function closeShore() { if (!ui.state.shoreOpen) return; focusBack = true; ui.set({ shoreOpen: false }); ui.onClose(); }
+/** With the mouse locked the child is playing, and the button may still hold the focus (it gets it back when the page closes):
+ *  Enter and Space belong to the game then (talk, jump) and must not press the button. Key 5 opens the page while playing. */
+function gameKeys(e: KeyboardEvent) { if (document.pointerLockElement && (e.key === 'Enter' || e.key === ' ')) e.preventDefault(); }
 export function toggleShore() { if (ui.state.shoreOpen) closeShore(); else openShore(); }
 
 /** The pictures (48 px drawings; `a`, `b`, `c` are the three colours of a picture, all grey while it is not found). */
@@ -41,14 +49,19 @@ const iconOf = (kind: ShoreKind, i: number): IconName => (kind === 'seen' ? SHOR
 
 /** The HUD shell button (64 px). The newest find flies into it (in Calm lights it just lands there). */
 export function ShoreDock() {
-  const s = useUI();
+  const s = useUI(), btn = useRef<HTMLButtonElement>(null);
+  useEffect(() => { // after the page closes: the focus goes back to where it came from
+    if (!focusBack || s.shoreOpen) return;
+    focusBack = false;
+    btn.current?.focus({ preventScroll: true });
+  });
   if (!NEW_LANDS || !s.you || s.intro >= 0) return null;
   if (s.shoreOpen || s.labOpen || s.libraryOpen || s.rulesOpen || s.journalOpen || s.clanOpen || s.toyGame || s.toyAlbum || s.toyMenu || s.progressOpen || s.newsOpen || s.grownupsOpen || s.deleteOpen) return null;
   const sh = s.you.shore, n = (sh?.pools.length ?? 0) + (sh?.shells.length ?? 0) + (sh?.seen.length ?? 0) + (sh?.arch ? 1 : 0);
   return (
     <div class="shoredock" data-testid="shoredock" data-found={n}>
       {s.shoreNew && <span class={`shorefly${isCalm() ? ' calm' : ''}`} key={s.shoreNew.n} data-testid="shorefly"><Icon k={iconOf(s.shoreNew.kind, s.shoreNew.i)} /></span>}
-      <button type="button" id="h-shore" class="shorebtn" aria-label={SHORE_TEXT.button} title={SHORE_TEXT.button} aria-haspopup="dialog" aria-keyshortcuts="5" onClick={openShore}>
+      <button type="button" id="h-shore" class="shorebtn" ref={btn} aria-label={SHORE_TEXT.button} title={SHORE_TEXT.button} aria-haspopup="dialog" aria-keyshortcuts="5" onClick={openShore} onKeyDown={gameKeys}>
         <Icon k="shell" /><span class="key" aria-hidden="true" data-key="5" />
       </button>
     </div>
@@ -59,7 +72,9 @@ function Tile({ k, on, label, name }: { k: IconName; on: boolean; label: string;
   return (
     <li class={`shoretile ${on ? 'on' : 'off'}`} data-on={on ? '1' : '0'}>
       <span role="img" aria-label={`${label}: ${on ? SHORE_TEXT.found : SHORE_TEXT.notYet}`}><Icon k={k} /></span>
-      {name !== undefined && <small aria-hidden="true">{name}</small>}
+      {/* found or not is said by a mark with its own shape, never by colour alone: a tick in a disc, or a "?" in a square */}
+      <i class="shoremark" aria-hidden="true" data-mark={on ? 'tick' : 'q'}>{on ? SHORE_TEXT.tick : SHORE_TEXT.unknown}</i>
+      {name !== undefined && <small aria-hidden="true">{name || '\u00a0'}</small>}
     </li>
   );
 }
@@ -85,12 +100,12 @@ export function ShorePage() {
         <ul class="shoregrid" data-testid="shore-shells">{list(SHELL_COUNT).map(i => <Tile k="shell" on={shells.includes(i)} label={`${T.shell} ${i + 1}`} />)}</ul>
         <div class="shorerow">
           <div>
-            <h3>{T.animals} <small>{seen.length} / {SHORE_ANIMALS.length}</small></h3>
-            <ul class="shoregrid shorebig" data-testid="shore-animals">{SHORE_ANIMALS.map(a => <Tile k={a} on={seen.includes(a)} label={seen.includes(a) ? T.animalNames[a] : `${T.animals} ${SHORE_ANIMALS.indexOf(a) + 1}`} name={seen.includes(a) ? T.animalNames[a] : T.unknown} />)}</ul>
+            <h3>{T.animals} <small>{seen.length} / {SHORE_ANIMALS.length}</small> <span class="shorelabel" data-testid="shore-fiction" data-label="FICTION">{LABELS.FICTION.icon} {T.madeUp} {LABELS.FICTION.shape}</span></h3>
+            <ul class="shoregrid shorebig" data-testid="shore-animals">{SHORE_ANIMALS.map(a => <Tile k={a} on={seen.includes(a)} label={seen.includes(a) ? T.animalNames[a] : `${T.animals} ${SHORE_ANIMALS.indexOf(a) + 1}`} name={seen.includes(a) ? T.animalNames[a] : ''} />)}</ul>
           </div>
           <div>
             <h3>{T.arch}</h3>
-            <ul class="shoregrid shorebig" data-testid="shore-arch"><Tile k="arch" on={!!sh?.arch} label={T.arch} name={sh?.arch ? T.arch : T.unknown} /></ul>
+            <ul class="shoregrid shorebig" data-testid="shore-arch"><Tile k="arch" on={!!sh?.arch} label={T.arch} name={sh?.arch ? T.arch : ''} /></ul>
           </div>
         </div>
       </div>
