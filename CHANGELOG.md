@@ -28,6 +28,8 @@
 - **Tuning:** the task closes when you are knocked out. Speed Boots tasks use true numbers.
 - **Neuro Lab:** the reward stops when the NOW! button goes away. "?" cards always keep their ✕ on the screen. On a phone the page scrolls and nothing is hidden.
 - **Fly School** never starts frozen and shows the ⭐ you earn. The robot fly's scientist coat has a blue collar and hem. Two children on one computer each keep their own lessons.
+- **Two children on one computer:** each child sees their own Worm Lab and Space Map medals. They come back when the child logs in again. Medals from before stay with the child who logged in last on this computer.
+- **Neuro Lab** no longer throws away the trained fly of the other child.
 - **Planet readiness at 95%** now says what is still needed, such as a Landing Pad.
 - Rain is a grey sky, not a white screen (Medium and High). Levi Shop buttons fit their card. At your own Habitat Dome the prompt says MY HABITAT DOME, and E can repair the dome or help a friend next to it. No protocol break.
 

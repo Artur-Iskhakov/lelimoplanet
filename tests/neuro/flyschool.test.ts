@@ -6,12 +6,12 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { FLY_CORE, FLY_EXTRA, flyPetApply, flyView, newFlyGuard, newFlyPet, type FlyPetView, type FlyStage } from '../../shared/flypet';
-import { parseNeuroBus, type NeuroBus } from '../../shared/neuro';
+import { SPACE_KEY, WORM_KEY, parseNeuroBus, type NeuroBus } from '../../shared/neuro';
 import { parseClientMsg } from '../../shared/schema';
 import { NeuroLink } from '../../client/src/neuro/achievements';
 import {
   BEAD_HELP, BLUE_PASS, BrakeLesson, DANGER_PASS, EXTRA_HELP, FlySchool, KC_DOTS, KcDots, NO_FRAME, PET_SAVE_KEY, RIB, RIBBON, Ribbon, SCHOOL_KEY, SCHOOL_STAGES, SUGAR_MIN_MM, SugarLesson, WIRE_HZ, WIRE_MS, WirePad, YUCK_SIGNAL,
-  avoidedCount, beadNeedsHelp, beadSpot, bluePassed, canStart, claimFlySchool, dangerPassed, firingWire, flyNonce, forgetFlySchool, groomNudge, hatchState, medallions, nextStage, pulseCount, ribbonEvents, stageLine, sugarSpot,
+  avoidedCount, beadNeedsHelp, beadSpot, bluePassed, canStart, claimLabs, dangerPassed, firingWire, flyNonce, forgetFlySchool, groomNudge, hatchState, isWaitingFly, medallions, nextStage, pulseCount, ribbonEvents, stageLine, sugarSpot,
   type KeyStore, type RibbonFrame,
 } from '../../client/src/neuro/flySchool';
 import { FLY_LINES, FLY_NAMES, GUILT_EN, GUILT_RU, HARM_EN, HARM_RU, brakeRowLine, dangerResultLine } from '../../client/src/neuro/flySchoolText';
@@ -355,19 +355,19 @@ describe('Fly School in this browser + the game tab (FC-01, FC-04, S8, S9)', () 
   });
   it('two children, one browser: the second one never gets the lessons of the first, and each keeps their own on the server', () => {
     const store = memStore(), ann = rig(store);
-    claimFlySchool('ann', store);
+    claimLabs('ann', store);
     ann.pong(); for (const s of FLY_CORE) { ann.tick(2000); ann.school.finish(s); ann.deliver(); }
     store.setItem(PET_SAVE_KEY, 'ann'); store.setItem('neuro.saves', '[]');
-    claimFlySchool('ann', store); // the same child again (a reload, a reconnect): nothing is lost
+    claimLabs('ann', store); // the same child again (a reload, a reconnect): nothing is lost
     expect(rig(store).school.view.stages).toEqual([...FLY_CORE]);
-    claimFlySchool('ben', store);
+    claimLabs('ben', store);
     expect(store.m.has(PET_SAVE_KEY)).toBe(false); expect(store.m.has('neuro.saves')).toBe(true);
     // Ben already knows MORE than Ann did, so the "server knows less" rule could not tell them apart
     const ben = rig(store); Object.assign(ben.S, { stages: [...FLY_CORE, 'danger', 'groom'], released: true });
     ben.school.finish('jump');
     for (let i = 0; i < 8; i++) { ben.pong(); ben.deliver(); ben.wait(5000); }
     expect(ben.S.stages).toEqual([...FLY_CORE, 'danger', 'groom']);
-    claimFlySchool('ann', store);
+    claimLabs('ann', store);
     expect(store.getItem(PET_SAVE_KEY)).toBe('ann'); // her trained fly is back, and nobody else's copy stays under her name
     expect(store.m.has(`${PET_SAVE_KEY}.ann`)).toBe(false);
     const back = rig(store); Object.assign(back.S, ann.S); back.pong();
@@ -375,13 +375,35 @@ describe('Fly School in this browser + the game tab (FC-01, FC-04, S8, S9)', () 
   });
   it('lessons done before the first login go to the child who logs in', () => {
     const store = memStore(); rig(store).school.finish('jump');
-    claimFlySchool('ann', store);
+    claimLabs('ann', store);
     expect(rig(store).school.view.stages).toEqual(['jump']);
   });
+  it('Worm Lab and Space Map medals belong to the child too; medals from before stay with the first who logs in', () => {
+    const store = memStore(); store.setItem(WORM_KEY, '["laser"]'); store.setItem(SPACE_KEY, '["visit"]');
+    claimLabs('ann', store);
+    expect(store.getItem(WORM_KEY)).toBe('["laser"]'); expect(store.getItem(SPACE_KEY)).toBe('["visit"]');
+    claimLabs('ben', store);
+    expect(store.getItem(WORM_KEY)).toBeNull(); expect(store.getItem(SPACE_KEY)).toBeNull();
+    store.setItem(WORM_KEY, '["map"]');
+    claimLabs('ann', store);
+    expect(store.getItem(WORM_KEY)).toBe('["laser"]'); expect(store.getItem(SPACE_KEY)).toBe('["visit"]');
+    claimLabs('ben', store);
+    expect(store.getItem(WORM_KEY)).toBe('["map"]'); expect(store.getItem(SPACE_KEY)).toBeNull();
+  });
+  it('a full browser store loses the big trained fly, never the medals', () => {
+    const store = memStore(), set = store.setItem.bind(store);
+    store.setItem = (k: string, v: string) => { if (v.length > 100) throw new Error('quota'); set(k, v); };
+    claimLabs('ann', store); store.setItem(WORM_KEY, '["laser"]'); store.setItem(SPACE_KEY, '["visit"]'); set(PET_SAVE_KEY, 'x'.repeat(500));
+    claimLabs('ben', store); claimLabs('ann', store);
+    expect(store.getItem(WORM_KEY)).toBe('["laser"]'); expect(store.getItem(SPACE_KEY)).toBe('["visit"]');
+  });
+  it('a trained fly waiting for its child is not an orphan for the Neuro Lab', () => {
+    expect(isWaitingFly(`${PET_SAVE_KEY}.ann`)).toBe(true); expect(isWaitingFly('neuro.save.1767000000000')).toBe(false);
+  });
   it('a lab page still open when another child logs in: it starts fresh and sends nothing of the first child', () => {
-    const r = rig(); claimFlySchool('ann', r.store);
+    const r = rig(); claimLabs('ann', r.store);
     r.school.finish('jump'); r.school.finish('drive');
-    claimFlySchool('ben', r.store);
+    claimLabs('ben', r.store);
     r.pong();
     expect(r.foreign).toBe(1); expect(r.school.view.stages).toEqual([]);
     r.wait(60_000); expect(r.sent).toEqual([]);
