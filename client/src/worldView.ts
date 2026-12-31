@@ -1,5 +1,6 @@
 import { disposeTree } from './dispose';
 import { NEW_LANDS, ShoreView, shoreGround } from './shore';
+import { GLOWSIDE, GLOW_GROUND } from './glowside';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
@@ -215,8 +216,9 @@ export class WorldView {
     // lava rivers: an extra glow attribute added to the emissive light
     mat.onBeforeCompile = (sh) => {
       sh.uniforms.uTime = this.lavaTime;
+      if (GLOWSIDE) GLOW_GROUND.uniforms(sh);
       sh.vertexShader = 'attribute float aGlow;\nvarying float vGlow;\nvarying vec3 vWp;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vGlow = aGlow; vWp = (modelMatrix * vec4(position, 1.0)).xyz;');
-      sh.fragmentShader = 'uniform float uTime;\nvarying float vGlow;\nvarying vec3 vWp;\n' +
+      sh.fragmentShader = (GLOWSIDE ? GLOW_GROUND.head : '') + 'uniform float uTime;\nvarying float vGlow;\nvarying vec3 vWp;\n' +
         'float lh(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }\n' +
         'float ln(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(lh(i), lh(i + vec2(1, 0)), f.x), mix(lh(i + vec2(0, 1)), lh(i + vec2(1, 1)), f.x), f.y); }\n' +
         sh.fragmentShader.replace('#include <emissivemap_fragment>',
@@ -227,7 +229,7 @@ export class WorldView {
         '  float flick = 0.8 + 0.2 * sin(uTime * 2.0 + vWp.x * 0.3 + vWp.z * 0.2);\n' +
         '  float g = vGlow * crust * flick;\n' +
         '  diffuseColor.rgb *= 1.0 - min(1.0, vGlow) * 0.6;\n' +
-        '  totalEmissiveRadiance += g * mix(vec3(1.6, 0.35, 0.06), vec3(2.8, 1.1, 0.25), crust * crust);\n }');
+        '  totalEmissiveRadiance += g * mix(vec3(1.6, 0.35, 0.06), vec3(2.8, 1.1, 0.25), crust * crust);\n }' + (GLOWSIDE ? GLOW_GROUND.body : ''));
     };
     // perf (VS-01): 6 x 6 tiles that share the vertex buffers (same triangles, same normals at the seams);
     // each tile has its own index and bounding sphere, so the tiles outside the view are skipped
@@ -663,6 +665,8 @@ export class WorldView {
     if (k) this.addTreeSet(list, false, (i, v) => this.culled.setScale(k, i, v));
   }
 
+  /** the lava lake (🌗 not there on the other side) */
+  lava!: THREE.Mesh;
   smoke: THREE.Vector3 = new THREE.Vector3(VOLCANO.x, 0, VOLCANO.z);
   private buildLava() {
     const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d')!;
@@ -677,6 +681,7 @@ export class WorldView {
     const lava = new THREE.Mesh(new THREE.CircleGeometry(11, 40), new THREE.MeshStandardMaterial({ color: 0x220800, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 2.6, roughness: 0.6 }));
     lava.rotation.x = -Math.PI / 2; lava.position.set(VOLCANO.x, LAVA_Y, VOLCANO.z);
     this.smoke.y = LAVA_Y + 2;
+    this.lava = lava;
     return lava;
   }
   lavaTex?: THREE.Texture;

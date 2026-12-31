@@ -1,4 +1,5 @@
 // Host commands, typed in the Terminal window of "Start Leo Planet.command".
+import { homeX, inGlow, sideX } from '../shared/glowside';
 import { TOPIC_BY_ID } from '../shared/learning/topics';
 import { missionAt, STORY } from '../shared/missions';
 import type { World, Player } from './room';
@@ -254,8 +255,9 @@ export function runAdmin(c: AdminCtx, line: string): string {
       if (nova) { const pl = c.online.get(nova[1].trim().toLowerCase()); if (!pl) return `${nova[1]} is not online.`; c.world.flyTo(pl, NOVA.x + 6, NOVA.z, 1); return `${pl.profile.name} flew to Libi Planet.`; }
       const m = arg.match(/^(.+?)\s+(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)$/); if (!m) return 'Usage: tp <name> <x> <z>';
       const pl = c.online.get(m[1].trim().toLowerCase()); if (!pl) return `${m[1]} is not online.`;
-      const x = Math.max(-290, Math.min(290, parseFloat(m[2]))), z = Math.max(-290, Math.min(290, parseFloat(m[3])));
-      c.world.teleport(pl, { x, y: Math.max(heightAt(x, z), 0) + 0.5, z });
+      const wx = parseFloat(m[2]), glow = inGlow(wx); // 🌗 server x: Glowside is GLOW_DX to the west
+      const x = sideX(Math.max(-290, Math.min(290, homeX(wx))), glow), z = Math.max(-290, Math.min(290, parseFloat(m[3])));
+      c.world.teleport(pl, { x, y: (glow ? heightAt(x, z) : Math.max(heightAt(x, z), 0)) + 0.5, z });
       return `${pl.profile.name} moved to (${x}, ${z}).`;
     }
     case 'forget': {

@@ -40,3 +40,6 @@ export const TM_MAX_PER_SESSION = 100;
  *  shore_shell: a shell found; shore_all_pools: the 8th pool. Counters only: no text, no positions. */
 export const TM_SHORE = ['shore_enter', 'shore_seen', 'shore_shell', 'shore_all_pools'] as const;
 export type TmShore = (typeof TM_SHORE)[number];
+
+/** 🌗 Glowside counters, written by the server itself: one per flip in, one per flip home. No text, no positions. */
+export const TM_GLOW = ['glow_enter', 'glow_home'] as const;

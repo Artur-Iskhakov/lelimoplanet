@@ -136,8 +136,8 @@ function start(stars: ArrayBuffer) {
     back() { leaveLab(() => { S.blocked = true; paint(); setTimeout(() => { S.blocked = false; paint(); }, 5000); }); },
   };
   onCalmChange(() => { S.calm = view.calm = isCalm(); S.muted = isMuted(); paint(); });
-  // "Delete my player" in the game tab removes the medals: forget them here too, or the next medal would write them back
-  addEventListener('storage', e => { if ((e.key === SPACE_KEY || e.key === null) && e.newValue === null) { game.medals.clear(); paint(); } });
+  // "Delete my player", or another child logged in: the game tab changed the medals. Take them as they are now, or the next medal would write the old ones back
+  addEventListener('storage', e => { if (e.key !== SPACE_KEY && e.key !== null) return; game.medals.clear(); for (const m of loadMedals()) game.medals.add(m); paint(); });
 
   function landed() {
     const r = game.land(); if (!r) return;

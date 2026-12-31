@@ -11,11 +11,14 @@ import { TECH } from './learning/tech';
 import { TOPICS } from './learning/topics';
 import { TM_COUNT, TM_KINDS, tmValid } from './telemetry';
 import { NEW_LANDS, SHORE_COUNT, SHORE_KINDS } from './shore';
+import { GLOWSIDE, GLOW_DX } from './glowside';
 
 const num = (min: number, max: number) => z.number().finite().min(min).max(max);
 const int = (min: number, max: number) => z.number().int().min(min).max(max);
 // Leo Planet spans ±1000; Libi Planet sits around x = 1200 (up to ~1390)
 const coord = num(-1000, NOVA.x + NOVA.half + 10);
+/** where a player stands: also the other side, GLOW_DX to the west (only when the flip is on) */
+const standX = GLOWSIDE ? num(GLOW_DX - 310, NOVA.x + NOVA.half + 10) : coord;
 const yaw = num(-1e4, 1e4);
 const id = int(0, 1e9);
 const artifactId = z.enum(ARTIFACTS.map(a => a.id) as [string, ...string[]]);
@@ -27,7 +30,7 @@ export const ClientMsgSchema = z.discriminatedUnion('t', [
     pass: z.string().max(80), ver: z.number(), suit: int(0, 64).optional(), visor: int(0, 64).optional(), species: int(0, 16).optional(), little: z.boolean().optional(),
   }),
   z.object({ t: z.literal('deleteMe'), pin: z.string().regex(/^\d{4,6}$/) }).strict(), // VS-19: "Delete my player" (needs the PIN again)
-  z.object({ t: z.literal('in'), x: coord, y: num(-50, 300), z: coord, yaw, anim: int(0, 32) }),
+  z.object({ t: z.literal('in'), x: standX, y: num(-50, 300), z: coord, yaw, anim: int(0, 32) }),
   z.object({ t: z.literal('zap'), yaw }),
   z.object({ t: z.literal('buy'), id: artifactId }),
   z.object({ t: z.literal('upgrade'), id: artifactId }),
@@ -77,6 +80,7 @@ export const ClientMsgSchema = z.discriminatedUnion('t', [
   z.object({ t: z.literal('neuro'), kind: z.enum(NEURO_KINDS), ts: num(0, 1e15).optional() }),
   // 🐚 Tide Shore discovery: a kind and an index, nothing else (the per-kind range is checked in parseClientMsg and on the server)
   z.object({ t: z.literal('shore'), kind: z.enum(SHORE_KINDS), i: int(0, Math.max(...Object.values(SHORE_COUNT)) - 1) }).strict(),
+  z.object({ t: z.literal('flip'), to: int(0, 1) }).strict(), // 🌗 1 = to the other side, 0 = home (said out loud, so sending it twice is safe)
   z.object({ t: z.literal('flypet'), act: z.enum(FLY_ACTS), stage: z.enum(FLY_STAGES).optional(), ts: num(0, 1e15).optional(), band: int(0, 7).optional(), tint: int(0, 3).optional(), shell: int(0, 1).optional() }).strict(),
   z.object({
     t: z.literal('clan'), act: z.enum(['create', 'invite', 'join', 'decline', 'leave', 'kick', 'lead', 'rel', 'answer', 'merge', 'role']),
@@ -96,5 +100,6 @@ export function parseClientMsg(raw: string): ValidClientMsg | null {
   if (!r.success) return null;
   // 🐚 no such message while the new lands are off; the index must fit its kind
   if (r.data.t === 'shore' && (!NEW_LANDS || r.data.i >= SHORE_COUNT[r.data.kind])) return null;
+  if (r.data.t === 'flip' && !GLOWSIDE) return null; // 🌗 no such message while the flip is off
   return r.data;
 }

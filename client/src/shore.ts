@@ -415,6 +415,8 @@ export class ShoreView {
   private m4 = new THREE.Matrix4(); private q = new THREE.Quaternion(); private e = new THREE.Euler(); private p = new THREE.Vector3(); private s = new THREE.Vector3();
   private sphere = new THREE.Sphere(new THREE.Vector3(TIDE.x, 6, TIDE.z), TIDE.r + 12);
   private frustum = new THREE.Frustum();
+  /** 🌗 the player is on the other side: the animals and shells are not there */
+  quiet = false;
   private chimeAt = -9; private flyN = 0;
   private readonly onPre = () => this.cull();
   private readonly onPreset = (p: Preset) => this.setPreset(p);
@@ -507,7 +509,7 @@ export class ShoreView {
   private cull() {
     const cam = this.engine.camera;
     this.frustum.setFromProjectionMatrix(this.m4.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
-    this.life.visible = cam.position.distanceTo(this.sphere.center) < this.sphere.radius + PRESETS[this.engine.preset].far && this.frustum.intersectsSphere(this.sphere);
+    this.life.visible = !this.quiet && cam.position.distanceTo(this.sphere.center) < this.sphere.radius + PRESETS[this.engine.preset].far && this.frustum.intersectsSphere(this.sphere);
   }
 
   /** Shell `i` still lies there for this player (shell-walkers keep their shell: it is their home). */

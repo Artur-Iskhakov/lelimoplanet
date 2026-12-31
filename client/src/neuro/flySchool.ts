@@ -4,7 +4,7 @@
 // After the hatch four more stages open together, in any order (sugar, danger, groom, brake): §15.3.
 // GAME_RULE: stage order, "4 of 6", 1 s per tap, the 15 mm bead rule and Molly's help are game rules, not biology.
 import { FLY_CORE, FLY_EXTRA, FLY_STAGES, flyLevel, isFlyStage, type FlyPetView, type FlyStage, type FlyWhy } from '../../../shared/flypet';
-import type { NeuroBus } from '../../../shared/neuro';
+import { SPACE_KEY, WORM_KEY, type NeuroBus } from '../../../shared/neuro';
 import type { FlyLineId } from './flySchoolText';
 import type { Choice } from './little';
 import type { MotorKey } from './types';
@@ -378,28 +378,31 @@ export interface SchoolApi {
 export const PET_SAVE_KEY = 'neuro.save.pet';
 /** Fly School progress in this browser (stage ids, nonces, counters). Never a name. */
 export const SCHOOL_KEY = 'neuro.fly.school';
-const SCHOOL_KEYS = [PET_SAVE_KEY, SCHOOL_KEY];
+/** What one child of this browser owns. The big one (the trained fly) goes last: a full browser store loses only that. */
+const CHILD_KEYS = [WORM_KEY, SPACE_KEY, SCHOOL_KEY, PET_SAVE_KEY];
 export interface KeyStore { getItem(k: string): string | null; setItem(k: string, v: string): void; removeItem(k: string): void }
 /** "Delete my player" in this browser, or a different player linked: forget the lab fly and its progress (S9). */
 export function forgetFlySchool(store: KeyStore | null = defaultStore()) {
   try { store?.removeItem(PET_SAVE_KEY); store?.removeItem(SCHOOL_KEY); } catch { /* private mode */ }
 }
-/** Whose lessons the two keys above hold: the player who logged in last. The game's own key (next to its saved callsign), not the lab's. */
+/** Whose lessons and lab medals the live keys hold: the player who logged in last. The game's own key (next to its saved callsign), not the lab's. */
 export const OWNER_KEY = 'leo.flyOwner';
-/** A player logged in here: lessons of ANOTHER child of this browser must not go to this one. 
- *  Each child's trained fly and lessons wait here until they come back. */
-export function claimFlySchool(name: string, store: KeyStore | null = defaultStore()) {
+/** Another child's trained fly, waiting under their name (`neuro.save.pet.<name>`): the Neuro Lab must not sweep it away as an orphan. */
+export const isWaitingFly = (key: string) => key.startsWith(`${PET_SAVE_KEY}.`);
+/** A player logged in here: lessons, Worm Lab and Space Map medals of ANOTHER child of this browser must not go to this one.
+ *  Each child's things wait here until they come back. Things kept before there was an owner stay with the first who logs in. */
+export function claimLabs(name: string, store: KeyStore | null = defaultStore()) {
   try {
     const was = store?.getItem(OWNER_KEY);
     if (was === name) return;
-    const mine = SCHOOL_KEYS.map(k => store?.getItem(`${k}.${name}`));
-    if (was) { // put the first child's fly away under their name (a full browser store: then only the server's copy of the lessons is left)
-      const old = SCHOOL_KEYS.map(k => store?.getItem(k));
-      forgetFlySchool(store);
-      try { SCHOOL_KEYS.forEach((k, i) => { if (old[i]) store?.setItem(`${k}.${was}`, old[i]!); }); } catch { /* full */ }
+    const mine = CHILD_KEYS.map(k => store?.getItem(`${k}.${name}`));
+    if (was) { // put the first child's things away under their name (a full browser store: then only the server's copy of the lessons is left)
+      const old = CHILD_KEYS.map(k => store?.getItem(k));
+      for (const k of CHILD_KEYS) store?.removeItem(k);
+      try { CHILD_KEYS.forEach((k, i) => { if (old[i]) store?.setItem(`${k}.${was}`, old[i]!); }); } catch { /* full */ }
     }
     store?.setItem(OWNER_KEY, name);
-    SCHOOL_KEYS.forEach((k, i) => { store?.removeItem(`${k}.${name}`); if (mine[i]) store?.setItem(k, mine[i]!); });
+    CHILD_KEYS.forEach((k, i) => { store?.removeItem(`${k}.${name}`); if (mine[i]) store?.setItem(k, mine[i]!); });
   } catch { /* private mode */ }
 }
 function defaultStore(): KeyStore | null { try { return typeof localStorage === 'undefined' ? null : localStorage; } catch { return null; } }

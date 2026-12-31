@@ -3,6 +3,7 @@ import { PLAYER, RANGE, } from '../../shared/config';
 import { heightAt, } from '../../shared/terrain';
 import { NOVA, onNova } from '../../shared/planets';
 import { onToy } from '../../shared/toymoon';
+import { inGlow } from '../../shared/glowside';
 import { onTide } from '../../shared/shore';
 import { CREWS, isHostile } from '../../shared/crews';
 import { BotKind, ItemKind, LifeState, } from '../../shared/protocol';
@@ -255,7 +256,7 @@ function hurt(this: World, p: Player, dmg: number, kx: number, kz: number, by?: 
   if (p.profile.peace && from) return; // 🌿 Peaceful mode: no attacker hurts (lava still burns)
   if (inSafe(p.x, p.z) && !by) return;
   if (!by && this.answeringCall(p)) return; // 📻 nobody bites while Molly's question is open
-  if (onToy(p.x, p.z) || onTide(p.x, p.z)) return; // 🧸🐚 nobody gets hurt on Toy Moon and on Tide Shore
+  if (onToy(p.x, p.z) || onTide(p.x, p.z) || inGlow(p.x)) return; // 🧸🐚🌗 nobody gets hurt on Toy Moon, on Tide Shore and on the other side
   p.hearts -= dmg;
   p.invulnUntil = this.time + (!by && isNewScout(p.profile.mission) ? PLAYER.invulnNewScout : PLAYER.invulnAfterHit);
   p.lastHitAt = this.time; p.cloakUntil = 0;

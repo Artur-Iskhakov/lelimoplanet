@@ -22,7 +22,7 @@ import { isCalm, isMuted, onCalmChange, setCalm, setMuted } from '../calm';
 import { EASY_LINES, VIEW_KEY, initialEasy } from './easy';
 import { LINES, LITTLE_CARDS, LITTLE_PONG_MS, LITTLE_WINDOW_MS, STILL_LOADING_MS, choiceOf, filledCount, isLittlePath, lineForNarration, nudgeFor, resultLine, smellName, type LineId } from './little';
 import {
-  BrakeLesson, CARD_STAGE, FlySchool, KcDots, NO_FRAME, NO_MORE, PET_SAVE_KEY, Ribbon, SCHOOL_KEY, SugarLesson, WIRE_BACK_TYPE, WirePad, avoidedCount, beadNeedsHelp, beadSpot,
+  BrakeLesson, CARD_STAGE, FlySchool, KcDots, NO_FRAME, NO_MORE, PET_SAVE_KEY, isWaitingFly, Ribbon, SCHOOL_KEY, SugarLesson, WIRE_BACK_TYPE, WirePad, avoidedCount, beadNeedsHelp, beadSpot,
   RIB, bluePassed, canStart, dangerPassed, groomNudge, hatchState, isExtraStage, medallions, stageLine, sugarSpot,
   type ExtraStage, type RibbonFrame, type SchoolApi, type SchoolCard, type SchoolMore, type Wire,
 } from './flySchool';
@@ -983,7 +983,7 @@ function cleanOrphanSaves(slots: SaveSlot[]) {
   try {
     const keep = new Set(slots.map(s => `neuro.save.${s.id}`));
     const drop: string[] = [];
-    for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k?.startsWith('neuro.save.') && k !== PET_SAVE_KEY && !keep.has(k)) drop.push(k); }
+    for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k?.startsWith('neuro.save.') && k !== PET_SAVE_KEY && !isWaitingFly(k) && !keep.has(k)) drop.push(k); }
     for (const k of drop) localStorage.removeItem(k);
   } catch { /* private mode */ }
 }

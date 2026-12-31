@@ -24,6 +24,7 @@ import { LabFrame, openLabPage } from './labFrame';
 import { ArcadeCard, ArcadeScreen } from './arcade';
 import { FlyPetDock } from './flypet';
 import { ShoreDock, ShorePage } from './shore';
+import { GlowHud } from './glowside';
 
 /** 🪰 Neuro Lab: a real fruit-fly brain (FlyWire connectome) to experiment with. It opens inside the game (labFrame.tsx). */
 function NeuroLabCard() {
@@ -512,7 +513,7 @@ function CallCard() {
 }
 export function answerCall(accept: boolean) { const c = ui.state.call; if (!c) return; ui.send({ t: 'callReply', id: c.id, accept }); ui.set({ call: null }); }
 
-function App() { return <><Lab /><LabFrame /><Library /><Rules /><Journal /><ClanPanel /><ToyScreen /><ProgressPanel /><News /><CallCard /><Intro /><Tutorial /><HintCard /><GrownUps /><DeleteMe /><FlyPetDock /><ShoreDock /><ShorePage /></>; }
+function App() { return <><Lab /><LabFrame /><Library /><Rules /><Journal /><ClanPanel /><ToyScreen /><ProgressPanel /><News /><CallCard /><Intro /><Tutorial /><HintCard /><GrownUps /><DeleteMe /><FlyPetDock /><GlowHud /><ShoreDock /><ShorePage /></>; }
 
 export function mountUI(root: HTMLElement) { render(<App />, root); }
 export const uiPanelOpen = () => ui.state.labOpen || ui.state.libraryOpen || ui.state.rulesOpen || ui.state.journalOpen || ui.state.clanOpen || !!ui.state.toyGame || ui.state.toyAlbum || ui.state.toyMenu || ui.state.progressOpen || ui.state.newsOpen || ui.state.grownupsOpen || ui.state.deleteOpen || ui.state.shoreOpen;
