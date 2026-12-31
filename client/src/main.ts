@@ -40,7 +40,7 @@ import { TOY_GAMES, TOY_HOME_PORTAL, TOY_PORTAL, TOY_STATIONS, onToy, ringStep }
 import { clanOfName, relOf, ui } from './ui/store';
 import { closeDelete, closeGrownUps } from './ui/grownups';
 import { INTRO, NEWS_VERSION, TUTORIAL, closeNews, nextTutorial } from './ui/guide';
-import { MODULE_BY_ID, MODULES, REINFORCE_ORE, repairCost } from '../../shared/buildings';
+import { MODULE_BY_ID, MODULES, REINFORCE_ORE, repairCost, type Placed } from '../../shared/buildings';
 import { canBuild, nodeForModule, TECH_BY_ID } from '../../shared/learning/tech';
 import { labOfTech } from '../../shared/learning/labs';
 import { nextToLearn } from '../../shared/learning/anywhere';
@@ -48,6 +48,7 @@ import { levelRules, rocketLevel } from '../../shared/levels';
 import { TECH } from '../../shared/learning/tech';
 import { isNight } from '../../shared/config';
 import { ARRIVED, pickObjective, type Pt } from '../../shared/objective';
+import { TAP_TEXT, TerrariumView } from './terrarium';
 import { buildingCard } from '../../shared/buildingInfo';
 import { ObjectiveView } from './objective';
 import { forgetLabFly, startNeuroBridge } from './neuroBridge';
@@ -89,6 +90,7 @@ addDeposits(engine.scene);
 const fx = new Fx(engine.scene);
 const coins = new CoinField(engine.scene);
 const base = new BaseView(engine.scene, fx, env);
+const worms = new TerrariumView(engine.scene); // 🪱 the worms inside the Worm Terrariums
 // 🌱 the ground sleeps until buildings wake it (docs/specs/living-land.md)
 const land = new LivingLand(engine.scene, world, env, () => base.allMods(), o => base.teamOf(o), o => base.teamOf(o) === base.teamOf(myName));
 land.onFirst = k => toast(k === 'air' ? '🫧 Your Oxygen Generator filters the dust. The sky is clearing!' : k === 'water' ? '💧 Your pump works. A pond is filling!' : '🌱 Wild plants wake up around your Greenhouse!', 'good');
@@ -996,12 +998,30 @@ function interact() { // the prompt in the frame loop checks the same things in 
   const gym = gymNear();
   if (gym) { net?.send({ t: 'gym', id: gym }); return; }
   if (flyHere()) { net?.send({ t: 'fly' }); return; }
+  const dish = dishHere();
+  if (dish) { tapGlass(dish); return; }
   const rf = base.reinforceNear(me.x, me.z);
   if (rf) { net?.send({ t: 'reinforce', id: rf.id }); return; }
   const tn = base.tuneNear(me.x, me.z);
   if (tn && !tn.tuned) { net?.send({ t: 'tune', id: tn.id }); return; }
   const n = nearestNpc(RANGE.crew - 0.5);
   if (n) { crewOpen = n; openPanel('crewp'); renderCrew(); }
+}
+/** 🪱 The dish E would tap: not next to a Gym or a ready ship, and not when a building to reinforce or tune is closer to me. */
+function dishHere(): number | null {
+  const id = base.terrariumNear(me.x, me.z);
+  if (!id || gymNear() || flyHere()) return null;
+  const edge = (p: Placed) => Math.hypot(p.x - me.x, p.z - me.z) - MODULE_BY_ID[p.type].radius;
+  const mine = edge(base.mods.get(id)!.p), rf = base.reinforceNear(me.x, me.z), tn = base.tuneNear(me.x, me.z);
+  return (rf && edge(rf.p) < mine) || (tn && !tn.tuned && edge(tn.p) < mine) ? null : id;
+}
+/** 🪱 Tap the glass of a Worm Terrarium: the worms back away, less and less with many taps (client only). */
+function tapGlass(id: number) {
+  const r = worms.tap(id, performance.now() / 1000);
+  if (!r) return;
+  sfx.tapGlass();
+  $('toasts').querySelectorAll('.tapglass').forEach(e => { e.remove(); }); // one line at a time, however fast the taps come
+  toast(TAP_TEXT[r.words], 'good'); $('toasts').lastElementChild!.classList.add('tapglass');
 }
 /** 🚀 Where E would fly me: from my team's Landing Pad (a ship has landed) to Nova, or from Nova's spaceport home. */
 function flyHere(): 'nova' | 'home' | null {
@@ -1231,6 +1251,7 @@ window.addEventListener('keydown', e => {
       if (e.code === 'Quote') base.sel = 16;
       if (e.code === 'Comma') base.sel = 17;
       if (e.code === 'Period') base.sel = 18;
+      if (e.code === 'Slash') { e.preventDefault(); base.sel = 19; }
       if (e.code === 'KeyR') base.rot = (base.rot + 1) % 4;
       showPalette();
       if (e.code === 'Backspace' || e.code === 'Delete') { const id = base.mineNear(myName); if (id) net?.send({ t: 'demolish', id }); else toast('Aim at one of your buildings to remove it.', 'bad'); }
@@ -1605,6 +1626,7 @@ function frame(ts?: number) {
     else if (!panelOpen() && you?.training) { prompt.textContent = `🏃 TRAINING… ${you.training} s — stay next to the Gym`; prompt.classList.remove('hidden'); }
     else if (!panelOpen() && gymNear()) { prompt.textContent = 'E — TRAIN AT THE GYM (15 s → run 15% faster for 10 min)'; prompt.classList.remove('hidden'); }
     else if (!panelOpen() && flyHere()) { prompt.textContent = flyHere() === 'home' ? 'E — 🚀 FLY HOME TO LEO PLANET' : `E — 🚀 FLY TO LIBI PLANET (${FLY_FUEL} ⛽ fuel)`; prompt.classList.remove('hidden'); }
+    else if (!panelOpen() && dishHere()) { prompt.textContent = 'E — 🪱 TAP THE GLASS'; prompt.classList.remove('hidden'); }
     else if (!panelOpen() && base.reinforceNear(me.x, me.z)) { const rf = base.reinforceNear(me.x, me.z)!; const lv = (rf.p.lvl ?? 1) + 1; prompt.textContent = `E — REINFORCE ${MODULE_BY_ID[rf.p.type].name.toUpperCase()} → LEVEL ${lv} (${REINFORCE_ORE[lv - 1]} ⛏️ ORE)`; prompt.classList.remove('hidden'); }
     else if (!panelOpen() && base.tuneNear(me.x, me.z)) { const tn = base.tuneNear(me.x, me.z)!; prompt.textContent = tn.tuned ? `⚙️ ${MODULE_BY_ID[tn.p.type].name.toUpperCase()} IS TUNED — ${TUNABLE[tn.p.type]!.what}` : `E — 🔧 TUNE ${MODULE_BY_ID[tn.p.type].name.toUpperCase()} with Lab knowledge (${TUNABLE[tn.p.type]!.what} for 30 min)`; prompt.classList.remove('hidden'); }
     else if (!panelOpen() && nearestNpc(RANGE.crew - 0.5)) { const n = npcs.get(nearestNpc(RANGE.crew - 0.5)!)!; prompt.textContent = `E — TALK TO ${n.snap[2].toUpperCase()} (${CREWS[n.snap[1]].name.toUpperCase()})`; prompt.classList.remove('hidden'); }
@@ -1628,6 +1650,7 @@ function frame(ts?: number) {
       if (ot) { W.ox = ot.x; W.oz = ot.z; }
     }
     base.update(t, dt, me.x, me.z, me.camYaw);
+    worms.update(dt, me.x, me.z, base.terrariums());
     if (base.deadlineAt && Math.floor(t) !== Math.floor(t - dt)) base.renderReady($('h-ready')); // ⏳ countdown once a second
     uiAcc += dt; if (uiAcc > 0.2) { uiAcc = 0; renderAbilities(); renderBuildingCard(); showPalette(); }
     moodAcc += dt;
@@ -1759,4 +1782,4 @@ function frame(ts?: number) {
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
-if (TEST_MODE) { (window as any).__leo = { THREE, me, engine, env, items, bots, remotes, npcs, fx, world, base, land, models, myAvatar, Avatar, objective, gameEvent, ePrompt, flyPets }; (window as any).__ui = ui; (window as any).__interior = () => interior; }
+if (TEST_MODE) { (window as any).__leo = { THREE, me, engine, env, items, bots, remotes, npcs, fx, world, base, land, models, myAvatar, Avatar, objective, gameEvent, ePrompt, flyPets, worms }; (window as any).__ui = ui; (window as any).__interior = () => interior; }

@@ -59,10 +59,10 @@ function sensible(t: Task) {
 }
 
 describe('🧠 How a Fly Learns — lesson', () => {
-  it('is a Lab topic and a free tech node of its own branch, with a perk and no building', () => {
+  it('is a Lab topic and a free tech node of its own branch, with a perk and the Worm Terrarium', () => {
     expect(TOPIC_BY_ID.neuro).toBe(NEURO_TOPIC);
     const n = TECH_BY_ID.neuro;
-    expect(n).toMatchObject({ title: 'How a Fly Learns', icon: '🧠', branch: 'neuro', topic: 'neuro', cost: 0, requires: [], unlocks: [] });
+    expect(n).toMatchObject({ title: 'How a Fly Learns', icon: '🧠', branch: 'neuro', topic: 'neuro', cost: 0, requires: [], unlocks: ['terrarium'] });
     expect(n.perk).toMatch(/Neuro Lab/);
     expect(neuroText('wormcase', { stars: 3, first: true, why: 'first', left: 5 })).toMatch(/Worm Lab.*\+3/);
     expect(TOPIC_NODE.neuro).toBe('neuro');
