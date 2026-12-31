@@ -378,6 +378,7 @@ export interface SchoolApi {
 export const PET_SAVE_KEY = 'neuro.save.pet';
 /** Fly School progress in this browser (stage ids, nonces, counters). Never a name. */
 export const SCHOOL_KEY = 'neuro.fly.school';
+const SCHOOL_KEYS = [PET_SAVE_KEY, SCHOOL_KEY];
 export interface KeyStore { getItem(k: string): string | null; setItem(k: string, v: string): void; removeItem(k: string): void }
 /** "Delete my player" in this browser, or a different player linked: forget the lab fly and its progress (S9). */
 export function forgetFlySchool(store: KeyStore | null = defaultStore()) {
@@ -385,13 +386,20 @@ export function forgetFlySchool(store: KeyStore | null = defaultStore()) {
 }
 /** Whose lessons the two keys above hold: the player who logged in last. The game's own key (next to its saved callsign), not the lab's. */
 export const OWNER_KEY = 'leo.flyOwner';
-/** A player logged in here: lessons of ANOTHER child of this browser must not go to this one. The server keeps every player's own lessons. */
+/** A player logged in here: lessons of ANOTHER child of this browser must not go to this one. 
+ *  Each child's trained fly and lessons wait here until they come back. */
 export function claimFlySchool(name: string, store: KeyStore | null = defaultStore()) {
   try {
     const was = store?.getItem(OWNER_KEY);
     if (was === name) return;
-    if (was) forgetFlySchool(store);
+    const mine = SCHOOL_KEYS.map(k => store?.getItem(`${k}.${name}`));
+    if (was) { // put the first child's fly away under their name (a full browser store: then only the server's copy of the lessons is left)
+      const old = SCHOOL_KEYS.map(k => store?.getItem(k));
+      forgetFlySchool(store);
+      try { SCHOOL_KEYS.forEach((k, i) => { if (old[i]) store?.setItem(`${k}.${was}`, old[i]!); }); } catch { /* full */ }
+    }
     store?.setItem(OWNER_KEY, name);
+    SCHOOL_KEYS.forEach((k, i) => { store?.removeItem(`${k}.${name}`); if (mine[i]) store?.setItem(k, mine[i]!); });
   } catch { /* private mode */ }
 }
 function defaultStore(): KeyStore | null { try { return typeof localStorage === 'undefined' ? null : localStorage; } catch { return null; } }

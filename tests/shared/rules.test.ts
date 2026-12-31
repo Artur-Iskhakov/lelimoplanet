@@ -95,14 +95,14 @@ describe('buildings', () => {
       for (let i = 0; i < n - 2; i++) ms.push({ ...mod(id++, 'habitat', id * 3, 10), powered: true });
       ms.push({ ...mod(id++, 'pad', 0, 50), powered: true });
       if (turret) ms.push({ ...mod(id++, 'turret', 5, 50), powered: true });
-      return readiness(ms, lv, ms).total;
+      return readiness(ms, lv, ms);
     };
-    expect(full(lv3, false)).toBe(95);
-    expect(full(lv3, true)).toBe(100);
+    expect(full(lv3, false)).toMatchObject({ total: 95, miss: 'turret' }); // the HUD names the missing thing
+    expect(full(lv3, true).total).toBe(100);
     // Lev's level 4 needs a School; level 5 needs 30 Oxygen Generators
     const lv4 = rocketLevel(4), lv5 = rocketLevel(5);
     expect([lv4.school, lv4.meteors, lv5.deadline > 0, rocketLevel(6).deadline]).toEqual([true, true, true, 0]);
-    expect(full(lv4, true)).toBe(95);
+    expect(full(lv4, true).total).toBe(95);
     expect(lv5.oxygenPoints).toBe(150);
     expect(readiness(ox(17), lv5, ox(17)).parts[0]).toBe(14);
     expect(readiness(ox(30), lv5, ox(30)).parts[0]).toBe(25);

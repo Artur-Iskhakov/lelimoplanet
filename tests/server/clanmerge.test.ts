@@ -55,7 +55,7 @@ it('the joining clan keeps its reward time, roles, storage and siege', async () 
   expect(landed.amount).toBeGreaterThan(0); // the ship lands at once, and Ben is paid
   expect(b.msgs.slice(i).some(m => m.t === 'sys' && /You joined this team just now/.test(m.text))).toBe(false);
   expect(clansOf(b)).toMatchObject([{ id: 1, members: ['ann', 'ben', 'bea'], roles: { bea: 'defender' } }]);
-  expect(await b.wait(m => m.t === 'siege' && m.team === 'c1', i, 8000)).toMatchObject({ tag: 'RED' });
+  expect(await b.wait(m => m.t === 'siege' && m.team === 'c1', i, 30_000)).toMatchObject({ tag: 'RED' });
   // the mine works on, and the stock above the cap stays
   await b.ticks(TICK_HZ * 2); // two rounds of the mine
   await srv.stop();

@@ -306,12 +306,13 @@ async function reconnect() {
   lost('Connection lost. Join again!');
 }
 
-/** 🔧 A tuning, call or gear task on the screen that the server has dropped (its buttons are dead): close it. True = there was one. */
+/** 🔧 A tuning, call or gear task on the screen that the server has dropped (its buttons are dead): close it. True = there was an unfinished one. */
 function closeFieldTask() {
   const tm = ui.state.task?.mode;
   if (!ui.state.labOpen || (tm !== 'tune' && tm !== 'call' && tm !== 'gear')) return false;
+  const r = ui.state.result, over = !!r && (r.ok || r.triesLeft === 0); // the answer was already in: nothing is lost
   closeLab(); ui.set({ taskOffer: null, stepHint: null });
-  return true;
+  return !over;
 }
 
 /** After a reconnect the server has a fresh player: not studying, no task, no Toy Moon round, standing at the landing spot.
@@ -1099,7 +1100,7 @@ function guideTick(dt: number) {
 function labDoor() {
   const domes = [...base.mods.values()].filter(e => e.p.type === 'habitat' && e.p.owner === myName).map(e => e.p);
   return labHere(me.x, me.z, domes, !!downedNearby(), () => { // the other things E does here (see interact)
-    const ids = [repairable()?.id, base.beaconNear(me.x, me.z, myName)?.id];
+    const rp = repairable(), ids = [rp && you && you.coins + you.vault >= repairCost(rp.p) ? rp.id : undefined, /* cannot pay: the repair does not hide the lab */ base.beaconNear(me.x, me.z, myName)?.id];
     if (!you?.training) { const tn = base.tuneNear(me.x, me.z); ids.push(gymNear() ?? undefined, base.reinforceNear(me.x, me.z)?.id, tn && !tn.tuned ? tn.id : undefined); }
     const out = ids.flatMap(id => { const e = id === undefined ? undefined : base.mods.get(id); return e ? [{ d: edgeDist(e.p, me.x, me.z) }] : []; });
     const rv = roverNearby(); if (rv) { const p = remotes.get(rv)!.av.root.position; out.push({ d: Math.hypot(p.x - me.x, p.z - me.z) - 1.2 }); }

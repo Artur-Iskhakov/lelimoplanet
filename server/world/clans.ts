@@ -112,7 +112,7 @@ function mergeClans(this: World, a: Clan, b: Clan) {
   const max = (k: 'libi' | 'lastLanding' | 'turboUntil' | 'sieges') => Math.max(ta[k] ?? 0, tb[k] ?? 0) || undefined;
   teams[ka] = { ...kept, landed: ta.landed || tb.landed, res: sum(ta.res, tb.res), libiRes: ta.libiRes || tb.libiRes ? sum(ta.libiRes, tb.libiRes) : undefined,
     libi: max('libi'), lastLanding: max('lastLanding'), turboUntil: max('turboUntil'), sieges: max('sieges') };
-  if (this.siege?.team === kb) { this.siege.team = ka; this.siege.tag = a.tag; for (const s of this.siege.bots) if (s.siege) s.siege.team = ka; } // ☠️ a siege of the joining clan goes on for the new one
+  if (this.siege?.team === kb) { if (ta.sieges) this.siege.practice = false; this.siege.team = ka; this.siege.tag = a.tag; for (const s of this.siege.bots) if (s.siege) s.siege.team = ka; } // ☠️ a siege of the joining clan goes on for the new one
   b.members = [];
   this.save.data.clans = this.clans().filter(x => x.id !== b.id);
   const rels = this.save.data.rels ?? {};

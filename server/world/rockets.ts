@@ -78,7 +78,7 @@ function updateTeams(this: World, announce: boolean) {
     const res = (st.res ??= { ore: 0, ice: 0, fuel: 0 });
     const r = readiness(g.day, lv, lv.night ? g.night : undefined, res.fuel);
     const libi = libiStage(g.day.filter(m => onNova(m.x) && !isBroken(m)).map(m => m.type));
-    const view: ReadyView = { parts: r.parts, total: r.total, stage: r.stage, landed: st.landed, level: lv.n, broken: g.day.filter(isBroken).length, deadline: st.deadline !== undefined ? Math.ceil(st.deadline) : undefined, res: { ...res },
+    const view: ReadyView = { parts: r.parts, total: r.total, stage: r.stage, landed: st.landed, level: lv.n, miss: r.miss, broken: g.day.filter(isBroken).length, deadline: st.deadline !== undefined ? Math.ceil(st.deadline) : undefined, res: { ...res },
       libiRes: st.libiRes ? { ...st.libiRes } : undefined, libi: libi || undefined };
     const had = this.readyByTeam.get(k), old = had ?? zero();
     this.readyByTeam.set(k, view);
@@ -86,7 +86,7 @@ function updateTeams(this: World, announce: boolean) {
     if (!had !== !this.readyByTeam.has(k) || old.total !== view.total || old.level !== view.level || old.libi !== view.libi) raceChanged = true;
     if (!announce) continue;
     const resChanged = JSON.stringify(old.res) !== JSON.stringify(view.res) || JSON.stringify(old.libiRes) !== JSON.stringify(view.libiRes) || old.libi !== view.libi;
-    if (old.total !== view.total || old.level !== view.level || old.landed !== view.landed || old.broken !== view.broken || resChanged) for (const p of this.teamPlayers(k)) this.send(p, { t: 'ready', r: view });
+    if (old.total !== view.total || old.level !== view.level || old.landed !== view.landed || old.broken !== view.broken || old.miss !== view.miss || resChanged) for (const p of this.teamPlayers(k)) this.send(p, { t: 'ready', r: view });
     if (old.level === view.level) for (let i = 0; i < 4; i++) if (old.parts[i] < 25 && r.parts[i] >= 25) {
       this.tellTeam(k, `🌍 Your base: stage ${STAGES[i].icon} ${STAGES[i].name.toUpperCase()} complete! (${r.total}%)`);
       for (const p of this.teamPlayers(k)) { this.event(p, 'stage_done'); this.sendYou(p); }

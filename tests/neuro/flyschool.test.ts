@@ -368,6 +368,8 @@ describe('Fly School in this browser + the game tab (FC-01, FC-04, S8, S9)', () 
     for (let i = 0; i < 8; i++) { ben.pong(); ben.deliver(); ben.wait(5000); }
     expect(ben.S.stages).toEqual([...FLY_CORE, 'danger', 'groom']);
     claimFlySchool('ann', store);
+    expect(store.getItem(PET_SAVE_KEY)).toBe('ann'); // her trained fly is back, and nobody else's copy stays under her name
+    expect(store.m.has(`${PET_SAVE_KEY}.ann`)).toBe(false);
     const back = rig(store); Object.assign(back.S, ann.S); back.pong();
     expect(back.school.view.stages).toEqual([...FLY_CORE]);
   });
