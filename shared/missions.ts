@@ -29,7 +29,7 @@ export interface PartDef { goal: string; event: MissionEvent; count: number; /**
 export interface MissionDef extends PartDef { id: string; title: string; radio: string; reward: number; diamond?: boolean; steps?: PartDef[]; ways?: PartDef[] }
 
 /** Saved progress: mission number, progress of the current part, step number (steps), progress of each way (ways). */
-export interface MissionProgress { i: number; p: number; s?: number; w?: number[]; /** bonus missions: the one the player chose in the journal (a REPEATABLE index) */ pick?: number }
+export interface MissionProgress { i: number; p: number; s?: number; w?: number[]; /** bonus missions: the one the player chose in the journal (a REPEATABLE index) */ pick?: number; /** 🌿 coins picked up on the peaceful way through a fight mission */ q?: number }
 
 export const STORY: MissionDef[] = [
   { id: 'm1',  title: 'Welcome, Scout!',     radio: 'Scout, this is Home Planet HQ. You landed safely! First, test the local money.', goal: 'Collect 10 Levi Coins', event: 'coin', count: 10, reward: 10 },
@@ -172,6 +172,16 @@ export function advance(m: MissionDef, prog: MissionProgress, ev: MissionEvent, 
   return { changed: prog.p !== before, done: prog.p >= m.count };
 }
 
+/** Missions a 🌿 peaceful player cannot do as written: they need a zap, a freeze or a Super. */
+export const needsZap = (ev: MissionEvent) => ev.startsWith('kill_') || ev === 'boss' || ev === 'super' || ev === 'freeze';
+/** 🌿 The peaceful way: every part that counts now needs zapping, so a peaceful player collects coins instead
+ *  (as many as the reward, 15 to 40). null = the mission can be done as it is. */
+export function peaceWay(m: MissionDef, prog: MissionProgress): { goal: string; count: number } | null {
+  if (!activeParts(m, prog).every(q => needsZap(q.event))) return null;
+  const count = Math.max(15, Math.min(40, m.reward));
+  return { goal: `Peaceful way: collect ${count} Levi Coins`, count };
+}
+
 /** What the HUD and the journal show about each part of the current mission. */
 export interface PartView { goal: string; prog: number; count: number; unit?: string; /** steps: finished / current / later */ at?: 'done' | 'now' | 'later' }
 export function partsView(m: MissionDef, prog: MissionProgress): { kind: 'one' | 'steps' | 'ways'; parts: PartView[] } {
@@ -184,11 +194,12 @@ export function partsView(m: MissionDef, prog: MissionProgress): { kind: 'one' |
 }
 
 /** The current mission as the client sees it (HUD, journal, 🎯 marker). */
-export function missionView(prog: MissionProgress, biomes: number[]): import('./protocol').MissionView {
-  const m = currentMission(prog), { kind, parts } = partsView(m, prog);
+export function missionView(prog: MissionProgress, biomes: number[], peace = false): import('./protocol').MissionView {
+  const m = currentMission(prog), { kind, parts } = partsView(m, prog), calm = peace ? peaceWay(m, prog) : null;
   // the part to show on the HUD: the current step; for ways the one that is furthest along (the first if none started)
   const k = kind === 'steps' ? Math.min(prog.s ?? 0, parts.length - 1) : kind === 'ways' ? parts.reduce((b, q, j) => (q.prog / q.count > parts[b].prog / parts[b].count ? j : b), 0) : 0;
   const now = parts[k], ev = (m.steps?.[k] ?? m.ways?.[k] ?? m).event;
+  if (calm) return { ...missionView(prog, biomes), goal: calm.goal, prog: prog.q ?? 0, count: calm.count, unit: undefined, ev: 'coin', kind: undefined, parts: undefined };
   return { n: prog.i + 1, story: STORY.length, title: m.title, goal: kind === 'ways' ? m.goal : now.goal, prog: now.prog, count: now.count, unit: now.unit, reward: m.reward, diamond: m.diamond,
     ev, seen: ev === 'biome_new' ? biomes : undefined, kind: kind === 'one' ? undefined : kind, parts: kind === 'one' ? undefined : parts,
     choices: bonusChoices(prog.i).map(k => { const c = missionAt(prog.i, k); return { title: c.title, goal: c.goal, reward: c.reward, now: c.title === m.title }; }) };

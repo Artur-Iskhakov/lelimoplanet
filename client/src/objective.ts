@@ -2,7 +2,7 @@
 // (clamped to the screen edge with an arrow when the target is off-screen) and a label pill.
 import * as THREE from 'three';
 import { heightAt } from '../../shared/terrain';
-import { ARRIVED, type Target } from '../../shared/objective';
+import { ARRIVED, pillText, type Target } from '../../shared/objective';
 
 /** the map and the mission cards take this much of the right side: an off-screen marker stops before them */
 const HUD_R = 330;
@@ -74,7 +74,7 @@ export class ObjectiveView {
     this.ring.scale.setScalar(1 + ((time * 0.8) % 1) * 1.5);
     const dist = d < 1000 ? `${Math.round(d)} m` : `${(d / 1000).toFixed(1)} km`;
     (this.marker.querySelector('.d') as HTMLElement).textContent = dist;
-    this.pill.innerHTML = `<span class="ic">${t.icon}</span> ${t.label} <b>${dist}</b>`;
+    this.pill.innerHTML = `<span class="ic">${t.icon}</span> ${pillText(t)} <b>${dist}</b>`;
     // screen marker
     const W = window.innerWidth, H = window.innerHeight, M = 46, MB = 120; // MB: keep clear of the ability bar
     this.v.set(t.x, gy + 3, t.z).project(this.camera);

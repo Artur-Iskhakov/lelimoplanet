@@ -74,13 +74,21 @@ describe('world', () => {
     const c = await Client.open(srv.port);
     await c.join('Zapper');
     const snap = await c.next('snap');
-    const bot = snap.b.filter((b: number[]) => b[8] === 1 && b[1] === 0).sort((a: number[], b: number[]) => Math.hypot(a[2] - c.pos.x, a[4] - c.pos.z) - Math.hypot(b[2] - c.pos.x, b[4] - c.pos.z))[0];
-    expect(bot).toBeTruthy();
+    // Far monsters send a position only in every second snapshot (`k` = "still there, no news"), so keep the last one we saw.
+    const gloops = new Map<number, number[]>();
+    const see = (m: { b: number[][]; k?: number[] }) => {
+      const here = new Set([...m.b.map(b => b[0]), ...(m.k ?? [])]);
+      for (const id of gloops.keys()) if (!here.has(id)) gloops.delete(id);
+      for (const b of m.b) if (b[1] === 0) { if (b[8] === 1) gloops.set(b[0], b); else gloops.delete(b[0]); }
+    };
+    const dist = (b: number[]) => Math.hypot(b[2] - c.pos.x, b[4] - c.pos.z);
+    see(snap);
+    expect(gloops.size).toBeGreaterThan(0);
     let hit = false;
     for (let i = 0; i < 30 && !hit; i++) {
-      const s = await c.next('snap');
-      const b = s.b.find((x: number[]) => x[0] === bot[0]); if (!b?.[8]) break;
-      const d = Math.hypot(b[2] - c.pos.x, b[4] - c.pos.z);
+      see(await c.next('snap'));
+      const b = [...gloops.values()].sort((p, q) => dist(p) - dist(q))[0]; if (!b) continue;
+      const d = dist(b);
       if (d > 8) { await c.walkTo(b[2] - (b[2] - c.pos.x) / d * 6, b[4] - (b[4] - c.pos.z) / d * 6, 0.6, 50, 20); continue; }
       const z = await c.act(() => c.send({ t: 'zap', yaw: Math.atan2(b[2] - c.pos.x, b[4] - c.pos.z) }), m => m.t === 'zap' && m.id === c.welcome.id);
       hit = z.hit; await sleep(500);

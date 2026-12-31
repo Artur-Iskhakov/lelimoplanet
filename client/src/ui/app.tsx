@@ -266,7 +266,7 @@ function NodeScreen({ id }: { id: string }) {
       {topic ? <Lesson topic={topic} level={Math.max(0, L.level) as Level} /> : (
         <p class="say">This research mixes tasks from {n.requires.map(r => TECH_BY_ID[r].title).join(', ')}. Show that you can use them together!</p>
       )}
-      <div class="actions">{action}</div>
+      <div class={`actions${topic && st === 'open' ? ' flow' : ''}`}>{action}</div>{/* a new topic: the button comes after the lesson and never lies on its slider or "next" */}
       {topic && <MkBox topic={topic.id} />}
     </div>
   );

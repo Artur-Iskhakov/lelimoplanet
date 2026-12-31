@@ -1,5 +1,6 @@
+import { STORY } from '../../shared/missions';
 import { describe, expect, it } from 'vitest';
-import { SIEGE_NEAR, arrowAngle, pickObjective } from '../../shared/objective';
+import { SIEGE_NEAR, arrowAngle, pickObjective, COLONY_EVENTS, missionTip, pillText } from '../../shared/objective';
 import { LAB_DOOR, SHOP_POS, VOLCANO } from '../../shared/config';
 import { BotKind } from '../../shared/protocol';
 import { ICE } from '../../shared/config';
@@ -110,6 +111,18 @@ describe("🔭 Molly's challenge (explore goals)", () => {
     expect(pickObjective({ me, planet: 0, bag, siege: { x: 80, z: 0 } })?.kind).toBe('siege');
     expect(pickObjective({ me, planet: 0, ev: 'study', bag: null })?.kind).toBe('lab');
   });
+  it('👜 a bag far away gives the marker back to the mission after a while', () => {
+    const far = { x: me.x + 90, z: me.z, value: 5 };
+    expect(pickObjective({ me, planet: 0, ev: 'study', bag: { ...far, fresh: true } })?.kind).toBe('bag');
+    expect(pickObjective({ me, planet: 0, ev: 'study', bag: far })?.kind).toBe('lab');
+    expect(pickObjective({ me, planet: 0, ev: 'study', bag: { ...far, x: me.x + 20 } })?.kind).toBe('bag');
+  });
+  it('the first fight points a new scout to a Gloop, never to a nearer Rocko', () => {
+    const bots = [{ x: me.x + 5, z: me.z, kind: BotKind.Rocko }, { x: me.x + 40, z: me.z, kind: BotKind.Gloop }];
+    expect(pickObjective({ me, planet: 0, ev: 'kill_any', newScout: true, bots })).toMatchObject({ x: me.x + 40, label: 'Gloop' });
+    expect(pickObjective({ me, planet: 0, ev: 'kill_any', newScout: true, bots: bots.slice(0, 1) })).toBeNull();
+    expect(pickObjective({ me, planet: 0, ev: 'kill_any', bots })).toMatchObject({ x: me.x + 5, label: 'Bot' });
+  });
   it('the boss never takes the marker from a new scout, unless the mission is about the boss', () => {
     const boss = { x: 90, z: 9 };
     expect(pickObjective({ me, planet: 0, ev: 'coin', newScout: true, boss, coins: [{ x: 5, z: 5 }] })?.kind).toBe('coin');
@@ -128,5 +141,23 @@ describe("🔭 Molly's challenge (explore goals)", () => {
     expect(pickObjective({ me: { x: 59, z: 0 }, planet: 0, siege, bots })).toMatchObject({ kind: 'siege', x: 100, z: 0, label: 'Defend the base!' });
     expect(pickObjective({ me: { x: 70, z: 0 }, planet: 0, siege, bots: [bots[2]] })).toMatchObject({ x: 100, z: 0 });
     expect(SIEGE_NEAR).toBe(40);
+  });
+});
+
+describe('what to do next, in words', () => {
+  it('the line on top is a sentence', () => {
+    expect(pillText({ kind: 'shop', label: 'Levi Shop' })).toBe('Go to: Levi Shop');
+    expect(pillText({ kind: 'bag', label: 'Your coins (17)' })).toBe('Get back: Your coins (17)');
+    expect(pillText({ kind: 'siege', label: 'Defend the base!' })).toBe('Defend the base!');
+  });
+  it('a mission without a marker has a tip, and a door has its key', () => {
+    for (const ev of ['chest', 'meteor', 'survive_night', 'super', 'build_solar', 'stage_done', 'kill_zip']) expect(missionTip(ev, false), ev).not.toBe('');
+    expect(missionTip('buy', true)).toContain('Press E');
+    expect(missionTip('chest', true)).toBe('');
+  });
+  it('every story mission that can be without a marker has a tip', () => {
+    const always = new Set(['coin', 'summit', 'biome_new', 'gift', 'befriend', 'volcano_rim', 'buy', 'deposit', 'upgrade', 'study', 'research']); // a marker always points somewhere
+    for (const m of STORY) for (const p of [m, ...(m.steps ?? []), ...(m.ways ?? [])]) if (!always.has(p.event)) expect(missionTip(p.event, false), `${m.id} ${p.event}`).not.toBe('');
+    expect(COLONY_EVENTS.has('stage_done')).toBe(true);
   });
 });

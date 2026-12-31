@@ -36,6 +36,15 @@ const TX = {
   ru: { why: 'Почему так?', close: 'Закрыть', grown: 'Для взрослых', source: 'Источник', simp: 'Упрощено', out: '↗ уводит из Leo Planet', loading: '…' },
 };
 
+/** The registry also keeps notes for the authors (review dates, translation checks, file names). They always come after
+ *  the science, so the card shows the text up to the first such sentence. */
+const NOTE = /DECISIONS|\b[Dd]ecided 20|\bRU\b|[Ss]cience-gate|[Ss]cheduled|\bfix\b|§|VS-\d|\bU\d+\b|\bE\d\b|\.(ts|md)\b|CREDITS|LESSON\[|NEURO_LABEL|i18n|[Dd]rafted|strings?:|Text fix|Needs a human|\bOpen:|to be added|for kids/;
+export function publicNote(s: string | null): string {
+  const out: string[] = [];
+  for (const x of (s ?? '').split(/(?<=[.!?])\s+(?=[A-ZА-Я0-9'"«])/)) { if (NOTE.test(x)) break; out.push(x); }
+  return out.join(' ');
+}
+
 let registry: Promise<Map<string, Entry>> | null = null;
 const loadRegistry = () => registry ??= import('../../science/claims.json').then(m => new Map((m.default as Entry[]).map(e => [e.id, e])));
 
@@ -105,7 +114,7 @@ function WhyHost() {
         {entries.map(e => (
           <div key={e.id}>
             <p>{e.claim}</p>
-            {e.simplification && <p><b>{t.simp}:</b> {e.simplification}</p>}
+            {publicNote(e.simplification) && <p><b>{t.simp}:</b> {publicNote(e.simplification)}</p>}
             <p><b>{t.source}:</b> {e.source_title}{' '}
               {w.links && e.source_url && /^https:\/\//.test(e.source_url)
                 && <a href={e.source_url} target="_blank" rel="noopener noreferrer">{t.out}</a>}

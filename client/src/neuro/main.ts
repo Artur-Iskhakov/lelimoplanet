@@ -19,6 +19,7 @@ import { optoPolicy as simOptoPolicy, optoPolicyReason } from './sim';
 import { initAudio, sfx } from '../audio';
 import { stopVoice, voice } from '../ui/voice';
 import { isCalm, isMuted, onCalmChange, setCalm, setMuted } from '../calm';
+import { EASY_LINES, VIEW_KEY, initialEasy, verdict } from './easy';
 import { LINES, LITTLE_CARDS, LITTLE_PONG_MS, LITTLE_WINDOW_MS, STILL_LOADING_MS, choiceOf, filledCount, isLittlePath, lineForNarration, nudgeFor, resultLine, smellName, type LineId } from './little';
 import {
   BrakeLesson, CARD_STAGE, FlySchool, KcDots, NO_FRAME, NO_MORE, PET_SAVE_KEY, isWaitingFly, Ribbon, SCHOOL_KEY, SugarLesson, WIRE_BACK_TYPE, WirePad, avoidedCount, beadNeedsHelp, beadSpot,
@@ -196,7 +197,7 @@ function start(port: BrainPort, neurons: NeuronTable, mb: MBData, hook: (h: Hook
 
   // ---- state shared with the UI
   const S: LabState = {
-    lang, mock: MOCK, exp: null, coach: true, calm: isCalm(), muted: isMuted(), running: true, speed: 1, manual: { pam: 0, ppl1: 0 }, reinforce: { pam: 0, ppl1: 0 },
+    easy: initialEasy(qs.get('view')), lang, mock: MOCK, exp: null, coach: true, calm: isCalm(), muted: isMuted(), running: true, speed: 1, manual: { pam: 0, ppl1: 0 }, reinforce: { pam: 0, ppl1: 0 },
     captions: [], selected: -1, selRate: 0, simTime: 0, spikeRate: 0, brainSpeed: 0, fps: 60, quality,
     apl: true, learnRate: 1, forget: 0.02, opto: [], saves: [], tool: 'look', cam: 'chase', drawer: false, credits: false,
     goalMenu: false, tellMsg: '', tellBusy: false, aiHelper: false, hl: null, kcActive: 0, sparseness: 0, valence: 0, smell: null, flyState: 'resting', now: null,
@@ -228,13 +229,14 @@ function start(port: BrainPort, neurons: NeuronTable, mb: MBData, hook: (h: Hook
     const v = { ...vars };
     for (const k of ['odor', 'control', 'chosen']) if (typeof v[k] === 'string' && isOdorId(v[k])) { const o = odorById(v[k] as string)!; v[k] = `${o.emoji} ${o.name[lang]}`; }
     if (typeof v.pi === 'number') v.pi = (v.pi >= 0 ? '+' : '') + v.pi.toFixed(2);
-    const s = NARR[lang][key] ?? (lang === 'en' ? NARRATION_EN[key] : undefined) ?? NARR.en[key] ?? NARRATION_EN[key] ?? key;
+    if (key === 'result.pi') v.verdict = verdict(lang, !!v.good);
+    const s = (S.easy ? EASY_LINES[lang][key] : undefined) ?? NARR[lang][key] ?? (lang === 'en' ? NARRATION_EN[key] : undefined) ?? NARR.en[key] ?? NARRATION_EN[key] ?? key;
     return fill(s, v);
   };
   const statusFmt = (key: string, vars: Record<string, string | number>) => {
     const v = { ...vars };
     for (const k of ['odor', 'control']) if (typeof v[k] === 'string' && isOdorId(v[k])) { const o = odorById(v[k] as string)!; v[k] = `${o.emoji} ${o.name[lang]}`; }
-    return fill((lang === 'ru' ? STATUS_RU[key] : undefined) ?? STATUS_EN[key] ?? key, v);
+    return fill((S.easy ? EASY_LINES[lang][key] : undefined) ?? (lang === 'ru' ? STATUS_RU[key] : undefined) ?? STATUS_EN[key] ?? key, v);
   };
   const kindOf = (key: string): Caption['kind'] => key.includes('punish') ? 'punish' : key.startsWith('coach') || key.includes('reward') ? 'reward' : key.includes('escape') || key.includes('groom') ? 'reflex' : key.startsWith('mem') || key.includes('memory') ? 'memory' : 'info';
 
@@ -765,6 +767,12 @@ function start(port: BrainPort, neurons: NeuronTable, mb: MBData, hook: (h: Hook
     setCoach(on) { runner.setCoach(on); S.coach = on; notify(); },
     setRunning(on) { S.running = on; port.postMessage({ t: 'control', running: on }); notify(); },
     setSpeed(x) { S.speed = x; port.postMessage({ t: 'control', speed: x }); notify(); },
+    setEasy(on) {
+      try { localStorage.setItem(VIEW_KEY, on ? 'easy' : 'full'); } catch { /* private mode */ }
+      Object.assign(S, { easy: on, goalMenu: false, drawer: false, selected: -1 });
+      if (on) { api.setRunning(true); api.setSpeed(1); } // a paused or slow lab: the easy view has no buttons for that
+      document.body.classList.toggle('easy', on); notify();
+    },
     setLang(l) {
       lang = l; S.lang = l; document.documentElement.lang = l;
       try { localStorage.setItem('neuro.lang', l); } catch { /* private mode */ }
@@ -849,6 +857,7 @@ function start(port: BrainPort, neurons: NeuronTable, mb: MBData, hook: (h: Hook
   };
   brain.onPick = i => api.select(i);
   onCalmChange(() => { S.calm = isCalm(); S.muted = isMuted(); brain.setCalm(S.calm); notify(); });
+  document.body.classList.toggle('easy', S.easy);
   mountUI(S, api, statusFmt);
   link.start();
   syncLittle(); // `?path=little`, or the game tab's profile (U9)

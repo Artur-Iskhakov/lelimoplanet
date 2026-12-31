@@ -44,8 +44,8 @@ test('first visit: login, story, first coins, tutorial by keyboard, task cards',
     await expect.poll(() => state('intro')).toBe(-1);
     await expect.poll(() => state('tutorial'), { timeout: 20_000 }).toBe(0);
 
-    // one goal: the mission card, no colony plan and no team quest yet; the marker shows the nearest coin
-    await expect(page.locator('#h-mission')).toBeVisible();
+    // one goal: the tutorial card; the mission waits for it, no colony plan and no team quest yet; the marker shows the nearest coin
+    await expect(page.locator('#h-mission')).toBeHidden();
     await expect(page.locator('#h-ready')).toBeHidden(); await expect(page.locator('#h-team')).toBeHidden();
     await expect(page.locator('.objpill')).toContainText('Levi Coin', { timeout: 20_000 });
     // walking straight on finds the first coins
@@ -53,12 +53,16 @@ test('first visit: login, story, first coins, tutorial by keyboard, task cards',
     await page.waitForFunction(() => +document.getElementById('h-coins')!.textContent! >= 1, null, { polling: 200, timeout: 60_000 });
     await page.keyboard.up('KeyW');
 
+    await expect(page.locator('#tutorial')).toBeVisible({ timeout: 30_000 }); // it waits for the wide first view and for the HQ radio
+    await expect(page.locator('#h-mission')).toBeHidden();
+
     // the shop and Institute steps can be passed with Enter, and Enter does not open the chat
     await ui({ tutorial: 3 });
     await expect(page.locator('.objpill')).toContainText('Levi Shop', { timeout: 20_000 });
     await page.keyboard.press('Enter'); await expect.poll(() => state('tutorial')).toBe(4);
     await expect(page.locator('#say')).toBeHidden();
     await page.keyboard.press('Enter'); await page.keyboard.press('Enter'); await expect.poll(() => state('tutorial')).toBe(-1);
+    await expect(page.locator('#h-mission')).toBeVisible();
     await page.keyboard.press('Enter'); await expect(page.locator('#say')).toBeVisible(); // after the tutorial Enter is the chat again
     await page.keyboard.press('Escape');
 

@@ -24,7 +24,7 @@ export interface ObjInput {
   /** the base under siege */
   siege?: Pt | null;
   /** 👜 my lost coin bag (YouState.bag) on the planet I am on */
-  bag?: (Pt & { value: number }) | null;
+  bag?: (Pt & { value: number; /** dropped a moment ago */ fresh?: boolean }) | null;
   /** a new scout (shared/missions isNewScout): the boss takes the marker only when the mission is about the boss */
   newScout?: boolean;
   /** 🌿 Peaceful mode: no fights to point at (siege, raid, boss, monsters) */
@@ -46,10 +46,51 @@ export interface ObjInput {
   shore?: Pt | null;
 }
 
+/** What to do there, in one or two words, so the line on top is a sentence: "Go to: Levi Shop". Labels that are a sentence already get none. */
+const VERB: Partial<Record<TargetKind, string>> = {
+  shop: 'Go to', lab: 'Go to', volcano: 'Go to', ice: 'Go to', camp: 'Go to', peak: 'Climb', biome: 'Go to', shore: 'New! Go to',
+  chest: 'Open', crystal: 'Take', coin: 'Take', bag: 'Get back', meteor: 'Go to', bot: 'Zap', player: 'Meet', boss: 'Fight',
+};
+export const pillText = (t: Pick<Target, 'kind' | 'label'>) => VERB[t.kind] ? `${VERB[t.kind]}: ${t.label}` : t.label;
+
+/** The mission card says this while there is nothing to point at (no marker): how to go on, in simple words. */
+const TIPS: Record<string, string> = {
+  chest: 'No chest near you. Walk to a new place.',
+  crystal: 'No crystal near you. Walk to a new place.',
+  meteor: 'Wait a little. A meteor falls every few minutes.',
+  boss: 'Wait for the giant meteor. Play on until it comes.',
+  survive_night: 'Stay near the plaza or your base until the sun comes up.',
+  kill_shadow: 'They come out at night. Wait for the dark.',
+  super: 'Zap monsters to fill the SUPER bar. Then press 1.',
+  build_solar: 'Leave the plaza. Press C, pick the Solar Panel, click.',
+  build_oxygen: 'Stand near your Solar Panel. Press C, pick the Oxygen Generator, click.',
+  build_any: 'Press C, pick a building, click.',
+  panel_load: 'Press C: the ⚡ line shows how many watts are left.',
+  night_machines: 'Press C and build a Battery near your Solar Panel.',
+  night_watts: 'Press C and build a Battery near your Solar Panel.',
+  stage_done: 'The 🚀 card above shows what to build next.',
+  highfive: 'Find a scout or a friendly crew. Stand close and press V.',
+  tune: 'Stand next to your machine and press E.',
+  magma_crystal: 'All taken here. New ones grow soon.', ice_crystal: 'All taken here. New ones grow soon.',
+};
+/** `near`: I stand at the marked shop or Institute, so the marker is gone. */
+export function missionTip(ev: string, near: boolean): string {
+  if (near) return DOOR_TIPS[ev] ?? '';
+  return TIPS[ev] ?? (ev.startsWith('kill_') ? 'None near you now. Walk around, they come back.' : '');
+}
+const DOOR_TIPS: Record<string, string> = {
+  deposit: 'Press E and open the Vault.', buy: 'Press E to open the shop.', upgrade: 'Press E.',
+  study: 'Press E to go in.', research: 'Press E to go in. Pick a lab and a topic.', solve: 'Press E to go in.', review: 'Press E to go in.',
+};
+/** Missions about the colony: only then the 🚀 card is open; otherwise it is one line with the bar. */
+export const COLONY_EVENTS: ReadonlySet<string> = new Set(['build_solar', 'build_oxygen', 'build_any', 'stage_done', 'panel_load', 'night_machines', 'night_watts', 'perfect_greenhouse']);
+
 /** Closer than this = "you are there", the marker hides. */
 export const ARRIVED = 6;
 /** Mission things (chests, bots) further than this are not worth a marker. */
 const FAR = 160;
+/** My lost coin bag: nearer than this the marker shows it at any time, farther away only for the first BAG_FRESH seconds. */
+export const BAG_NEAR = 40, BAG_FRESH = 90;
 /** In a siege: this close to the base the marker shows the nearest siege monster, farther away it shows the base. */
 export const SIEGE_NEAR = 40;
 const SIEGE_KIND = (k: number) => k === BotKind.Mite || k === BotKind.Brute || k === BotKind.Queen;
@@ -79,7 +120,8 @@ export function pickObjective(o: ObjInput): Target | null {
   }
   if (o.alarm) return { ...o.alarm, label: 'Base under attack', icon: '🚨', kind: 'alarm', color: 0xff2a4a };
   if (o.ship) return { x: o.ship.x, z: o.ship.z, label: 'Your ship is landing!', icon: '🚀', kind: 'ship', color: 0xffd23a };
-  if (o.bag) return { x: o.bag.x, z: o.bag.z, label: `Your coins (${o.bag.value})`, icon: '👜', kind: 'bag', color: 0xffd23a };
+  // 👜 right after the knock-out, or when I walk past it: otherwise the mission keeps the marker (the bag stays on the map)
+  if (o.bag && (o.bag.fresh || Math.hypot(o.bag.x - o.me.x, o.bag.z - o.me.z) < BAG_NEAR)) return { x: o.bag.x, z: o.bag.z, label: `Your coins (${o.bag.value})`, icon: '👜', kind: 'bag', color: 0xffd23a };
   if (o.planet !== 0) return null;
   // the boss is for players who are ready for it: a new scout and the shop / lab step of the tutorial keep their own goal
   if (o.boss && !o.guide && (!o.newScout || o.ev === 'boss')) return { ...o.boss, label: 'Meteor Overlord', icon: '☄️', kind: 'boss', color: 0xff2a10 };
@@ -122,8 +164,8 @@ function missionTarget(o: ObjInput, ev: string): Target | null {
     case 'chest': { const c = nearest(o.me, o.chests, FAR); return c ? { x: c.x, z: c.z, label: 'Treasure chest', icon: '🧰', kind: 'chest', color: gold } : null; }
     case 'crystal': { const c = nearest(o.me, o.crystals, FAR); return c ? { x: c.x, z: c.z, label: 'Star Crystal', icon: '💎', kind: 'crystal', color: 0xff5fd8 } : null; }
     case 'kill_any': case 'kill_zip': case 'kill_rocko': {
-      const b = nearest(o.me, o.bots, FAR, p => KILL[ev](p.kind));
-      return b ? { x: b.x, z: b.z, label: ev === 'kill_zip' ? 'Zipbot' : ev === 'kill_rocko' ? 'Rocko' : 'Bot', icon: '👾', kind: 'bot', color: 0xff4f6a } : null;
+      const b = nearest(o.me, o.bots, FAR, p => (o.newScout && ev === 'kill_any' ? p.kind === BotKind.Gloop : KILL[ev](p.kind))); // a first fight: a slow Gloop, never a stone Rocko
+      return b ? { x: b.x, z: b.z, label: ev === 'kill_zip' ? 'Zipbot' : ev === 'kill_rocko' ? 'Rocko' : b.kind === BotKind.Gloop ? 'Gloop' : 'Bot', icon: '👾', kind: 'bot', color: 0xff4f6a } : null;
     }
     case 'gift': case 'befriend': { const c = nearest(o.me, o.camps); return c ? { x: c.x, z: c.z, label: 'Crew camp', icon: '⛺', kind: 'camp', color: 0x5cff9d } : null; }
     case 'highfive': { const p = nearest(o.me, o.players, FAR); return p ? { x: p.x, z: p.z, label: 'A friend', icon: '✋', kind: 'player', color: 0xffffff } : null; }

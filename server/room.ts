@@ -199,7 +199,7 @@ export class World {
       life: p.life, lifeUntil: Math.max(0, p.lifeUntil - t), battle: p.battle, peace: !!p.profile.peace, bag: this.bagOf(p),
       cd: { freeze: Math.max(0, p.cdFreeze - t), cloak: Math.max(0, p.cdCloak - t), teleport: Math.max(0, p.cdTeleport - t) },
       cloakLeft: Math.max(0, p.cloakUntil - t),
-      mission: missionView(p.profile.mission, p.profile.biomes),
+      mission: missionView(p.profile.mission, p.profile.biomes, p.profile.peace),
       friends: p.profile.friends,
       superCharge: p.profile.superCharge,
       ride: p.ride, rover: p.rover,
