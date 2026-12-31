@@ -84,6 +84,8 @@ export const ui = {
   onClose: () => {},
   /** 🏗️ "Build it now": close the Institute and enter Build Mode with a building of this research selected (set by main.ts). */
   buildNow: (_node: string) => {},
+  /** 🌗 Flip to the other side or go home (set by main.ts). */
+  flip: () => {},
   set(patch: Partial<UIState>) { this.state = { ...this.state, ...patch }; for (const l of listeners) l(); },
 };
 

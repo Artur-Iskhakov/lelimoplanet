@@ -62,8 +62,9 @@ interface Friend { mesh: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>;
 
 export class GlowView {
   readonly wave = new FlipWave();
-  /** the "Lighter" button */
+  /** the "Lighter" button; `light` follows it in half a second, so tapping it fast never flickers */
   lighter = false;
+  private light = 0;
   private dome: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>;
   private gems: THREE.InstancedMesh; private beams: THREE.InstancedMesh;
   private friends = new Map<number, Friend>();
@@ -126,6 +127,7 @@ export class GlowView {
   update(t: number, dt: number, cam: THREE.Camera, sea: THREE.Object3D, day: number) {
     const w = this.wave, before = w.k;
     w.step(dt);
+    this.light += Math.max(-dt * 2, Math.min(dt * 2, (this.lighter ? 1 : 0) - this.light));
     // Calm: one even cross-fade instead of the wave
     if (w.moving && !isCalm()) { uAmount.value = 1; uWave.value.z = w.radius; uWave.value.w = w.on ? 1 : 0; }
     else { uAmount.value = w.k; uWave.value.z = 1e5; uWave.value.w = 1; }
@@ -142,7 +144,7 @@ export class GlowView {
   /** Fog and light colours, after everything else in Env.update. Night here is a little darker, never dark (a floor, criterion 12). */
   mood(day: number, fog: THREE.Fog) {
     const k = this.wave.k; if (k <= 0) return;
-    const { hemi, sun, scene, renderer } = this.engine, l = this.lighter ? 1 : 0, mix = THREE.MathUtils.lerp;
+    const { hemi, sun, scene, renderer } = this.engine, l = this.light, mix = THREE.MathUtils.lerp;
     fog.color.lerp(this.fogC.copy(FOG[0]).lerp(FOG[1], 0.35 + 0.35 * day + 0.3 * l), k);
     hemi.color.lerp(SKYL, k); hemi.groundColor.lerp(GNDL, k);
     hemi.intensity = mix(hemi.intensity, 2.1 + 0.4 * day + 1.1 * l, k);
@@ -159,7 +161,7 @@ export class GlowView {
       fragmentShader: 'uniform vec3 color; varying vec3 vN; varying vec3 vV; void main(){ float r = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 1.5); gl_FragColor = vec4(mix(color, vec3(1.0), 0.15 + 0.45 * r), 0.42 + 0.55 * r); }',
     }));
     const label = makeLabel(name, color, false, undefined);
-    mesh.renderOrder = 20; mesh.frustumCulled = false; label.position.y = 2.45; label.renderOrder = 21; mesh.add(label);
+    mesh.renderOrder = 20; mesh.frustumCulled = false; label.position.y = 2.6; label.scale.multiplyScalar(1.5); label.renderOrder = 21; mesh.add(label);
     this.engine.scene.add(mesh);
     return { mesh, label, key: `${name}|${color}` };
   }

@@ -162,8 +162,9 @@ The planet has a second side. Touch a flip stone and you stand on the same spot,
 - **Look:** the same ground mesh with a second set of colours in the same shader (`GLOW_GROUND` in `client/src/glowside.ts`), one extra sky dome, other fog and light colours. No light is added, removed or hidden. The change is a wave that starts under the player's feet and reaches the horizon in 0.6 s, in one direction, so there is no flash. In Calm it is an even cross-fade of the same length.
 - **Friends on the other side:** a glowing shape with the name, drawn through the ground. A cloaked player is never shown.
 - **Tutorial:** the stones sleep until the tutorial is over (one new thing at a time).
-- **Leaving is obvious:** a 64 px home button is always on screen; E always goes home there.
-- **"Lighter" button:** one tap makes Glowside brighter; the page remembers it.
+- **Leaving is obvious:** a 64 px home button is on screen whenever no panel or menu is open; E always goes home there. E and the button rest for one second after a flip (no picture turned back halfway).
+- **"Lighter" button:** key 6 or one tap makes Glowside brighter, eased over half a second; the page remembers it.
+- **Paid by the normal side:** a player on Glowside gets no siege pay unless they hit a monster of that siege before. The Meteor Shield still pays: giving coins to it works from both sides.
 
 Science labels: the flip is FICTION and says so ("Made up: nobody can flip a planet"). The 8 s pause and the stones are GAME_RULE. No real-world claim is made in 2a. Nothing may look like a known series: no red lightning, spores, vines, decay, monsters or gates in walls.
 
@@ -197,4 +198,4 @@ Science labels: the flip is FICTION and says so ("Made up: nobody can flip a pla
 Out of scope for slice 2: the peek lens (slice 3), monsters or animals on Glowside, puzzles across the two sides (slice 4), missions.
 
 ## 2a: files
-`shared/glowside.ts` (new), `shared/{planets,terrain,schema,protocol,telemetry,buildings,world}.ts`, `server/world/glowside.ts` (new), `server/world/{movement,common,combat,players,learning,calls,pings}.ts`, `server/{room,server}.ts`, `client/src/glowside.ts` (new), `client/src/{net,main,env,worldView,player,music}.ts`, `client/src/ui/glowside.{tsx,css}` (new), `vite.config.ts`, `.github/workflows/ci.yml`, tests `tests/{shared,server,client,e2e}/glowside.*`, `science/claims.json`.
+`shared/glowside.ts` (new), `shared/{planets,terrain,schema,protocol,telemetry,buildings,world}.ts`, `server/world/glowside.ts` (new), `server/world/{movement,common,combat,players,learning,calls,pings}.ts`, `server/{room,server}.ts`, `client/src/glowside.ts` (new), `client/src/{net,main,env,worldView,player,music}.ts`, `client/src/ui/glowside.{tsx,css}` (new), `client/src/{flipWave,shore,audio}.ts`, `client/src/ui/{app,store}.ts*`, `server/admin.ts`, `server/world/siege.ts`, `vite.config.ts`, `.github/workflows/ci.yml`, `tests/server/fuzz.test.ts`, tests `tests/{shared,server,client,e2e}/glowside.*`, `science/claims.json`.

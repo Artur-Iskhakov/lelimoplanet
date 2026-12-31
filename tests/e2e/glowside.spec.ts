@@ -23,6 +23,8 @@ async function join(page: Page, srv: TestServer, name: string, preset: 'low' | '
   expect(await page.evaluate(() => !!(window as any).__leo.glowView), 'dist/client was built without LEO_GLOWSIDE=1').toBe(true);
 }
 const side = (page: Page, glow: boolean) => page.waitForFunction(g => { const L = (window as any).__leo; return (window as any).__ui.state.glow === g && L.glowView.wave.k === (g ? 1 : 0); }, glow, { polling: 100, timeout: 60_000 });
+/** E until it works: the key rests for a second after a flip */
+const goHome = async (page: Page) => { await expect.poll(async () => { await page.keyboard.press('KeyE'); return page.evaluate(() => (window as any).__ui.state.glow); }, { intervals: [700], timeout: 60_000 }).toBe(false); await side(page, false); };
 const atStone = (page: Page) => page.waitForFunction(() => (window as any).__ui.state.atStone, null, { polling: 100, timeout: 60_000 });
 /** the button itself: while the game holds the mouse, a click at a place on the screen goes to the game */
 const press = (page: Page, id: string) => page.evaluate(i => document.querySelector<HTMLButtonElement>(i)!.click(), id);
@@ -67,7 +69,7 @@ test('there and back with E: the sea is gone, the seabed is ground, and nothing 
     await page.keyboard.press('KeyC'); expect(await page.evaluate(() => (window as any).__leo.base.active)).toBe(false);
 
     // home from the middle of the sea: the nearest dry land
-    await page.waitForTimeout(1100); await page.keyboard.press('KeyE'); await side(page, false); await frames(page, 4);
+    await goHome(page); await frames(page, 4);
     expect(await page.evaluate(() => { const L = (window as any).__leo; return { sea: L.world.water.visible, y: L.world.water.position.y === 0, dry: L.me.y > 0 }; })).toEqual({ sea: true, y: true, dry: true });
     save('home-again', await page.screenshot());
     expect(errors).toEqual([]);
@@ -85,13 +87,14 @@ test('midnight is never dark, on Low, in Calm, with and without "Lighter"', asyn
     await press(page, '#h-flip'); await side(page, true); await frames(page, 6);
     const dark = await light(page); save('midnight-low', await page.screenshot());
     expect(dark, 'mean brightness at midnight').toBeGreaterThanOrEqual(0.18);
-    await press(page, '#h-lighter'); await expect(page.locator('#h-lighter')).toHaveAttribute('aria-pressed', 'true'); await frames(page, 6);
-    const lit = await light(page); save('midnight-lighter', await page.screenshot());
-    expect(lit, '"Lighter" makes it lighter').toBeGreaterThan(dark * 1.1);
-    for (const [i, at] of ['-1269 -87', '-1083 9', '-1195 -135', '-1290 60'].entries()) {
+    for (const [i, at] of ['-1269 -87', '-1083 9', '-1195 -135', '-1290 60', '-960 -240'].entries()) {
       await srv.admin(`tp Bea ${at}`); await frames(page, 25);
       const l = await light(page); save(`midnight-place-${i}`, await page.screenshot()); expect(l, at).toBeGreaterThanOrEqual(0.18);
     }
+    await srv.admin('tp Bea -1174 9'); await frames(page, 25);
+    await page.keyboard.press('Digit6'); await expect(page.locator('#h-lighter')).toHaveAttribute('aria-pressed', 'true'); await frames(page, 16); // eased over half a second
+    const lit = await light(page); save('midnight-lighter', await page.screenshot());
+    expect(lit, '"Lighter" makes it lighter').toBeGreaterThan(dark * 1.1);
   } finally { await srv.stop(); }
 });
 
@@ -108,7 +111,7 @@ test('two players: the one on the other side is a shape of light, and comes back
     await expect.poll(() => view(b), { timeout: 60_000 }).toMatchObject({ body: false, light: true, near: 4 });
     await expect.poll(() => view(a), { timeout: 60_000 }).toMatchObject({ body: false, light: true, near: 4 });
     await frames(a, 5); save('friend-from-glow', await a.screenshot()); await frames(b, 5); save('friend-from-home', await b.screenshot());
-    await a.waitForTimeout(1100); await a.keyboard.press('KeyE'); await side(a, false);
+    await goHome(a);
     await expect.poll(() => view(b), { timeout: 60_000 }).toMatchObject({ body: true, light: false });
   } finally { await a.context().close(); await b.context().close(); await srv.stop(); }
 });

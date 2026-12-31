@@ -4,6 +4,7 @@ import { inBounds, onNova } from '../../shared/planets';
 import { biomeAt, heightAt, slopeAt } from '../../shared/terrain';
 import { resolveCollision } from '../../shared/world';
 import { FLIP_PAUSE, GLOWSIDE, LAND_CLEAR, flipBlocker, homeX, inGlow, sideX, stoneAt } from '../../shared/glowside';
+import { isHostile } from '../../shared/crews';
 import { LifeState } from '../../shared/protocol';
 import type { World } from '../room';
 import { BOT_DEF, type Player } from './common';
@@ -18,7 +19,7 @@ function landingFor(this: World, p: Player, x: number, z: number): { x: number; 
   const team = this.teamOf(p.profile.name), tf = this.teamFn();
   const danger: { x: number; z: number; r: number }[] = [];
   for (const b of this.bots) if (b.alive && BOT_DEF[b.kind].dmg > 0) danger.push({ x: b.x, z: b.z, r: LAND_CLEAR });
-  for (const n of this.npcs) if (n.alive) danger.push({ x: n.x, z: n.z, r: n.raid ? LAND_CLEAR : 2 });
+  for (const n of this.npcs) if (n.alive) danger.push({ x: n.x, z: n.z, r: n.raid || isHostile(n.crew, p.profile.friends[n.crew], this.night) ? LAND_CLEAR : 2 });
   for (const m of this.save.data.modules) if (!onNova(m.x) && tf(m.owner) !== team) danger.push({ x: m.x, z: m.z, r: BASE_CLEAR });
   for (const b of this.bombs) danger.push({ x: b.x, z: b.z, r: 5 });
   if (this.meteor) danger.push({ x: this.meteor.x, z: this.meteor.z, r: 10 });
@@ -54,6 +55,7 @@ function onFlip(this: World, p: Player, to: number) {
   });
   if (why) return this.err(p, why);
   p.hover = false; p.hunter = undefined; p.training = null;
+  for (const n of this.npcs) if (n.follow === p.id) n.follow = 0; // a crew astronaut who walks with me goes back to its own things
   this.teleport(p, { x: sideX(p.x, true), y: heightAt(p.x, p.z) + 0.05, z: p.z });
   this.metric(p, 'glow_enter');
   this.sendYou(p); // hover is off now

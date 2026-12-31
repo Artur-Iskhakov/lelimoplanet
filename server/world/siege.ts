@@ -1,4 +1,5 @@
 // World system: ☠️ Monster Sieges (tower defense) — see shared/siege.ts for the rules.
+import { inGlow } from '../../shared/glowside';
 import { isBroken, MODULE_BY_ID, reinforceable, type Placed } from '../../shared/buildings';
 import { SAFE_RADIUS } from '../../shared/config';
 import { BotKind, LifeState, type ServerMsg } from '../../shared/protocol';
@@ -176,7 +177,7 @@ function endSiege(this: World, cleared: boolean, nobody = false) {
   const key = mods.find(m => m.type === 'pad' && !isBroken(m)) ?? mods.find(m => m.type === 'pad') ?? mods.find(m => m.type === 'beacon');
   const survived = (!key || !isBroken(key)) && broken < mods.length / 2;
   const helpers = new Map<number, Player>();
-  for (const p of siegePlayers(this)) helpers.set(p.id, p);
+  for (const p of siegePlayers(this)) if (!inGlow(p.x)) helpers.set(p.id, p); // 🌗 waiting safely on the other side is not defending (whoever hit a monster is still paid, next line)
   for (const b of S.bots) for (const k of b.hurtBy ?? []) { const p = this.findOnline(k); if (p) helpers.set(p.id, p); }
   let text: string;
   const stars = siegeStars(survived, broken, cleared);

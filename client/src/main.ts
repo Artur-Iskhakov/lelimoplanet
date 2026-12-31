@@ -59,7 +59,7 @@ import { FLY_DANCE_NEAR_M, packPet } from '../../shared/flypet';
 import { quietRandom } from './quietRandom';
 import { SAY, SAY_BY_ID, SAY_KEYS, sayForKey, type SayId } from '../../shared/chat';
 import { FLIP_STONES, GLOWSIDE, GLOW_NAME, GlowView, glowMapColor, stoneAt } from './glowside';
-import { savedLighter } from './ui/glowside';
+import { LIGHT_KEY, savedLighter, setLighter } from './ui/glowside';
 import { NEW_LANDS, landsMismatch, mismatchStep, shoreInvite, shoreMapColor } from './shore';
 import { SHORE_KEY, closeShore, openShore, toggleShore } from './ui/shore';
 
@@ -97,6 +97,7 @@ function setGlow(on: boolean, instant = false) {
   flippedAt = performance.now();
   if (on && base.active) setBuild(false);
   ui.set({ glow: on, atStone: false, glowLight: on ? savedLighter() : ui.state.glowLight });
+  ringArmed = false; // the Toy Moon ring must not take somebody who has just come home inside it
   me.dry = on; document.body.classList.toggle('glow', on);
   if (world.shore) world.shore.quiet = on;
   coins.mesh.visible = !on;
@@ -104,6 +105,9 @@ function setGlow(on: boolean, instant = false) {
   glowView.flip(on, me.x, me.z, instant);
   if (!instant) sfx.flip(on);
 }
+/** E and the big button: to the other side. Not in the first second after a flip (a double press would turn the picture back halfway); the server never refuses "home". */
+function flipOver() { if (performance.now() - flippedAt > 1000) net?.send({ t: 'flip', to: ui.state.glow ? 0 : 1 }); }
+ui.flip = flipOver;
 const GO_HOME = 'Go home first (E): that is on the other side.';
 addDeposits(engine.scene);
 const fx = new Fx(engine.scene);
@@ -593,7 +597,7 @@ function wireNet(n: Net) {
       el.classList.remove('hidden');
       el.innerHTML = `<div class="k">☄️ Meteor storm in ${Math.floor(m.secsLeft / 60)}:${String(m.secsLeft % 60).padStart(2, '0')}</div><div class="g">Fund the shield together — U = give 5 coins</div>
         <div class="bar"><div style="width:${Math.min(100, (m.fund / m.target) * 100)}%"></div></div><div class="r">${m.fund}/${m.target} · ${m.givers} giver${m.givers === 1 ? '' : 's'} · you gave ${m.mine}</div>`;
-    } else { el.classList.add('hidden'); toast(m.text ?? '', m.state === 'done' ? 'good' : 'bad'); if (m.state === 'done') sfx.mission(); else sfx.boom(0.6); }
+    } else { el.classList.add('hidden'); toast(m.text ?? '', m.state === 'done' ? 'good' : 'bad'); if (m.state === 'done') sfx.mission(); else if (!n.side.glow) sfx.boom(0.6); }
   });
   n.on('travel', m => {
     const el = $('travel');
@@ -622,7 +626,7 @@ function wireNet(n: Net) {
     const el = $('h-siege'), mine = m.team === myTeam(), whose = mine ? 'YOUR base' : `the base of [${m.tag}]`;
     const mmss = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
     if (m.state === 'warn' || m.state === 'on') {
-      if (el.classList.contains('hidden')) { sfx.alarm(); toast(m.state === 'warn' ? `☠️ MONSTER SIEGE on ${whose} in ${m.secsLeft} s!` : '☠️ The siege has begun!', 'bad'); }
+      if (el.classList.contains('hidden') && !n.side.glow) { sfx.alarm(); toast(m.state === 'warn' ? `☠️ MONSTER SIEGE on ${whose} in ${m.secsLeft} s!` : '☠️ The siege has begun!', 'bad'); }
       siegeAt = { x: m.x, z: m.z };
       el.classList.remove('hidden'); el.classList.toggle('mine', mine);
       el.innerHTML = m.state === 'warn'
@@ -1007,7 +1011,7 @@ function toyRing() {
 /** ◎ 🌗 I stand at a flip stone of the normal side (it sleeps during the tutorial: one new thing at a time) */
 const stoneHere = () => GLOWSIDE && !ui.state.glow && ui.state.tutorial < 0 && !base.active && !me.driving && !riding && !onNova(me.x) && stoneAt(me.x, me.z) >= 0;
 function interact() { // the prompt in the frame loop checks the same things in the same order: change both together
-  if (ui.state.glow) { if (performance.now() - flippedAt > 1000) net?.send({ t: 'flip', to: 0 }); return; } // 🌗 on the other side E is always "go home" (not in the same second as the flip)
+  if (ui.state.glow) return flipOver(); // 🌗 on the other side E is always "go home"
   const toy = toyHere();
   if (toy) { if (toy.kind === 'game') { openToyGame(toy.game); freeMouse(); keys.clear(); } else net?.send({ t: 'toy', act: toy.kind }); return; }
   if (labNearby()) { openLab(); return; }
@@ -1016,7 +1020,7 @@ function interact() { // the prompt in the frame loop checks the same things in 
   if (d) { net?.send({ t: 'revive', id: d }); return; }
   const rv = roverNearby();
   if (rv) { net?.send({ t: 'ride', id: rv }); return; }
-  if (stoneHere()) { if (performance.now() - flippedAt > 1000) net?.send({ t: 'flip', to: 1 }); return; }
+  if (stoneHere()) return flipOver();
   const rp = repairable();
   if (rp) { net?.send({ t: 'repair', id: rp.id }); return; }
   const bc = base.beaconNear(me.x, me.z, myName);
@@ -1271,6 +1275,7 @@ window.addEventListener('keydown', e => {
       if (e.code === 'Escape') setBuild(false);
       keys.add(e.code); return;
     }
+    if (e.code === LIGHT_KEY && ui.state.glow) setLighter(!ui.state.glowLight); // 🌗
     if (e.code === PET_KEY) petToggle(); // 🪰 send my fly home / call it
     if (e.code === PET_TRICK_KEY) petTrick(); // 🪰 Moonwalk (level 2)
     if (e.code === PET_BAND_KEY) petBandNext(); // 🪰 next band colour (level 2)

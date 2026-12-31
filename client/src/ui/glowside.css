@@ -7,7 +7,10 @@
 .glowbtn.small { min-width: 72px; min-height: 60px; border-color: #aab3c5; }
 .glowbtn.small b { font-size: 15px; }
 .glowbtn.small[aria-pressed="true"] { border-color: #ffe14f; }
-.glowbtn:hover, .glowbtn:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(79, 240, 220, 0.45); }
+/* on or off is written too, not only a colour */
+.glowbtn.small small { font-size: 14px; line-height: 1; }
+.glowbtn:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.glowbtn:hover { box-shadow: 0 0 0 3px rgba(79, 240, 220, 0.45); }
 .glowbtn .key { position: absolute; left: -9px; top: -11px; box-sizing: border-box; min-width: 28px; height: 28px; padding: 0 6px; display: flex; align-items: center; justify-content: center; border-radius: 7px; border: 2px solid #1a2233; border-bottom-width: 5px; background: #f4f6fb; color: #1a2233; font: 800 17px/1 system-ui, sans-serif; }
 .glowbtn .key::before { content: attr(data-key); }
 .glowname { position: fixed; left: 50%; top: 62px; transform: translateX(-50%); z-index: 5; pointer-events: none; padding: 5px 16px 6px; border-radius: 14px; background: #141a30; color: #fff; text-align: center; }
@@ -15,4 +18,4 @@
 .glowname small { font-size: 14px; color: #dfe6ff; }
 body:has(#shop:not(.hidden), #trade:not(.hidden), #crewp:not(.hidden), #menu:not(.hidden)) :is(.glowdock, .glowname) { display: none; }
 /* things of the normal side */
-body.glow :is(#abilities, #h-ready, #crosshair) { visibility: hidden; }
+body.glow :is(#abilities, #h-ready, #h-mission, #crosshair) { visibility: hidden; }
