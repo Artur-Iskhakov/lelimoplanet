@@ -1,5 +1,6 @@
 // 🧸 Toy Moon games for the youngest players (5–7): big pictures, big buttons, one short line — almost no reading.
-import { useEffect } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
+import { isCalm } from '../calm';
 import { HATS, STICKERS, TOY_GAMES, stickersOf } from '../../../shared/toymoon';
 import { ui, useUI } from './store';
 import { stopVoice, voice } from './voice';
@@ -8,6 +9,10 @@ const WELL_DONE = ['Great job!', 'Yes! Well done!', 'Super!'] as const;
 const STICKER = 'Great job! A new sticker!', TURBO = "Great job! You charged your team's batteries!", ALMOST = "Almost! Let's try another one.";
 /** What Molly says after an answer (the same is on the screen in pictures and words). */
 export const TOY_PRAISE: readonly string[] = [...WELL_DONE, STICKER, TURBO, ALMOST];
+
+/** True when this sticker is the last one of the book (first-hour C4: the full book gets a party). */
+export const bookFull = (sticker: string | undefined) => !!sticker && sticker === STICKERS[STICKERS.length - 1];
+export const BOOK_FULL = 'Your sticker book is full!';
 
 const repeat = (n: number, s: string) => Array.from({ length: n }, () => s).join('');
 const dots = (n: number) => repeat(n, '•');
@@ -38,15 +43,18 @@ function answer(a: number) {
 export function ToyScreen() {
   const s = useUI();
   const round = s.toyRound, res = s.toyResult, game = TOY_GAMES.find(g => g.id === s.toyGame);
+  const [party, setParty] = useState(false);
   useEffect(() => { if (round) voice(round.say); }, [round?.id]);
   useEffect(() => stopVoice, [s.toyGame]);
   useEffect(() => {
     if (!res) return;
     voice(!res.ok ? ALMOST : res.turbo ? TURBO : res.sticker ? STICKER : WELL_DONE[Math.floor(Math.random() * WELL_DONE.length)]);
+    if (bookFull(res.sticker)) { setParty(true); return; } // the party card stays until the child taps it; then the next round comes
     const t = setTimeout(() => { if (ui.state.toyGame) { ui.set({ toyRound: null, toyResult: null }); ui.send({ t: 'toy', act: 'start', game: ui.state.toyGame }); } }, !res.ok ? 2500 : res.turbo ? 3400 : res.sticker ? 2200 : 1700); // long enough for Molly's words
     return () => clearTimeout(t);
   }, [res]);
   const right = s.you?.junior?.right ?? 0;
+  if (party) return <Party onDone={() => { setParty(false); if (ui.state.toyGame) { ui.set({ toyRound: null, toyResult: null }); ui.send({ t: 'toy', act: 'start', game: ui.state.toyGame }); } }} />;
   if (s.toyAlbum) return <Album right={right} hat={s.you?.junior?.hat ?? 0} />;
   if (!s.toyGame && s.toyMenu) return <Menu right={right} />;
   if (!s.toyGame) return null;
@@ -85,6 +93,23 @@ export function ToyScreen() {
   );
 }
 
+/** 🏆 The sticker book is full: every sticker on one big card, confetti and a trophy. Calm lights: the same card, nothing moves. */
+function Party({ onDone }: { onDone: () => void }) {
+  const calm = isCalm();
+  const bits = ['🎉', '⭐', '🎈', '🌟', '🎊', '⭐', '🎈', '🎉'];
+  return (
+    <div class="overlay toy toy-party" role="dialog" aria-label={BOOK_FULL}>
+      <div class="toy-panel">
+        <div class="toy-big" aria-hidden="true">{bits.map((b, i) => <span style={calm ? 'display:inline-block' : `display:inline-block;animation:toyPulse ${0.5 + (i % 3) * 0.12}s ${i * 0.07}s ease-in-out infinite alternate`}>{b}</span>)}</div>
+        <div class="toy-result ok" style={calm ? 'animation:none' : ''}>🏆 {BOOK_FULL}</div>
+        <p class="toy-say">You found all {STICKERS.length} stickers. You are a Toy Moon star!</p>
+        <div class="toy-album">{STICKERS.map((st, i) => <span class="got" style={calm ? '' : `animation:toyPop 0.35s ${(i * 0.06).toFixed(2)}s ease-out backwards`}>{st}</span>)}</div>
+        <button class="toy-choice right" autoFocus onClick={onDone}><span>🎉</span><small>Hooray!</small></button>
+      </div>
+    </div>
+  );
+}
+
 /** 🧸 Little astronaut mode: big picture tiles — tap a game, no walking needed. */
 function Menu({ right }: { right: number }) {
   return (
@@ -111,6 +136,7 @@ function Album({ right, hat }: { right: number; hat: number }) {
           <button class="toy-btn" onClick={() => ui.set({ toyAlbum: false })}>{ui.state.toyGame ? '⬅️' : '✕'}</button>
           {!ui.state.toyGame && <button class="toy-btn" onClick={closeToy}>✕</button>}</div>
         <div class="toy-album">{STICKERS.map((st, i) => <span class={i < have ? 'got' : 'locked'}>{i < have ? st : '❔'}</span>)}</div>
+        {have >= STICKERS.length && <div class="toy-new">🏆 {BOOK_FULL}</div>}
         <p class="toy-say">Hats for your astronaut:</p>
         <div class="toy-choices">{HATS.map((h, i) => (
           <button class={`toy-choice ${hat === i ? 'right' : ''} ${h.need > right ? 'dim' : ''}`} onClick={() => h.need <= right && ui.send({ t: 'toy', act: 'hat', hat: i })}>
