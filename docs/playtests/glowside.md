@@ -15,6 +15,9 @@ Start: the child stands at the plaza, tutorial done, daylight. Say only: "There 
 | First place reached, and how (pillar, map, luck) | | | | |
 | Does what the place asks (walk, step, stand, jump)? | | | | |
 | Understands that a pearl is kept? | | | | |
+| Picks the right light (9) to find the sleepy animal, without being told? | | | | |
+| Stands still so the sleepy animal comes out? | | | | |
+| Understands the call from Dr. Molly, and that "not today" is fine? | | | | |
 | Looks scared or lost at any moment? When? | | | | |
 | Wants to go back in? | | | | |
 
