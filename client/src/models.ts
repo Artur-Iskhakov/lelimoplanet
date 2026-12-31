@@ -1101,6 +1101,17 @@ export function makeModule(type: string, ownerColor: number): THREE.Group {
       light(0, 1.45, -0.6);
       break;
     }
+    case 'terrarium': {
+      // 🪱 a sealed dish of clear jelly under a glass dome on a lab stand (terrarium.ts draws the worms inside, at DISH_Y)
+      add(new THREE.Mesh(new THREE.CylinderGeometry(0.95, 1.1, 0.2, 20), darkMetal), 0, 0.1, 0);
+      add(new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.6, 0.55, 14), metal), 0, 0.47, 0);
+      add(new THREE.Mesh(new THREE.CylinderGeometry(1.02, 0.8, 0.12, 28), metal), 0, 0.8, 0);
+      const jelly = add(new THREE.Mesh(new THREE.CylinderGeometry(0.92, 0.92, 0.08, 28), new THREE.MeshStandardMaterial({ color: 0x3c5a4a, roughness: 0.35 })), 0, 0.9, 0); jelly.castShadow = false;
+      const dome = add(new THREE.Mesh(new THREE.SphereGeometry(0.96, 28, 10, 0, Math.PI * 2, 0, Math.PI / 2), glass), 0, 0.88, 0); dome.scale.y = 0.6; dome.castShadow = false;
+      add(new THREE.Mesh(new THREE.TorusGeometry(0.98, 0.05, 8, 36), accent), 0, 0.88, 0).rotation.x = Math.PI / 2;
+      light(0, 0.72, 0.95, 0.06);
+      break;
+    }
     case 'mine': {
       // a drilling rig: a frame tower with a spinning drill and an ore cart
       add(new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.4, 0.3, 10), darkMetal), 0, 0.15, 0);
