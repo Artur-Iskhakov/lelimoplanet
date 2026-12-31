@@ -56,11 +56,11 @@ describe('the switch', () => {
     const define = async (v: string | undefined) => {
       vi.resetModules();
       if (v === undefined) delete process.env.LEO_NEW_LANDS; else process.env.LEO_NEW_LANDS = v;
-      try { return ((await import('../../vite.config')).default as { define?: Record<string, string> }).define; } finally { delete process.env.LEO_NEW_LANDS; }
+      try { return ((await import('../../vite.config')).default as { define?: Record<string, string> }).define?.__LEO_NEW_LANDS__; } finally { delete process.env.LEO_NEW_LANDS; }
     };
-    expect(await define(undefined)).toEqual({});
-    expect(await define('1')).toEqual({ __LEO_NEW_LANDS__: 'true' });
-    expect(await define('0')).toEqual({ __LEO_NEW_LANDS__: 'false' });
+    expect(await define(undefined)).toBeUndefined(); // (the flip has its own constant: tests/shared/glowside.test.ts)
+    expect(await define('1')).toBe('true');
+    expect(await define('0')).toBe('false');
     // so with nothing set a page and its server always agree, also on the day the default becomes true
     const { resolveNewLands: r, landsMismatch } = off.shore;
     for (const dflt of [false, true]) expect(landsMismatch(r(undefined, undefined, dflt) || undefined, r(undefined, undefined, dflt))).toBe(false);

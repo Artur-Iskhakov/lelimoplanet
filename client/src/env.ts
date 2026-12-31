@@ -96,6 +96,8 @@ export class Env {
   lightDir = new THREE.Vector3(0, 1, 0);
   /** dust in the air over sleeping land, 0..1 (set by livingLand.ts) */
   dust = 0;
+  /** 🌗 the look of the other side (null while the switch is off) */
+  glow: import('./glowside').GlowView | null = null;
   dayFactor = 1;                 // 1 = full day, 0 = night
   private lightning = 0;
   private readonly boltFlash = generalFlashLimiter();
@@ -244,7 +246,7 @@ export class Env {
     this.dayFactor = day;
     const wet = this.weather === Weather.Clear ? 0 : 1;
     this.rainAmount += ((wet ? 1 : 0) - this.rainAmount) * Math.min(1, dt * 0.4);
-    const r = this.rainAmount;
+    const r = this.rainAmount * (1 - (this.glow?.wave.k ?? 0)); // 🌗 no rain on the other side
 
     // light: sun by day, moon by night
     const sun = this.engine.sun;
@@ -294,6 +296,8 @@ export class Env {
 
     applyShoreMood(shoreMood(focus.x, focus.z), day, fog, hemi); // 🐚 Tide Shore: bright air, pale sea haze (nothing with the switch off)
 
+    this.glow?.mood(day, fog); // 🌗 the other side: its own fog and light colours
+
     // rain follows the camera
     this.rain.visible = r > 0.03;
     if (this.rain.visible) {
@@ -308,7 +312,7 @@ export class Env {
       (this.rain.material as THREE.LineBasicMaterial).opacity = 0.35 * r * (0.5 + day * 0.5);
     }
     // lightning in storms
-    if (this.weather === Weather.Storm && performance.now() > this.nextBolt) {
+    if (this.weather === Weather.Storm && !this.glow?.wave.k && performance.now() > this.nextBolt) {
       this.nextBolt = performance.now() + 5000 + Math.random() * 12000;
       this.lightning = !isCalm() && this.boltFlash.try(performance.now()) ? 1 : 0; // U17: flash cap, none in Calm lights
       setTimeout(() => sfx.thunder(1), 300 + Math.random() * 1200);

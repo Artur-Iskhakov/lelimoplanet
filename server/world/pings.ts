@@ -1,5 +1,6 @@
 // World system: 📍 team pings (Warcraft-style): "look here!" / "danger!" on the minimap and in the world for my team.
 import { WORLD_HALF } from '../../shared/config';
+import { homeX } from '../../shared/glowside';
 import { NOVA } from '../../shared/planets';
 import type { World } from '../room';
 import { r2, type Player } from './common';
@@ -8,7 +9,7 @@ const GAP = 2; // seconds between pings of one player
 
 function onPing(this: World, p: Player, x: number, z: number) {
   if (this.time - (p.lastPingAt ?? -99) < GAP) return;
-  if (Math.hypot(x - p.x, z - p.z) > 220) return; // only around you
+  if (Math.hypot(x - homeX(p.x), z - p.z) > 220) return; // only around you (🌗 pings use normal coordinates on both sides)
   const onHome = Math.abs(x) <= WORLD_HALF + 5 && Math.abs(z) <= WORLD_HALF + 5;
   const onLibi = Math.abs(x - NOVA.x) <= NOVA.half + 5 && Math.abs(z - NOVA.z) <= NOVA.half + 5;
   if (!onHome && !onLibi) return;

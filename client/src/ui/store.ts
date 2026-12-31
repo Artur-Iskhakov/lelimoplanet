@@ -70,18 +70,22 @@ export interface UIState {
   arcadeOn: boolean;
   progress: Extract<ServerMsg, { t: 'progress' }> | null;
   /** 🐚 the Shore page, and the newest thing found on Tide Shore (its picture flies into the shell button; n = a counter) */
+  /** 🌗 I am on the other side · the "Lighter" button · I stand at a flip stone */
+  glow: boolean; glowLight: boolean; atStone: boolean;
   shoreOpen: boolean;
   shoreNew: { kind: import('../../../shared/shore').ShoreKind; i: number; n: number } | null;
 }
 
 const listeners = new Set<() => void>();
 export const ui = {
-  state: { you: null, labOpen: false, labPage: null, libraryOpen: false, task: null, taskOffer: null, result: null, library: null, lab: null, node: null, rulesOpen: false, journalOpen: false, clans: [], rels: [], offers: [], race: [], clanOpen: false, board: [], myName: '', stepHint: null, hint: null, tutorial: -1, tutCoins: 0, intro: -1, introSound: false, toyGame: null, toyRound: null, toyResult: null, toyAlbum: false, toyMenu: false, call: null, progressOpen: false, newsOpen: false, grownupsOpen: false, deleteOpen: false, deleteMsg: '', deleteBusy: false, arcade: null, arcadeOn: false, progress: null, shoreOpen: false, shoreNew: null } as UIState,
+  state: { you: null, labOpen: false, labPage: null, libraryOpen: false, task: null, taskOffer: null, result: null, library: null, lab: null, node: null, rulesOpen: false, journalOpen: false, clans: [], rels: [], offers: [], race: [], clanOpen: false, board: [], myName: '', stepHint: null, hint: null, tutorial: -1, tutCoins: 0, intro: -1, introSound: false, toyGame: null, toyRound: null, toyResult: null, toyAlbum: false, toyMenu: false, call: null, progressOpen: false, newsOpen: false, grownupsOpen: false, deleteOpen: false, deleteMsg: '', deleteBusy: false, arcade: null, arcadeOn: false, progress: null, glow: false, glowLight: false, atStone: false, shoreOpen: false, shoreNew: null } as UIState,
   send: (_m: ClientMsg) => {},
   /** Called when a panel closes (to lock the mouse again etc.). */
   onClose: () => {},
   /** 🏗️ "Build it now": close the Institute and enter Build Mode with a building of this research selected (set by main.ts). */
   buildNow: (_node: string) => {},
+  /** 🌗 Flip to the other side or go home (set by main.ts). */
+  flip: () => {},
   set(patch: Partial<UIState>) { this.state = { ...this.state, ...patch }; for (const l of listeners) l(); },
 };
 

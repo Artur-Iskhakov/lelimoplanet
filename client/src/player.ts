@@ -26,6 +26,8 @@ export class LocalPlayer {
   /** 🏃 trained at a Gym: faster until this time (performance.now ms) */
   fitUntil = 0;
   hover = false;
+  /** 🌗 on the other side there is no sea: the seabed is ground */
+  dry = false;
   frozen = 0;
   zapT = 0;
   emoteT = 0;
@@ -107,7 +109,7 @@ export class LocalPlayer {
     if (ml > 0) { mx /= ml; mz /= ml; }
 
     const ground = heightAt(this.x, this.z);
-    const inWater = ground < -0.4 && this.y < 0.2;
+    const inWater = !this.dry && ground < -0.4 && this.y < 0.2;
     this.frozen = Math.max(0, this.frozen - dt);
     if (this.frozen > 0) { mx = mz = 0; }
     const sprint = keys.has('ShiftLeft') || keys.has('ShiftRight');
@@ -156,7 +158,7 @@ export class LocalPlayer {
     if (this.hover) g = Math.max(g, 0) + 0.25; // the board glides over water too
     const wasGround = this.onGround, fallSpeed = -this.vy;
     this.onGround = false;
-    if (!this.hover && g < -0.4 && this.y < -0.9) { // swimming: float at the surface
+    if (!this.dry && !this.hover && g < -0.4 && this.y < -0.9) { // swimming: float at the surface
       this.y = -0.9; this.vy = Math.max(0, this.vy);
     } else if (this.y <= g) {
       this.y = g; this.vy = 0; this.onGround = true;
@@ -166,7 +168,7 @@ export class LocalPlayer {
     }
 
     const hs = Math.hypot(this.vx, this.vz);
-    const swimming = !this.hover && g < -0.4 && this.y <= -0.85;
+    const swimming = !this.dry && !this.hover && g < -0.4 && this.y <= -0.85;
     this.anim = !alive ? Anim.Down : this.hover ? Anim.Hover : swimming ? Anim.Swim : !this.onGround ? Anim.Air : hs > 9 ? Anim.Run : hs > 0.6 ? Anim.Walk : Anim.Idle;
     this.emoteT = Math.max(0, this.emoteT - dt);
     this.dashT = Math.max(0, this.dashT - dt);

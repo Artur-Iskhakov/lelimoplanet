@@ -1,6 +1,7 @@
 // World system: movement (methods of World, split out of room.ts)
 import { PLAYER } from '../../shared/config';
 import { gravityAt, inBounds, onNova } from '../../shared/planets';
+import { inGlow } from '../../shared/glowside';
 import { FIT_MUL } from '../../shared/buildings';
 import { heightAt, } from '../../shared/terrain';
 import { LifeState, } from '../../shared/protocol';
@@ -52,10 +53,11 @@ function onInput(this: World, p: Player, x: number, y: number, z: number, yaw: n
     else { p.x = x; p.y = y; p.z = z; p.yaw = yaw; p.anim = anim | 0; p.moveAllowance = rate; return; }
   }
   const dist = Math.hypot(x - p.x, z - p.z);
-  const ground = Math.max(heightAt(x, z), -0.9);
+  const glow = inGlow(x);
+  const ground = glow ? heightAt(x, z) : Math.max(heightAt(x, z), -0.9); // 🌗 no sea on the other side: the seabed is ground
   const dy = y - p.y;
   const grounded = y - ground < 0.7;
-  let bad = !inBounds(x, z, -8) || onNova(x) !== onNova(p.x) || y < ground - 3; // no walking between planets
+  let bad = !inBounds(x, z, -8) || onNova(x) !== onNova(p.x) || glow !== inGlow(p.x) || y < ground - 3; // no walking between planets or sides
   if (!bad && dist > p.moveAllowance + p.kbBudget) bad = true;
   if (!bad && !grounded && dy > 0 && dy > p.riseLeft + (p.kbBudget > 0 ? 4 : 0)) bad = true;
   if (bad) { this.send(p, { t: 'tp', x: p.x, y: p.y, z: p.z }); return; }

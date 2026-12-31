@@ -2,14 +2,16 @@ import { WORLD_HALF, GRID_STEP, ISLAND_RADIUS, PLAZA_RADIUS, PLAZA_HEIGHT, WORLD
 import { fbm, smoothstep, lerp, valueNoise } from './rng';
 import { NOVA, onNova } from './planets';
 import { TOY } from './toymoon';
+import { GLOW_BIOME, GLOW_NAME, homeX, inGlow } from './glowside';
 import { NEW_LANDS, TIDE, TIDE_BIOME, bridgeDist, onTide, tideHeight } from './shore';
 export { tideHeight } from './shore';
 
 /** Biomes: 0 Mint Meadows, 1 Violet Woods, 2 Sunny Dunes, 3 Volcano, 4 Ice Caves */
-/** 5 = the planet Nova, 6 = Tide Shore (only when NEW_LANDS is on) */
-export const BIOME_NAMES = ['Mint Meadows', 'Violet Woods', 'Sunny Dunes', 'Volcano', 'Ice Caves', 'Libi Planet', 'Tide Shore'];
+/** 5 = the planet Nova, 6 = Tide Shore (only when NEW_LANDS is on), 7 = the other side (only when GLOWSIDE is on) */
+export const BIOME_NAMES = ['Mint Meadows', 'Violet Woods', 'Sunny Dunes', 'Volcano', 'Ice Caves', 'Libi Planet', 'Tide Shore', GLOW_NAME];
 export function biomeAt(x: number, z: number): number {
   if (onNova(x)) return 5;
+  if (inGlow(x)) return GLOW_BIOME;
   if (onTide(x, z)) return TIDE_BIOME;
   if (Math.hypot(x - VOLCANO.x, z - VOLCANO.z) < VOLCANO.r + 6) return 3;
   if (Math.hypot(x - ICE.x, z - ICE.z) < ICE.r + 6) return 4;
@@ -153,7 +155,7 @@ function sampleGrid(grid: Float32Array, n: number, half: number, x: number, z: n
 /** Ground height at any point (on either planet). Matches the rendered terrain triangles. */
 export function heightAt(x: number, z: number): number {
   if (onNova(x)) return sampleGrid(novaGrid, NOVA_N, NOVA.half, x - NOVA.x, z - NOVA.z);
-  return sampleGrid(heightGrid, GRID_N, WORLD_HALF, x, z);
+  return sampleGrid(heightGrid, GRID_N, WORLD_HALF, homeX(x), z); // 🌗 both sides stand on the same ground
 }
 export function slopeAt(x: number, z: number): number {
   const e = 1;
