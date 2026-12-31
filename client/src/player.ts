@@ -5,6 +5,7 @@ import { heightAt, isIce } from '../../shared/terrain';
 import { resolveCollision } from '../../shared/world';
 import { Anim, LifeState } from '../../shared/protocol';
 import { stats, type Owned, type Stats } from '../../shared/artifacts';
+import { JumpAssist } from '../../shared/juice';
 import { sfx } from './audio';
 
 export class LocalPlayer {
@@ -29,6 +30,8 @@ export class LocalPlayer {
   zapT = 0;
   emoteT = 0;
   landed = 0;       // >0 right after landing (for dust)
+  tookOff = false;  // true right after a jump (for the stretch and dust)
+  readonly assist = new JumpAssist();
   turn = 0;
   setArts(a: Owned, tuned: Record<string, number> = {}) { this.st = stats(a, Object.fromEntries(Object.keys(tuned).map(k => [k, true]))); }
   dashReady = 0;
@@ -65,7 +68,7 @@ export class LocalPlayer {
     const grip = ice ? 0.8 : 8;
     const wantVx = Math.sin(this.yaw) * this.carSpeed, wantVz = Math.cos(this.yaw) * this.carSpeed;
     this.vx += (wantVx - this.vx) * Math.min(1, dt * grip); this.vz += (wantVz - this.vz) * Math.min(1, dt * grip);
-    if (jumpPressed && this.onGround) { this.vy = 7; this.onGround = false; }
+    if (this.assist.step(dt, this.onGround, jumpPressed)) { this.vy = 7; this.onGround = false; }
     this.vy -= PLAYER.gravity * gravityAt(this.x) * dt;
     this.kx *= Math.exp(-4 * dt); this.kz *= Math.exp(-4 * dt);
     let nx = this.x + (this.vx + this.kx) * dt, nz = this.z + (this.vz + this.kz) * dt;
@@ -126,10 +129,10 @@ export class LocalPlayer {
     if (this.zapT > 0) { this.yaw = this.camYaw; this.zapT -= dt; }
 
     // jumping / jetpack
-    if (alive && jumpPressed && this.frozen <= 0) {
-      if (this.onGround || inWater) { this.vy = inWater ? PLAYER.jumpVel * 0.8 : PLAYER.jumpVel * (this.hover ? 1.1 : 1); this.onGround = false; sfx.jump(); }
-      else if (this.airJumps > 0) { this.airJumps--; this.vy = PLAYER.jumpVel * 0.9; sfx.jump(); }
-    }
+    if (!alive || this.frozen > 0) this.assist.cancel();
+    else if (inWater) { this.assist.cancel(); if (jumpPressed) { this.vy = PLAYER.jumpVel * 0.8; this.onGround = false; sfx.jump(); } }
+    else if (this.assist.step(dt, this.onGround, jumpPressed)) { this.vy = PLAYER.jumpVel * (this.hover ? 1.1 : 1); this.onGround = false; this.jumpHeld = 0; this.tookOff = true; sfx.jump(); }
+    else if (jumpPressed && this.airJumps > 0) { this.airJumps--; this.vy = PLAYER.jumpVel * 0.9; this.assist.used(); this.tookOff = true; sfx.jump(true); }
     const holding = alive && keys.has('Space');
     this.jumpHeld = holding ? this.jumpHeld + dt : 0;
     let thrust = false;
@@ -138,7 +141,7 @@ export class LocalPlayer {
       this.fuel = Math.max(0, this.fuel - dt / this.st.jetFuel);
       thrust = true;
     }
-    this.vy -= PLAYER.gravity * gravityAt(this.x) * dt;
+    this.vy -= PLAYER.gravity * gravityAt(this.x) * this.assist.gravity(dt, holding) * dt;
 
     // integrate
     this.kx *= Math.exp(-4 * dt); this.kz *= Math.exp(-4 * dt);
@@ -159,7 +162,7 @@ export class LocalPlayer {
       this.y = g; this.vy = 0; this.onGround = true;
       this.airJumps = this.st.airJumps;
       this.fuel = Math.min(1, this.fuel + dt * 0.5);
-      if (!wasGround && fallSpeed > 6) { this.landed = Math.min(1, fallSpeed / 20); sfx.land(); }
+      if (!wasGround && fallSpeed > 6) { this.landed = Math.min(1, fallSpeed / 20); sfx.land(this.landed); }
     }
 
     const hs = Math.hypot(this.vx, this.vz);
@@ -170,5 +173,5 @@ export class LocalPlayer {
     return thrust;
   }
 
-  knock(vx: number, vy: number, vz: number) { this.kx += vx; this.kz += vz; this.vy = vy; this.onGround = false; }
+  knock(vx: number, vy: number, vz: number) { this.kx += vx; this.kz += vz; this.vy = vy; this.onGround = false; this.assist.cancel(); }
 }
