@@ -8,7 +8,7 @@ let srv: TestServer;
 beforeAll(async () => { srv = await startServer(); });
 afterAll(async () => { await srv.stop(); });
 
-const types = ['in', 'zap', 'buy', 'upgrade', 'sellback', 'vault', 'battle', 'ability', 'ride', 'offer', 'offerReply', 'emote', 'revive', 'build', 'demolish', 'super', 'crew', 'say', 'give', 'chat', 'join', 'shore', 'flip', 'nope'];
+const types = ['in', 'zap', 'buy', 'upgrade', 'sellback', 'vault', 'battle', 'ability', 'ride', 'offer', 'offerReply', 'emote', 'revive', 'build', 'demolish', 'super', 'crew', 'say', 'give', 'chat', 'join', 'shore', 'flip', 'pearl', 'nope'];
 const weird = fc.oneof(fc.constant('constructor'), fc.constant('__proto__'), fc.constant('toString'), fc.string(), fc.double(), fc.integer(), fc.constant(null), fc.constant(true), fc.constant(1e308), fc.constant(-1e308), fc.constant([]), fc.constant({}));
 const msg = fc.record({ t: fc.constantFrom(...types), id: weird, m: weird, x: weird, y: weird, z: weird, amount: weird, op: fc.oneof(fc.constant('dep'), fc.constant('wd'), weird), a: weird, to: weird, price: weird, text: weird, yaw: weird, rot: weird, on: weird, k: weird, accept: weird, npc: weird, act: weird, kind: fc.oneof(fc.constantFrom('pool', 'shell', 'seen', 'arch', 'chest'), weird), i: weird }, { requiredKeys: ['t'] });
 

@@ -188,14 +188,36 @@ Science labels: the flip is FICTION and says so ("Made up: nobody can flip a pla
 17. `glow_enter` and `glow_home` are counted once per flip, with no position and no text.
 18. science-gate and safety-gate pass.
 
-## 2b: things to find (next PR)
+## 2b: things to find
 19. Six landmarks on the seabed (two within 60 m of a stone), each with one thing to look at and one thing to do; seen from at least 60 m.
 20. Twelve glow finds per player, remembered in the profile, each paid once; deleted with the player.
 21. A Glowside page in the journal: what was found, with REAL / MODEL / FICTION badges and sources for each real claim.
 22. No reward for time spent, no timer, no daily streak.
 23. [SAT] Playtest sheet: does each child find the way home without help; what do they call the place.
 
+### 2b: rules
+- **Six places** on the dry seabed (`shared/glowFinds.ts`), each a real form of Earth's sea floor or lava: sand ripples (43 m from North stone), stone columns (59 m from East stone), salt cubes, a hot chimney, pillow lava, metal lumps. A lilac pillar of light marks each from far away, a lilac diamond marks it on the map.
+- **One thing to look at, one thing to do**, with the body only, no new key: ripples light up behind your feet; low column tops play a note when you step on them; salt grows while you stand still; the chimney puffs when you come close; the cracks of pillow lava glow when you jump; the big lump opens and shows rings around a shark tooth.
+- **Place card** within 14 m: picture, name, one sentence about the real Earth with the REAL badge, and what to do there with the "Made up" badge.
+- **Twelve pearls**, two at each place, picked up by walking to them. The message is `{ t: 'pearl', i }`; the server checks the side and the distance (6 m), pays 5 Levi Coins once per pearl and player and saves it in `profile.glow`. At most 2 messages a second are handled.
+- **Page of finds** (key 7, the "Finds" button, or the pause menu): a place not found yet is a grey picture and "?"; a found one shows its sentence, the REAL badge and a "?" card with the source for grown-ups.
+- **Nothing pushes the player:** no timer, no streak, no pay for time, no list of who is first, nothing expires.
+- **Solid things** (columns, chimney, salt, pillows, the big lump) stop the walker on the page only: on the normal side the same spot is open sea.
+
+| Place | Claim | Label |
+|---|---|---|
+| ripples | "On Earth, waves rock the water to and fro. That pushes the sand into ripples." | REAL (`glow-ripples`) |
+| columns | "On Earth, thick lava can crack into columns as it cools and shrinks. Many have six sides." | REAL (`glow-columns`) |
+| salt | "On Earth, when salty sea water dries up, salt is left. Its crystals are often cubes." | REAL (`glow-salt`) |
+| vent | "On Earth, very hot water comes out of the deep sea floor. Tiny minerals from it build a chimney." | REAL (`glow-vent`) |
+| pillows | "On Earth, hot lava under water gets a skin at once. Then it swells like a pillow." | REAL (`glow-pillows`) |
+| nodules | "On Earth, lumps like this grow on the deep sea floor around a small thing, like a shark tooth. It can take millions of years." | REAL (`glow-nodules`) |
+| all | "Made up: the glow, the pearls, the notes, and salt that grows while you watch." | FICTION (`glow-places-play`) |
+
 Out of scope for slice 2: the peek lens (slice 3), monsters or animals on Glowside, puzzles across the two sides (slice 4), missions.
 
 ## 2a: files
 `shared/glowside.ts` (new), `shared/{planets,terrain,schema,protocol,telemetry,buildings,world}.ts`, `server/world/glowside.ts` (new), `server/world/{movement,common,combat,players,learning,calls,pings}.ts`, `server/{room,server}.ts`, `client/src/glowside.ts` (new), `client/src/{net,main,env,worldView,player,music}.ts`, `client/src/ui/glowside.{tsx,css}` (new), `client/src/{flipWave,shore,audio}.ts`, `client/src/ui/{app,store}.ts*`, `server/admin.ts`, `server/world/siege.ts`, `vite.config.ts`, `.github/workflows/ci.yml`, `tests/server/fuzz.test.ts`, tests `tests/{shared,server,client,e2e}/glowside.*`, `science/claims.json`.
+
+## 2b: files
+`shared/glowFinds.ts` (new), `shared/{glowside,schema,protocol,telemetry}.ts`, `server/world/glowside.ts`, `server/{room,server,store,guard}.ts`, `client/src/{placeBrain,glowPlaces}.ts` (new), `client/src/ui/glowFinds.{tsx,css}` (new), `client/src/{glowside,main,audio}.ts`, `client/src/ui/{glowside,store,app,shore}.ts*`, `client/index.html`, `science/claims.json`, tests `tests/{shared,server,client,e2e}/glowFinds.*`, `docs/playtests/glowside.md`.

@@ -210,6 +210,7 @@ export class World {
       gearTuned: Object.fromEntries(Object.entries(p.profile.gearTuned ?? {}).filter(([, u]) => (u ?? 0) > Date.now()).map(([k, u]) => [k, Math.round(((u ?? 0) - Date.now()) / 1000)])),
       pet: flyView(p.profile.flyPet),
       shore: NEW_LANDS ? { ...(p.profile.shore ?? emptyShore()), visited: p.profile.biomes.includes(TIDE_BIOME) } : undefined,
+      glow: GLOWSIDE ? { pearls: p.profile.glow?.pearls ?? [] } : undefined,
       team: this.team ? { title: this.team.def.title, goal: this.team.def.goal, prog: this.team.prog, count: this.team.def.count, reward: this.team.def.reward, secsLeft: Math.max(0, Math.round(this.team.endsAt - t)) } : null,
     };
   }

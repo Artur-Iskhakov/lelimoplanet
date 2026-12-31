@@ -4,8 +4,10 @@ import { inBounds, onNova } from '../../shared/planets';
 import { biomeAt, heightAt, slopeAt } from '../../shared/terrain';
 import { resolveCollision } from '../../shared/world';
 import { FLIP_PAUSE, GLOWSIDE, LAND_CLEAR, flipBlocker, homeX, inGlow, sideX, stoneAt } from '../../shared/glowside';
+import { PEARLS, PEARL_COINS, PEARL_REACH } from '../../shared/glowFinds';
 import { isHostile } from '../../shared/crews';
 import { LifeState } from '../../shared/protocol';
+import { shoreAllowed } from '../guard';
 import type { World } from '../room';
 import { BOT_DEF, type Player } from './common';
 
@@ -61,7 +63,21 @@ function onFlip(this: World, p: Player, to: number) {
   this.sendYou(p); // hover is off now
 }
 
-declare module '../room' {
-  interface World { onFlip: typeof onFlip; landingFor: typeof landingFor }
+/** 🌗 "I picked up pearl i": only on the other side, only near it, paid once per pearl and player. No answer on a refusal; a find comes back in `you.glow`. */
+function onPearl(this: World, p: Player, i: number) {
+  if (!GLOWSIDE || !shoreAllowed(p.pearlGuard ??= { times: [] })) return;
+  const at = PEARLS[i];
+  if (!at || !inGlow(p.x) || Math.hypot(homeX(p.x) - at.x, p.z - at.z) > PEARL_REACH) return;
+  const found = (p.profile.glow ??= { pearls: [] }).pearls;
+  if (found.includes(i)) return;
+  found.push(i);
+  p.profile.coins += PEARL_COINS; p.profile.stats.coins += PEARL_COINS;
+  this.send(p, { t: 'gain', amount: PEARL_COINS, x: p.x, y: p.y + 1.5, z: p.z, what: 'a glow pearl' });
+  this.metric(p, 'glow_pearl', i);
+  this.dirty(p);
 }
-export const glowsideMethods = { onFlip, landingFor };
+
+declare module '../room' {
+  interface World { onPearl: typeof onPearl; onFlip: typeof onFlip; landingFor: typeof landingFor }
+}
+export const glowsideMethods = { onFlip, onPearl, landingFor };

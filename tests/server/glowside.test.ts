@@ -14,7 +14,8 @@ import { biomeAt, heightAt, slopeAt } from '../../shared/terrain';
 import { resolveCollision, setDynamicSolids } from '../../shared/world';
 import { moduleSolids } from '../../shared/buildings';
 import { STORY } from '../../shared/missions';
-import { FLIP_PAUSE, FLIP_REACH, FLIP_STONES, GLOW_ALLOWED, GLOW_BIOME, GLOW_DX, inGlow } from '../../shared/glowside';
+import { PEARLS, PEARL_COINS } from '../../shared/glowFinds';
+import { FLIP_PAUSE, FLIP_REACH, FLIP_STONES, GLOW_ALLOWED, GLOW_BIOME, GLOW_DX, inGlow, sideX } from '../../shared/glowside';
 import { Client, startServer, type TestServer } from '../helpers';
 
 type W = import('../../server/room').World;
@@ -52,6 +53,19 @@ describe('World (in this process, the flip is on)', () => {
   });
   afterAll(() => { try { db.close(); } catch { /* closed */ } vi.useRealTimers(); vi.restoreAllMocks(); fs.rmSync(dir, { recursive: true, force: true }); });
 
+
+  it('slice 2b, criterion 20: a pearl is paid once, only near it and only on the other side; the profile remembers it', () => {
+    calm(); metrics = [];
+    const at = PEARLS[2], p = join('Pearl', at.x, at.z), c0 = p.profile.coins, pick = (i: number) => { p.pearlGuard = undefined; w.onPearl(p, i); };
+    pick(2); expect(p.profile.glow).toBeUndefined(); // the same spot on the normal side
+    place(p, sideX(at.x + 9, true), at.z); pick(2); expect(p.profile.glow).toBeUndefined(); // too far
+    place(p, sideX(at.x + 3, true), at.z); pick(2); pick(2); pick(3); pick(99);
+    expect(p.profile.glow).toEqual({ pearls: [2] }); expect(p.profile.coins).toBe(c0 + PEARL_COINS); expect(w.you(p).glow).toEqual({ pearls: [2] });
+    expect(msgs(p, 'gain').length).toBe(1);
+    for (const [i, q] of PEARLS.entries()) { place(p, sideX(q.x, true), q.z); pick(i); }
+    expect([...p.profile.glow!.pearls].sort((a, b) => a - b)).toEqual(PEARLS.map((_, i) => i)); expect(p.profile.coins).toBe(c0 + 12 * PEARL_COINS);
+    w.onPearl(p, 0); w.onPearl(p, 0); w.onPearl(p, 0); expect(p.pearlGuard!.times.length).toBe(2); // two a second are looked at, the rest is dropped
+  });
   it('criteria 3, 4, 17: in only at a stone, home from anywhere at once, one counter for each flip', () => {
     calm(); metrics = [];
     const p = join('Flipper', STONE.x + FLIP_REACH + 0.1, STONE.z); run(FLIP_PAUSE);

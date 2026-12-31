@@ -10,6 +10,7 @@ import { NOVA } from './planets';
 import { TECH } from './learning/tech';
 import { TOPICS } from './learning/topics';
 import { TM_COUNT, TM_KINDS, tmValid } from './telemetry';
+import { PEARLS } from './glowFinds';
 import { NEW_LANDS, SHORE_COUNT, SHORE_KINDS } from './shore';
 import { GLOWSIDE, GLOW_DX } from './glowside';
 
@@ -81,6 +82,7 @@ export const ClientMsgSchema = z.discriminatedUnion('t', [
   // 🐚 Tide Shore discovery: a kind and an index, nothing else (the per-kind range is checked in parseClientMsg and on the server)
   z.object({ t: z.literal('shore'), kind: z.enum(SHORE_KINDS), i: int(0, Math.max(...Object.values(SHORE_COUNT)) - 1) }).strict(),
   z.object({ t: z.literal('flip'), to: int(0, 1) }).strict(), // 🌗 1 = to the other side, 0 = home (said out loud, so sending it twice is safe)
+  z.object({ t: z.literal('pearl'), i: int(0, PEARLS.length - 1) }).strict(), // 🌗 a pearl of Glowside was picked up
   z.object({ t: z.literal('flypet'), act: z.enum(FLY_ACTS), stage: z.enum(FLY_STAGES).optional(), ts: num(0, 1e15).optional(), band: int(0, 7).optional(), tint: int(0, 3).optional(), shell: int(0, 1).optional() }).strict(),
   z.object({
     t: z.literal('clan'), act: z.enum(['create', 'invite', 'join', 'decline', 'leave', 'kick', 'lead', 'rel', 'answer', 'merge', 'role']),
@@ -100,6 +102,6 @@ export function parseClientMsg(raw: string): ValidClientMsg | null {
   if (!r.success) return null;
   // 🐚 no such message while the new lands are off; the index must fit its kind
   if (r.data.t === 'shore' && (!NEW_LANDS || r.data.i >= SHORE_COUNT[r.data.kind])) return null;
-  if (r.data.t === 'flip' && !GLOWSIDE) return null; // 🌗 no such message while the flip is off
+  if ((r.data.t === 'flip' || r.data.t === 'pearl') && !GLOWSIDE) return null; // 🌗 no such message while the flip is off
   return r.data;
 }

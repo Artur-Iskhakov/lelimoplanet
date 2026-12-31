@@ -3,11 +3,13 @@
 // and light COLOURS. No light is ever added, removed or hidden and nothing is built at the moment of the flip, so nothing compiles.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { GLOW_PLACES, PLACES } from '../../shared/glowFinds';
 import { FLIP_STONES } from '../../shared/glowside';
 import { heightAt } from '../../shared/terrain';
 import { isCalm } from './calm';
 import type { Engine } from './engine';
 import { FlipWave } from './flipWave';
+import { GlowPlaces } from './glowPlaces';
 import { makeLabel } from './models';
 
 export { FLIP_REACH, FLIP_STONES, GLOWSIDE, GLOW_NAME, stoneAt } from '../../shared/glowside';
@@ -46,7 +48,7 @@ export const GLOW_GROUND = {
 };
 
 const FOG = [new THREE.Color(0x2a2a63), new THREE.Color(0x4f5fa8)], SKYL = new THREE.Color(0x9c9cff), GNDL = new THREE.Color(0x2f6f86), SUNL = new THREE.Color(0xb9c2ff);
-const TEAL = 0x4ff0dc, GOLD = 0xffd98a;
+const TEAL = 0x4ff0dc, GOLD = 0xffd98a, PLACE = 0xd9b8ff;
 
 /** One simple figure for every friend on the other side: helmet, body, arms, legs (about 1.8 m). */
 function figure() {
@@ -62,6 +64,8 @@ interface Friend { mesh: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>;
 
 export class GlowView {
   readonly wave = new FlipWave();
+  /** the six places on the dry seabed (slice 2b) */
+  readonly places: GlowPlaces;
   /** the "Lighter" button; `light` follows it in half a second, so tapping it fast never flickers */
   lighter = false;
   private light = 0;
@@ -75,6 +79,7 @@ export class GlowView {
 
   constructor(private engine: Engine) {
     const scene = engine.scene;
+    this.places = new GlowPlaces(scene);
     this.dome = new THREE.Mesh(new THREE.SphereGeometry(1480, 32, 16), new THREE.ShaderMaterial({
       side: THREE.BackSide, depthWrite: false, transparent: true, fog: false, uniforms: { k: { value: 0 }, day: { value: 1 }, time: { value: 0 } },
       vertexShader: 'varying vec3 vP; void main(){ vP = normalize(position); vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_Position = p.xyww; }',
@@ -101,21 +106,24 @@ export class GlowView {
       transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, fog: false,
       vertexShader: 'varying float vH; varying vec3 vC; void main(){ vH = position.y; vC = instanceColor; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0); }',
       fragmentShader: 'varying float vH; varying vec3 vC; void main(){ gl_FragColor = vec4(vC, 0.30 * pow(1.0 - vH, 1.6)); }',
-    }), n + 1);
+    }), n + 1 + GLOW_PLACES.length);
     FLIP_STONES.forEach((s, i) => {
       const y = heightAt(s.x, s.z);
       stones.setMatrixAt(i, this.m4.makeTranslation(s.x, y + 0.02, s.z));
       this.beams.setMatrixAt(i, this.m4.compose(this.pos.set(s.x, y, s.z), this.q.identity(), this.s.set(1, 26, 1))); this.beams.setColorAt(i, new THREE.Color(TEAL));
     });
-    this.beams.setColorAt(n, new THREE.Color(GOLD)); this.home(0);
+    this.beams.setColorAt(n, new THREE.Color(GOLD)); GLOW_PLACES.forEach((_, i) => { this.beams.setColorAt(n + 1 + i, new THREE.Color(PLACE)); }); this.home(0);
     stones.castShadow = this.gems.castShadow = stones.receiveShadow = true;
     for (const m of [stones, this.gems, this.beams]) { m.frustumCulled = false; scene.add(m); }
     this.warm = this.friend(0x38e0ff, 'x'); // one hidden friend is drawn in the first frames, so the first real one compiles nothing
     this.warm.label.visible = false; this.warm.mesh.scale.setScalar(0.0001);
   }
 
-  /** 🏠 The gold pillar over the plaza: the way home is seen from everywhere on the other side (0 = gone). */
-  private home(k: number) { this.beams.setMatrixAt(FLIP_STONES.length, this.m4.compose(this.pos.set(0, 2, 0), this.q.identity(), this.s.set(3.2 * k + 1e-4, 90 * k + 1e-4, 3.2 * k + 1e-4))); this.beams.instanceMatrix.needsUpdate = true; }
+  /** 🏠 The gold pillar over the plaza (the way home is seen from everywhere on the other side) and a lilac one high over each place, out of the way of whoever stands there (0 = gone). */
+  private home(k: number) {
+    GLOW_PLACES.forEach((p, i) => { this.beams.setMatrixAt(FLIP_STONES.length + 1 + i, this.m4.compose(this.pos.set(PLACES[p].x, heightAt(PLACES[p].x, PLACES[p].z) + 14, PLACES[p].z), this.q.identity(), this.s.set(1.6 * k + 1e-4, 45 * k + 1e-4, 1.6 * k + 1e-4))); });
+    this.beams.setMatrixAt(FLIP_STONES.length, this.m4.compose(this.pos.set(0, 2, 0), this.q.identity(), this.s.set(3.2 * k + 1e-4, 90 * k + 1e-4, 3.2 * k + 1e-4))); this.beams.instanceMatrix.needsUpdate = true;
+  }
 
   /** The player is on the other side now (the server said so); the wave starts at their feet. */
   flip(on: boolean, x: number, z: number, instant = false) {

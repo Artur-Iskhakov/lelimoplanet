@@ -82,6 +82,11 @@ export const sfx = {
   mission: () => { [659, 784, 988, 1319].forEach((f, i) => tone(f, 0.35, 'triangle', 0.3, undefined, i * 0.09)); },
   /** 🌗 the flip: a soft slide up (there) or down (home). Quiet on purpose. */
   flip: (there: boolean) => { tone(there ? 330 : 660, 0.5, 'sine', 0.2, there ? 660 : 330); tone(there ? 495 : 990, 0.6, 'sine', 0.1, there ? 990 : 495, 0.06); },
+  /** 🌗 the places of Glowside: a note of a five-note scale, a soft whoosh, a warm low hum, a small "clop". All quiet. */
+  glowNote: (i: number) => { const f = 262 * 2 ** (Math.floor(i / 5) + [0, 2, 4, 7, 9][i % 5] / 12); tone(f, 0.7, 'sine', 0.2); tone(f * 2, 0.4, 'sine', 0.06); },
+  glowPuff: () => noise(0.5, 0.08, 500),
+  glowLava: () => { tone(98, 0.6, 'sine', 0.22, 130); tone(196, 0.5, 'sine', 0.08, 260); },
+  glowOpen: () => { tone(220, 0.09, 'triangle', 0.2, 160); tone(523, 0.3, 'sine', 0.1, undefined, 0.12); },
   /** 🐚 Tide Shore: one soft chime when something is seen or found; a quiet echo under the Sea Arch (three fading drops) */
   shoreChime: () => { tone(1319, 0.5, 'sine', 0.16); tone(1976, 0.7, 'sine', 0.1, undefined, 0.12); },
   shoreEcho: () => { [0, 0.24, 0.48, 0.72].forEach((d, i) => tone(392 - i * 6, 0.32, 'sine', 0.16 * 0.55 ** i, 330, d)); },

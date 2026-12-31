@@ -66,6 +66,9 @@ import { quietRandom } from './quietRandom';
 import { SAY, SAY_BY_ID, SAY_KEYS, sayForKey, type SayId } from '../../shared/chat';
 import { FLIP_STONES, GLOWSIDE, GLOW_NAME, GlowView, glowMapColor, stoneAt } from './glowside';
 import { LIGHT_KEY, savedLighter, setLighter } from './ui/glowside';
+import { FINDS_KEY, PLACE_TEXT, closeFinds, openFinds, toggleFinds } from './ui/glowFinds';
+import { GLOW_PLACES, PLACES, PLACE_NEAR, foundAt, outOfPlaces, placeAt } from '../../shared/glowFinds';
+import { PearlSender } from './placeBrain';
 // first hour (docs/specs/first-hour.md, lane B): hit arrow, bag marker, Peaceful mode, calmer HUD
 import { isNewScout } from '../../shared/missions';
 import { phaseAfter } from '../../shared/config';
@@ -112,7 +115,7 @@ function setGlow(on: boolean, instant = false) {
   if (!glowView || (ui.state.glow === on && !instant)) return;
   flippedAt = performance.now();
   if (on && base.active) setBuild(false);
-  ui.set({ glow: on, atStone: false, glowLight: on ? savedLighter() : ui.state.glowLight });
+  ui.set({ glow: on, atStone: false, glowPlace: null, glowLight: on ? savedLighter() : ui.state.glowLight });
   ringArmed = false; // the Toy Moon ring must not take somebody who has just come home inside it
   me.dry = on; document.body.classList.toggle('glow', on);
   if (world.shore) world.shore.quiet = on;
@@ -124,6 +127,7 @@ function setGlow(on: boolean, instant = false) {
 /** E and the big button: to the other side. Not in the first second after a flip (a double press would turn the picture back halfway); the server never refuses "home". */
 function flipOver() { if (performance.now() - flippedAt > 1000) net?.send({ t: 'flip', to: ui.state.glow ? 0 : 1 }); }
 ui.flip = flipOver;
+const pearlSender = new PearlSender();
 const GO_HOME = 'Go home first (E): that is on the other side.';
 addDeposits(engine.scene);
 const fx = new Fx(engine.scene);
@@ -910,6 +914,7 @@ function lock() { const r = engine.renderer.domElement.requestPointerLock?.() as
 $('shop-close').onclick = closePanels;
 $('m-resume').onclick = closePanels;
 $('m-progress').onclick = () => { closePanels(); openProgress(); freeMouse(); };
+if (GLOWSIDE) { $('m-glow').classList.remove('hidden'); $('m-glow').onclick = () => { closePanels(); openFinds(); }; } // 🌗
 if (NEW_LANDS) { $('m-shore').classList.remove('hidden'); $('m-shore').onclick = () => { closePanels(); openShore(); }; } // 🐚 only with the new lands
 // 💬 feedback for the playtests: a face + a few words, saved on the server (host: feedback)
 let fbFace = 0;
@@ -1298,6 +1303,7 @@ window.addEventListener('keydown', e => {
     if (ui.state.deleteOpen) { if (e.code === 'Escape') closeDelete(); return; }
     if (ui.state.grownupsOpen) { if (e.code === 'Escape') closeGrownUps(); return; }
     if (ui.state.newsOpen) { if (e.code === 'Escape' || e.code === 'Enter') closeNews(); return; }
+    if (ui.state.glowOpen) { if (e.code === 'Escape' || e.code === FINDS_KEY) closeFinds(); return; } // 🌗 the page of finds
     if (ui.state.shoreOpen) { if (e.code === 'Escape' || e.code === SHORE_KEY) closeShore(); return; } // 🐚 the Shore page
     if (ui.state.progressOpen) { if (e.code === 'Escape' || (e.code === 'KeyP' && !(e.target as HTMLElement)?.closest?.('input'))) closeProgress(); return; } // 🧸 the toy games use the mouse only
     if (e.code === 'Escape' || (e.code === 'KeyE' && !(e.target as HTMLElement)?.closest?.('input'))) { if (ui.state.rulesOpen || ui.state.journalOpen || ui.state.clanOpen) { if ((e.target as HTMLElement)?.closest?.('input, select') && e.code === 'KeyE') return; ui.set({ rulesOpen: false, journalOpen: false, clanOpen: false }); lock(); } else if (ui.state.libraryOpen) closeLibrary(); else closeLab(); }
@@ -1352,6 +1358,7 @@ window.addEventListener('keydown', e => {
       keys.add(e.code); return;
     }
     if (e.code === LIGHT_KEY && ui.state.glow) setLighter(!ui.state.glowLight); // 🌗
+    if (e.code === FINDS_KEY && GLOWSIDE) { toggleFinds(); keys.clear(); return; } // 🌗 the page of finds
     if (e.code === PET_KEY) petToggle(); // 🪰 send my fly home / call it
     if (e.code === PET_TRICK_KEY) petTrick(); // 🪰 Moonwalk (level 2)
     if (e.code === PET_BAND_KEY) petBandNext(); // 🪰 next band colour (level 2)
@@ -1489,6 +1496,10 @@ function drawGlowMap() {
   mm.drawImage(glowBg, 0, 0);
   const [cx, cz] = toMap(0, 0);
   mm.strokeStyle = '#ffd98a'; mm.lineWidth = 2; mm.beginPath(); mm.arc(cx, cz, 7, 0, 7); mm.stroke();
+  for (const p of GLOW_PLACES) { // the six places: a lilac diamond, gold when both pearls are found
+    const [x, y] = toMap(PLACES[p].x, PLACES[p].z);
+    mm.fillStyle = foundAt(you?.glow, p) === 2 ? '#ffd98a' : '#d9b8ff'; mm.strokeStyle = '#141a30'; mm.lineWidth = 1.5; mm.beginPath(); mm.moveTo(x, y - 6); mm.lineTo(x + 5, y); mm.lineTo(x, y + 6); mm.lineTo(x - 5, y); mm.closePath(); mm.fill(); mm.stroke();
+  }
   mapStones(); mapPeople(); mapMe();
   $('h-clock').textContent = `🌗 ${GLOW_NAME} · ${remotes.size + 1} online`;
 }
@@ -1550,7 +1561,7 @@ let myBase: Pt | null = null;
 /** 🗺️ the names on the big map */
 function mapSpots(): MapSpot[] {
   const at = (x: number, z: number, icon: string, name: string, mine = false): MapSpot => { const [px, py] = toMap(x, z); return { x: px, y: py, icon, name, mine }; };
-  if (ui.state.glow) return [at(0, 0, '🏠', 'Plaza', true), ...FLIP_STONES.map(st => at(st.x, st.z, '🌗', st.name))]; // the other side: nothing else is there
+  if (ui.state.glow) return [at(0, 0, '🏠', 'Plaza', true), ...FLIP_STONES.map(st => at(st.x, st.z, '🌗', st.name)), ...GLOW_PLACES.map(p => at(PLACES[p].x, PLACES[p].z, foundAt(you?.glow, p) === 2 ? '✅' : '🔎', PLACE_TEXT[p].name))]; // the other side
   const out = onNova(me.x) ? [at(NOVA.x, NOVA.z, '🚀', 'Spaceport')] : [at(SHOP_POS.x, SHOP_POS.z, '🛒', 'Plaza'), at(VOLCANO.x, VOLCANO.z, '🌋', 'Volcano'), at(ICE.x, ICE.z, '❄️', 'Ice Caves'),
     ...camps.map((c, i) => at(c.x, c.z, '⛺', CREWS[i].name))];
   for (const d of DEPOSITS) if (onNova(d.x) === onNova(me.x)) out.push(at(d.x, d.z, d.kind === 'ore' ? '⛏️' : '🧊', ''));
@@ -1694,6 +1705,11 @@ function frame(ts?: number) {
     glowView.lighter = ui.state.glowLight;
     glowView.update(t, dt, engine.camera, world.water, env.dayFactor);
     world.lava.visible = glowView.wave.k < 0.5;
+    const there = ui.state.glow && inGame;
+    const pearl = glowView.places.update(t, dt, glowView.wave.k > 0, there ? { x: me.x, z: me.z, ground: me.onGround, speed: Math.hypot(me.vx, me.vz) } : null, you?.glow?.pearls ?? []);
+    if (pearlSender.offer(pearl, performance.now())) net?.send({ t: 'pearl', i: pearl });
+    const near = there ? placeAt(me.x, me.z, ui.state.glowPlace ? PLACE_NEAR + 2 : PLACE_NEAR) : null; // 2 m more to leave than to come: the card never flickers
+    if (near !== ui.state.glowPlace) ui.set({ glowPlace: near });
   }
 
   if (inGame) {
@@ -1706,6 +1722,7 @@ function frame(ts?: number) {
       me.x = p.x - Math.sin(yw) * 1.0; me.z = p.z - Math.cos(yw) * 1.0; me.y = p.y; me.yaw = yw; me.anim = Anim.Ride; me.vx = me.vz = me.vy = 0;
       jumpPressed = false;
     } else thrust = me.update(dt, chatOpen || panelOpen() || ui.state.intro >= 0 ? new Set() : keys, jumpPressed);
+    if (ui.state.glow && !riding) { const o = outOfPlaces(me.x, me.z, 0.5); me.x = o.x; me.z = o.z; } // 🌗 the solid things of the six places
     jumpPressed = false;
     if (thrust) for (let i = 0; i < 2; i++) fx.trail(me.x - Math.sin(me.yaw) * 0.45, me.y + 1.1, me.z - Math.cos(me.yaw) * 0.45, i ? 0xff8a3a : 0xffe07a, 0.5);
     if (me.dashT > 0) for (let i = 0; i < 3; i++) fx.trail(me.x + (Math.random() - 0.5) * 0.6, me.y + 0.4 + Math.random() * 1.4, me.z + (Math.random() - 0.5) * 0.6, 0x38e0ff, 0.45);

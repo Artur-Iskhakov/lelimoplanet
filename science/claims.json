@@ -2180,5 +2180,111 @@
       "shared/glowside.ts"
     ],
     "needs_human_review": true
+  },
+  {
+    "id": "glow-ripples",
+    "claim": "On Earth, waves rock the water to and fro. That pushes the sand into ripples.",
+    "label": "REAL",
+    "source_url": "https://www.nps.gov/articles/ancient-ripple-marks.htm",
+    "source_title": "US National Park Service, Ancient Ripple Marks (symmetric ripples form in water that goes back and forth, like waves at a beach)",
+    "checked_at": "2026-12-31",
+    "simplification": "Only wave ripples are told; a steady current makes lopsided ripples too. The ripples in the game are about 40 cm high and evenly spaced, bigger than most real wave ripples, so that a child can see them from far away. They are a shape in the game, not a measured sea floor.",
+    "fiction_justification": null,
+    "where": [
+      "client/src/ui/glowFinds.tsx#PLACE_TEXT",
+      "client/src/glowPlaces.ts"
+    ],
+    "needs_human_review": true
+  },
+  {
+    "id": "glow-columns",
+    "claim": "On Earth, thick lava can crack into columns as it cools and shrinks. Many have six sides.",
+    "label": "REAL",
+    "source_url": "https://www.nps.gov/subjects/volcanoes/columnar-jointing.htm",
+    "source_title": "US National Park Service, Columnar Jointing (cooling lava contracts and cracks; most columns have six sides, but there can be three to seven)",
+    "checked_at": "2026-12-31",
+    "simplification": "'Many have six sides': real columns have three to seven sides; all columns in the game have six. They mostly form on land; here they stand on a dry seabed because this is a game world.",
+    "fiction_justification": null,
+    "where": [
+      "client/src/ui/glowFinds.tsx#PLACE_TEXT",
+      "client/src/glowPlaces.ts"
+    ],
+    "needs_human_review": true
+  },
+  {
+    "id": "glow-salt",
+    "claim": "On Earth, when salty sea water dries up, salt is left. Its crystals are often cubes.",
+    "label": "REAL",
+    "source_url": "https://commonminerals.esci.umn.edu/minerals-g-m/halite",
+    "source_title": "University of Minnesota, Common Minerals: Halite (mostly forms when sea water evaporates; breaks and grows in cubes)",
+    "checked_at": "2026-12-31",
+    "simplification": "'Often cubes': halite can also form grains and hollow crystals. In the game the crystals grow in seconds while you stand still and are up to 3 m wide; both are made up (claim glow-places-play).",
+    "fiction_justification": null,
+    "where": [
+      "client/src/ui/glowFinds.tsx#PLACE_TEXT",
+      "client/src/glowPlaces.ts"
+    ],
+    "needs_human_review": true
+  },
+  {
+    "id": "glow-vent",
+    "claim": "On Earth, very hot water comes out of the deep sea floor. Tiny minerals from it build a chimney.",
+    "label": "REAL",
+    "source_url": "https://oceanexplorer.noaa.gov/multimedia/black-smoker/",
+    "source_title": "NOAA Ocean Exploration, Black smoker (339 C vent water meets about 2 C deep water; the minerals it carries fall out and form chimneys)",
+    "checked_at": "2026-12-31",
+    "simplification": "The dark 'smoke' is water full of tiny mineral grains, not smoke. On the real sea floor there is deep water around the chimney; the dry seabed of Glowside is fiction. No temperature is shown to children.",
+    "fiction_justification": null,
+    "where": [
+      "client/src/ui/glowFinds.tsx#PLACE_TEXT",
+      "client/src/glowPlaces.ts"
+    ],
+    "needs_human_review": true
+  },
+  {
+    "id": "glow-pillows",
+    "claim": "On Earth, hot lava under water gets a skin at once. Then it swells like a pillow.",
+    "label": "REAL",
+    "source_url": "https://www.usgs.gov/observatories/calvo/news/dont-try-have-a-pillow-fight-these-pillows",
+    "source_title": "US Geological Survey, These Pillows (lava that erupts under water makes a crust at once over a molten inside, and the lobes keep swelling)",
+    "checked_at": "2026-12-31",
+    "simplification": "The cracks glow when you jump: made up. Real pillows glow for a short time only, while they are fresh and hot.",
+    "fiction_justification": null,
+    "where": [
+      "client/src/ui/glowFinds.tsx#PLACE_TEXT",
+      "client/src/glowPlaces.ts"
+    ],
+    "needs_human_review": true
+  },
+  {
+    "id": "glow-nodules",
+    "claim": "On Earth, lumps like this grow on the deep sea floor around a small thing, like a shark tooth. It can take millions of years.",
+    "label": "REAL",
+    "source_url": "https://oceanexplorer.noaa.gov/multimedia/shark-tooth/",
+    "source_title": "NOAA Ocean Exploration, Shark tooth nodule (iron and manganese minerals slowly build up around a small thing such as a shark tooth or a grain of sand; it can take millions of years); USGS, Global Marine Mineral Resources",
+    "checked_at": "2026-12-31",
+    "simplification": "'Can take millions of years': the time for a lump to grow to a few centimetres. Real ones are mostly a few centimetres wide; the big one in the game is 3 m so that its rings and the tooth can be seen, and it opens by itself: both made up.",
+    "fiction_justification": null,
+    "where": [
+      "client/src/ui/glowFinds.tsx#PLACE_TEXT",
+      "client/src/glowPlaces.ts"
+    ],
+    "needs_human_review": true
+  },
+  {
+    "id": "glow-places-play",
+    "claim": "Made up: the glow, the pearls, the notes, and salt that grows while you watch.",
+    "label": "FICTION",
+    "source_url": "https://github.com/acimp/lelimoplanet/blob/main/docs/specs/glowside.md",
+    "source_title": "Invented for the game (docs/specs/glowside.md, slice 2b)",
+    "checked_at": "2026-12-31",
+    "simplification": "The shapes of the six places follow real sea floors and lava; sizes are bigger than in nature. That they stand close together on one dry seabed, answer to a player and hold pearls is a game. A pearl gives 5 Levi Coins once.",
+    "fiction_justification": "What is changed: things on this seabed give off light and answer when somebody walks, jumps or stands still beside them. What follows: ripples light up behind your feet, stones play notes, cracks in cold lava glow, salt grows in seconds, a lump opens. No physical cause is claimed, on purpose: a wrong scientific reason would teach something false. The place card says \"Made up\" beside every such invitation.",
+    "where": [
+      "client/src/placeBrain.ts",
+      "client/src/glowPlaces.ts",
+      "client/src/ui/glowFinds.tsx"
+    ],
+    "needs_human_review": true
   }
 ]
