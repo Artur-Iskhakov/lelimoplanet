@@ -2,6 +2,7 @@
 // No server connection: finished experiments go to the game tab over the same BroadcastChannel as the Neuro Lab.
 import { isCalm, isCalmLocked, isMuted, onCalmChange, setCalm, setMuted } from '../calm';
 import { WORM_KEY } from '../../../shared/neuro';
+import { escLeavesLab, leaveLab } from '../ui/embed';
 import { achText, NeuroLink, starsText } from '../neuro/achievements';
 import { WormBody } from './body';
 import { WormBrain, type WormData } from './brain';
@@ -125,7 +126,7 @@ function start(data: WormData) {
     mute() { setMuted(!isMuted()); S.muted = isMuted(); paint(); },
     calm() { setCalm(!isCalm()); },
     about(on) { S.about = on; paint(); if (!on) (document.querySelector('[data-testid="wl-about"]') as HTMLElement | null)?.focus(); },
-    back() { try { window.close(); } catch { /* blocked */ } setTimeout(() => { if (!window.closed) { S.blocked = true; paint(); setTimeout(() => { S.blocked = false; paint(); }, 5000); } }, 350); },
+    back() { leaveLab(() => { S.blocked = true; paint(); setTimeout(() => { S.blocked = false; paint(); }, 5000); }); },
     // smell school
     choose() { if (game.smell.letChoose()) { sound.touch(); S.line = T.watch2; S.say = 'plain'; paint(); } },
     teach() { if (game.smell.teach()) { sound.touch(); say('smellEat'); } },
@@ -142,6 +143,7 @@ function start(data: WormData) {
     duelNext() { if (game.duel.next()) { turn++; say(DUEL_ASK[game.duel.round]); } },
     duelAgain() { turn++; game.duel.start(); say(DUEL_ASK.shadow); },
   };
+  escLeavesLab(() => S.about);
   onCalmChange(() => { S.calm = view.calm = isCalm(); S.muted = isMuted(); paint(); });
 
   // "Delete my player" in the game tab removes the medals: forget them here too, or the next medal would write them back

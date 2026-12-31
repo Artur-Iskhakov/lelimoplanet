@@ -29,6 +29,7 @@ import { disposeTree } from './dispose';
 import { answerCall, closeLab, closeLibrary, mountUI, uiPanelOpen } from './ui/app';
 import { mountWhyWorld, whyWorldSpecies } from './ui/whyWorld';
 import { closeToy, openToyGame } from './ui/toy';
+import { closeLabPage } from './ui/labFrame';
 import { closeProgress, openProgress } from './ui/progress';
 import { GEAR_TUNABLE, TUNABLE } from '../../shared/learning/tune';
 import { gearBlocker, GEAR_TOPIC, MK, TOPIC_NODE } from '../../shared/upgrades';
@@ -325,6 +326,7 @@ function wireNet(n: Net) {
     reconnecting = false; $('reconnect').classList.add('hidden');
     session.set({ name: myName || fName.value.trim().toLowerCase(), token: m.session, pass: fPass.value.trim() || session.get()?.pass || '' });
     myId = m.id; inGame = true;
+    if (wasReconnect && ui.state.labOpen) n.send({ t: 'study', open: true }); // still in the Institute: shielded again
     ui.set({ myName: myName || fName.value.trim().toLowerCase() });
     base.me = ui.state.myName; base.teamOf = teamOfName;
     if (wasReconnect) toast('Reconnected!', 'good');
@@ -1122,6 +1124,7 @@ window.addEventListener('keydown', e => {
   if (!inGame) return;
   // typing inside the Lab / Library panels: only Esc is a game key
   if (uiPanelOpen()) {
+    if (ui.state.labPage) { if (e.code === 'Escape') closeLabPage(); return; } // 🚪 a lab page inside the game: its own keys never reach this window
     if (e.code === 'Escape' && (ui.state.toyGame || ui.state.toyAlbum)) { closeToy(); return; }
     if (ui.state.toyGame || ui.state.toyAlbum || ui.state.toyMenu) return;
     if (ui.state.deleteOpen) { if (e.code === 'Escape') closeDelete(); return; }
@@ -1412,12 +1415,35 @@ const focus = new THREE.Vector3();
 let lastHurtAt = -99, moodAcc = 0;
 let inputAcc = 0, mapAcc = 0, uiAcc = 0, fpsAcc = 0, fpsFrames = 0, slowWarned = false, dustAcc = 0;
 
+/** VS-07: build the Institute room once, in the background (its random numbers must not shift the page's stream). */
+function loadInterior() {
+  if (interior || interiorLoading) return;
+  interiorLoading = true;
+  void import('./instituteInterior').then(async m => {
+    const built = quietRandom(() => m.buildInstituteInterior(engine.scene.environment)); // the world's environment map is created once in Engine and never reassigned
+    const sh = new URLSearchParams(location.search).get('shot'); if (sh && sh in m.SHOTS) built.setShot(sh as import('./instituteInterior').ShotName);
+    try { await engine.renderer.compileAsync(built.scene, built.camera); } catch { /* compile on first draw instead */ }
+    interior = built;
+    if (perfHud) perfTargets.push({ renderer: engine.renderer, scene: built.scene });
+  }).catch(e => { console.error('Institute interior failed to load; the hub stays over the plaza', e); setTimeout(() => { interiorLoading = false; }, 10_000); });
+}
+/** 🌗 the room and the plaza never swap in one hard cut: a short soft fade covers the change */
+let lastView = '';
+function fadeView(view: string) {
+  if (view === lastView) return;
+  const first = !lastView; lastView = view;
+  if (first || !inGame) return;
+  const el = $('viewfade'); el.style.animation = 'none'; void el.offsetWidth; el.style.animation = '';
+  el.classList.remove('hidden');
+}
+
 function frame(ts?: number) {
   const W = window as any;
   if (TEST_MODE && W.__pause) { if (W.__steps > 0) W.__steps--; else { requestAnimationFrame(frame); return; } }
   timer.update(ts);
   const dt = Math.min(0.05, timer.getDelta());
   const t = timer.getElapsed();
+  if (ui.state.labPage && inGame) { requestAnimationFrame(frame); return; } // 🚪 a lab page covers the whole game: give it the whole computer
   world.update(t, dt);
 
   if (inGame) {
@@ -1646,19 +1672,11 @@ function frame(ts?: number) {
   flyPets.update(t, dt, engine.camera.position, isCalm());
   // VS-07: the Institute interior replaces the world behind the hub, only while the hub is open at the Institute door
   const inInstitute = ui.state.labOpen && !!you && labDist(me.x, me.z) < RANGE.lab;
-  if (inInstitute && !interior && !interiorLoading) {
-    interiorLoading = true;
-    void import('./instituteInterior').then(async m => {
-      const built = m.buildInstituteInterior(engine.scene.environment); // the world's environment map is created once in Engine and never reassigned
-      const sh = new URLSearchParams(location.search).get('shot'); if (sh && sh in m.SHOTS) built.setShot(sh as import('./instituteInterior').ShotName);
-      try { await engine.renderer.compileAsync(built.scene, built.camera); } catch { /* compile on first draw instead */ }
-      interior = built;
-      if (perfHud) perfTargets.push({ renderer: engine.renderer, scene: built.scene });
-    }).catch(e => { console.error('Institute interior failed to load; the hub stays over the plaza', e); interiorLoading = false; });
-  }
+  if (inInstitute || (inGame && ui.state.intro < 0 && labDist(me.x, me.z) < 14)) loadInterior(); // on the way to the door: the room is ready when it opens
   engine.interior = introSpace ?? (inInstitute && interior ? interior : null);
   if (introSpace) engine.renderer.toneMappingExposure = 0.85; // space looks the same at any time of day
   engine.renderer.domElement.dataset.view = introSpace ? 'space' : engine.interior ? 'institute' : 'plaza';
+  fadeView(engine.renderer.domElement.dataset.view!);
   document.body.classList.toggle('in-interior', !!engine.interior && !introSpace);
   if (engine.interior && interior && !introSpace) { const pr = document.querySelector('#lab .panel.lab'); interior.update(t, isCalm(), pr ? pr.getBoundingClientRect().left : undefined); }
   perfHud?.begin();
