@@ -10,6 +10,7 @@ import { isBroken, maxHpOf, MODULE_BY_ID } from '../../shared/buildings';
 import { MK_BY_TOPIC, mkBlocker } from '../../shared/upgrades';
 import { GEAR_TUNABLE, gearTuneTask, isTunable, isTuned, TUNABLE, TUNE_MINUTES, tuneTask, type GearTunable } from '../../shared/learning/tune';
 import { DEPOSITS, MINE_REACH } from '../../shared/resources';
+import { rocketLevel } from '../../shared/levels';
 import { adapt, counts as adaptCounts, topicLevel, type Outcome } from '../../shared/learning/adapt';
 import { instBucket } from '../../shared/telemetry';
 import { log, tag as ltag } from '../log';
@@ -237,7 +238,8 @@ function onTune(this: World, p: Player, id: number) {
   const tf = this.teamFn(), mods = this.dayPower().filter(o => tf(o.owner) === k && !isBroken(o));
   const me = mods.find(o => o.id === m.id) ?? m;
   const rich = m.type === 'mine' && DEPOSITS.some(d => d.rich && Math.hypot(d.x - m.x, d.z - m.z) <= MINE_REACH + 0.5);
-  const task = tuneTask(me, mods, L.level as Level, this.teamState(k).res ?? { ice: 0 }, rich);
+  const ts = this.teamState(k);
+  const task = tuneTask(me, mods, L.level as Level, { ice: ts.res?.ice ?? 0, oxygenGoal: rocketLevel(ts.level).oxygenPoints }, rich); // the Oxygen stage goal of THIS team's rocket level
   if (!task) return this.err(p, m.type === 'turret' ? 'Nothing to protect yet — build a Habitat Dome, a Beacon or the Landing Pad near it.' : 'Nothing to calculate yet — build machines near it first.');
   const tid = this.nextTaskId++;
   p.task = { tid, task, mode: 'tune', node: String(m.id), tries: 0, hint: false, diff: 2 }; p.taskOffer = null;

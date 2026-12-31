@@ -89,7 +89,8 @@ export function DuelActions({ s, a }: P) {
   return (
     <div class="wl-row" data-testid="wl-actions" data-round={D.i}>
       <div class="wl-tries" role="img" aria-label={`${D.hits.length} / ${ROUNDS.length}`}>{ROUNDS.map((r, i) => <i key={r} class={i < D.hits.length ? (D.hits[i] ? 'hit' : 'did') : ''} />)}</div>
-      {WHO.map(w => <button key={w} class={`wl-btn wl-guess ${D.picked === w ? 'picked' : ''} ${D.picked && D.picked !== w ? 'faded' : ''}`} data-who={w} disabled={D.picked !== null} onClick={() => a.who(w)}><WhoPic w={w} /><span>{WHO_NAME[w][s.lang]}</span></button>)}
+      {WHO.map(w => { const mark = !D.picked ? '' : w === ANSWER[D.round] ? 'right' : w === D.picked ? 'wrong' : ''; // the right answer is always shown: gold + ✓; a wrong pick: dashed + ✗ (never colour alone)
+        return <button key={w} class={`wl-btn wl-guess ${D.picked === w ? 'picked' : ''} ${mark} ${D.picked && !mark ? 'faded' : ''}`} data-who={w} data-mark={mark} disabled={D.picked !== null} onClick={() => a.who(w)}><WhoPic w={w} /><span>{WHO_NAME[w][s.lang]}</span>{mark && <b class="wl-mark" aria-hidden="true">{mark === 'right' ? '✓' : '✗'}</b>}</button>; })}
       {D.picked && <button class="wl-btn wl-next" data-testid="wd-next" onClick={last ? a.duelAgain : a.duelNext}><svg viewBox="0 0 48 48" width="44" height="44" aria-hidden="true"><path d={last ? 'M38 18 A16 16 0 1 0 40 28 M38 8 V19 H27' : 'M8 24 H38 M27 12 L39 24 L27 36'} fill="none" stroke="#ffc23d" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" /></svg><span>{T[last ? 'duelAgain' : 'duelNext'][s.lang]}</span></button>}
     </div>
   );

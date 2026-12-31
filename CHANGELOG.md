@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased: clearer lab tasks, keys and login
+- **Login:** callsign and PIN are at the top of the form, always on the screen on a small laptop.
+- **Keys:** no game key works under the opening story. **Esc** closes the menu, the shop, trade and crew panels. **Y / N** answer a trade offer over any panel. The E prompt always names what E does (at the Toy Moon portal it said "Levi Shop").
+- **Institute tasks:** the atom counters have their names back; the cannon task accepts every angle the picture shows as a HIT; a greenhouse that needs two things equally accepts either; the oxygen task uses the real goal of your rocket level.
+- **Institute pictures:** ice stays at 0 °C while it melts, and the heater of the Engineer and Scientist lessons counts energy (kJ). The Scientist Area lesson shows a dome.
+- **Inventor's Workshop:** all puzzle sentences are rewritten so that they read well.
+- Building: the palette shows the Engineer price and the watts of your Mk II and Mk III machines. Worm Lab: the right answer in "Fly or worm?" has a ✓. Neuro Lab: lesson cards fit on a phone and the grown-ups notes fit on a laptop. No protocol change.
+
 ## Unreleased: ways in that are easy to find
 - **Walk into the rainbow ring and you are on Toy Moon.** No key needed; the ring there brings you home. E still works.
 - **E opens the Molly Institute along its whole glass front,** not only on the steps. No protocol change.

@@ -198,7 +198,7 @@ function TilesTask({ task, locked, onSubmit }: WidgetProps) {
           {eq.right.map((m, i) => <span>{i > 0 && <i class="op">+</i>}{counter(eq.left.length + i)}<span class="mol">{m}</span></span>)}
         </div>
       ) : (
-        <div class="tiles">{task.labels.map((l, i) => <div class="tilebox"><div class="tl">{l}</div>{counter(i)}</div>)}</div>
+        <div class="tiles">{task.labels.map((l, i) => <div class="tilebox"><div class="tilelabel">{l}</div>{counter(i)}</div>)}</div>
       )}
       {atomTable}
       <button class="big check" disabled={locked} onClick={() => onSubmit(n)}>CHECK</button>
