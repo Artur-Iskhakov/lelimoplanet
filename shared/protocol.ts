@@ -140,7 +140,7 @@ export type ClientMsg =
   /** 🪰 an experiment succeeded in the Neuro Lab tab (forwarded by the game tab); ts = when the page saw it (dedupe) */
   | { t: 'neuro'; kind: import('./neuro').NeuroKind; ts?: number }
   | { t: 'flypet'; act: import('./flypet').FlyAct; stage?: import('./flypet').FlyStage; ts?: number; band?: number; tint?: number; shell?: number }
-  | { t: 'clan'; act: 'create' | 'invite' | 'join' | 'decline' | 'leave' | 'kick' | 'lead' | 'rel' | 'answer' | 'merge' | 'role'; name?: string; tag?: string; color?: number; clan?: number; rel?: Rel; yes?: boolean; role?: string };
+  | { t: 'clan'; act: 'create' | 'invite' | 'join' | 'decline' | 'leave' | 'kick' | 'lead' | 'rel' | 'answer' | 'merge' | 'role'; name?: string; tag?: string; color?: number; clan?: number; rel?: Rel; yes?: boolean; role?: string; /** answer: the kind of offer that was on the screen (missing = any) */ kind?: 'ally' | 'peace' | 'merge' };
 
 export type ServerMsg =
   | { t: 'welcome'; id: number; session: string; you: YouState; items: ItemSnap[]; spawn: [number, number, number]; phase: number; weather: Weather; mods: ModSnap[]; ready: ReadyView }

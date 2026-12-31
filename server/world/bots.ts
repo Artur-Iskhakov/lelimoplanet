@@ -1,7 +1,7 @@
 // World system: bots (methods of World, split out of room.ts)
 import { ISLAND_RADIUS, SAFE_RADIUS, VOLCANO } from '../../shared/config';
 import { inBounds, onNova } from '../../shared/planets';
-import { heightAt, } from '../../shared/terrain';
+import { heightAt, isIce } from '../../shared/terrain';
 import { resolveCollision, } from '../../shared/world';
 import { isNewScout } from '../../shared/missions';
 import { BotKind, ItemKind, LifeState, } from '../../shared/protocol';
@@ -130,6 +130,17 @@ function pickHunters(this: World, alive: Player[], nightMul: number) {
   }
 }
 
+/** Frozen lakes lie at 0.15 m, the dry-land limit is 0.25 m: monsters may walk on ice, but not into the sea around it. */
+export const ICE_FLOOR = 0.1;
+/** No monster goes into the volcano's crater (m from its middle). */
+export const CRATER_R = 11;
+/** A step along the crater's edge (`step` metres), the shorter way round to the goal. */
+export function aroundCrater(x: number, z: number, gx: number, gz: number, step: number): [number, number] {
+  const a = Math.atan2(z - VOLCANO.z, x - VOLCANO.x), d = Math.atan2(gz - VOLCANO.z, gx - VOLCANO.x) - a, s = step / CRATER_R;
+  const b = a + Math.max(-s, Math.min(s, Math.atan2(Math.sin(d), Math.cos(d)))), R = CRATER_R + 0.05;
+  return [VOLCANO.x + Math.cos(b) * R, VOLCANO.z + Math.sin(b) * R];
+}
+
 function tickBots(this: World) {
   const t = this.time;
   const nightMul = this.night ? 1.3 : 1;
@@ -213,7 +224,8 @@ function tickBots(this: World) {
     if (b.siege && Math.hypot(nx, nz) < SAFE_RADIUS) { const l = Math.hypot(nx, nz) || 1; nx *= SAFE_RADIUS / l; nz *= SAFE_RADIUS / l; } // a siege monster pushed at the plaza slides along its edge
     else if (inSafe(nx, nz) && !inSafe(b.x, b.z)) { nx = b.x; nz = b.z; }
     const floor = b.kind === BotKind.Zip ? -0.5 : 0.25;
-    if (heightAt(nx, nz) > floor && inBounds(nx, nz) && onNova(nx) === onNova(b.x) && !(b.kind !== BotKind.Overlord && Math.hypot(nx - VOLCANO.x, nz - VOLCANO.z) < 11)) { b.x = nx; b.z = nz; }
+    if (b.kind !== BotKind.Overlord && Math.hypot(nx - VOLCANO.x, nz - VOLCANO.z) < CRATER_R) [nx, nz] = aroundCrater(b.x, b.z, gx, gz, speed * DT);
+    if (heightAt(nx, nz) > (isIce(nx, nz) ? Math.min(floor, ICE_FLOOR) : floor) && inBounds(nx, nz) && onNova(nx) === onNova(b.x)) { b.x = nx; b.z = nz; }
     else { b.retargetAt = 0; b.tx = b.homeX; b.tz = b.homeZ; }
     b.y = Math.max(heightAt(b.x, b.z), 0) + (b.kind === BotKind.Zip ? 1.4 : 0);
   }

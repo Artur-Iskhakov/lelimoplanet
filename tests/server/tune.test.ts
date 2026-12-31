@@ -40,7 +40,8 @@ it('tune your Speed Boots: a task from their real speed; right → tuned for 30 
   await c.act(() => c.send({ t: 'buy', id: 'boots' }), m => m.t === 'you' && m.you.arts.boots === 1);
   const task = await c.act(() => c.send({ t: 'gearTune', id: 'boots' }), m => m.t === 'task' || m.t === 'err');
   expect(task.t, task.msg).toBe('task');
-  expect(task.task.prompt).toMatch(/8\.8 m every second/); // 7 m/s × 1.25 (boots level 1)
+  expect(task.task.prompt).toMatch(/walk 8\.8 m every second/); // 7 m/s × 1.25 (boots level 1)
+  expect(task.task.prompt).not.toMatch(/Your base/); // Runner has not built anything
   const y = await c.act(() => c.send({ t: 'answer', tid: task.task.tid, resp: task.task.answer, hint: false }), m => m.t === 'you' && (m.you.gearTuned?.boots ?? 0) > 0);
   expect(y.you.gearTuned.boots).toBeGreaterThan(1700);
   c.close();

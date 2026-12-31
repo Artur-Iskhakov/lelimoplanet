@@ -193,7 +193,7 @@ function produceResources(this: World) {
     if (m.type !== 'mine' || !m.powered) continue;
     const dep = DEPOSITS.find(d => Math.hypot(d.x - m.x, d.z - m.z) <= MINE_REACH + 0.5); if (!dep) continue;
     const res = store(m);
-    res[dep.kind] = Math.min(RES_CAP, res[dep.kind] + (dep.rich ? 2 : 1) + (isTuned(m) ? 1 : 0)); changed = true; // 🔧 a tuned mine digs +1
+    res[dep.kind] = Math.max(res[dep.kind], Math.min(RES_CAP, res[dep.kind] + (dep.rich ? 2 : 1) + (isTuned(m) ? 1 : 0))); changed = true; // 🔧 a tuned mine digs +1; a stock above the cap (two clans merged) stays
   }
   for (const m of this.save.data.modules) {
     if (!m.powered || (m.type !== 'fuelplant' && m.type !== 'refinery')) continue;
@@ -207,7 +207,7 @@ function produceResources(this: World) {
     const st = this.teamState(tf(m.owner)), from = st.libiRes, to = (st.res ??= { ore: 0, ice: 0, fuel: 0 });
     if (!from) continue;
     let load = CARGO_LOAD;
-    for (const kind of ['fuel', 'ore', 'ice'] as const) { const n = Math.min(load, from[kind], RES_CAP - to[kind]); from[kind] -= n; to[kind] += n; load -= n; }
+    for (const kind of ['fuel', 'ore', 'ice'] as const) { const n = Math.max(0, Math.min(load, from[kind], RES_CAP - to[kind])); from[kind] -= n; to[kind] += n; load -= n; }
     if (load < CARGO_LOAD) { changed = true; this.broadcast({ t: 'cargo', x: m.x, z: m.z }); }
   }
   if (changed) { this.save.markDirty(); this.updateTeams(true); }

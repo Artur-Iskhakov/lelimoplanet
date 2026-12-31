@@ -1,6 +1,8 @@
 // World system: player clans and diplomacy (ally / neutral / war), invitations and proposals.
 import { CLAN_COLORS, CLAN_MAX, OFFER_TTL, REL_COOLDOWN, ROLES, ROLE_COOLDOWN, isRole, relKey, validClanName, validTag, type Clan, type ClanView, type Rel, type Role } from '../../shared/clans';
 import type { ClientMsg } from '../../shared/protocol';
+import type { TeamRes } from '../../shared/resources';
+import { FREE_TEAM } from '../../shared/buildings';
 import { log, tag as ltag } from '../log';
 import type { World } from '../room';
 import type { Player } from './common';
@@ -11,6 +13,8 @@ const key = (p: Player) => p.profile.name.toLowerCase();
 /** In-memory offers: invitations to players and proposals between clans (they expire, they are not saved). */
 const invites = new Map<string, Map<number, number>>(); // player key → clan id → expires at (ms)
 const proposals = new Map<string, { rel: 'ally' | 'neutral' | 'merge'; exp: number }>(); // "from>to" → proposal (expires at, ms); merge = "to" joins "from"
+/** The name of a proposal in messages. */
+const offerKind = (r: 'ally' | 'neutral' | 'merge') => (r === 'neutral' ? 'peace' : r);
 const COOLDOWN_MS = Number(process.env.LEO_REL_COOLDOWN ?? REL_COOLDOWN) * 1000; // shorter in tests
 const PROPOSAL_TTL_MS = 600_000; // a leader who is offline sees it when they come back (within 10 min)
 const LEADER_AWAY_DAYS = 3;     // an absent leader passes the lead to an active member
@@ -89,18 +93,31 @@ function disband(this: World, c: Clan) {
 
 /** Clan `b` joins clan `a` (both agreed, allies, room for everyone): one team, one rocket — the higher level of the two. */
 function mergeClans(this: World, a: Clan, b: Clan) {
-  const t = Date.now();
-  for (const m of b.members) { if (!a.members.includes(m)) a.members.push(m); (a.joined ??= {})[m] = t; if (a.roles) delete a.roles[m]; }
+  const t = Date.now(), ka = `c${a.id}`, kb = `c${b.id}`;
+  for (const m of b.members) {
+    if (!a.members.includes(m)) a.members.push(m);
+    // they built for the joining clan, so landing rewards go on without a new wait (offline members too). Counted from the day the joining
+    // clan was founded at the earliest: "found a clan and merge at once" must not be a way round the wait for new members.
+    const prof = this.store.get(m);
+    if (prof && (prof.teamKey === kb || prof.teamKey === undefined)) { prof.teamSince = Math.max((prof.teamKey ? prof.teamSince : b.joined?.[m]) ?? 0, Date.parse(b.createdAt) || 0); prof.teamKey = ka; this.store.markDirty(m); }
+    (a.joined ??= {})[m] = t;
+    const role = b.roles?.[m], at = b.roleAt?.[m]; // 🎭 roles move along, with the time of their last change
+    if (role) (a.roles ??= {})[m] = role; else if (a.roles) delete a.roles[m];
+    if (at) (a.roleAt ??= {})[m] = at;
+  }
   const teams = (this.save.data.teams ??= {});
-  const la = teams[`c${a.id}`]?.level ?? 1, lb = teams[`c${b.id}`]?.level ?? 1;
-  const ra = teams[`c${a.id}`]?.res, rb = teams[`c${b.id}`]?.res;
-  const res = { ore: (ra?.ore ?? 0) + (rb?.ore ?? 0), ice: (ra?.ice ?? 0) + (rb?.ice ?? 0), fuel: (ra?.fuel ?? 0) + (rb?.fuel ?? 0) };
-  teams[`c${a.id}`] = { level: Math.max(la, lb), landed: !!(teams[`c${a.id}`]?.landed || teams[`c${b.id}`]?.landed), res };
+  const ta = teams[ka] ?? { level: 1, landed: false }, tb = teams[kb] ?? { level: 1, landed: false };
+  const kept = tb.level > ta.level ? tb : ta; // its level goes on, with its deadline and play time
+  const sum = (x?: TeamRes, y?: TeamRes) => ({ ore: (x?.ore ?? 0) + (y?.ore ?? 0), ice: (x?.ice ?? 0) + (y?.ice ?? 0), fuel: (x?.fuel ?? 0) + (y?.fuel ?? 0) });
+  const max = (k: 'libi' | 'lastLanding' | 'turboUntil' | 'sieges') => Math.max(ta[k] ?? 0, tb[k] ?? 0) || undefined;
+  teams[ka] = { ...kept, landed: ta.landed || tb.landed, res: sum(ta.res, tb.res), libiRes: ta.libiRes || tb.libiRes ? sum(ta.libiRes, tb.libiRes) : undefined,
+    libi: max('libi'), lastLanding: max('lastLanding'), turboUntil: max('turboUntil'), sieges: max('sieges') };
+  if (this.siege?.team === kb) { this.siege.team = ka; this.siege.tag = a.tag; for (const s of this.siege.bots) if (s.siege) s.siege.team = ka; } // ☠️ a siege of the joining clan goes on for the new one
   b.members = [];
   this.save.data.clans = this.clans().filter(x => x.id !== b.id);
   const rels = this.save.data.rels ?? {};
   for (const k of Object.keys(rels)) if (k.split(':').map(Number).includes(b.id)) delete rels[k];
-  for (const m of this.save.data.modules) if (m.occupiedBy === b.id) { delete m.occupiedBy; delete m.occupiedUntil; delete m.occupiers; this.broadcast({ t: 'mods', add: [this.modSnap(m)] }); }
+  for (const m of this.save.data.modules) if (m.occupiedBy === b.id || (m.occupiedBy === a.id && a.members.includes(m.owner))) { delete m.occupiedBy; delete m.occupiedUntil; delete m.occupiers; this.broadcast({ t: 'mods', add: [this.modSnap(m)] }); }
   this.pruneOffers();
   this.save.markDirty();
   log.event(`[clan] [${ltag(b.tag)}] merged into [${ltag(a.tag)}]`);
@@ -126,6 +143,7 @@ function onClan(this: World, p: Player, m: ClanMsg) {
       lastFounded.set(p.id, t);
       this.save.data.nextClanId = c.id + 1;
       this.clans().push(c); this.save.markDirty();
+      if (p.profile.teamKey === FREE_TEAM) p.profile.teamKey = `c${c.id}`; // the founder's base comes along: teamSince goes on (the 10-minute wait is for those who join)
       log.event(`[clan] ${ltag(p.profile.name)} created [${ltag(tag)}]`);
       this.sys(`🏴 ${p.profile.name} founded the clan [${tag}] ${name}!`);
       break;
@@ -233,6 +251,8 @@ function onClan(this: World, p: Player, m: ClanMsg) {
     case 'answer': {
       if (!mine || mine.leader !== me) return this.err(p, 'Only the clan leader can answer proposals.');
       const k = `${m.clan}>${mine.id}`, pr = proposals.get(k), from = this.clanById(m.clan ?? 0);
+      // the answer is for another kind of offer (an old card on the screen): nothing is agreed, show the offer that is really waiting
+      if (pr && pr.exp >= t && m.kind && m.kind !== offerKind(pr.rel)) { this.err(p, 'That offer has changed. Look at the new one.'); return this.offersFor(p); }
       proposals.delete(k);
       if (!pr || pr.exp < t || !from) return this.err(p, 'That proposal has expired.');
       if (!m.yes) { this.tellClan(from, `[${mine.tag}] said no.`); return; }
@@ -255,6 +275,8 @@ function onClan(this: World, p: Player, m: ClanMsg) {
     }
   }
   this.sendClans();
+  // a new leader sees the offers that wait for an answer
+  if ((m.act === 'lead' || m.act === 'leave') && mine && mine.leader !== me) { const lead = this.findOnline(mine.leader); if (lead) this.offersFor(lead); }
   // membership changed: power grids and rocket bases follow the clans
   if (m.act === 'create' || m.act === 'join' || m.act === 'leave' || m.act === 'kick') this.teamsChanged();
 }
@@ -286,7 +308,7 @@ function offersFor(this: World, p: Player) {
   for (const [cid, exp] of invites.get(me) ?? []) if (exp > t) { const c = this.clanById(cid); if (c) this.send(p, { t: 'clanOffer', kind: 'invite', clan: cid, from: c.leader }); }
   if (mine && mine.leader === me) for (const [k, pr] of proposals) {
     const [from, to] = k.split('>').map(Number);
-    if (to === mine.id && pr.exp > t) this.send(p, { t: 'clanOffer', kind: pr.rel === 'ally' ? 'ally' : pr.rel === 'merge' ? 'merge' : 'peace', clan: from, from: this.clanById(from)?.leader ?? '' });
+    if (to === mine.id && pr.exp > t) this.send(p, { t: 'clanOffer', kind: offerKind(pr.rel), clan: from, from: this.clanById(from)?.leader ?? '' });
   }
 }
 

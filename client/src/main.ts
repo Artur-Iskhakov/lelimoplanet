@@ -38,6 +38,7 @@ import { TOPIC_BY_ID } from '../../shared/learning/topics';
 import { LEVELS } from '../../shared/learning/types';
 import { TOY_GAMES, TOY_HOME_PORTAL, TOY_PORTAL, TOY_STATIONS, onToy, ringStep } from '../../shared/toymoon';
 import { clanOfName, relOf, ui } from './ui/store';
+import { offersThatFit } from './ui/clans';
 import { closeDelete, closeGrownUps } from './ui/grownups';
 import { INTRO, NEWS_VERSION, TUTORIAL, closeNews, nextTutorial } from './ui/guide';
 import { MODULE_BY_ID, MODULES, REINFORCE_ORE, repairCost } from '../../shared/buildings';
@@ -301,14 +302,21 @@ async function reconnect() {
   lost('Connection lost. Join again!');
 }
 
+/** 🔧 A tuning, call or gear task on the screen that the server has dropped (its buttons are dead): close it. True = there was one. */
+function closeFieldTask() {
+  const tm = ui.state.task?.mode;
+  if (!ui.state.labOpen || (tm !== 'tune' && tm !== 'call' && tm !== 'gear')) return false;
+  closeLab(); ui.set({ taskOffer: null, stepHint: null });
+  return true;
+}
+
 /** After a reconnect the server has a fresh player: not studying, no task, no Toy Moon round, standing at the landing spot.
  *  Screens left open from before would be dead (answers go nowhere), so bring them back to a state where the buttons work. */
 function resumeAfterReconnect(n: Net) {
   const s = ui.state;
   let text = 'Reconnected!';
   if (s.labOpen) {
-    const tm = s.task?.mode, field = tm === 'tune' || tm === 'call' || tm === 'gear';
-    if (field) { closeLab(); ui.set({ taskOffer: null, stepHint: null }); text = 'Reconnected! Your task was closed. Try it again.'; }
+    if (closeFieldTask()) text = 'Reconnected! Your task was closed. Try it again.';
     else { // you land on the calm plaza, where studying is allowed: still in the Institute (or in the lab page over it), shielded again
       if (!s.labPage) text = 'Reconnected! Pick your task again.';
       ui.set({ task: null, taskOffer: null, result: null, stepHint: null, arcade: null, arcadeOn: false }); n.send({ t: 'study', open: true });
@@ -602,7 +610,7 @@ function wireNet(n: Net) {
       if (m.state === 'won') sfx.mission(); else sfx.boom(0.6);
     }
   });
-  n.on('clans', m => { ui.set({ clans: m.clans, rels: m.rels }); base.refreshTags(); land.teams(); base.renderReady($('h-ready')); });
+  n.on('clans', m => { ui.set({ clans: m.clans, rels: m.rels, offers: offersThatFit(ui.state.offers, myName, m) }); base.refreshTags(); land.teams(); base.renderReady($('h-ready')); });
   n.on('alarm', m => { toast(m.text, 'bad'); sfx.alarm(); alarms = [...alarms.filter(a => a.until > performance.now()), { x: m.x, z: m.z, until: performance.now() + 20_000 }]; });
   n.on('clanOffer', m => {
     const now = Date.now();
@@ -640,7 +648,7 @@ function applyYou(y: YouState, first = false) {
   }
   if (you && Object.keys(y.arts).length > Object.keys(you.arts).length) sfx.buy();
   if (you && you.life !== LifeState.Alive && y.life === LifeState.Alive) sfx.revive();
-  if (you && you.life === LifeState.Alive && y.life !== LifeState.Alive) gameEvent('ko');
+  if (you && you.life === LifeState.Alive && y.life !== LifeState.Alive) { gameEvent('ko'); if (closeFieldTask()) toast('Your task was closed. Try it again.'); }
   you = y;
   base.mkOf = y.learn.mk ?? {};
   base.learnOf = { stars: y.learn.stars, running: y.learn.research?.node ?? null };

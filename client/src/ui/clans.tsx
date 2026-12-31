@@ -1,6 +1,6 @@
 // Clan panel (K): create or join a clan, invite friends, and set relations with other clans (ally / neutral / war).
 // NPC crews are shown in the same table (their relation comes from your friendship with them).
-import { useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import { CLAN_COLORS, CLAN_MAX, REL_LABEL, ROLES, crewRel, type ClanView, type Rel } from '../../../shared/clans';
 import { CREWS, isHostile } from '../../../shared/crews';
 import { BIOME_NAMES } from '../../../shared/terrain';
@@ -13,6 +13,20 @@ const hex = (c: number) => '#' + c.toString(16).padStart(6, '0');
 export const Tag = ({ c }: { c: ClanView }) => <b class="ctag" style={{ color: hex(c.color) }}>[{c.tag}]</b>;
 const send = (m: Omit<Extract<import('../../../shared/protocol').ClientMsg, { t: 'clan' }>, 't'>) => ui.send({ t: 'clan', ...m });
 const dropOffer = (clan: number, kind: string) => ui.set({ offers: ui.state.offers.filter(o => !(o.clan === clan && o.kind === kind)) });
+
+/** Offers that still make sense (called when the clans or their relations change): an invitation while I have no clan; a proposal to
+ *  my clan while I lead it and the relation is the one it was made for (an alliance from neutral, peace from war, a merge from allies). */
+export function offersThatFit<O extends { kind: string; clan: number }>(offers: O[], myName: string, st: { clans: ClanView[]; rels: [number, number, Rel][] }): O[] {
+  const me = myName.toLowerCase(), mine = st.clans.find(c => c.members.includes(me));
+  const need: Record<string, Rel> = { ally: 'neutral', peace: 'war', merge: 'ally' };
+  return offers.filter(o => {
+    if (!st.clans.some(c => c.id === o.clan)) return false;
+    if (o.kind === 'invite') return !mine;
+    if (mine?.leader !== me || mine.id === o.clan) return false;
+    const rel = st.rels.find(([a, b]) => (a === mine.id && b === o.clan) || (b === mine.id && a === o.clan))?.[2] ?? 'neutral';
+    return rel === need[o.kind];
+  });
+}
 
 function close() { ui.set({ clanOpen: false }); ui.onClose(); }
 
@@ -94,8 +108,8 @@ function Offers({ mine }: { mine?: ClanView }) {
         : o.kind === 'ally' ? <><Tag c={c} /> {c.name} offers an ALLIANCE</>
         : o.kind === 'merge' ? <><Tag c={c} /> {c.name} invites your whole clan to JOIN them (one clan, one rocket)</>
         : <><Tag c={c} /> {c.name} offers PEACE</>;
-      const yes = () => { if (o.kind === 'invite') send({ act: 'join', clan: o.clan }); else send({ act: 'answer', clan: o.clan, yes: true }); dropOffer(o.clan, o.kind); };
-      const no = () => { if (o.kind === 'invite') send({ act: 'decline', clan: o.clan }); else send({ act: 'answer', clan: o.clan, yes: false }); dropOffer(o.clan, o.kind); };
+      const yes = () => { if (o.kind === 'invite') send({ act: 'join', clan: o.clan }); else send({ act: 'answer', clan: o.clan, yes: true, kind: o.kind }); dropOffer(o.clan, o.kind); };
+      const no = () => { if (o.kind === 'invite') send({ act: 'decline', clan: o.clan }); else send({ act: 'answer', clan: o.clan, yes: false, kind: o.kind }); dropOffer(o.clan, o.kind); };
       return <div class="clanoffer"><span>📨 {text}</span><span><button class="pill go" onClick={yes}>Yes</button> <button class="pill" onClick={no}>No</button></span></div>;
     })}</div>
   );
@@ -119,7 +133,9 @@ function Create() {
 function MyClan({ c, leader, online }: { c: ClanView; leader: boolean; online: Set<string> }) {
   const s = useUI();
   const free = s.board.filter(r => !r[4] && r[0].toLowerCase() !== s.myName.toLowerCase());
-  const [pick, setPick] = useState('');
+  const [pick, setPick] = useState(''), [sure, setSure] = useState(false);
+  useEffect(() => setSure(false), [c.id, c.members.length]); // the clan changed: ask again
+  const level = s.race.find(r => r[0] === `c${c.id}`)?.[4];
   return (
     <div class="myclan" style={{ borderColor: hex(c.color) }}>
       <h3><Tag c={c} /> {c.name}</h3>
@@ -140,8 +156,12 @@ function MyClan({ c, leader, online }: { c: ClanView; leader: boolean; online: S
           ? <><select value={pick} onChange={e => setPick((e.target as HTMLSelectElement).value)}><option value="">invite a scout…</option>{free.map(r => <option value={r[0]}>{r[0]}</option>)}</select>
               <button class="pill go" disabled={!pick} onClick={() => { send({ act: 'invite', name: pick }); setPick(''); }}>📨 Invite</button></>
           : <small class="fine">Everyone online is already in a clan.</small>)}
-        <button class="pill" onClick={() => send({ act: 'leave' })}>Leave clan</button>
+        <button class={`pill ${sure ? 'warbtn' : ''}`} onClick={() => { if (!sure) return setSure(true); setSure(false); send({ act: 'leave' }); }}>{sure ? 'Yes, leave' : 'Leave clan'}</button>
+        {sure && <button class="pill" onClick={() => setSure(false)}>Stay</button>}
       </div>
+      {sure && <p class="say" role="alert">{c.members.length === 1
+        ? `You are the last one in the clan. If you leave, the clan is gone for ever, with its rocket level${level ? ` (${level})` : ''} and everything in its storage. Your buildings stay yours.`
+        : 'Do you really want to leave? You can come back only if a friend invites you.'}</p>}
       <p class="fine">🎭 Roles (the leader chooses, each can change every 10 min): {(Object.keys(ROLES) as (keyof typeof ROLES)[]).map(r => `${ROLES[r].icon} ${ROLES[r].name} — ${ROLES[r].perk}`).join(' · ')}</p>
     </div>
   );

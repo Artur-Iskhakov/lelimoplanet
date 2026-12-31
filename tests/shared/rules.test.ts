@@ -203,6 +203,12 @@ describe('gear tuning tasks', () => {
       expect(checkAnswer(t, t.answer as number).ok, t.prompt).toBe(true);
       expect(t.prompt).not.toMatch(/NaN|undefined/);
     }
+    // Speed Boots: walking speed, and "your base" only when there is one, at its real distance
+    for (let k = 0; k < 20; k++) {
+      const far = gearTuneTask('boots', 1, st, 63, r), none = gearTuneTask('boots', 1, st, null, r), next = gearTuneTask('boots', 1, st, 8, r);
+      expect(far.prompt).toMatch(/you walk .* Your base is about 65 m away/); expect(far.answer).toBeCloseTo(65 / Number(/walk ([\d.]+) m/.exec(far.prompt)![1]), 1);
+      for (const t of [none, next]) { expect(t.prompt).not.toMatch(/base/); expect(t.prompt).toMatch(/Imagine/); }
+    }
     expect(stats({ jetpack: 1 } as any, { jetpack: true }).jetFuel).toBe(3.75);
     expect(stats({ boots: 1 } as any, { boots: true }).speedMul).toBeCloseTo(1.3125);
   });
