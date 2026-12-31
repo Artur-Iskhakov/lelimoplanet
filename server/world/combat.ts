@@ -41,7 +41,7 @@ function aim(this: World, p: Player, yaw: number, range: number, players: boolea
 }
 
 function onZap(this: World, p: Player, yaw: number) {
-  if (!Number.isFinite(yaw) || p.life !== LifeState.Alive || p.frozenUntil > this.time || p.hover || p.rover) return;
+  if (!Number.isFinite(yaw) || p.life !== LifeState.Alive || p.frozenUntil > this.time || p.hover || p.rover || p.studying) return; // a shielded student never fights
   if (this.time - p.lastZap < PLAYER.zapCooldown) return;
   p.lastZap = this.time; p.yaw = yaw; p.cloakUntil = 0;
   const range = PLAYER.zapRange * p.st.zapRangeMul;
@@ -125,7 +125,7 @@ function onAbility(this: World, p: Player, a: string, yaw?: number) {
 }
 
 function onBattle(this: World, p: Player, on: boolean) {
-  if (p.battle === on) return;
+  if (p.battle === on || (on && p.studying)) return;
   if (on && p.profile.peace) return this.err(p, '🌿 Peaceful mode is on. Turn it off first (Esc menu), then you can use Battle Mode.');
   if (this.time - p.battleToggleAt < 3) return this.err(p, 'Wait a moment before switching Battle Mode again.');
   p.battleToggleAt = this.time;
@@ -217,7 +217,7 @@ function charge(this: World, p: Player, n: number) {
 
 /** Super: a shockwave around the player (Brawl Stars style). */
 function onSuper(this: World, p: Player) {
-  if (p.life !== LifeState.Alive || p.profile.superCharge < 100) return;
+  if (p.life !== LifeState.Alive || p.profile.superCharge < 100 || p.studying) return;
   if (p.profile.peace) return this.peaceSay(p);
   p.profile.superCharge = 0;
   const R = 9, dmg = 2 + Math.floor(p.st.zapDmg / 2);
