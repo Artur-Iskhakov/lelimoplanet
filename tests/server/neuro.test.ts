@@ -75,3 +75,26 @@ it('firsts, research, caps, spam, and firsts persisted across a restart', async 
   expect(again).toMatchObject({ stars: 0, first: false });
   d.close();
 }, 60_000);
+
+it('several rewards at once are all paid when the lab page sends the unanswered ones again; a too-quick repeat gets an answer, no stars', async () => {
+  const c = await Client.open(srv.port, { 'cf-connecting-ip': '10.42.0.8' });
+  expect((await c.join('Burst', '4321')).t).toBe('welcome');
+  const s0 = c.you.learn.stars;
+  // three medals in the same moment (Worm Lab): the spam guard answers only the first …
+  const todo = [['wormlaser', 21], ['wormcase', 22], ['wormsmell', 23]] as const;
+  const i = c.mark();
+  for (const [kind, ts] of todo) c.send({ t: 'neuro', kind, ts });
+  await c.wait(m => m.t === 'neuro' && m.kind === 'wormlaser', i, 3000);
+  // … and the dropped ones were not remembered as "seen": the same message again after the gap is paid (NeuroLink does this)
+  for (const [kind, ts] of todo.slice(1)) { await sleep(ANY); expect(await neuro(c, kind, ts)).toMatchObject({ stars: NEURO_FIRST_STARS, first: true }); }
+  await c.wait(m => m.t === 'you' && m.you.learn.stars === s0 + 9, 0, 3000);
+  expect(c.msgs.slice(i).filter(m => m.t === 'neuro').map(m => m.kind)).toEqual(['wormlaser', 'wormcase', 'wormsmell']); // each exactly once
+  // the same kind again inside its 45 s (here 0.9 s) gap: an answer with no stars, so the lab page never waits forever
+  await sleep(ANY);
+  const r = await neuro(c, 'wormsmell', 24);
+  expect(r).toMatchObject({ stars: 0, first: false });
+  expect(r.text).toMatch(/You just did this one/);
+  expect(await silent(c, { t: 'neuro', kind: 'wormsmell', ts: 24 })).toBe(true); // forwarded by a second game tab: one answer is enough
+  expect(c.you.learn.stars).toBe(s0 + 9);
+  c.close();
+});

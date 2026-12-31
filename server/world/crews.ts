@@ -25,17 +25,18 @@ function changeFriend(this: World, p: Player, crew: number, delta: number) {
   this.store.markDirty();
 }
 
-function hitNpc(this: World, n: Npc, by: Player, dmg: number, fx: number, fz: number) {
+/** by = who zapped (or the owner of the Laser Turret that did: `turret`). A turret guards the base by itself, so its hits never cost its owner friendship. */
+function hitNpc(this: World, n: Npc, by: Player, dmg: number, fx: number, fz: number, turret = false) {
   n.hp -= dmg; n.vx += fx * 8; n.vz += fz * 8;
-  this.changeFriend(by, n.crew, -12);
+  if (!turret) this.changeFriend(by, n.crew, -12);
   if (n.follow === by.id) n.follow = 0;
   if (n.hp <= 0) {
     n.alive = false; n.respawnAt = this.time + 30; n.raid = undefined; // a knocked-out raider gives up the raid
     this.broadcast({ t: 'poof', x: n.x, y: n.y + 1, z: n.z, color: CREWS[n.crew].color });
     this.scatterCoins(n.x, n.z, 3 + n.carrying); n.carrying = 0;
-    this.changeFriend(by, n.crew, -10);
+    if (!turret) this.changeFriend(by, n.crew, -10);
     if (n.crew === 2) this.event(by, 'kill_raider');
-    this.sys(`${by.profile.name} knocked out ${n.name} of the ${CREWS[n.crew].name}!`);
+    this.sys(`${by.profile.name}${turret ? "'s Laser Turret" : ''} knocked out ${n.name} of the ${CREWS[n.crew].name}!`);
   }
   this.sendYou(by);
 }

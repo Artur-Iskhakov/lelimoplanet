@@ -20,7 +20,6 @@ function onToyMoon(this: World, p: Player, m: ToyMsg) {
       const x = TOY.x + (Math.random() - 0.5) * 4, z = TOY.z - 14;
       this.send(p, { t: 'travel', planet: 2 });
       this.teleport(p, { x, y: heightAt(x, z) + 0.5, z });
-      this.event(p, 'biome_new');
       return;
     }
     case 'home': {

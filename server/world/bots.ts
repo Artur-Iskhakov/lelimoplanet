@@ -1,5 +1,5 @@
 // World system: bots (methods of World, split out of room.ts)
-import { ISLAND_RADIUS, VOLCANO } from '../../shared/config';
+import { ISLAND_RADIUS, SAFE_RADIUS, VOLCANO } from '../../shared/config';
 import { inBounds, onNova } from '../../shared/planets';
 import { heightAt, } from '../../shared/terrain';
 import { resolveCollision, } from '../../shared/world';
@@ -211,7 +211,8 @@ function tickBots(this: World) {
     let nx = b.x + (mx + b.vx) * DT, nz = b.z + (mz + b.vz) * DT;
     const r = resolveCollision(nx, nz, b.kind === BotKind.Overlord ? 2.2 : b.kind === BotKind.Rocko || b.kind === BotKind.Yeti ? 1.2 : 0.6);
     nx = r.x; nz = r.z;
-    if (inSafe(nx, nz) && !inSafe(b.x, b.z)) { nx = b.x; nz = b.z; }
+    if (b.siege && Math.hypot(nx, nz) < SAFE_RADIUS) { const l = Math.hypot(nx, nz) || 1; nx *= SAFE_RADIUS / l; nz *= SAFE_RADIUS / l; } // a siege monster pushed at the plaza slides along its edge
+    else if (inSafe(nx, nz) && !inSafe(b.x, b.z)) { nx = b.x; nz = b.z; }
     const floor = b.kind === BotKind.Zip ? -0.5 : 0.25;
     if (heightAt(nx, nz) > floor && inBounds(nx, nz) && onNova(nx) === onNova(b.x) && !(b.kind !== BotKind.Overlord && Math.hypot(nx - VOLCANO.x, nz - VOLCANO.z) < 11)) { b.x = nx; b.z = nz; }
     else { b.retargetAt = 0; b.tx = b.homeX; b.tz = b.homeZ; }
