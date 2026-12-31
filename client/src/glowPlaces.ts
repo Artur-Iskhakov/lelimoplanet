@@ -39,10 +39,10 @@ export class GlowPlaces {
     RIPPLES.forEach((r, i) => { const x = R.x + r.x, z = R.z + r.z; this.ripples.setMatrixAt(i, this.m4.compose(this.pos.set(x, y(x, z) + 0.14, z), this.q.setFromEuler(this.e.set(0, r.a, 0)), this.s.set(1, 1, 1)));
       put(new THREE.CapsuleGeometry(0.42, 1.5, 3, 8).rotateZ(Math.PI / 2).scale(1, 0.4, 1.15).rotateY(r.a), 0x86aede, x, 0, z, 0.1); });
 
-    // 2 · columns: six-sided pillars standing together, and a honeycomb of low tops in front
-    const C = PLACES.columns, hex = (h: number, r = STEP_R * 0.97) => new THREE.CylinderGeometry(r, r, h, 6);
+    // 2 · columns: six-sided pillars that fit together like the cracks in one rock, and a honeycomb of low tops in front
+    const C = PLACES.columns, hex = (h: number, r = STEP_R * 0.98) => new THREE.CylinderGeometry(r, r, h, 6);
     for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) {
-      const dx = 4.5 + a * STEP_R * Math.sqrt(3), dz = (b + (Math.abs(a) % 2) * 0.5) * STEP_R * 2, d = Math.hypot(dx - 4.5, dz); if (d > 3.7) continue;
+      const dx = 4.5 + (a + (Math.abs(b) % 2) * 0.5) * STEP_R * Math.sqrt(3), dz = b * STEP_R * 1.5, d = Math.hypot(dx - 4.5, dz); if (d > 3.7) continue;
       const h = 9.5 - d * 1.3 + rnd() * 1.6; put(hex(h), 0x9a8fc4, C.x + dx, h / 2 - 0.3, C.z + dz, 0.8);
     }
     this.tops = inst(new THREE.CylinderGeometry(STEP_R * 0.8, STEP_R * 0.8, 0.05, 6), lit, STEPS.length);

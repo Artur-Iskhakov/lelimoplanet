@@ -5,14 +5,14 @@ import { GLOWSIDE } from './glowside';
 export const GLOW_PLACES = ['ripples', 'columns', 'salt', 'vent', 'pillows', 'nodules'] as const;
 export type GlowPlace = (typeof GLOW_PLACES)[number];
 
-/** Middle of each place (normal coordinates, all on the seabed) and what is solid there: circles [dx, dz, radius]. The first two are near a flip stone. */
-export const PLACES: Record<GlowPlace, { x: number; z: number; solid: readonly (readonly [number, number, number])[] }> = {
+/** Middle of each place (normal coordinates, all on the seabed) and what is solid there: circles [dx, dz, radius, height]. The first two are near a flip stone. */
+export const PLACES: Record<GlowPlace, { x: number; z: number; solid: readonly (readonly [number, number, number, number])[] }> = {
   ripples: { x: 10, z: -178, solid: [] },
-  columns: { x: 172, z: 30, solid: [[4.5, 0, 3.4]] },
-  salt: { x: -190, z: 20, solid: [[0, 0, 2.6]] },
-  vent: { x: 70, z: -235, solid: [[0, 0, 2.4]] },
-  pillows: { x: -50, z: -225, solid: [[0, 0, 3]] },
-  nodules: { x: 235, z: -40, solid: [[0, 0, 1.7]] },
+  columns: { x: 172, z: 30, solid: [[4.5, 0, 3.4, 9]] },
+  salt: { x: -190, z: 20, solid: [[0, 0, 2.6, 2.4]] },
+  vent: { x: 70, z: -235, solid: [[0, 0, 2.4, 11]] },
+  pillows: { x: -50, z: -225, solid: [[0, 0, 3, 3.8]] },
+  nodules: { x: 235, z: -40, solid: [[0, 0, 1.7, 2.5]] },
 };
 /** Being this near (m) to the middle = being at the place (its card is on the screen). */
 export const PLACE_NEAR = 14;
@@ -35,9 +35,10 @@ export function placeAt(x: number, z: number, max = PLACE_NEAR): GlowPlace | nul
   if (GLOWSIDE) for (const k of GLOW_PLACES) if (Math.hypot(PLACES[k].x - x, PLACES[k].z - z) <= max) return k;
   return null;
 }
-/** Push a walker of radius r out of the solid things of the places (they are only on Glowside, so the page does it, not shared/world.ts). */
-export function outOfPlaces(x: number, z: number, r: number): { x: number; z: number } {
-  for (const k of GLOW_PLACES) for (const [dx, dz, sr] of PLACES[k].solid) {
+/** Push a walker of radius r, whose feet are `up` metres above the ground, out of the solid things of the places (they are only on Glowside, so the page does it, not shared/world.ts). */
+export function outOfPlaces(x: number, z: number, r: number, up = 0): { x: number; z: number } {
+  for (const k of GLOW_PLACES) for (const [dx, dz, sr, top] of PLACES[k].solid) {
+    if (up > top) continue;
     const cx = PLACES[k].x + dx, cz = PLACES[k].z + dz, d = Math.hypot(x - cx, z - cz), min = sr + r;
     if (d < min) { const ux = d > 1e-4 ? (x - cx) / d : 1, uz = d > 1e-4 ? (z - cz) / d : 0; x = cx + ux * min; z = cz + uz * min; }
   }

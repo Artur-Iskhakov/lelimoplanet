@@ -127,7 +127,7 @@ function setGlow(on: boolean, instant = false) {
 /** E and the big button: to the other side. Not in the first second after a flip (a double press would turn the picture back halfway); the server never refuses "home". */
 function flipOver() { if (performance.now() - flippedAt > 1000) net?.send({ t: 'flip', to: ui.state.glow ? 0 : 1 }); }
 ui.flip = flipOver;
-const pearlSender = new PearlSender();
+const pearlSender = new PearlSender(), glowHero = { x: 0, z: 0, ground: true, speed: 0 };
 const GO_HOME = 'Go home first (E): that is on the other side.';
 addDeposits(engine.scene);
 const fx = new Fx(engine.scene);
@@ -1706,7 +1706,7 @@ function frame(ts?: number) {
     glowView.update(t, dt, engine.camera, world.water, env.dayFactor);
     world.lava.visible = glowView.wave.k < 0.5;
     const there = ui.state.glow && inGame;
-    const pearl = glowView.places.update(t, dt, glowView.wave.k > 0, there ? { x: me.x, z: me.z, ground: me.onGround, speed: Math.hypot(me.vx, me.vz) } : null, you?.glow?.pearls ?? []);
+    const pearl = glowView.places.update(t, dt, glowView.wave.k > 0, there ? Object.assign(glowHero, { x: me.x, z: me.z, ground: me.onGround, speed: Math.hypot(me.vx, me.vz) }) : null, you?.glow?.pearls ?? []);
     if (pearlSender.offer(pearl, performance.now())) net?.send({ t: 'pearl', i: pearl });
     const near = there ? placeAt(me.x, me.z, ui.state.glowPlace ? PLACE_NEAR + 2 : PLACE_NEAR) : null; // 2 m more to leave than to come: the card never flickers
     if (near !== ui.state.glowPlace) ui.set({ glowPlace: near });
@@ -1722,7 +1722,7 @@ function frame(ts?: number) {
       me.x = p.x - Math.sin(yw) * 1.0; me.z = p.z - Math.cos(yw) * 1.0; me.y = p.y; me.yaw = yw; me.anim = Anim.Ride; me.vx = me.vz = me.vy = 0;
       jumpPressed = false;
     } else thrust = me.update(dt, chatOpen || panelOpen() || ui.state.intro >= 0 ? new Set() : keys, jumpPressed);
-    if (ui.state.glow && !riding) { const o = outOfPlaces(me.x, me.z, 0.5); me.x = o.x; me.z = o.z; } // 🌗 the solid things of the six places
+    if (ui.state.glow && !riding) { const o = outOfPlaces(me.x, me.z, 0.5, me.y - heightAt(me.x, me.z)), dx = o.x - me.x, dz = o.z - me.z, k = Math.min(1, 0.4 / Math.max(0.4, Math.hypot(dx, dz))); me.x += dx * k; me.z += dz * k; } // 🌗 the solid things of the six places (who comes down on one slides off, never jumps)
     jumpPressed = false;
     if (thrust) for (let i = 0; i < 2; i++) fx.trail(me.x - Math.sin(me.yaw) * 0.45, me.y + 1.1, me.z - Math.cos(me.yaw) * 0.45, i ? 0xff8a3a : 0xffe07a, 0.5);
     if (me.dashT > 0) for (let i = 0; i < 3; i++) fx.trail(me.x + (Math.random() - 0.5) * 0.6, me.y + 0.4 + Math.random() * 1.4, me.z + (Math.random() - 0.5) * 0.6, 0x38e0ff, 0.45);

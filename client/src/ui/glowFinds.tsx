@@ -10,24 +10,24 @@ import { ui, useUI } from './store';
 
 export const FINDS_KEY = 'Digit7';
 /** `line` = the claim `glow-<place>` of science/claims.json, word for word (REAL). `play` = what answers in the game (claim `glow-places-play`, FICTION). */
-export const PLACE_TEXT: Record<GlowPlace, { name: string; line: string; play: string }> = {
-  ripples: { name: 'Sand ripples', line: 'On Earth, waves rock the water to and fro. That pushes the sand into ripples.', play: 'Walk here!' },
-  columns: { name: 'Stone columns', line: 'On Earth, thick lava can crack into columns as it cools and shrinks. Many have six sides.', play: 'Step on the low stones!' },
-  salt: { name: 'Salt cubes', line: 'On Earth, when salty sea water dries up, salt is left. Its crystals are often cubes.', play: 'Stand still and watch!' },
-  vent: { name: 'Hot chimney', line: 'On Earth, very hot water comes out of the deep sea floor. Tiny minerals from it build a chimney.', play: 'Come close!' },
-  pillows: { name: 'Pillow lava', line: 'On Earth, hot lava under water gets a skin at once. Then it swells like a pillow.', play: 'Jump here!' },
-  nodules: { name: 'Metal lumps', line: 'On Earth, lumps like this grow on the deep sea floor around a small thing, like a shark tooth. It can take millions of years.', play: 'Come to the big lump!' },
+export const PLACE_TEXT: Record<GlowPlace, { name: string; line: string; play: string; act: string }> = {
+  ripples: { name: 'Sand ripples', line: 'On Earth, waves rock the water to and fro. That pushes the sand into ripples.', play: 'Walk here!', act: '👣' },
+  columns: { name: 'Stone columns', line: 'On Earth, thick lava can crack into columns as it cools and shrinks. Many have six sides.', play: 'Step on the low stones!', act: '👣' },
+  salt: { name: 'Salt cubes', line: 'On Earth, when sea water dries up, salt is left. Its crystals are often cubes.', play: 'Stand still and watch!', act: '🧍' },
+  vent: { name: 'Hot chimney', line: 'On Earth, very hot water comes out of the deep sea floor. Its minerals build a chimney. The dark cloud is not smoke!', play: 'Safe in this game: come close!', act: '👣' },
+  pillows: { name: 'Pillow lava', line: 'On Earth, hot lava under water gets a skin very fast. Then it swells like a pillow.', play: 'Jump here!', act: '⬆️' },
+  nodules: { name: 'Metal lumps', line: 'On Earth, lumps as big as a potato grow on the deep sea floor around a small thing, like a shark tooth. It can take millions of years.', play: 'Come to the big lump!', act: '👣' },
 };
 export const FINDS_TEXT = {
   title: `${GLOW_NAME} finds`, button: 'Finds', close: 'Close', pearl: 'Pearl', found: 'found', notYet: 'not found yet', tick: '✓', unknown: '?',
   real: 'Real on Earth', madeUp: 'Made up',
-  playClaim: 'Made up: the glow, the pearls, the notes, and salt that grows while you watch.',
+  playClaim: 'The glow, the pearls, the notes, the giant sizes, the lump that opens, and salt that grows while you watch.',
 };
 export const claimOf = (p: GlowPlace) => `glow-${p}`;
 
 export function openFinds() { if (!GLOWSIDE || !ui.state.you || ui.state.intro >= 0) return; ui.set({ glowOpen: true }); if (document.pointerLockElement) document.exitPointerLock(); }
 let focusBack = false;
-export function closeFinds() { if (!ui.state.glowOpen) return; focusBack = true; closeWhy(); ui.set({ glowOpen: false }); ui.onClose(); }
+export function closeFinds() { if (!ui.state.glowOpen) return; focusBack = ui.state.glow; closeWhy(); ui.set({ glowOpen: false }); ui.onClose(); }
 export function toggleFinds() { if (ui.state.glowOpen) closeFinds(); else openFinds(); }
 const gameKeys = (e: KeyboardEvent) => { if (document.pointerLockElement && (e.key === 'Enter' || e.key === ' ')) e.preventDefault(); };
 
@@ -67,25 +67,29 @@ export function PlaceCard() {
   return (
     <div class="placecard" data-testid="placecard" data-place={p}>
       <Icon k={p} size={56} />
-      <div><b>{x.name}</b><p>{x.line}</p><Badge l="REAL" words={FINDS_TEXT.real} /><div class="play"><b>{x.play}</b><Badge l="FICTION" words={FINDS_TEXT.madeUp} /></div></div>
+      <div><b>{x.name}</b><p>{x.line}</p><Badge l="REAL" words={FINDS_TEXT.real} /><div class="play"><b><span aria-hidden="true">{x.act}</span> {x.play}</b><Badge l="FICTION" words={FINDS_TEXT.madeUp} /></div></div>
     </div>
   );
 }
 
 export function GlowPage() {
-  const s = useUI(), closeBtn = useRef<HTMLButtonElement>(null), page = useRef<HTMLDivElement>(null);
+  const s = useUI(), closeBtn = useRef<HTMLButtonElement>(null);
   useEffect(() => { if (s.glowOpen) closeBtn.current?.focus(); }, [s.glowOpen]);
+  // Tab goes round inside the page, and through the "?" card when one is open (it lives outside the page)
+  useEffect(() => {
+    if (!s.glowOpen) return;
+    const trap = (e: KeyboardEvent) => {
+      if (e.key !== 'Tab') return;
+      const all = [...document.querySelectorAll<HTMLElement>('#finds-page button, .why-card button, .why-card summary')], i = all.indexOf(document.activeElement as HTMLElement);
+      e.preventDefault(); all[i < 0 ? 0 : (i + (e.shiftKey ? -1 : 1) + all.length) % all.length]?.focus();
+    };
+    addEventListener('keydown', trap); return () => removeEventListener('keydown', trap);
+  }, [s.glowOpen]);
   if (!GLOWSIDE || !s.glowOpen) return null;
   const f = s.you?.glow, T = FINDS_TEXT;
-  /** Tab goes round inside the page */
-  const trap = (e: KeyboardEvent) => {
-    if (e.key !== 'Tab') return;
-    const all = [...page.current!.querySelectorAll<HTMLElement>('button')], i = all.indexOf(document.activeElement as HTMLElement);
-    e.preventDefault(); all[(i + (e.shiftKey ? -1 : 1) + all.length) % all.length]?.focus();
-  };
   return (
     <div class="overlay dim findsov">
-      <div id="finds-page" class="panel findspage" role="dialog" aria-modal="true" aria-labelledby="finds-title" ref={page} onKeyDown={trap}>
+      <div id="finds-page" class="panel findspage" role="dialog" aria-modal="true" aria-labelledby="finds-title">
         <div class="findshead">
           <h2 id="finds-title"><Icon k="pearl" size={36} /> {T.title} <small>{f?.pearls.length ?? 0} / {PEARLS.length}</small></h2>
           <button type="button" class="findsclose" ref={closeBtn} aria-label={T.close} title={T.close} onClick={closeFinds}>✕</button>
@@ -96,14 +100,14 @@ export function GlowPage() {
             <li key={p} class={n ? 'on' : 'off'} data-place={p} data-found={n}>
               <Icon k={p} size={56} />
               <div>
-                <b>{n ? x.name : T.unknown}</b>
+                {n ? <b>{x.name}</b> : <b role="img" aria-label={T.notYet}>{T.unknown}</b>}
                 <span class="findmarks">{[0, 1].map(j => { const on = !!f?.pearls.includes(pi * 2 + j); return <i key={j} role="img" aria-label={`${T.pearl} ${j + 1}: ${on ? T.found : T.notYet}`} data-mark={on ? 'tick' : 'q'}>{on ? T.tick : T.unknown}</i>; })}</span>
                 {n > 0 && <><p>{x.line}</p><span class="findrow"><Badge l="REAL" words={T.real} /><WhyChip claims={[claimOf(p)]} line={x.line} label="REAL" lang="en" links={false} name={x.name} /></span></>}
               </div>
             </li>
           );
         })}</ul>
-        <p class="findsmade"><Badge l="FICTION" words={T.madeUp} /> {T.playClaim.replace('Made up: t', 'T')}</p>
+        <p class="findsmade"><Badge l="FICTION" words={T.madeUp} /> {T.playClaim}</p>
       </div>
     </div>
   );

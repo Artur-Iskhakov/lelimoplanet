@@ -208,11 +208,11 @@ Science labels: the flip is FICTION and says so ("Made up: nobody can flip a pla
 |---|---|---|
 | ripples | "On Earth, waves rock the water to and fro. That pushes the sand into ripples." | REAL (`glow-ripples`) |
 | columns | "On Earth, thick lava can crack into columns as it cools and shrinks. Many have six sides." | REAL (`glow-columns`) |
-| salt | "On Earth, when salty sea water dries up, salt is left. Its crystals are often cubes." | REAL (`glow-salt`) |
-| vent | "On Earth, very hot water comes out of the deep sea floor. Tiny minerals from it build a chimney." | REAL (`glow-vent`) |
-| pillows | "On Earth, hot lava under water gets a skin at once. Then it swells like a pillow." | REAL (`glow-pillows`) |
-| nodules | "On Earth, lumps like this grow on the deep sea floor around a small thing, like a shark tooth. It can take millions of years." | REAL (`glow-nodules`) |
-| all | "Made up: the glow, the pearls, the notes, and salt that grows while you watch." | FICTION (`glow-places-play`) |
+| salt | "On Earth, when sea water dries up, salt is left. Its crystals are often cubes." | REAL (`glow-salt`) |
+| vent | "On Earth, very hot water comes out of the deep sea floor. Its minerals build a chimney. The dark cloud is not smoke!" | REAL (`glow-vent`) |
+| pillows | "On Earth, hot lava under water gets a skin very fast. Then it swells like a pillow." | REAL (`glow-pillows`) |
+| nodules | "On Earth, lumps as big as a potato grow on the deep sea floor around a small thing, like a shark tooth. It can take millions of years." | REAL (`glow-nodules`) |
+| all | "Made up: the glow, the pearls, the notes, the giant sizes, the lump that opens, and salt that grows while you watch." | FICTION (`glow-places-play`) |
 
 Out of scope for slice 2: the peek lens (slice 3), monsters or animals on Glowside, puzzles across the two sides (slice 4), missions.
 

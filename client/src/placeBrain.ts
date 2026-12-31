@@ -9,7 +9,7 @@ export type PlaceSound = { k: 'note'; i: number } | { k: 'puff' } | { k: 'lava' 
 export const RIPPLES = Array.from({ length: 11 * 14 }, (_, n) => { const row = Math.floor(n / 14), c = n % 14, x = (c - 6.5) * 1.5; return { x, z: (row - 5) * 1.7 + Math.sin(c * 0.55 + row * 0.35) * 0.45, a: -Math.cos(c * 0.55 + row * 0.35) * 0.16 }; });
 /** flat column tops to step on: a honeycomb in front of the tall columns; `note` counts up from the left */
 const HEX = 1.05;
-export const STEPS = [0, 1, 2].flatMap(col => [-2, -1, 0, 1, 2].map(r => ({ x: -1.4 - col * HEX * Math.sqrt(3), z: (r + (col % 2) * 0.5) * HEX * 2, note: (r + 2) + col * 5 })));
+export const STEPS = [0, 1, 2].flatMap(col => [-2, -1, 0, 1, 2].map(r => ({ x: -1.4 - (col + (Math.abs(r) % 2) * 0.5) * HEX * Math.sqrt(3), z: r * HEX * 1.5, note: (r + 2) + col * 5 })));
 export const STEP_R = HEX;
 
 const fade = (v: number, dt: number, secs: number) => Math.max(0, v - dt / secs);
@@ -19,20 +19,20 @@ export class PlaceBrain {
   readonly ripple = new Float32Array(RIPPLES.length);
   readonly step_ = new Float32Array(STEPS.length);
   crack = 0; grow = 0; puff = 0; open = 0;
-  sounds: PlaceSound[] = [];
+  readonly sounds: PlaceSound[] = [];
   private under = -1; private wasGround = true; private atVent = false; private atLump = false;
 
   /** One frame. Returns the pearl my hero touches (not found yet), or -1. */
   step(dt: number, me: Hero, found: readonly number[]): number {
-    this.sounds = [];
+    this.sounds.length = 0;
     const at = (k: GlowPlace) => ({ x: me.x - PLACES[k].x, z: me.z - PLACES[k].z });
     const r = at('ripples'), walking = me.ground && me.speed > 0.5 && Math.hypot(r.x, r.z) < 20;
     for (let i = 0; i < RIPPLES.length; i++) {
       const d = walking ? Math.hypot(RIPPLES[i].x - r.x, RIPPLES[i].z - r.z) : 99;
       this.ripple[i] = Math.max(fade(this.ripple[i], dt, 2.5), d < 3 ? 1 - d / 6 : 0);
     }
-    const c = at('columns'); let on = -1;
-    if (me.ground) for (let i = 0; i < STEPS.length; i++) if (Math.hypot(STEPS[i].x - c.x, STEPS[i].z - c.z) < STEP_R * 0.95) on = i;
+    const c = at('columns'); let on = -1, best = STEP_R;
+    if (me.ground) for (let i = 0; i < STEPS.length; i++) { const d = Math.hypot(STEPS[i].x - c.x, STEPS[i].z - c.z); if (d < best) { best = d; on = i; } }
     if (on >= 0 && on !== this.under) this.sounds.push({ k: 'note', i: STEPS[on].note });
     this.under = on;
     for (let i = 0; i < STEPS.length; i++) this.step_[i] = i === on ? 1 : fade(this.step_[i], dt, 1.2);

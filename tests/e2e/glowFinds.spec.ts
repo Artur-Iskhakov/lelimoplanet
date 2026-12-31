@@ -50,7 +50,9 @@ test('six places, a pearl from each, and the page that remembers them', async ({
     await page.keyboard.press('Digit7'); const pg = page.locator('#finds-page'); await expect(pg).toBeVisible();
     await expect(pg.locator('li.on')).toHaveCount(6); await expect(pg.locator('.findlabel[data-label="REAL"]')).toHaveCount(6); await expect(pg.locator('.findlabel[data-label="FICTION"]')).toHaveCount(1);
     save('finds-page', await page.screenshot());
-    await pg.locator('.why-chip').first().click(); await expect(page.getByTestId('why-card')).toContainText('National Park Service'); await page.keyboard.press('Escape'); await expect(page.getByTestId('why-card')).toHaveCount(0);
+    await pg.locator('.why-chip').first().click(); await expect(page.getByTestId('why-card')).toContainText('National Park Service');
+    for (let i = 0; i < 12; i++) { await page.keyboard.press('Tab'); expect(await page.evaluate(() => !!document.activeElement?.closest('#finds-page, .why-card'))).toBe(true); }
+    await page.keyboard.press('Escape'); await expect(page.getByTestId('why-card')).toHaveCount(0);
     expect(await runAxe(page, { include: '#finds-page' })).toEqual([]);
     await page.keyboard.press('Digit7'); await expect(pg).toHaveCount(0);
     expect(errors).toEqual([]);

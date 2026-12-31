@@ -35,6 +35,7 @@ describe('the places', () => {
   });
   it('a walker is pushed out of the solid things, never moved elsewhere', () => {
     for (const k of GLOW_PLACES) for (const [dx, dz, r] of PLACES[k].solid) { const o = outOfPlaces(PLACES[k].x + dx, PLACES[k].z + dz, 0.5); expect(Math.hypot(o.x - PLACES[k].x - dx, o.z - PLACES[k].z - dz)).toBeCloseTo(r + 0.5); }
+    expect(outOfPlaces(PLACES.salt.x, PLACES.salt.z, 0.5, 5)).toEqual({ x: PLACES.salt.x, z: PLACES.salt.z }); // flying over it
     expect(outOfPlaces(0, 0, 0.5)).toEqual({ x: 0, z: 0 });
   });
   it('counts per place', () => { expect(foundAt(undefined, 'ripples')).toBe(0); expect(foundAt({ pearls: [0, 1, 4] }, 'ripples')).toBe(2); expect(foundAt({ pearls: [0, 1, 4] }, 'salt')).toBe(1); });
@@ -55,5 +56,5 @@ describe('science claims of this slice', () => {
       expect(ui.includes(`line: '${c.claim}'`), k).toBe(true); expect(spec.includes(`"${c.claim}"`), k).toBe(true);
     }
   });
-  it('what answers there is FICTION and says so', () => { const c = reg.find(x => x.id === 'glow-places-play')!; expect(c.label).toBe('FICTION'); expect(ui.includes(c.claim)).toBe(true); });
+  it('what answers there is FICTION and says so', () => { const c = reg.find(x => x.id === 'glow-places-play')!; expect(c.label).toBe('FICTION'); expect(ui.includes(c.claim.replace('Made up: t', 'T'))).toBe(true); });
 });

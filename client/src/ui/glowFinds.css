@@ -1,7 +1,7 @@
 /* 🌗 the places of Glowside: the card, the page of finds (ui/glowFinds.tsx) */
 .findicon { flex: none; color: #c9b3ff; }
 .f-ripples { color: #7ff0e2; } .f-salt { color: #eef2ff; } .f-vent { color: #ffb98a; } .f-pillows { color: #ff9d6b; } .f-nodules { color: #d9a878; } .f-pearl { color: #ffe9a0; }
-.findlabel { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 12px; background: #22305a; color: #fff; font-weight: 700; font-size: 14px; white-space: nowrap; }
+.findlabel { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 12px; background: #22305a; color: #fff; font-weight: 700; font-size: 16px; white-space: nowrap; }
 .placecard { position: fixed; left: 16px; top: 47%; transform: translateY(-50%); z-index: 5; pointer-events: none; box-sizing: border-box; width: min(360px, 38vw); padding: 12px 14px; border-radius: 16px; border: 2px solid #d9b8ff; background: #141a30; color: #fff; display: flex; gap: 12px; align-items: flex-start; }
 .placecard b { font-size: 19px; }
 .placecard p { margin: 4px 0 6px; font-size: 16px; line-height: 1.3; }
@@ -18,7 +18,7 @@ body:has(#shop:not(.hidden), #trade:not(.hidden), #crewp:not(.hidden), #menu:not
 .findsgrid { list-style: none; margin: 14px 0 10px; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 10px; }
 .findsgrid li { display: flex; gap: 12px; align-items: flex-start; padding: 10px 12px; border-radius: 14px; border: 1px solid var(--line); background: #141a30; }
 .findsgrid li.on { border-color: #d9b8ff; }
-.findsgrid li.off .findicon { color: #5d6678; }
+.findsgrid li.off .findicon { color: #7d879b; }
 .findsgrid b { font-size: 18px; color: #fff; }
 .findsgrid p { margin: 4px 0; font-size: 16px; line-height: 1.3; color: #fff; }
 .findrow { display: flex; align-items: center; }

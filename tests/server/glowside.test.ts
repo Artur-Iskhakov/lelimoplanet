@@ -197,4 +197,22 @@ describe('over the network', () => {
     c.close();
     const again = await enter(on, 'Netty'); expect(Math.hypot(again.pos.x, again.pos.z)).toBeLessThan(20); again.close();
   });
+
+  it('criterion 20: a pearl stays after a server restart, and "Delete my player" takes it away', async () => {
+    const srv = await startServer({ LEO_GLOWSIDE: '1', LEO_NO_BOTS: '1' });
+    try {
+      const at = PEARLS[0], c = await enter(srv, 'Keeper');
+      await c.act(() => srv.admin(`tp Keeper ${sideX(at.x, true)} ${at.z}`), m => m.t === 'tp');
+      c.send({ t: 'in', ...c.pos, yaw: 0, anim: 0 }); await c.flush();
+      await c.act(() => c.send({ t: 'pearl', i: 0 }), m => m.t === 'you' && m.you.glow.pearls.length === 1);
+      c.close(); await srv.restart();
+      const again = await enter(srv, 'Keeper'); expect(again.you.glow).toEqual({ pearls: [0] });
+      const gone = await again.act(() => again.send({ t: 'deleteMe', pin: '1234' }), m => m.t === 'kicked' || m.t === 'deleteResult');
+      expect(gone.t === 'kicked' ? gone.deleted : gone.ok).toBe(true);
+      const fresh = await enter(srv, 'Keeper'); expect(fresh.you.glow).toEqual({ pearls: [] }); fresh.close();
+      await srv.stop();
+      const { Database } = await import('../../server/store'), db = await Database.open(srv.dir);
+      expect(db.db.prepare("SELECT kind FROM metrics WHERE kind = 'glow_pearl'").all()).toEqual([]); db.db.close?.();
+    } finally { await srv.stop(); }
+  });
 });
