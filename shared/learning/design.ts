@@ -1,4 +1,5 @@
 // Checks for "design" tasks: there are several right answers, so we check rules instead of one number.
+import { cannonHit, cannonRange } from './physics';
 import type { DesignCheck } from './types';
 
 export interface DesignResult { ok: boolean; notes: string[] }
@@ -17,14 +18,15 @@ export function checkDesign(check: DesignCheck, p: Record<string, number>, v: nu
     }
     case 'floorPlan': { // v = [length, width]
       const [l, w] = v;
-      need(l * w === p.area, `${l} × ${w} = ${l * w} m², but the floor must be exactly ${p.area} m².`);
-      need(l >= p.minSide && w >= p.minSide, `Both sides must be at least ${p.minSide} m (a corridor is too narrow to live in).`);
-      need(l <= p.maxSide && w <= p.maxSide, `The plot is only ${p.maxSide} m × ${p.maxSide} m.`);
+      const u2 = p.squares ? 'squares' : 'm²', u = p.squares ? 'squares' : 'm'; // Cadet counts squares
+      need(l * w === p.area, `${l} × ${w} = ${l * w} ${u2}, but the floor must be exactly ${p.area} ${u2}.`);
+      need(l >= p.minSide && w >= p.minSide, `Both sides must be at least ${p.minSide} ${u} (a corridor is too narrow to live in).`);
+      need(l <= p.maxSide && w <= p.maxSide, p.squares ? `Each side can be at most ${p.maxSide} squares long.` : `The plot is only ${p.maxSide} m × ${p.maxSide} m.`);
       break;
     }
     case 'aimPair': { // v = [angle1, angle2]
-      const range = (th: number) => (p.speed ** 2 * Math.sin((2 * th * Math.PI) / 180)) / p.g;
-      const hit = (th: number) => Math.abs(range(th) - p.target) <= Math.max(0.6, p.target * 0.012);
+      const range = (th: number) => cannonRange(p.speed, p.g, th);
+      const hit = (th: number) => cannonHit({ speed: p.speed, g: p.g, target: p.target }, th); // the same HIT rule as the picture
       need(hit(v[0]), `Angle ${v[0]}° lands at ${Math.round(range(v[0]) * 10) / 10} m — not on the target (${p.target} m).`);
       need(hit(v[1]), `Angle ${v[1]}° lands at ${Math.round(range(v[1]) * 10) / 10} m — not on the target (${p.target} m).`);
       need((v[0] - 45) * (v[1] - 45) < 0, 'Find two DIFFERENT angles: one low shot (below 45°) and one high shot (above 45°).');

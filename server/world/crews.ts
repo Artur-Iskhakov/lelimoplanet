@@ -109,7 +109,7 @@ function tickNpcs(this: World) {
     const gentle = (p: Player) => n.crew === 2 && this.night && isNewScout(p.profile.mission);
     let enemy: Player | null = null, ed = RAIDER_SIGHT;
     for (const p of this.players.values()) {
-      if (p.life !== LifeState.Alive || p.cloakUntil > t || p.studying || p.profile.peace || inSafe(p.x, p.z)) continue; // 🌿 peaceful players are left alone
+      if (p.life !== LifeState.Alive || p.cloakUntil > t || p.studying || p.profile.peace || this.answeringCall(p) || inSafe(p.x, p.z)) continue; // 🌿 peaceful players are left alone
       if (!isHostile(n.crew, p.profile.friends[n.crew], this.night)) continue;
       const d = Math.hypot(p.x - n.x, p.z - n.z);
       if (gentle(p) && (p.hunter !== undefined || d > RAIDER_SIGHT * EASY.sight)) continue;
@@ -144,7 +144,7 @@ function tickNpcs(this: World) {
         this.broadcast({ t: 'zap', id: n.id, from: [r2(n.x), r2(n.y + 1.2), r2(n.z)], to, hit: !miss, kind: 'npc' });
         if (!miss) {
           const nx = Math.sin(n.yaw), nz = Math.cos(n.yaw);
-          this.hurt(enemy, 1, nx * 8, nz * 8);
+          this.hurt(enemy, 1, nx * 8, nz * 8, undefined, n);
           if (n.crew === 2 && enemy.profile.coins > 0) { // raiders steal coins
             const s = Math.min(3, enemy.profile.coins); enemy.profile.coins -= s; n.carrying += s;
             this.send(enemy, { t: 'sys', text: `💸 ${n.name} stole ${s} coins from you! Knock them out to get them back.` }); this.sendYou(enemy);

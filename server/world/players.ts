@@ -46,8 +46,8 @@ function tickPlayers(this: World) {
       this.removeItem(it, p.id);
       const v = this.addCoins(p, it.value);
       gained += v;
-      const mi = p.profile.mission.i, own = it.kind === ItemKind.Bag && it.owner === p.profile.name.toLowerCase();
-      if (it.kind === ItemKind.Bag && it.owner && !own) { const o = this.findOnline(it.owner); if (o) this.sendYou(o); } // 👜 somebody took their bag: the marker goes
+      const mi = p.profile.mission.i, dropped = it.kind === ItemKind.Bag && !!it.owner, own = dropped && it.owner === p.profile.name.toLowerCase();
+      if (dropped && !own) { const o = this.findOnline(it.owner!); if (o) this.sendYou(o); } // 👜 somebody took their bag: the marker goes
       if (it.kind === ItemKind.Coin) this.event(p, 'coin', v);
       else {
         const what = it.kind === ItemKind.Chest ? 'treasure chest' : it.kind === ItemKind.Diamond ? '💎 DIAMOND LEVI COIN' : it.kind === ItemKind.Bag ? 'coin bag' : it.meteor ? 'meteor crystal' : inZone(it.x, it.z, VOLCANO) ? 'magma crystal' : inZone(it.x, it.z, ICE) ? 'ice crystal' : 'star crystal';
@@ -55,9 +55,10 @@ function tickPlayers(this: World) {
         if (it.kind === ItemKind.Chest) this.event(p, 'chest');
         if (it.kind === ItemKind.Crystal) { this.event(p, 'crystal'); if (it.meteor) this.event(p, 'meteor'); if (inZone(it.x, it.z, VOLCANO)) this.event(p, 'magma_crystal'); if (inZone(it.x, it.z, ICE)) this.event(p, 'ice_crystal'); }
         if (it.kind === ItemKind.Diamond) { this.event(p, 'diamond'); this.sys(`💎 ${p.profile.name} found a Diamond Levi Coin!`); }
-        // coin missions count every coin found (chests, crystals, diamonds, bags) — but never the player's own bag,
+        // coin missions count every coin found (chests, crystals, diamonds, bags) — but never a bag that a player dropped
+        // (it was counted before: two friends could pass one bag to and fro),
         // and not the find that just finished another mission
-        if (!own && p.profile.mission.i === mi) this.event(p, 'coin', v);
+        if (!dropped && p.profile.mission.i === mi) this.event(p, 'coin', v);
       }
     }
     // rover ramming

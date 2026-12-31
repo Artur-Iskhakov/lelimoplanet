@@ -96,6 +96,14 @@ describe('A1 knock-out', () => {
     expect(a.p.profile.coins).toBeGreaterThanOrEqual(8);
     expect(a.last('you').you.bag).toBeNull();
   });
+  it('alone in the world: the med-kit comes in 4 s; with a friend online there are 12 s to revive', () => {
+    const a = join('Solo'), at = wild();
+    put(a.p, at.x, at.z); a.p.invulnUntil = 0; w.hurt(a.p, 99, 0, 0);
+    expect(a.you().lifeUntil).toBeCloseTo(4);
+    run(4.2); expect(a.p.life).toBe(LifeState.Alive);
+    join('Pal'); put(a.p, at.x, at.z); a.p.invulnUntil = 0; w.hurt(a.p, 99, 0, 0);
+    expect(a.you().lifeUntil).toBeCloseTo(12);
+  });
   it('everybody else drops all carried coins, as before; leaving while downed follows the same rule', () => {
     const v = join('Oldhand', { coins: 11, mission: { i: VETERAN, p: 0 } }), at = wild();
     put(v.p, at.x, at.z);
@@ -182,6 +190,20 @@ describe('A3 first siege', () => {
     expect(w.pickSiegeTeam()).toBe('free');
     void a;
   });
+  it('a siege goes home when everybody of the team turns Peaceful mode on; a practice one comes again later', () => {
+    const a = join('Tired', { mission: { i: VETERAN, p: 0 } });
+    base('tired');
+    expect(w.adminSiege()).toMatch(/starts in/);
+    for (let i = 0; i < 600 && !w.siege!.bots.length; i++) w.tick();
+    expect(w.siege!.bots.length).toBeGreaterThan(0);
+    const vault = a.p.profile.vault;
+    w.onPeace(a.p, true); run(1.2);
+    expect(w.siege).toBeNull();
+    expect(w.bots.some(b => b.alive && b.siege)).toBe(false);
+    expect(a.last('siege')).toMatchObject({ state: 'over' });
+    expect(a.p.profile.vault).toBe(vault); // no prize for it
+    expect(w.teamState('free').sieges).toBe(0);
+  });
   it('a practice siege never breaks a building and HQ repairs the damage for free', () => {
     const a = join('Rookie', { mission: { i: VETERAN, p: 0 } });
     base('rookie');
@@ -256,6 +278,27 @@ describe('A5 Peaceful mode, A7 where the hit came from', () => {
     w.onBattle(a.p, true);
     expect(a.p.battle).toBe(false);
     expect(a.errs().at(-1)).toMatch(/Peaceful mode is on/);
+  });
+  it('stays on for at least 30 s: not a shield for one hit', () => {
+    const a = join('Quick', { mission: { i: VETERAN, p: 0 } });
+    w.onPeace(a.p, true); run(5); w.onPeace(a.p, false);
+    expect(a.p.profile.peace).toBe(true);
+    expect(a.errs().at(-1)).toMatch(/switch Peaceful mode off in 2\d s/);
+    run(26); w.onPeace(a.p, false);
+    expect(a.p.profile.peace).toBe(false);
+  });
+  it('nobody is hurt while they answer the call of Molly (a minute at most); a new scout gets more time after a hit', () => {
+    const a = join('Caller'), at = wild(), from = { x: at.x + 1, z: at.z };
+    put(a.p, at.x, at.z); a.p.invulnUntil = 0;
+    const h = a.p.hearts;
+    a.p.task = { mode: 'call' } as any; a.p.callAt = w.time;
+    w.hurt(a.p, 1, 1, 1, undefined, from);
+    expect(a.p.hearts).toBe(h);
+    a.p.callAt = w.time - 61;
+    w.hurt(a.p, 1, 1, 1, undefined, from);
+    expect(a.p.hearts).toBe(h - 1);
+    expect(a.p.invulnUntil - w.time).toBeCloseTo(2.5);
+    a.p.task = null;
   });
   it('monsters hit a normal player (with the attacker\'s place in kb.from) and leave a peaceful one alone', () => {
     const a = join('Target', { mission: { i: VETERAN, p: 0 } }), b = join('Friend', { mission: { i: VETERAN, p: 0 }, peace: true }), at = wild();
@@ -352,7 +395,7 @@ describe('A5 Peaceful mode, A7 where the hit came from', () => {
 });
 
 describe('A6 missions', () => {
-  it('"coin" counts the coins of chests, crystals and other bags, never of the player\'s own bag', () => {
+  it('"coin" counts the coins of chests, crystals and raider bags, never of a bag that a player dropped', () => {
     const a = join('Collector'); // m1: collect 10 coins
     const drop = (kind: ItemKind, value: number, owner?: string) => { const it = w.dropItem(kind, { x: a.p.x, z: a.p.z }, value); it.y = a.p.y - 1; it.owner = owner; run(0.1); };
     drop(ItemKind.Bag, 50, 'collector');
@@ -360,7 +403,9 @@ describe('A6 missions', () => {
     expect(a.p.profile.mission).toMatchObject({ i: 0, p: 0 });
     drop(ItemKind.Crystal, 4);
     expect(a.p.profile.mission).toMatchObject({ i: 0, p: 4 });
-    drop(ItemKind.Bag, 3, 'somebody');
+    drop(ItemKind.Bag, 9, 'somebody'); // two friends could pass one bag to and fro
+    expect(a.p.profile.mission).toMatchObject({ i: 0, p: 4 });
+    drop(ItemKind.Bag, 3); // a Void Raider lost it
     expect(a.p.profile.mission).toMatchObject({ i: 0, p: 7 });
     drop(ItemKind.Chest, 25);
     expect(a.p.profile.mission.i).toBe(1);

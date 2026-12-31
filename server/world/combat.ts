@@ -142,11 +142,14 @@ function peaceSay(this: World, p: Player) {
   this.err(p, '🌿 Peaceful mode is on: you cannot zap monsters or astronauts. Turn it off in the menu (Esc) if you want to fight.');
 }
 
+/** 🌿 Once on, Peaceful mode stays on for at least this many seconds. */
+export const PEACE_MIN = 30;
 /** 🌿 Peaceful mode: monsters, the boss, siege monsters, meteors, lava bombs and hostile raiders leave the player alone,
  *  and the player cannot zap, freeze, super or ram them. Saved in the profile. Switching it on switches Battle Mode off. */
 function onPeace(this: World, p: Player, on: boolean) {
   if (!!p.profile.peace === on) return;
-  if (this.time - (p.peaceToggleAt ?? -99) < 2) return this.err(p, 'Wait a moment before switching Peaceful mode again.');
+  const since = this.time - (p.peaceToggleAt ?? -99), wait = on ? 2 : PEACE_MIN; // it is a way to play, not a shield for one hit
+  if (since < wait) return this.err(p, on ? 'Wait a moment before switching Peaceful mode again.' : `🌿 You can switch Peaceful mode off in ${Math.ceil(wait - since)} s.`);
   if (on && p.battle) {
     if (this.time - p.lastHitAt < 10) return this.err(p, 'You were just in a fight — wait 10 seconds.');
     p.battle = false; p.battleToggleAt = this.time;
@@ -251,17 +254,19 @@ function hurt(this: World, p: Player, dmg: number, kx: number, kz: number, by?: 
   if (p.life !== LifeState.Alive || p.invulnUntil > this.time || p.studying) return; // studying at the Lab = shielded
   if (p.profile.peace && from) return; // 🌿 Peaceful mode: no attacker hurts (lava still burns)
   if (inSafe(p.x, p.z) && !by) return;
+  if (!by && this.answeringCall(p)) return; // 📻 nobody bites while Molly's question is open
   if (onToy(p.x, p.z)) return; // 🧸 nobody gets hurt on Toy Moon
   p.hearts -= dmg;
-  p.invulnUntil = this.time + PLAYER.invulnAfterHit;
+  p.invulnUntil = this.time + (!by && isNewScout(p.profile.mission) ? PLAYER.invulnNewScout : PLAYER.invulnAfterHit);
   p.lastHitAt = this.time; p.cloakUntil = 0;
   if (by) { p.lastHitBy = by.id; by.lastHitAt = this.time; }
   p.kbBudget = Math.max(p.kbBudget, Math.hypot(kx, kz) * 0.45 + 3);
   this.send(p, from ? { t: 'kb', vx: kx, vy: 6, vz: kz, from: [r2(from.x), r2(from.z)] } : { t: 'kb', vx: kx, vy: 6, vz: kz });
   if (p.hearts <= 0) {
     p.hearts = 0; p.hover = false;
-    p.life = LifeState.Downed; p.lifeUntil = this.time + PLAYER.downedSeconds;
-    this.sys(`${p.profile.name} is down! Stand next to them and press E to revive.`);
+    p.life = LifeState.Downed; const friends = [...this.players.values()].some(o => o !== p && o.life === LifeState.Alive);
+    p.lifeUntil = this.time + (friends ? PLAYER.downedSeconds : PLAYER.downedAlone);
+    if (friends) this.sys(`${p.profile.name} is down! Stand next to them and press E to revive.`);
   }
   this.sendYou(p);
 }

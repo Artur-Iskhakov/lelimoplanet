@@ -1,5 +1,6 @@
 // 🔭 Molly's challenge in the lesson's Explore tab (Synthesis-style): not just "play with the slider",
 // but "put the simulation into THIS state" — the child finds the answer with their hands before the formula.
+import { C_ICE, L_MELT, cannonHit, domeVolume } from './physics';
 import type { SimId } from './types';
 
 export interface ExploreGoal {
@@ -42,6 +43,19 @@ export function exploreGoal(sim: SimId, p: Record<string, number>): ExploreGoal 
       };
     }
     case 'thermo': {
+      if (p.energy) { // Engineer / Scientist: the slider is energy in kJ
+        const m = p.mass || 1, warm = Math.round(m * C_ICE * -p.start * 10) / 10, melt = m * L_MELT;
+        if (!Number.isInteger(warm)) return null; // the slider moves in whole kJ
+        return p.melt ? {
+          ask: `Melt ALL the ice with the LEAST energy.`,
+          ok: v => v === warm + melt,
+          done: () => `Yes! ${warm} kJ warm the ice to 0 °C, then ${melt} kJ melt it: ${warm + melt} kJ. While it melts the temperature stays at 0 °C.`,
+        } : {
+          ask: 'Warm the ice to EXACTLY its melting point — with the least energy.',
+          ok: v => v === warm,
+          done: () => `Yes! Q = ${m} kg × ${C_ICE} × ${-p.start} °C = ${warm} kJ. More energy does not make the ice warmer: it starts to melt.`,
+        };
+      }
       const need = -p.start;
       if (need < 0 || need > 30) return null;
       return {
@@ -51,7 +65,14 @@ export function exploreGoal(sim: SimId, p: Record<string, number>): ExploreGoal 
       };
     }
     case 'area': {
-      if (p.dome) return null;
+      if (p.dome) {
+        const per = 20, people = Math.round(p.need / per), r = Math.ceil(Math.cbrt((3 * p.need) / (2 * Math.PI)));
+        return {
+          ask: `Each colonist needs ${per} m³ of air. Find the SMALLEST dome radius for ${people} colonists (${p.need} m³).`,
+          ok: v => v === r,
+          done: () => `Yes! r = ${r} m gives ⅔ × π × ${r}³ ≈ ${Math.round(domeVolume(r))} m³. With r = ${r - 1} m it is only ${Math.round(domeVolume(r - 1))} m³ — one metre less, much less air.`,
+        };
+      }
       const w = p.width ?? 3, len = Math.min(12, (p.length ?? 4) + 2), A = w * len;
       return {
         ask: `Make a floor with an area of exactly ${A} squares.`,
@@ -77,8 +98,8 @@ export function exploreGoal(sim: SimId, p: Record<string, number>): ExploreGoal 
       };
     }
     case 'cannon': {
-      const v = p.speed, g = p.g, target = p.target;
-      const hit = (a: number) => Math.abs((v * v * Math.sin((2 * a * Math.PI) / 180)) / g - target) <= Math.max(1.5, target * 0.03);
+      const target = p.target;
+      const hit = (a: number) => cannonHit({ speed: p.speed, g: p.g, target }, a);
       return {
         ask: `Hit the flag at ${target} m.`,
         ok: hit,

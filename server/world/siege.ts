@@ -166,12 +166,35 @@ function tickSiege(this: World) {
     if (!k || !this.startSiege(k)) this.nextSiegeAt = t + 60;
     return;
   }
+  if (t >= this.nextPeaceCheck) { this.nextPeaceCheck = t + 1; if (this.teamPeaceful(S.team)) return this.calmSiege(); }
   if (t < S.startAt) { if (t >= S.nextSend) { S.nextSend = t + 5; this.broadcast(this.siegeMsg('warn')); } return; }
   if (S.wave < SIEGE_WAVES && t >= nextWaveAt(S)) this.spawnWave();
   const left = S.bots.filter(b => b.alive).length;
   if (S.wave >= SIEGE_WAVES && !left) return this.endSiege(true);
   if (t >= S.endAt) return this.endSiege(false);
   if (t >= S.nextSend || left !== S.lastLeft) { S.nextSend = t + 3; S.lastLeft = left; this.broadcast(this.siegeMsg('on')); }
+}
+
+/** 🌿 Everybody of the team who is online switched to Peaceful mode: the monsters go home. No prize, no stars; a practice siege can come again. */
+function calmSiege(this: World) {
+  const S = this.siege!;
+  for (const b of S.bots) if (b.alive) { b.alive = false; this.broadcast({ t: 'poof', x: b.x, y: b.y + 1, z: b.z, color: 0xc8ff3a }); }
+  this.bots = this.bots.filter(b => !S.bots.includes(b));
+  if (S.practice) {
+    const ts = this.teamState(S.team); ts.sieges = Math.max(0, (ts.sieges ?? 1) - 1); this.save.markDirty();
+    this.repairPractice();
+  }
+  const text = `🌿 Peaceful mode is on: the monsters went home and leave the base of [${S.tag}] alone.`;
+  this.sys(text); this.broadcast(this.siegeMsg('over', text));
+  log.event(`[siege] [${ltag(S.tag)}] called off: Peaceful mode`);
+  this.siege = null; this.nextSiegeAt = this.time + EVERY * rand(0.8, 1.2);
+}
+/** 🎓 Practice siege: HQ repairs every building the monsters damaged, for free. */
+function repairPractice(this: World) {
+  const S = this.siege!, fixed = siegeMods(this).filter(m => S.hurt.has(m.id) && !isBroken(m) && hpOf(m) < maxHpOf(m));
+  for (const m of fixed) delete m.hp;
+  if (fixed.length) { this.save.markDirty(); this.broadcast({ t: 'mods', add: fixed.map(m => this.modSnap(m)) }); }
+  return fixed;
 }
 
 /** The timer ran out (or every monster is gone): did the base survive? */
@@ -185,10 +208,7 @@ function endSiege(this: World, cleared: boolean) {
     this.siege = null; this.nextSiegeAt = this.time + EVERY * rand(0.8, 1.2);
     return;
   }
-  // 🎓 practice siege: HQ repairs every building the monsters damaged, for free
-  const fixed = S.practice ? mods.filter(m => S.hurt.has(m.id) && !isBroken(m) && hpOf(m) < maxHpOf(m)) : [];
-  for (const m of fixed) delete m.hp;
-  if (fixed.length) { this.save.markDirty(); this.broadcast({ t: 'mods', add: fixed.map(m => this.modSnap(m)) }); }
+  const fixed = S.practice ? this.repairPractice() : [];
   const broken = mods.filter(m => isBroken(m) && !S.brokenBefore.has(m.id)).length;
   const key = mods.find(m => m.type === 'pad' && !isBroken(m)) ?? mods.find(m => m.type === 'pad') ?? mods.find(m => m.type === 'beacon');
   const survived = (!key || !isBroken(key)) && broken < mods.length / 2;
@@ -299,10 +319,10 @@ function adminSiege(this: World, k?: string) {
 
 declare module '../room' {
   interface World {
-    teamPeaceful: typeof teamPeaceful; tickSiegeGrace: typeof tickSiegeGrace; nextGraceAt: number;
+    teamPeaceful: typeof teamPeaceful; tickSiegeGrace: typeof tickSiegeGrace; nextGraceAt: number; nextPeaceCheck: number; calmSiege: typeof calmSiege; repairPractice: typeof repairPractice;
     siegeMsg: typeof siegeMsg; pickSiegeTeam: typeof pickSiegeTeam; startSiege: typeof startSiege; spawnWave: typeof spawnWave;
     tickSiege: typeof tickSiege; endSiege: typeof endSiege; onSiegeEarly: typeof onSiegeEarly; monsterGoal: typeof monsterGoal; chooseTarget: typeof chooseTarget; adminSiege: typeof adminSiege;
   }
 }
 
-export const siegeMethods = { nextGraceAt: 0, teamPeaceful, tickSiegeGrace, onSiegeEarly, siegeMsg, pickSiegeTeam, startSiege, spawnWave, tickSiege, endSiege, monsterGoal, chooseTarget, adminSiege };
+export const siegeMethods = { nextGraceAt: 0, nextPeaceCheck: 0, calmSiege, repairPractice, teamPeaceful, tickSiegeGrace, onSiegeEarly, siegeMsg, pickSiegeTeam, startSiege, spawnWave, tickSiege, endSiege, monsterGoal, chooseTarget, adminSiege };

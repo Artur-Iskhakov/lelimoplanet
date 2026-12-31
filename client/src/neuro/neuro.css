@@ -55,6 +55,15 @@ a { color: var(--cyan); }
 .head-row h2 { margin: 0; font: 800 15px/1 var(--display); letter-spacing: 0.3px; color: #fff; white-space: nowrap; }
 .head-row h2 small { margin-left: 8px; font: 600 13px var(--sans); color: var(--dim); letter-spacing: 0; }
 .head-row .chips { display: flex; gap: 5px; margin-left: auto; align-items: center; }
+/* a long title (Russian at 1280 px) breaks into two lines inside the row, so the chips and their ? stay in the panel; the small text gives way first.
+   Not in "Brain → body": its chips alone are wider than the panel, a wrapped title would not save them. */
+@media (max-width: 1320px) {
+  .head-row h2 { display: flex; align-items: center; flex: 0 1 auto; min-width: 0; white-space: normal; }
+  .head-row h2 small { flex: 0 100 auto; min-width: 0; line-height: 1.15; }
+  .head-row h2 > :not(small) { flex: none; }
+  .nl-head .chips, .ov-tl .chips { flex-shrink: 0; }
+  .nl-motor .head-row h2 { flex-shrink: 0; white-space: nowrap; } .nl-motor .chips { flex-shrink: 1; }
+}
 .nl-head { margin-bottom: 2px; }
 .chip { display: inline-flex; align-items: center; height: 19px; padding: 0 7px; border-radius: 10px; font: 700 11px/1 var(--sans); letter-spacing: 0.4px; white-space: nowrap; cursor: help; }
 .chip.real { color: #8ff7d9; background: rgba(31, 214, 180, 0.12); border: 1px solid rgba(31, 214, 180, 0.45); }
@@ -68,6 +77,8 @@ a { color: var(--cyan); }
 .nl-top { min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding-block: 4px; padding-inline: 8px 10px; border-radius: var(--r); background: var(--glass-strong); border: 1px solid var(--line); position: relative; z-index: 6; }
 .brand { display: flex; align-items: center; gap: 8px; padding-right: 6px; }
 .brand img { width: 34px; height: 34px; filter: drop-shadow(0 0 10px rgba(255, 194, 61, 0.55)); }
+.brand .home { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; border: 1px solid var(--line-hi); background: rgba(255, 255, 255, 0.08); color: #fff; cursor: pointer; }
+.brand .home:hover { background: rgba(255, 255, 255, 0.18); }
 .brand b { white-space: nowrap; display: block; font: 800 19px/1 var(--display); letter-spacing: 1px; color: #fff; }
 .brand small { display: block; font: 600 12px/1.2 var(--sans); color: var(--dim); margin-top: 2px; white-space: nowrap; }
 .goalbtn { max-width: 250px; flex: 0 1 auto; display: flex; align-items: center; gap: 8px; height: 42px; padding: 0 10px 0 8px; border-radius: 10px; background: rgba(56, 224, 255, 0.07); border: 1px solid rgba(56, 224, 255, 0.35); min-width: 186px; text-align: left; }
@@ -422,7 +433,11 @@ body.little .nl-main { grid-template-columns: minmax(0, 1fr); }
 .lt-step.lit .lt-step-pic { opacity: 1; border-color: #fff; box-shadow: 0 0 22px 4px rgba(255, 255, 255, 0.45); }
 .lt-step .lt-chip { margin: 0; }
 .lt-resultnote { position: absolute; left: 50%; top: calc(52% + 104px); transform: translateX(-50%); }
-.lt-fold { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; max-width: 520px; max-height: 50vh; overflow-y: auto; }
+/* the grown-ups notes: two columns on a laptop so all of them are on the screen; on a phone one column that scrolls, with a bar that shows */
+.lt-grown summary, .lt-full { width: fit-content; margin-left: auto; }
+.lt-full { display: block; }
+.lt-fold { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); align-items: start; gap: 8px; margin-top: 8px; width: min(1056px, calc(100vw - 48px)); max-height: calc(100vh - 250px); overflow-y: auto; scrollbar-width: thin; scrollbar-color: #8fb3e6 rgba(255, 255, 255, 0.12); }
+.lt-fold .lt-note { max-width: none; }
 .lt-flyout { position: absolute; left: 50%; top: 40%; pointer-events: none; animation: ltflyout 3.4s ease-in-out forwards; }
 @keyframes ltflyout {
   0% { transform: translate(260px, -40px) rotate(0deg) scale(0.6); opacity: 0; }
@@ -465,3 +480,15 @@ body.little .nl-main { grid-template-columns: minmax(0, 1fr); }
 /* the "danger" step is a soft purple glow, like every other step: a slow fade, never a flash, never red */
 .lt-step-yuck.lit .lt-step-pic { border-color: #d9b8ff; box-shadow: 0 0 22px 4px rgba(180, 92, 255, 0.4); }
 .lt-xcard .lt-star { width: 36px; height: 36px; right: 6px; top: 6px; }
+/* 📱 a phone held upright: three lesson cards in a row and the rest on the next rows (they used to run off the right edge);
+   the school scrolls above Molly, and Molly's words sit above the grown-ups button */
+@media (max-width: 700px) {
+  .lt-school { top: 100px; gap: 8px; max-height: calc(100% - 100px - 190px); overflow-y: auto; scrollbar-width: thin; scrollbar-color: #8fb3e6 rgba(255, 255, 255, 0.12); }
+  .lt-school .lt-cards, .lt-school .lt-extra { width: 100%; flex-wrap: wrap; justify-content: center; gap: 8px; }
+  .lt-school .lt-card, .lt-school .lt-xcard { flex: 0 1 calc((100% - 16px) / 3); min-width: 0; min-height: 0; border-radius: 16px; }
+  .lt-school .lt-hatch { flex: 0 0 96px; min-height: 96px; height: 96px; align-self: center; }
+  .lt-school .lt-star { width: 36px; height: 36px; right: 4px; top: 4px; }
+  .lt-molly { right: 16px; bottom: 76px; }
+  .lt-molly img { width: 64px; height: 64px; }
+  .lt-cap { font-size: 20px; padding: 8px 12px; }
+}

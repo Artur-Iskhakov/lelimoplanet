@@ -2,9 +2,9 @@
 
 ## Unreleased: a fair and calm first hour
 - **Knocked out? New scouts keep half of their coins.** A 👜 marker shows everybody the bag with the coins they dropped.
-- **Hearts come back by themselves:** fast on the plaza and at your base, slowly everywhere else.
+- **Hearts come back by themselves:** fast on the plaza and at your base, slowly everywhere else. New scouts get more time to run after a hit, HQ comes in 4 seconds when you play alone, and nobody bites while you answer Molly's call.
 - **See who hits you.** A red arrow shows where a hit came from. An orange arrow warns about a monster behind you.
-- **🌿 Peaceful mode** (Esc menu): monsters leave you alone, and you cannot zap them. Little astronauts start with it.
+- **🌿 Peaceful mode** (Esc menu): monsters leave you alone, and you cannot zap them. Little astronauts start with it. The game offers it after your first knock-out. A siege goes home when your whole team is peaceful.
 - **Your first siege is practice:** nothing breaks and HQ repairs for free. A new base has 10 minutes of peace first.
 - **The Meteor Overlord stays far from the plaza,** is weaker against one player and waits until you are not a new scout any more.
 - **Longer days, shorter nights:** about 6.5 minutes of day and 2.5 of night.
@@ -14,6 +14,18 @@
 - The camera keeps your hero in view: it comes closer at rocks and buildings, and trees turn see-through. Your suit colour shows on Finn, Fernando, Barbara and Rae.
 - Race Molly ends when the clock hits 0. Crew astronauts wait while you talk and always say why a gift did not work.
 - Protocol change: `GAME_VERSION` 46 (refresh the page once).
+
+## Unreleased: clearer lab tasks, keys and login
+- **Login:** callsign and PIN are at the top of the form, always on the screen on a small laptop.
+- **Keys:** no game key works under the opening story. **Esc** closes the menu, the shop, trade and crew panels. **Y / N** answer a trade offer over any panel. The E prompt always names what E does (at the Toy Moon portal it said "Levi Shop").
+- **Institute tasks:** the atom counters have their names back; the cannon task accepts every angle the picture shows as a HIT; a greenhouse that needs two things equally accepts either; the oxygen task uses the real goal of your rocket level.
+- **Institute pictures:** ice stays at 0 °C while it melts, and the heater of the Engineer and Scientist lessons counts energy (kJ). The Scientist Area lesson shows a dome.
+- **Inventor's Workshop:** all puzzle sentences are rewritten so that they read well.
+- Building: the palette shows the Engineer price and the watts of your Mk II and Mk III machines. Worm Lab: the right answer in "Fly or worm?" has a ✓. Neuro Lab: lesson cards fit on a phone and the grown-ups notes fit on a laptop. No protocol change.
+
+## Unreleased: ways in that are easy to find
+- **Walk into the rainbow ring and you are on Toy Moon.** No key needed; the ring there brings you home. E still works.
+- **E opens the Molly Institute along its whole glass front,** not only on the steps. No protocol change.
 
 ## Unreleased: learn where you stand, build at once
 - **A locked building? Press E right there.** In Build Mode a locked 🔒 building opens its lesson where you stand; no walk back to the plaza. When the research is done, press **🏗️ BUILD IT NOW**. Away from the plaza this works only when it is calm: no monster near, no fight, Battle Mode off.
@@ -38,6 +50,10 @@
 - **Jumps forgive you:** press Space up to 0.1 s too late (just over an edge, or running down a hill) or 0.1 s too early (just before landing) and you still jump. **Hold Space to jump about a quarter higher;** a short tap jumps as high as before. Your hero stretches on take-off and squashes on landing.
 - Zap, hit, hurt, jump and landing sounds have 3 or 4 versions and never play the same one twice in a row. Far fights are quieter.
 - Calm lights: no standing still, no camera shake, and the squash is about a third. Who is hit, and how hard, is still decided only by the server. No protocol change.
+
+## Unreleased: the labs are part of the game
+- **Neuro Lab, Worm Lab and Space Map open inside the game,** not in a new browser tab. The house button brings you back to the same page of the Molly Institute; you stay online and shielded. Mute and Calm lights work for the lab and the game together.
+- **The way into the Institute is smooth:** the room is ready before you reach the door, and the picture fades instead of jumping. No protocol change.
 
 ## Unreleased: the land wakes up around your base
 - **The meadows and dunes start asleep:** dry red ground, trees with closed buds, dust in the sky. **Your machines wake them.** A working Greenhouse brings back the planet's own wild plants (further with a Pump and a Habitat nearby), a Water Pump fills a pond, an Oxygen Generator filters the dust until the sky is blue.

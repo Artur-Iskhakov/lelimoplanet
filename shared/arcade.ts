@@ -42,6 +42,9 @@ export function arcadeQuestion(level: Level, r: () => number): ArcadeQ {
   const b = n(6, 19), a = b * n(6, 19); return { q: `${a} ÷ ${b} = ?`, a: a / b };
 }
 
+/** How a question is shown: "7 × 8 = ?" — but a question that already asks ("3 × 200 W = ? W") stays as it is. */
+export const arcadeText = (q: string) => (q.includes('?') ? q : `${q} = ?`);
+
 export function arcadeSet(level: Level, seed: number, count = ARCADE_QUESTIONS): ArcadeQ[] {
   const r = rng(seed), out: ArcadeQ[] = [];
   for (let i = 0; i < count; i++) {

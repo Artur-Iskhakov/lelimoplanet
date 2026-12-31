@@ -139,12 +139,11 @@ test('hit arrow, Peaceful mode, the Battle question, the stage banner and the Co
   await page.evaluate(() => { const W = window as any, m = W.__leo.me; W.__you({ hearts: 3, bag: { x: m.x + 30, z: m.z + 5, value: 17 } }); });
   await expect.poll(() => page.evaluate(() => (window as any).__leo.objective.target?.label)).toBe('Your coins (17)');
   await expect(page.locator('.objpill')).toContainText('Your coins (17)');
-  // B5: the second knock-out of the visit -> one card at the respawn, Y turns Peaceful mode on
+  // B5: the first knock-out of the visit -> one card at the respawn, Y turns Peaceful mode on
   await page.evaluate(() => { const W = window as any; W.__fake.bots = []; W.__you({ life: 1, hearts: 0, lifeUntil: 9, bag: W.__fake.you.bag }); });
   await expect.poll(() => page.evaluate(() => (window as any).__leo.objective.target?.kind)).not.toBe('bag');
-  await page.evaluate(() => { const W = window as any; W.__you({ life: 0 }); });
   expect(await ask()).toBeNull();
-  await page.evaluate(() => { const W = window as any; W.__you({ life: 1, hearts: 0, lifeUntil: 9 }); W.__you({ life: 0 }); });
+  await page.evaluate(() => { const W = window as any; W.__you({ life: 0 }); });
   expect(await ask()).toBe('peace: Too many monsters? Turn on Peaceful mode');
   await key(page, 'KeyY');
   expect(await ask()).toBeNull();

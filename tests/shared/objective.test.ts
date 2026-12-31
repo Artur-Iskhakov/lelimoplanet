@@ -12,6 +12,11 @@ describe('🎯 objective marker', () => {
     expect(pickObjective({ me, planet: 0, ev: 'study', alarm: { x: 1, z: 1 } })?.kind).toBe('alarm');
     expect(pickObjective({ me, planet: 0, ev: 'study', boss: { x: 9, z: 9 } })?.kind).toBe('boss');
   });
+  it('🌿 Peaceful mode: no fight takes the marker; 🚀 a landing ship does', () => {
+    expect(pickObjective({ me, planet: 0, ev: 'study', peace: true, siege: { x: 50, z: 5 }, boss: { x: 60, z: 0 }, alarm: { x: 1, z: 1 } })?.kind).toBe('lab');
+    expect(pickObjective({ me, planet: 0, ev: 'kill_any', peace: true, bots: [{ x: 20, z: 0, kind: 0 }] })).toBeNull();
+    expect(pickObjective({ me, planet: 0, ev: 'study', ship: { x: 40, z: 0 } })?.kind).toBe('ship');
+  });
   it('points at the place the mission needs', () => {
     expect(pickObjective({ me, planet: 0, ev: 'study' })).toMatchObject({ kind: 'lab', x: LAB_DOOR.x, z: LAB_DOOR.z });
     expect(pickObjective({ me, planet: 0, ev: 'deposit' })).toMatchObject({ kind: 'shop', x: SHOP_POS.x });

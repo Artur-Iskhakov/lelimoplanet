@@ -47,6 +47,8 @@ export interface Player {
   /** 💚 healing: when the last heart came back, and the cached "in a healing place" check (game seconds) */
   lastHealAt?: number; healNear?: boolean; healCheckAt?: number;
   /** 🌿 Peaceful mode: last switch and last "you cannot zap" message (game seconds) */
+  /** 📻 when the player took Molly's call (game seconds) */
+  callAt?: number;
   peaceToggleAt?: number; peaceSaidAt?: number;
   /** 🐣 a new scout at night: no Void Raider zaps before this time (all raiders share it) */
   raiderRestUntil?: number;

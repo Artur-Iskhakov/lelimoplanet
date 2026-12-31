@@ -244,7 +244,7 @@ wss.on('connection', (ws: WebSocket, req) => {
       if (!crypto.timingSafeEqual(a, b)) { guard.passwordWrong(ip); log.event('[auth] wrong password'); return fail('Wrong room password.'); }
     }
     const name = m.name.trim();
-    if (!NAME_RE.test(name)) return fail('Name: 2–16 letters, numbers, spaces, - or _.');
+    if (!NAME_RE.test(name)) return fail('Name: 2–16 English letters, numbers, spaces, - or _.');
     const key = name.toLowerCase();
     let prof: Profile;
     // fast re-join after a lost connection: session token instead of the PIN

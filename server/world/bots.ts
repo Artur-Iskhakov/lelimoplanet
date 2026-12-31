@@ -139,7 +139,7 @@ function pickHunters(this: World, alive: Player[], nightMul: number) {
 function tickBots(this: World) {
   const t = this.time;
   const nightMul = this.night ? 1.3 : 1;
-  const alive = [...this.players.values()].filter(p => p.life === LifeState.Alive && p.cloakUntil <= t && !p.studying && !p.profile.peace); // 🌿 peaceful players are nobody's target
+  const alive = [...this.players.values()].filter(p => p.life === LifeState.Alive && p.cloakUntil <= t && !p.studying && !p.profile.peace && !this.answeringCall(p)); // 🌿📻 peaceful players are nobody's target
   const coins = [...this.items.values()].filter(i => i.kind === ItemKind.Coin);
   const scale = 1 + Math.max(0, this.players.size - 2) * 0.15;
   this.tickPacks(alive);

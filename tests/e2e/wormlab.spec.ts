@@ -93,6 +93,9 @@ test('touch, laser, detective and nerve map; the stars arrive in the game tab', 
   await p.waitForFunction(() => (window as any).__worm.S.lesson !== null, null, { timeout: 20_000, polling: 200 });
   for (const [i, [who, fly, worm]] of ([['fly', '1', '0'], ['fly', '0', '1'], ['both', '1', '1'], ['both', '1', '1']] as const).entries()) {
     await p.locator(`[data-who=${who}]`).click();
+    const right = (['fly', 'worm', 'both', 'both'] as const)[i]; // the right button is marked after every pick, a wrong pick gets its own mark
+    await expect(p.locator(`[data-who=${right}]`)).toHaveAttribute('data-mark', 'right'); await expect(p.locator(`[data-who=${right}] .wl-mark`)).toHaveText('✓');
+    if (who !== right) { await expect(p.locator(`[data-who=${who}]`)).toHaveAttribute('data-mark', 'wrong'); await expect(p.locator(`[data-who=${who}] .wl-mark`)).toHaveText('✗'); }
     await expect(p.locator('[data-side=fly]')).toHaveAttribute('data-yes', fly); await expect(p.locator('[data-side=worm]')).toHaveAttribute('data-yes', worm);
     if (i === 2) for (const m of ['fly', 'worm']) expect(Number(await p.locator(`[data-meter=${m}]`).getAttribute('data-after'))).toBeLessThan(-0.3);
     if (i < 3) await p.getByTestId('wd-next').click();

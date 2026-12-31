@@ -30,12 +30,13 @@ import { disposeTree } from './dispose';
 import { answerCall, closeLab, closeLibrary, mountUI, uiPanelOpen } from './ui/app';
 import { mountWhyWorld, whyWorldSpecies } from './ui/whyWorld';
 import { closeToy, openToyGame } from './ui/toy';
+import { closeLabPage } from './ui/labFrame';
 import { closeProgress, openProgress } from './ui/progress';
 import { GEAR_TUNABLE, TUNABLE } from '../../shared/learning/tune';
 import { gearBlocker, GEAR_TOPIC, MK, TOPIC_NODE } from '../../shared/upgrades';
 import { TOPIC_BY_ID } from '../../shared/learning/topics';
 import { LEVELS } from '../../shared/learning/types';
-import { TOY_GAMES, TOY_HOME_PORTAL, TOY_PORTAL, TOY_STATIONS, onToy } from '../../shared/toymoon';
+import { TOY_GAMES, TOY_HOME_PORTAL, TOY_PORTAL, TOY_STATIONS, onToy, ringStep } from '../../shared/toymoon';
 import { clanOfName, relOf, ui } from './ui/store';
 import { closeDelete, closeGrownUps } from './ui/grownups';
 import { INTRO, NEWS_VERSION, TUTORIAL, closeNews, nextTutorial } from './ui/guide';
@@ -63,7 +64,7 @@ import { isNewScout } from '../../shared/missions';
 import { phaseAfter } from '../../shared/config';
 import { HitArrows } from './hitArrow';
 import { paintHearts } from './hearts';
-import { askKey } from './ask';
+import { askKey, askWaitsFor } from './ask';
 import { battleKey, initPeace, peaceYou } from './peace';
 import { initStageParty, stageParty } from './stageParty';
 import { BIG_GOAL, SHIP_PROMPT, shipCardTick, shipNear, toggleShipCard } from './shipCard';
@@ -160,6 +161,7 @@ ui.send = m => net?.send(m);
 const neuroBridge = startNeuroBridge(m => ui.send(m), () => inGame && !!net, () => ui.state.toyMenu, () => you?.pet);
 ui.onClose = () => lock();
 initPeace(m => net?.send(m), t => toast(t));
+askWaitsFor(() => !!ui.state.call || siegeEarly > 0 || (!!currentOffer && !$('offer').classList.contains('hidden')));
 initStageParty($('hud'), () => panelOpen() || ui.state.intro >= 0);
 startHudLayout();
 { const paint = () => document.body.classList.toggle('calm', isCalm()); onCalmChange(paint); paint(); } // CSS of the new HUD parts: no movement in Calm lights
@@ -282,7 +284,7 @@ async function join() {
   const btn = $<HTMLButtonElement>('f-join');
   $('f-err').textContent = '';
   const name = fName.value.trim(), pin = fPin.value.trim(), pass = fPass.value.trim();
-  if (!/^[A-Za-z0-9_ -]{2,16}$/.test(name)) { $('f-err').textContent = 'Callsign: 2–16 letters or numbers.'; fName.focus(); return; }
+  if (!/^[A-Za-z0-9_ -]{2,16}$/.test(name)) { $('f-err').textContent = 'Callsign: 2–16 English letters or numbers.'; fName.focus(); return; }
   if (!/^\d{4,6}$/.test(pin)) { $('f-err').textContent = 'PIN must be 4–6 digits. Remember it — it protects your coins!'; fPin.focus(); return; }
   btn.disabled = true; btn.textContent = 'CONNECTING…';
   try {
@@ -347,6 +349,7 @@ function wireNet(n: Net) {
     reconnecting = false; $('reconnect').classList.add('hidden');
     session.set({ name: myName || fName.value.trim().toLowerCase(), token: m.session, pass: fPass.value.trim() || session.get()?.pass || '' });
     myId = m.id; inGame = true;
+    if (wasReconnect && ui.state.labOpen) n.send({ t: 'study', open: true }); // still in the Institute: shielded again
     ui.set({ myName: myName || fName.value.trim().toLowerCase() });
     base.me = ui.state.myName; base.teamOf = teamOfName;
     if (wasReconnect) toast('Reconnected!', 'good');
@@ -527,6 +530,7 @@ function wireNet(n: Net) {
     base.colony(m.pad ?? 0, m.x, m.y, m.z, true); sfx.whoosh();
     const lv = rocketLevel(m.lv ?? 1), next = rocketLevel(lv.n + 1);
     const mineTeam = (m.team ?? 'free') === myTeam();
+    if (mineTeam) shipAt = { x: m.x, z: m.z, until: performance.now() + 60_000 }; // 🎯 do not miss the big moment
     if (mineTeam) radio(`${lv.name.toUpperCase()} INBOUND`, `The colonists are arriving — level ${lv.n} complete! Next order: the ${next.name}.`, levelRules(next).join(' '));
     else toast(`🏁 Rival [${m.tag}] landed their ${lv.name} (level ${lv.n})!`, 'bad');
   });
@@ -755,10 +759,11 @@ function renderTrade() {
   const arts = Object.keys(you.arts) as ArtifactId[];
   $('t-art').innerHTML = arts.length ? arts.map(id => `<option value="${id}">${ARTIFACT_BY_ID[id].icon} ${ARTIFACT_BY_ID[id].name} (lvl ${you!.arts[id]})</option>`).join('') : '<option value="">(no artifacts yet)</option>';
 }
+const TRADE_MAX = 100000; // the top price the server takes (shared/schema.ts, offer)
 $('t-send').onclick = () => {
   const to = +$<HTMLSelectElement>('t-player').value, id = $<HTMLSelectElement>('t-art').value as ArtifactId, price = +$<HTMLInputElement>('t-price').value;
   if (!to || !id) return toast('Pick a player and an artifact.', 'bad');
-  if (!(price >= TRADE_TAX)) return toast(`Price must be at least ${TRADE_TAX}.`, 'bad');
+  if (!Number.isInteger(price) || price < TRADE_TAX || price > TRADE_MAX) return toast(`Price: a whole number from ${TRADE_TAX} to ${TRADE_MAX}.`, 'bad'); // the same limits as the server (shared/schema.ts)
   net?.send({ t: 'offer', to, id, price });
 };
 $('t-givebtn').onclick = () => {
@@ -917,7 +922,9 @@ $('say-grid').innerHTML = SAY.map((s, i) => `<button type="button" data-k="${s.i
 $('say-grid').querySelectorAll<HTMLButtonElement>('button').forEach(b => b.onclick = () => say(b.dataset.k as SayId));
 $('say-close').onclick = closeSay;
 let lastZap = 0;
-const panelOpen = () => uiPanelOpen() || ['shop', 'menu', 'trade', 'crewp'].some(i => !$(i).classList.contains('hidden'));
+const htmlPanelOpen = () => ['shop', 'menu', 'trade', 'crewp'].some(i => !$(i).classList.contains('hidden'));
+const panelOpen = () => uiPanelOpen() || htmlPanelOpen();
+let menuAt = -1e9; // when losing the mouse lock opened the Esc menu
 
 function zap() {
   if (!inGame || me.life !== LifeState.Alive || me.frozen > 0) return;
@@ -947,20 +954,29 @@ function toyHere(): { kind: 'go' | 'home' } | { kind: 'game'; game: (typeof TOY_
   const st = TOY_STATIONS.find(s => Math.hypot(s.x - me.x, s.z - me.z) < 4.5);
   return st ? { kind: 'game', game: st.game } : null;
 }
-function interact() {
+/** 🧸 Walking into the rainbow ring travels too: no key needed. */
+let ringArmed = false;
+function toyRing() {
+  const p = onToy(me.x, me.z) ? TOY_HOME_PORTAL : TOY_PORTAL;
+  const r = ringStep(ringArmed, Math.hypot(me.x - p.x, me.z - p.z));
+  ringArmed = r.armed;
+  if (r.go) net?.send({ t: 'toy', act: p === TOY_PORTAL ? 'go' : 'home' });
+}
+function interact() { // the prompt in the frame loop checks the same things in the same order: change both together
   const toy = toyHere();
   if (toy) { if (toy.kind === 'game') { openToyGame(toy.game); freeMouse(); keys.clear(); } else net?.send({ t: 'toy', act: toy.kind }); return; }
   if (labNearby()) { openLab(); return; }
   if (Math.hypot(me.x - SHOP_POS.x, me.z - SHOP_POS.z) < RANGE.shop) { openPanel('shop'); return; }
-  if (shipNear(me)) { toggleShipCard(base.ready); return; }
   const d = downedNearby();
   if (d) { net?.send({ t: 'revive', id: d }); return; }
   const rv = roverNearby();
   if (rv) { net?.send({ t: 'ride', id: rv }); return; }
+  if (shipNear(me)) { toggleShipCard(base.ready); return; }
   const rp = repairable();
   if (rp) { net?.send({ t: 'repair', id: rp.id }); return; }
   const bc = base.beaconNear(me.x, me.z, myName);
   if (bc) { net?.send({ t: 'collect', id: bc.id }); return; }
+  if (you?.training) return; // the prompt says TRAINING: E must not spend ore or fly away now
   const gym = gymNear();
   if (gym) { net?.send({ t: 'gym', id: gym }); return; }
   if (flyHere()) { net?.send({ t: 'fly' }); return; }
@@ -1110,7 +1126,7 @@ function learnLocked() {
 /** 🏗️ Build Mode on and off, in one place (C, Esc, "Build it now"). `sel` = the palette slot to select. */
 let buildLeftAt = -1e9;
 /** The palette at once, not on its next 0.2 s turn: that turn counts frames, so a slow computer would show the old choice for seconds. */
-function showPalette() { if (base.active && you) base.renderPalette($('palette'), you.coins + you.vault, you.learn.nodes); }
+function showPalette() { if (base.active && you) base.renderPalette($('palette'), you.coins + you.vault, you.learn.nodes, clanOfName(myName)?.roles?.[myName] === 'engineer'); }
 function setBuild(on: boolean, sel = -1) {
   if (sel >= 0) base.sel = sel;
   if (base.active && !on) buildLeftAt = performance.now();
@@ -1146,8 +1162,13 @@ function downedNearby(): number | null {
 
 window.addEventListener('keydown', e => {
   if (!inGame) return;
+  if (ui.state.intro >= 0) return; // the opening story has its own keys (guide.tsx): no game key works under the comic
+  const typing = ['INPUT', 'SELECT', 'TEXTAREA'].includes((e.target as HTMLElement)?.tagName) || (e.target as HTMLElement)?.isContentEditable;
+  const tradeOffer = !$('offer').classList.contains('hidden') && !!currentOffer;
+  if ((e.code === 'KeyY' || e.code === 'KeyN') && tradeOffer && !typing) { answerOffer(e.code === 'KeyY'); return; } // the card says (Y) and (N): they work over any panel
   // typing inside the Lab / Library panels: only Esc is a game key
   if (uiPanelOpen()) {
+    if (ui.state.labPage) { if (e.code === 'Escape') closeLabPage(); return; } // 🚪 a lab page inside the game: its own keys never reach this window
     if (e.code === 'Escape' && (ui.state.toyGame || ui.state.toyAlbum)) { closeToy(); return; }
     if (ui.state.toyGame || ui.state.toyAlbum || ui.state.toyMenu) return;
     if (ui.state.deleteOpen) { if (e.code === 'Escape') closeDelete(); return; }
@@ -1167,16 +1188,16 @@ window.addEventListener('keydown', e => {
     else if (e.key === 'Escape' || (e.key === 'Enter' && !e.repeat && !(e.target as HTMLElement)?.closest?.('#say button'))) closeSay(); // Enter on a focused phrase presses that button
     return;
   }
-  if (['INPUT', 'SELECT', 'TEXTAREA'].includes((e.target as HTMLElement)?.tagName) || (e.target as HTMLElement)?.isContentEditable) return;
-  if (!e.repeat && askKey(e.code)) return; // 🌿 / ⚔️ a yes / no card is open
+  if (e.code === 'Escape' && htmlPanelOpen()) { if (!e.repeat && performance.now() - menuAt > 250) closePanels(); return; } // Esc closes the menu, shop, trade and crew panels (not in the same press that opened the menu)
+  if (typing) return;
+  if (!e.repeat && askKey(e.code)) return; // 🌿 / ⚔️ a yes / no card is open (it waits while another Y / N question is on the screen)
   if (e.code === 'Tab') { e.preventDefault(); renderBoard(); $('board').classList.remove('hidden'); return; }
-  const tradeOffer = !$('offer').classList.contains('hidden') && !!currentOffer;
   if ((e.code === 'KeyY' || e.code === 'KeyN') && !tradeOffer && ui.state.call) { answerCall(e.code === 'KeyY'); return; } // 📻 Molly's call
   if (e.code === 'KeyY' && !tradeOffer && siegeEarly > 0) { net?.send({ t: 'siegeEarly' }); siegeEarly = 0; return; } // ⏩ call the next wave
   if (e.code === 'KeyY') return answerOffer(true);
   if (e.code === 'KeyN') return answerOffer(false);
   if (e.code === 'KeyE') { if (!$('shop').classList.contains('hidden') || crewOpen) closePanels(); else if (!panelOpen() && !(base.active && (e.repeat || learnLocked()))) interact(); return; }
-  if (e.code === 'KeyP') { openProgress(); freeMouse(); keys.clear(); return; } // 📈 progress and goals
+  if (e.code === 'KeyP') { if (panelOpen()) return; openProgress(); freeMouse(); keys.clear(); return; } // 📈 progress and goals
   if (e.code === 'KeyT') { if (!$('trade').classList.contains('hidden')) closePanels(); else if (!panelOpen()) openPanel('trade'); return; }
   if (panelOpen()) return;
   if (e.code === 'Enter' && ui.state.intro < 0 && TUTORIAL[ui.state.tutorial]?.enter) { e.preventDefault(); if (!e.repeat) nextTutorial(); return; } // the mouse is locked in the game: the tutorial goes on with a key
@@ -1225,7 +1246,7 @@ window.addEventListener('keydown', e => {
 window.addEventListener('keyup', e => { keys.delete(e.code); if (e.code === 'Tab') $('board').classList.add('hidden'); });
 window.addEventListener('blur', () => keys.clear());
 engine.renderer.domElement.addEventListener('mousedown', e => {
-  if (!inGame || panelOpen()) return;
+  if (!inGame || panelOpen() || ui.state.intro >= 0) return; // no zap under the opening story
   if (document.pointerLockElement !== engine.renderer.domElement) { lock(); return; }
   if (base.active) {
     if (e.button === 0) { if (learnLocked()) { /* 🔒 its topic opens */ } else if (base.target.err) { toast(base.target.err, 'bad'); sfx.err(); } else net?.send({ t: 'build', m: base.selected.id, x: base.target.x, z: base.target.z, rot: base.rot }); }
@@ -1250,7 +1271,7 @@ document.addEventListener('pointerlockchange', () => {
   $('crosshair').classList.toggle('hidden', !locked);
   if (!locked && !byGame && inGame && !panelOpen() && !chatOpen) {
     // Esc in Build Mode (the browser takes the key to free the mouse): just leave Build Mode, no PAUSED menu
-    if (base.active) { if (document.hasFocus()) setBuild(false); /* another window took the mouse: stay in Build Mode */ } else if (performance.now() - buildLeftAt > 400) openPanel('menu');
+    if (base.active) { if (document.hasFocus()) setBuild(false); /* another window took the mouse: stay in Build Mode */ } else if (performance.now() - buildLeftAt > 400) { openPanel('menu'); menuAt = performance.now(); }
   }
 });
 
@@ -1324,6 +1345,8 @@ function renderBuildingCard() {
   el.classList.remove('hidden');
 }
 /** 🎯 What should I do right now? (danger first, then the story mission) */
+/** 🚀 my team's Colony Ship is landing here */
+let shipAt: (Pt & { until: number }) | null = null;
 function pickTarget() {
   const now = performance.now(), ev = you?.mission.ev;
   const planet = onToy(me.x, me.z) ? 2 : onNova(me.x) ? 1 : 0;
@@ -1348,7 +1371,7 @@ function pickTarget() {
   if (ev === 'coin' && you && isNewbie(you)) for (const it of items.values()) if (it.kind === ItemKind.Coin && biomeAt(it.x, it.z) <= 2) coinList.push(it);
   const guide = ui.state.tutorial === 3 ? 'shop' : ui.state.tutorial === 4 ? 'lab' : null;
   const bag = you?.bag && me.life === LifeState.Alive && (onNova(you.bag.x) ? 1 : 0) === planet ? you.bag : null; // 👜 my lost coins wait here
-  return pickObjective({ me, planet, ev, guide, bag, newScout: !!you && isNewScout({ i: you.mission.n - 1 }), coins: coinList, needLab, seen: you?.mission.seen, siege: siegeAt, alarm, meteor, boss, bots: bl, chests, crystals, camps, players, peaks: PEAKS, biomes: AREAS, biomeNames: BIOME_NAMES });
+  return pickObjective({ me, planet, ev, guide, bag, peace: !!you?.peace, ship: shipAt && shipAt.until > now ? shipAt : null, newScout: !!you && isNewScout({ i: you.mission.n - 1 }), coins: coinList, needLab, seen: you?.mission.seen, siege: siegeAt, alarm, meteor, boss, bots: bl, chests, crystals, camps, players, peaks: PEAKS, biomes: AREAS, biomeNames: BIOME_NAMES });
 }
 function drawMinimap() {
   mm.save(); mm.clearRect(0, 0, MAP, MAP);
@@ -1445,12 +1468,35 @@ const focus = new THREE.Vector3();
 let lastHurtAt = -99, moodAcc = 0;
 let inputAcc = 0, mapAcc = 0, uiAcc = 0, fpsAcc = 0, fpsFrames = 0, slowWarned = false, dustAcc = 0;
 
+/** VS-07: build the Institute room once, in the background (its random numbers must not shift the page's stream). */
+function loadInterior() {
+  if (interior || interiorLoading) return;
+  interiorLoading = true;
+  void import('./instituteInterior').then(async m => {
+    const built = quietRandom(() => m.buildInstituteInterior(engine.scene.environment)); // the world's environment map is created once in Engine and never reassigned
+    const sh = new URLSearchParams(location.search).get('shot'); if (sh && sh in m.SHOTS) built.setShot(sh as import('./instituteInterior').ShotName);
+    try { await engine.renderer.compileAsync(built.scene, built.camera); } catch { /* compile on first draw instead */ }
+    interior = built;
+    if (perfHud) perfTargets.push({ renderer: engine.renderer, scene: built.scene });
+  }).catch(e => { console.error('Institute interior failed to load; the hub stays over the plaza', e); setTimeout(() => { interiorLoading = false; }, 10_000); });
+}
+/** 🌗 the room and the plaza never swap in one hard cut: a short soft fade covers the change */
+let lastView = '';
+function fadeView(view: string) {
+  if (view === lastView) return;
+  const first = !lastView; lastView = view;
+  if (first || !inGame) return;
+  const el = $('viewfade'); el.style.animation = 'none'; void el.offsetWidth; el.style.animation = '';
+  el.classList.remove('hidden');
+}
+
 function frame(ts?: number) {
   const W = window as any;
   if (TEST_MODE && W.__pause) { if (W.__steps > 0) W.__steps--; else { requestAnimationFrame(frame); return; } }
   timer.update(ts);
   const dt = Math.min(0.05, timer.getDelta());
   const t = timer.getElapsed();
+  if (ui.state.labPage && inGame) { fx.update(dt); requestAnimationFrame(frame); return; } // 🚪 a lab page covers the whole game: give it the whole computer (effects still fade, or they would pile up)
   world.update(t, dt);
 
   if (inGame) {
@@ -1532,23 +1578,25 @@ function frame(ts?: number) {
     guideTick(dt);
 
     const nearShop = Math.hypot(me.x - SHOP_POS.x, me.z - SHOP_POS.z) < RANGE.shop;
+    if (me.life === LifeState.Alive && !riding && !panelOpen() && !base.active && !ui.state.toyMenu) toyRing();
     const dn = downedNearby();
     const prompt = $('prompt');
     { const st = stepEPrompt(ePrompt, !panelOpen() && !nearShop && !toyHere() && labNearby(), dt); prompt.classList.toggle('hard', st === 'hard'); }
+    // the same order as interact(): the prompt must name what E really does here
     if (!panelOpen() && lockedPick()) { prompt.textContent = `E — 🔬 LEARN HOW TO BUILD: ${base.selected.name.toUpperCase()}`; prompt.classList.remove('hidden'); }
-    else if (nearShop && !panelOpen()) { prompt.textContent = 'E — LEVI SHOP & VAULT'; prompt.classList.remove('hidden'); }
     else if (!panelOpen() && toyHere()) { const t = toyHere()!; prompt.textContent = t.kind === 'go' ? 'E — 🧸 GO TO TOY MOON (a playground for little astronauts)' : t.kind === 'home' ? 'E — 🏠 BACK TO THE PLAZA' : (() => { const g = TOY_GAMES.find(x => t.kind === 'game' && x.id === t.game)!; return `E — PLAY ${g.icon} ${g.name.toUpperCase()}`; })(); prompt.classList.remove('hidden'); }
+    else if (nearShop && !panelOpen()) { prompt.textContent = 'E — LEVI SHOP & VAULT'; prompt.classList.remove('hidden'); }
     else if (!panelOpen() && labNearby()) { showLabPrompt(prompt); }
-    else if (!panelOpen() && shipNear(me)) { prompt.textContent = SHIP_PROMPT; prompt.classList.remove('hidden'); }
     else if (dn) { prompt.textContent = `E — REVIVE ${remotes.get(dn)!.snap[1].toUpperCase()}`; prompt.classList.remove('hidden'); }
     else if (!panelOpen() && roverNearby()) { prompt.textContent = `E — JUMP INTO ${remotes.get(roverNearby()!)!.snap[1].toUpperCase()}'S ROVER`; prompt.classList.remove('hidden'); }
+    else if (!panelOpen() && shipNear(me)) { prompt.textContent = SHIP_PROMPT; prompt.classList.remove('hidden'); }
     else if (!panelOpen() && repairable()) { const rp = repairable()!; const eng = clanOfName(myName)?.roles?.[myName] === 'engineer'; prompt.textContent = `E — REPAIR ${MODULE_BY_ID[rp.p.type].name.toUpperCase()} (${eng ? Math.ceil(repairCost(rp.p) / 2) : repairCost(rp.p)} LEVI${eng ? ' 🔧' : ''})`; prompt.classList.remove('hidden'); }
     else if (!panelOpen() && base.beaconNear(me.x, me.z, myName)) { prompt.textContent = `E — MOVE ${base.beaconNear(me.x, me.z, myName)!.store} COINS FROM THE BEACON TO YOUR VAULT`; prompt.classList.remove('hidden'); }
+    else if (!panelOpen() && you?.training) { prompt.textContent = `🏃 TRAINING… ${you.training} s — stay next to the Gym`; prompt.classList.remove('hidden'); }
+    else if (!panelOpen() && gymNear()) { prompt.textContent = 'E — TRAIN AT THE GYM (15 s → run 15% faster for 10 min)'; prompt.classList.remove('hidden'); }
     else if (!panelOpen() && flyHere()) { prompt.textContent = flyHere() === 'home' ? 'E — 🚀 FLY HOME TO LEO PLANET' : `E — 🚀 FLY TO LIBI PLANET (${FLY_FUEL} ⛽ fuel)`; prompt.classList.remove('hidden'); }
     else if (!panelOpen() && base.reinforceNear(me.x, me.z)) { const rf = base.reinforceNear(me.x, me.z)!; const lv = (rf.p.lvl ?? 1) + 1; prompt.textContent = `E — REINFORCE ${MODULE_BY_ID[rf.p.type].name.toUpperCase()} → LEVEL ${lv} (${REINFORCE_ORE[lv - 1]} ⛏️ ORE)`; prompt.classList.remove('hidden'); }
-    else if (!panelOpen() && you?.training) { prompt.textContent = `🏃 TRAINING… ${you.training} s — stay next to the Gym`; prompt.classList.remove('hidden'); }
     else if (!panelOpen() && base.tuneNear(me.x, me.z)) { const tn = base.tuneNear(me.x, me.z)!; prompt.textContent = tn.tuned ? `⚙️ ${MODULE_BY_ID[tn.p.type].name.toUpperCase()} IS TUNED — ${TUNABLE[tn.p.type]!.what}` : `E — 🔧 TUNE ${MODULE_BY_ID[tn.p.type].name.toUpperCase()} with Lab knowledge (${TUNABLE[tn.p.type]!.what} for 30 min)`; prompt.classList.remove('hidden'); }
-    else if (!panelOpen() && gymNear()) { prompt.textContent = 'E — TRAIN AT THE GYM (15 s → run 15% faster for 10 min)'; prompt.classList.remove('hidden'); }
     else if (!panelOpen() && nearestNpc(RANGE.crew - 0.5)) { const n = npcs.get(nearestNpc(RANGE.crew - 0.5)!)!; prompt.textContent = `E — TALK TO ${n.snap[2].toUpperCase()} (${CREWS[n.snap[1]].name.toUpperCase()})`; prompt.classList.remove('hidden'); }
     else prompt.classList.add('hidden');
 
@@ -1557,7 +1605,7 @@ function frame(ts?: number) {
     if (downed) {
       const s = Math.max(0, Math.ceil((lifeEndsAt - performance.now()) / 1000));
       $('down-title').textContent = 'YOU ARE DOWN';
-      $('down-text').textContent = `A friend can revive you (E next to you). Otherwise HQ sends a med-kit in ${s}s. The coins you drop wait for you in a bag 👜.`;
+      $('down-text').textContent = `${remotes.size ? 'A friend can revive you (E next to you). Otherwise ' : ''}HQ sends a med-kit in ${s}s. The coins you drop wait for you in a bag 👜.`;
     }
     if (offerEndsAt && performance.now() > offerEndsAt) { $('offer').classList.add('hidden'); offerEndsAt = 0; }
 
@@ -1683,19 +1731,11 @@ function frame(ts?: number) {
   flyPets.update(t, dt, engine.camera.position, isCalm());
   // VS-07: the Institute interior replaces the world behind the hub, only while the hub is open at the Institute door
   const inInstitute = ui.state.labOpen && !!you && labDist(me.x, me.z) < RANGE.lab;
-  if (inInstitute && !interior && !interiorLoading) {
-    interiorLoading = true;
-    void import('./instituteInterior').then(async m => {
-      const built = m.buildInstituteInterior(engine.scene.environment); // the world's environment map is created once in Engine and never reassigned
-      const sh = new URLSearchParams(location.search).get('shot'); if (sh && sh in m.SHOTS) built.setShot(sh as import('./instituteInterior').ShotName);
-      try { await engine.renderer.compileAsync(built.scene, built.camera); } catch { /* compile on first draw instead */ }
-      interior = built;
-      if (perfHud) perfTargets.push({ renderer: engine.renderer, scene: built.scene });
-    }).catch(e => { console.error('Institute interior failed to load; the hub stays over the plaza', e); interiorLoading = false; });
-  }
+  if (inInstitute || (inGame && ui.state.intro < 0 && labDist(me.x, me.z) < 14)) loadInterior(); // on the way to the door: the room is ready when it opens
   engine.interior = introSpace ?? (inInstitute && interior ? interior : null);
   if (introSpace) engine.renderer.toneMappingExposure = 0.85; // space looks the same at any time of day
   engine.renderer.domElement.dataset.view = introSpace ? 'space' : engine.interior ? 'institute' : 'plaza';
+  fadeView(engine.renderer.domElement.dataset.view!);
   document.body.classList.toggle('in-interior', !!engine.interior && !introSpace);
   if (engine.interior && interior && !introSpace) { const pr = document.querySelector('#lab .panel.lab'); interior.update(t, isCalm(), pr ? pr.getBoundingClientRect().left : undefined); }
   perfHud?.begin();

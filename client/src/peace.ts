@@ -5,13 +5,13 @@ import { ask, askOpen } from './ask';
 export const PEACE_LABEL = '🌿 Peaceful mode: monsters leave you alone';
 export const PEACE_ASK = 'Too many monsters? Turn on Peaceful mode';
 export const BATTLE_ASK = 'Other players can zap you. Turn on Battle Mode?';
-/** The card comes after this knock-out of one visit. */
-export const PEACE_AFTER_KO = 2;
+/** The card comes after this knock-out of one visit (the first one: new players do not wait for a second). */
+export const PEACE_AFTER_KO = 1;
 
 /** Counts my knock-outs in this visit and says when the respawn should offer Peaceful mode (once per visit, never while it is on). */
 export class PeaceOffer {
   kos = 0; offered = false; private waiting = false; private life: number = LifeState.Alive;
-  /** Every `you` state. True = show the card now (I just got up after the second knock-out). */
+  /** Every `you` state. True = show the card now (I just got up after a knock-out). */
   step(y: { life: number; peace?: boolean }): boolean {
     const was = this.life; this.life = y.life;
     if (was === LifeState.Alive && y.life !== LifeState.Alive) { this.kos++; if (this.kos >= PEACE_AFTER_KO && !this.offered && !y.peace) this.waiting = true; }
@@ -46,5 +46,5 @@ export function battleKey() {
   if (!you || askOpen()) return;
   if (you.battle) { send({ t: 'battle', on: false }); return; }
   if (you.peace) { say('🌿 Peaceful mode is on. To fight, turn it off in the menu (Esc).'); return; }
-  ask({ id: 'battle', icon: '⚔️', text: BATTLE_ASK, yes: 'YES', no: 'NO', secs: 15, onYes: () => send({ t: 'battle', on: true }) });
+  ask({ id: 'battle', icon: '⚔️', text: BATTLE_ASK, yes: 'YES', no: 'NO', secs: 15, careful: true, onYes: () => send({ t: 'battle', on: true }) });
 }

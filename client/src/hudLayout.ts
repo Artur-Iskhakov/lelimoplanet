@@ -70,6 +70,8 @@ export function startHudLayout() {
   setInterval(layoutHud, 150); window.addEventListener('resize', layoutHud);
   // a box that opens or closes is put in its place before it is painted (our own writes are `style`, so they do not call us again)
   let queued = false;
-  new MutationObserver(() => { if (queued) return; queued = true; queueMicrotask(() => { queued = false; layoutHud(); }); })
-    .observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
+  // the frame loop writes the same class again and again: only a real change counts
+  const changed = (r: MutationRecord) => r.type !== 'attributes' || r.oldValue !== (r.target as Element).getAttribute('class');
+  new MutationObserver(rs => { if (queued || !rs.some(changed)) return; queued = true; queueMicrotask(() => { queued = false; layoutHud(); }); })
+    .observe(document.body, { subtree: true, childList: true, attributes: true, attributeOldValue: true, attributeFilter: ['class'] });
 }

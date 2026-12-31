@@ -5,6 +5,7 @@ import { MODULE_BY_ID, POWER_RANGE, greenhouseGrowth, hpOf, isBroken, maxHpOf, r
 import { tuneTask, TUNE_MINUTES } from '../../shared/learning/tune';
 import type { Level, Task } from '../../shared/learning/types';
 import { LifeState } from '../../shared/protocol';
+import { rocketLevel } from '../../shared/levels';
 import { toView } from '../../shared/learning/tasks';
 import { onToy } from '../../shared/toymoon';
 import { log, tag as ltag } from '../log';
@@ -55,7 +56,7 @@ function tickCalls(this: World) {
       const mods = this.dayPower().filter(m => tf(m.owner) === k && !isBroken(m));
       const g = mods.find(m => m.type === 'greenhouse' && m.powered && near(m, 18) && (m.tunedUntil ?? 0) < now && greenhouseGrowth(m, mods).growth < 1);
       if (g) {
-        const task = tuneTask(g, mods, L.level as Level, { ice: 0 });
+        const task = tuneTask(g, mods, L.level as Level, { ice: 0, oxygenGoal: rocketLevel(this.teamState(k).level).oxygenPoints });
         if (task) { this.offerCall(p, 'greenhouse', { ...task, prompt: task.prompt.replace('🔧 TUNE YOUR GREENHOUSE', '📻 YOUR GREENHOUSE IS SLOW'), gen: 'call-greenhouse' }, g.id, '🌱 Your greenhouse grows slowly', 'Molly sees a problem with your greenhouse. Find what limits it — and she tunes it for you (+25% coins for 30 min).'); continue; }
       }
     }
@@ -89,12 +90,16 @@ function onCall(this: World, p: Player, id: number, accept: boolean) {
   if (!accept) { p.call = null; return; }
   if (this.time > c.until) { p.call = null; return this.err(p, '📻 Molly hung up — she will call again next time.'); }
   const tid = this.nextTaskId++;
-  p.task = { tid, task: c.task, mode: 'call', node: `${c.kind}:${c.mod}`, tries: 0, hint: false, diff: 2 }; p.taskOffer = null;
+  p.task = { tid, task: c.task, mode: 'call', node: `${c.kind}:${c.mod}`, tries: 0, hint: false, diff: 2 }; p.taskOffer = null; p.callAt = this.time;
   const view: any = toView(c.task, tid);
   if (process.env.LEO_TEST_REVEAL_ANSWERS === '1') view.answer = c.task.answer;
   this.send(p, { t: 'task', task: view, mode: 'call', node: p.task.node, diff: 2 });
   p.call = null;
 }
+
+/** 📻 Working on Molly's question right now: monsters wait, for a minute at most. */
+const ANSWER_SECS = 60;
+function answeringCall(this: World, p: Player) { return p.task?.mode === 'call' && this.time - (p.callAt ?? -99) < ANSWER_SECS; }
 
 /** The call task was solved: help arrives. */
 function callSolved(this: World, p: Player, node: string) {
@@ -126,6 +131,6 @@ function callSolved(this: World, p: Player, node: string) {
 }
 
 declare module '../room' {
-  interface World { tickCalls: typeof tickCalls; offerCall: typeof offerCall; onCall: typeof onCall; callSolved: typeof callSolved }
+  interface World { tickCalls: typeof tickCalls; offerCall: typeof offerCall; onCall: typeof onCall; callSolved: typeof callSolved; answeringCall: typeof answeringCall }
 }
-export const callsMethods = { tickCalls, offerCall, onCall, callSolved };
+export const callsMethods = { tickCalls, offerCall, onCall, callSolved, answeringCall };

@@ -3,7 +3,7 @@
 import { SHOP_POS, LAB_DOOR, VOLCANO, ICE } from './config';
 import { BotKind } from './protocol';
 
-export type TargetKind = 'siege' | 'alarm' | 'boss' | 'meteor' | 'shop' | 'lab' | 'volcano' | 'ice' | 'chest' | 'crystal' | 'bot' | 'camp' | 'peak' | 'biome' | 'player' | 'coin' | 'bag';
+export type TargetKind = 'siege' | 'alarm' | 'boss' | 'meteor' | 'shop' | 'lab' | 'volcano' | 'ice' | 'chest' | 'crystal' | 'bot' | 'camp' | 'peak' | 'biome' | 'player' | 'coin' | 'bag' | 'ship';
 export interface Target { x: number; z: number; label: string; icon: string; kind: TargetKind; color: number }
 export interface Pt { x: number; z: number }
 
@@ -27,6 +27,10 @@ export interface ObjInput {
   bag?: (Pt & { value: number }) | null;
   /** a new scout (shared/missions isNewScout): the boss takes the marker only when the mission is about the boss */
   newScout?: boolean;
+  /** 🌿 Peaceful mode: no fights to point at (siege, raid, boss, monsters) */
+  peace?: boolean;
+  /** 🚀 my team's Colony Ship is landing here right now */
+  ship?: Pt | null;
   alarm?: Pt | null;
   meteor?: Pt | null;
   boss?: Pt | null;
@@ -63,12 +67,14 @@ const KILL: Record<string, (k: number) => boolean> = {
 /** Pick the one thing to point at, by priority: danger first, then the story mission. */
 export function pickObjective(o: ObjInput): Target | null {
   if (o.planet === 2) return null; // 🧸 Toy Moon is small and calm
+  if (o.peace) o = { ...o, siege: null, alarm: null, boss: null, bots: [] };
   if (o.siege) {
     const b = Math.hypot(o.siege.x - o.me.x, o.siege.z - o.me.z) < SIEGE_NEAR ? nearest(o.me, o.bots, Infinity, p => SIEGE_KIND(p.kind) && Math.hypot(p.x - o.siege!.x, p.z - o.siege!.z) < SIEGE_NEAR * 2) : null;
     if (b) return { x: b.x, z: b.z, label: 'Zap this monster!', icon: '👾', kind: 'siege', color: 0xc8ff3a };
     return { ...o.siege, label: 'Defend the base!', icon: '☠️', kind: 'siege', color: 0xc8ff3a };
   }
   if (o.alarm) return { ...o.alarm, label: 'Base under attack', icon: '🚨', kind: 'alarm', color: 0xff2a4a };
+  if (o.ship) return { x: o.ship.x, z: o.ship.z, label: 'Your ship is landing!', icon: '🚀', kind: 'ship', color: 0xffd23a };
   if (o.bag) return { x: o.bag.x, z: o.bag.z, label: `Your coins (${o.bag.value})`, icon: '👜', kind: 'bag', color: 0xffd23a };
   if (o.planet !== 0) return null;
   // the boss is for players who are ready for it: a new scout and the shop / lab step of the tutorial keep their own goal

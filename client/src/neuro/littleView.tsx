@@ -6,6 +6,7 @@
 // Rendered only when LabState.little is true; the full-lab panels render nothing then (ui.tsx), so nothing hidden is in the DOM.
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { isCalmLocked } from '../calm';
+import { BACK, leaveLab } from '../ui/embed';
 import type { LabApi, LabState } from './ui';
 import { LINES, LITTLE_CARDS, resultPictures, smellShape, type LittleCard } from './little';
 import type { OdorId } from './odors';
@@ -137,7 +138,6 @@ function CardPicture({ card }: { card: Pick<LittleCard, 'id'> | { id: SchoolCard
   );
 }
 
-/** U15: a home icon, ≥ 64 px. window.close() works only for tabs a script opened; if it is blocked, show the game tab as a picture. */
 /** timeouts that must not outlive the component (the little path can unmount while one is pending) */
 function useTimers() {
   const ids = useRef<number[]>([]);
@@ -145,14 +145,10 @@ function useTimers() {
   return (fn: () => void, ms: number) => { ids.current.push(window.setTimeout(fn, ms)); };
 }
 
+/** U15: a home icon, ≥ 64 px. Inside the game it shows the Institute again; in a tab of its own it closes the tab, and if that is blocked, shows the game tab as a picture. */
 function BackButton({ s, a }: { s: LabState; a: LabApi }) {
-  const later = useTimers();
-  const label = s.lang === 'ru' ? 'Назад на площадь' : 'Back to the plaza';
-  const go = () => {
-    try { window.close(); } catch { /* blocked */ }
-    // a tab that really closed never runs this; a blocked one is still here a moment later
-    later(() => { if (!window.closed) { a.set({ blocked: true }); } }, 350);
-  };
+  const label = BACK[s.lang];
+  const go = () => leaveLab(() => a.set({ blocked: true }));
   return (
     <button class="lt-btn lt-back" onClick={go} aria-label={label} title={label} data-testid="lt-back">
       <svg viewBox="0 0 48 48" width="40" height="40" aria-hidden="true"><path d="M6 24 L24 7 L42 24 H36 V40 H28 V29 H20 V40 H12 V24 Z" fill="#fff" /></svg>

@@ -1,6 +1,6 @@
 // ⚡ Molly Arcade (Synthesis-style): a 60-second race of quick maths against Dr. Molly's ghost, in the Math & Engineering Lab of the Molly Institute.
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { ARCADE_SECONDS, ARCADE_STAR_WINS_PER_DAY, ARCADE_WIN_STARS, mollyTarget } from '../../../shared/arcade';
+import { ARCADE_SECONDS, ARCADE_STAR_WINS_PER_DAY, ARCADE_WIN_STARS, arcadeText, mollyTarget } from '../../../shared/arcade';
 import type { Level } from '../../../shared/learning/types';
 import { parseNumberInput } from '../../../shared/learning/parse';
 import type { ServerMsg } from '../../../shared/protocol';
@@ -9,7 +9,7 @@ import { ui, useUI } from './store';
 export type ArcadeMsg = Extract<ServerMsg, { t: 'arcade' }>;
 
 /** The question as the player reads it (first-hour C3): the server's text as it is. Only a bare sum from an older server ("7 × 8") gets its " = ?". */
-export const raceQuestion = (q: string | undefined) => { const t = (q ?? '').trim(); return !t || t.includes('?') ? t : `${t} = ?`; };
+export const raceQuestion = (q: string | undefined) => { const t = (q ?? '').trim(); return t && arcadeText(t); };
 /** How many answers Molly gets in the next race: the server's own rule (shared/arcade.ts), so the promise on the result card is kept. */
 export const mollyNext = (best: number | undefined, level: number | undefined) => mollyTarget(best ?? 0, Math.max(0, Math.min(2, level ?? 0)) as Level);
 

@@ -33,8 +33,6 @@ test('slice walk-through: Finn, plaza, Institute, Neuroscience Lab, Neuro Lab li
     await page.addInitScript(() => {
       try { localStorage.setItem('leo.preset', 'low'); localStorage.setItem('leo.seen.walkkid', '1'); localStorage.setItem('leo.news', '9999'); } catch { /* */ }
       const w = window as any; w.__pause = true; w.__steps = 3;
-      w.__opened = [] as string[]; // the hub button calls window.open('/neurolab.html', '_blank', 'noopener'): record it, the test opens the page itself
-      w.open = (url: string, target?: string, feat?: string) => { w.__opened.push(`${url}|${target}|${feat}`); return null; };
     });
     await page.setViewportSize({ width: 1280, height: 720 });
     await page.goto(`http://127.0.0.1:${srv.port}/?test=1&perf=1#pass=test`);
@@ -80,10 +78,12 @@ test('slice walk-through: Finn, plaza, Institute, Neuroscience Lab, Neuro Lab li
       await expect(page.locator('.neurocard .go')).toBeVisible();
 
     });
-    // ---- 5 the Neuro Lab button asks the browser for a new tab; the page itself is opened here with ?mock=1 and the little path
+    // ---- 5 the Neuro Lab button opens the page inside the game (lab-in-game.spec.ts walks through that); for speed the page itself is opened here in a tab with ?mock=1 and the little path
     await step('5 neurolab-open', async () => {
       await page.locator('.neurocard .go').click();
-      expect(await page.evaluate(() => (window as any).__opened)).toEqual(['/neurolab.html|_blank|noopener']);
+      await expect(page.locator('#labframe iframe')).toHaveAttribute('src', '/neurolab.html?quality=low'); // the game runs on Low
+      await page.evaluate(() => (window as any).__ui.set({ labPage: null }));
+      await expect(page.locator('.neurocard .go')).toBeVisible(); // the same lab page is still there
       // Root cause of the CI timeout (measured with `taskset -c 0`: Neuro Lab boot 4 s alone, 41 s with the game tab's idle WebGL
       // renderer alive, 10 s once it is disposed; stopping rAF / the socket / hiding the DOM changes nothing): on a software GPU the
       // game tab's live WebGL context starves every other tab. From here on the walk is DOM-only (hub, lab page, Neuro Lab tab), so

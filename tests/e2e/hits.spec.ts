@@ -14,7 +14,7 @@ for (const calm of [false, true]) test(`zapping a monster until it is beaten${ca
   if (!process.env.LEO_SHOTS) await page.evaluate(() => { (window as any).__leo.engine.renderer.render = () => {}; }); // the test needs no picture
   await page.fill('#f-name', 'Zap'); await page.fill('#f-pin', '1234'); await page.click('#f-join');
   await expect(page.locator('#hud')).toBeVisible({ timeout: 30_000 });
-  await page.evaluate(() => { (window as any).__pause = false; });
+  await page.evaluate(() => { (window as any).__ui.set({ intro: -1, tutorial: -1 }); (window as any).__pause = false; }); // the story is over: no zap works under it
   const spot = await page.waitForFunction(() => {
     const l = (window as any).__leo, b = [...l.bots.values()].find((v: any) => v.snap[1] === 0 && v.snap[8] === 1 && !v.snap[11]) as any; // an ordinary Gloop
     return b ? [b.snap[0], b.snap[2], b.snap[4]] : null;

@@ -57,10 +57,9 @@ describe('B8 healing and the clock', () => {
 
 describe('B5 / B6 Peaceful mode and Battle Mode', () => {
   const A = LifeState.Alive, D = LifeState.Downed;
-  it('offers Peaceful mode when I get up after the second knock-out, once per visit', () => {
+  it('offers Peaceful mode when I get up after the first knock-out, once per visit', () => {
     const o = new PeaceOffer();
-    expect([A, D, A].map(life => o.step({ life }))).toEqual([false, false, false]); // first knock-out: nothing
-    expect(o.step({ life: D })).toBe(false); // the card waits for the respawn
+    expect([A, D].map(life => o.step({ life }))).toEqual([false, false]); // the card waits for the respawn
     expect(o.step({ life: A })).toBe(true);
     expect([D, A, D, A].map(life => o.step({ life }))).toEqual([false, false, false, false]);
   });
