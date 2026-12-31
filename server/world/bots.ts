@@ -20,6 +20,7 @@ function addBot(this: World, kind: BotKind, hx: number, hz: number, temp = false
   return b;
 }
 
+const YETI_THAW = 5;
 // ---------- boss: Meteor Overlord ----------
 /** Boss hearts for `n` fighting players (peaceful ones are not counted): one player meets a smaller boss. */
 export const bossHp = (n: number) => (n >= 2 ? BOSS.hpTeam + BOSS.hpEach * n : BOSS.hpSolo);
@@ -177,8 +178,10 @@ function tickBots(this: World) {
           if (dd < d.reach * 1.35) {
             const nx = (tp.x - b.x) / (dd || 1), nz = (tp.z - b.z) / (dd || 1);
             const kb = b.kind === BotKind.Overlord ? 22 : b.kind === BotKind.Rocko || b.kind === BotKind.Yeti ? 16 : 9;
+            const before = tp.hearts;
             this.hurt(tp, d.dmg, nx * kb, nz * kb, undefined, b);
-            if (b.kind === BotKind.Yeti && tp.life === LifeState.Alive) { tp.frozenUntil = this.time + 1.2; this.send(tp, { t: 'freeze', secs: 1.2 }); }
+            // ❄️ only a hit that landed freezes, and there are at least YETI_THAW seconds to run between two freezes
+            if (b.kind === BotKind.Yeti && tp.hearts < before && tp.life === LifeState.Alive && t > tp.frozenUntil + YETI_THAW) { tp.frozenUntil = this.time + 1.2; this.send(tp, { t: 'freeze', secs: 1.2 }); }
           }
         }
         b.attackReadyAt = t + (tp && ordinary(b) && isNewScout(tp.profile.mission) ? EASY.rest : b.kind === BotKind.Overlord ? 2.4 : b.kind === BotKind.Rocko || b.kind === BotKind.Yeti ? 1.8 : 1.1);

@@ -315,6 +315,18 @@ describe('A5 Peaceful mode, A7 where the hit came from', () => {
     expect(b.last('kb')).toBeUndefined();
     expect(Math.hypot(g2.x - b.p.x, g2.z - b.p.z)).toBeLessThan(25); // it was there all the time
   });
+  it('a Yeti freezes only with a hit that lands, and leaves time to run before the next freeze', () => {
+    const a = join('Chilly', { mission: { i: VETERAN, p: 0 } }), at = wild();
+    put(a.p, at.x, at.z);
+    const y = monster(BotKind.Yeti, at.x + 1.5, at.z), froze: number[] = [];
+    for (let i = 0; i < 20 * 20; i++) {
+      a.p.hearts = 5; y.x = at.x + 1.5; y.z = at.z; put(a.p, at.x, at.z);
+      const n = a.got.filter(m => m.t === 'freeze').length; w.tick();
+      if (a.got.filter(m => m.t === 'freeze').length > n) froze.push(w.time);
+    }
+    expect(froze.length).toBeGreaterThan(1);
+    for (let i = 1; i < froze.length; i++) expect(froze[i] - froze[i - 1]).toBeGreaterThan(6);
+  });
   it('meteors and Void Raiders do not hurt a peaceful player; lava has no kb.from', () => {
     const a = join('Stargazer', { mission: { i: VETERAN, p: 0 }, peace: true }), b = join('Unlucky', { mission: { i: VETERAN, p: 0 } }), at = wild();
     put(a.p, at.x, at.z); put(b.p, at.x + 2, at.z);

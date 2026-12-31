@@ -25,7 +25,7 @@ export const ARTIFACTS: ArtifactDef[] = [
   { id: 'petdrone',   name: 'Pet Drone',          icon: '🛸', price: 250, desc: 'A little drone that collects coins for you.', levels: ['Grabs a coin every 3 s', 'Every 2 s', 'Every 1.5 s + zaps bots'] },
   { id: 'jetpack',    name: 'Jet Pack',           icon: '🚀', price: 300, desc: 'Hold Space in the air to fly.', levels: ['3 s fuel', '4.5 s fuel', '6 s fuel'] },
   { id: 'megamagnet', name: 'Mega Magnet',        icon: '🌀', price: 350, desc: 'A HUGE coin magnet.', levels: ['12 m reach', '15 m reach', '18 m reach'] },
-  { id: 'goldhelm',   name: 'Golden Helmet',      icon: '👑', price: 500, desc: 'Pure style. Shinier every level.', levels: ['Gold', 'Shiny gold', 'Rainbow gold'] },
+  { id: 'goldhelm',   name: 'Golden Helmet',      icon: '👑', price: 500, desc: 'Pure style: a gold crown on your head. Shinier every level.', levels: ['Gold', 'Shiny gold', 'Rainbow gold'] },
 ];
 export const ARTIFACT_BY_ID = Object.fromEntries(ARTIFACTS.map(a => [a.id, a])) as Record<ArtifactId, ArtifactDef>;
 
