@@ -473,7 +473,7 @@ export class ExperimentRunner {
         this.curve.push({ n: this.curve.length + 1, value: pi, phase: this.phase });
         this.lastValue = pi;
         this.say('test.choice', { ...this.ov(), n: this.trialN, chosen: odor ?? 'none', side: String(ch.data?.side ?? ''), good: wanted ? 1 : 0 });
-        this.say('test.pi', { ...this.ov(), pi: Math.round(pi * 100) / 100, n: this.nCS + this.nCtrl });
+        this.say('test.pi', { ...this.ov(), pi: Math.round(pi * 100) / 100, n: this.nCS + this.nCtrl, k: this.nCS });
         this.stage = { k: 'gap', t0: this.t, len: P.tmazeGap };
       } else if (el > P.tmazeTimeout) {
         this.say('test.nochoice', { ...this.ov(), n: this.trialN });
@@ -486,7 +486,7 @@ export class ExperimentRunner {
         if (this.phase === 'baseline') this.enterPhase('training', world);
         else {
           const pi = this.currentPI() ?? 0;
-          this.say('result.pi', { ...this.ov(), pi: Math.round(pi * 100) / 100, n: this.nCS + this.nCtrl, good: this.target_() * pi > 0.3 ? 1 : 0 });
+          this.say('result.pi', { ...this.ov(), pi: Math.round(pi * 100) / 100, n: this.nCS + this.nCtrl, k: this.nCS, good: this.target_() * pi > 0.3 ? 1 : 0 });
           this.finish();
         }
       } else this.beginTmazeTrial(world);

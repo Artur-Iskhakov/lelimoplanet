@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased: one goal at a time, and a Neuro Lab in simple words
+- **The middle of the screen is free.** HQ, the tutorial and Molly's hints now speak on the left, one at a time.
+- **One goal on the screen:** your first mission waits until the tutorial is done. The colony plan and the team quest are one short line; the plan opens when your mission is about the colony or when you build (C).
+- **The line on top says what to do** ("Go to: Levi Shop", "Get back: Your coins"). When there is nothing to point at, the mission card tells you how to go on.
+- The tutorial counts every coin you pick up, does not get stuck after a knock-out, and does not start again for a scout who has finished the first mission.
+- **🪰 Neuro Lab opens in an easy view:** a big fly, its brain, five game buttons and short words. "🔬 Full lab" brings back every panel, and the game remembers your choice. No protocol change.
+
 ## Unreleased: a big map and small fixes from the second role-play playtest
 - **🗺️ Press M for a big map** with names on it: the plaza, crew camps, ore and ice, your lost coins and 🏠 your base. The round map shows a little house at your base too. The sound switch is in the Esc menu.
 - **Ore and ice tell you what to do:** stand next to a deposit and the prompt says to build a Mine.

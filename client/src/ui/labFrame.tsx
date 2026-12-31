@@ -18,6 +18,7 @@ export type LabPageId = keyof typeof LAB_PAGES;
 export function labUrl(id: LabPageId, little = read('leo.little') === '1', low = read('leo.preset') === 'low') {
   const q = new URLSearchParams();
   if (little && id !== 'neurolab') q.set('path', 'little'); // the Neuro Lab asks the game itself (BroadcastChannel)
+  if (id === 'neurolab') q.set('view', 'easy'); // simple words first; the full lab is one button away and is remembered (neuro/easy.ts)
   if (low) q.set('quality', 'low');
   return `/${id}.html${q.size ? `?${q}` : ''}`;
 }

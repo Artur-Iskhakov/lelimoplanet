@@ -1,5 +1,6 @@
 // B4 (first hour): fewer boxes, and no box on top of another.
-// The boxes in the middle of the screen are stacked: down from the top (radio, tutorial, hint, boss, banners, toasts)
+// The middle of the screen stays free for the game: whoever talks (radio, tutorial, Molly's hint) stands on the left, under the
+// coins and the hearts, one at a time (style.css). The other boxes are stacked: down from the top (boss, banners, toasts)
 // and up from the hotbar (E prompt, Molly's call, trade offer, yes / no card). When the right column gets too long its
 // least urgent boxes wait (first the team quest, then the colony plan, the mission, the shield fund). Chat lines fade away by themselves.
 import { RANGE, labDist } from '../../shared/config';
@@ -33,8 +34,12 @@ export function foldColumn(heights: number[], order: number[], room: number, gap
   return fold;
 }
 
+/** Height for the chat lines when this much room is free: at most 108 px, and none at all under one line. */
+export const chatRoom = (free: number) => free < 24 ? 0 : Math.min(108, Math.round(free));
+
 const GAP = 8, TOP = 50;
-const TOP_STACK = ['#radio', '#tutorial', '#hintcard', '#bossbar', '#toasts', '.stagebanner', '.siegeres'];
+const TALK = ['#radio', '#tutorial', '#hintcard'];
+const TOP_STACK = ['#bossbar', '#toasts', '.stagebanner', '.siegeres'];
 const BOTTOM_STACK = ['#prompt', '.callcard', '#offer', '#askcard', '#shipcard'];
 /** right column, top to bottom; the numbers say who waits first when it is too long */
 const COLUMN = ['.mapwrap', '#h-siege', '#h-shield', '#h-ready', '#h-mission', '#h-team'], WAIT_ORDER = [5, 3, 4, 2];
@@ -50,6 +55,15 @@ export function layoutHud() {
     stackTops(els.map(el => el.offsetHeight), from, GAP).forEach((at, i) => { const v = `${Math.round(at)}px`; if (els[i].style[side] !== v) els[i].style[side] = v; });
   };
   put(TOP_STACK, TOP, 'top');
+  const under = (document.querySelector('.tl')?.getBoundingClientRect().bottom ?? 170) + GAP;
+  put(TALK, under, 'top');
+  // chat lines take the room that is left under the talking box (none = they wait)
+  const chat = document.getElementById('chatlog'), talk = TALK.map(q => document.querySelector(q)).filter(shown);
+  if (chat) {
+    const card = document.getElementById('bcard'), end = talk.length ? Math.max(...talk.map(t => t.getBoundingClientRect().bottom)) : under;
+    const free = chatRoom((chat.parentElement?.getBoundingClientRect().bottom ?? H) - (shown(card) ? card.offsetHeight + GAP : 0) - end - GAP);
+    if (chat.style.maxHeight !== `${free}px`) { chat.style.maxHeight = `${free}px`; chat.style.visibility = free ? '' : 'hidden'; }
+  }
   const bar = ['#palette', '#abilities'].map(q => document.querySelector<HTMLElement>(q)).find(shown);
   const say = document.querySelector<HTMLElement>('#say'), floor = shown(say) ? say : bar; // the phrase grid (Enter) lies over the hotbar
   put(BOTTOM_STACK, (floor ? H - floor.getBoundingClientRect().top : 22) + GAP, 'bottom');

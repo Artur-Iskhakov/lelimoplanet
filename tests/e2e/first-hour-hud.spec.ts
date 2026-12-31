@@ -83,7 +83,13 @@ for (const [w, h] of [[1280, 720], [1024, 640]]) test(`no HUD box covers another
   // tutorial, with the first radio, chat lines and a toast
   await page.evaluate(() => (window as any).__ui.set({ tutorial: 3 }));
   await srv(page, RADIO); await chat(); await srv(page, { t: 'err', msg: 'You need 20 more coins for that.' });
-  await clean('tutorial', ['#tutorial', '#radio', '#chatlog > div', '#h-mission']);
+  await clean('first radio', ['#radio', '#toasts .toast']);
+  expect(await shown(page, '#tutorial'), 'one voice at a time').toBe(false);
+  await page.evaluate(() => document.getElementById('radio')!.classList.add('hidden')); await chat();
+  await clean('tutorial', ['#tutorial']);
+  expect(await shown(page, '#h-mission'), 'one goal: the mission waits for the tutorial').toBe(false);
+  // nothing that talks covers the middle of the picture
+  expect(await page.evaluate(() => document.getElementById('tutorial')!.getBoundingClientRect().right)).toBeLessThan(w * 0.34);
   // a mission radio for a player with the whole HUD: the team quest and Molly's hint wait behind it
   await page.evaluate(y => { const W = window as any; W.__ui.set({ tutorial: -1 }); W.__you(y); W.__ui.set({ hint: { id: 'x', text: 'Your hearts are low! Run to the plaza in the middle. It is a safe zone.' } }); }, OLD);
   await srv(page, RADIO);
@@ -91,6 +97,11 @@ for (const [w, h] of [[1280, 720], [1024, 640]]) test(`no HUD box covers another
   expect(await shown(page, '#hintcard')).toBe(false); expect(await shown(page, '#h-team')).toBe(false);
   await page.evaluate(() => document.getElementById('radio')!.classList.add('hidden'));
   await clean('after the radio', ['#hintcard']);
+  // the colony plan is one line until the mission is about the colony
+  const plan = () => page.evaluate(() => document.getElementById('h-ready')!.offsetHeight);
+  const patch = (ev: string) => page.evaluate(([y, e]) => { const o = y as any; (window as any).__you({ ...o, mission: { ...o.mission, ev: e } }); }, [OLD, ev] as const);
+  await patch('chest'); await expect.poll(plan).toBeLessThan(70);
+  await patch('build_oxygen'); await expect.poll(plan).toBeGreaterThan(90);
   // the boss is near: its bar joins the stack
   await page.evaluate(() => { const W = window as any, m = W.__leo.me; W.__fake.bots = [[99001, 6, m.x + 25, m.y, m.z + 25, 0, 240, 270, 1, 0, 0, 0]]; });
   await srv(page, RADIO);

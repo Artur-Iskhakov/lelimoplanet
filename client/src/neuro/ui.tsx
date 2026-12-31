@@ -7,7 +7,8 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { GOALS, type ExperimentState, type GoalKind } from './experiments';
 import { ODORS, type OdorId } from './odors';
 import type { NeuronTable } from './neurons';
-import { tr, type Key, type Lang } from './i18n';
+import { type Key, type Lang } from './i18n';
+import { EASY_GAMES, trView } from './easy';
 import { linkHint } from './achievements';
 import { WhyChip, WorldWhyChip } from '../whySo';
 import { KEY_CLAIMS } from './claims';
@@ -25,6 +26,8 @@ export interface OptoView { id: number; type: string; mode: 'on' | 'off'; n: num
 export interface SaveSlot { id: string; name: string; when: number; hasWeights: boolean }
 
 export interface LabState {
+  /** 🙂 the easy view: fly + brain, game buttons, short words (easy.ts) */
+  easy: boolean;
   lang: Lang;
   mock: boolean;
   exp: ExperimentState | null;
@@ -120,6 +123,7 @@ export interface LabApi {
   setRunning(on: boolean): void;
   setSpeed(x: number): void;
   setLang(l: Lang): void;
+  setEasy(on: boolean): void;
   resetMemory(): void;
   setTool(t: string): void;
   setCam(c: 'chase' | 'orbit'): void;
@@ -150,7 +154,7 @@ function useLab(): LabState {
   useEffect(() => { const f = () => force(n => n + 1); subs.add(f); return () => { subs.delete(f); }; }, []);
   return S;
 }
-const T = (k: Key, v?: Record<string, string | number>) => tr(S.lang, k, v);
+const T = (k: Key, v?: Record<string, string | number>) => trView(S.easy, S.lang, k, v);
 
 // ------------------------------------------------------------------ small pieces
 /** "?" chip for an i18n string that has a claim id (claims.ts). Plain UI strings get no chip. */
@@ -190,6 +194,15 @@ function TopBar() {
           : <img src="/assets/molly/molly-star-48.png" alt="" />}
         <div><b>{T('title')}</b><small>{T('subtitle')}</small></div>
       </div>
+      {s.easy ? (
+        <fieldset class="easygames" aria-label={T('goalLabel')}>
+          {GOALS.filter(x => x.kind in EASY_GAMES).map(x => (
+            <button key={x.kind} class={s.exp?.goal === x.kind ? 'on' : ''} aria-pressed={s.exp?.goal === x.kind} onClick={() => A.setGoal(x.kind)}>
+              <span class="ge" aria-hidden="true">{x.emoji}</span><b>{EASY_GAMES[x.kind as keyof typeof EASY_GAMES][s.lang]}</b>
+            </button>
+          ))}
+        </fieldset>
+      ) : <>
       <button class={`goalbtn ${s.goalMenu ? 'on' : ''}`} onClick={() => A.set({ goalMenu: !s.goalMenu })} aria-expanded={s.goalMenu}>
         <span class="ge">{g?.emoji ?? '🎯'}</span>
         <span class="gt"><small>{T('goalLabel')}</small><b>{g ? g.name[s.lang] : T('noGoal')}</b></span>
@@ -201,6 +214,7 @@ function TopBar() {
         {s.aiHelper && <p class="ailine" data-testid="ai-line">{T('aiLine')}</p>}
         {s.tellMsg && <div class="tellmsg" role="status">{s.tellMsg}</div>}
       </form>
+      </>}
       <div class="dopa">
         <button class="da reward" title={T('rewardHint')} {...holdBtn('pam')} style={{ '--lvl': lvl('pam') }}>
           <i class="fillbar" /><span class="em">🍬</span><span>{T('reward')}</span><kbd>R</kbd>
@@ -214,8 +228,11 @@ function TopBar() {
         <i /><span class="long">{T('coach')}</span><span class="short">{T('coachShort')}</span>
       </label>
       <div class="ctl">
-        <button class="plain" onClick={() => A.resetMemory()} title={T('resetMemoryHint')}>⟲ {T('resetMemory')}</button>
-        <button class={`plain ${s.drawer ? 'on' : ''}`} onClick={() => A.set({ drawer: !s.drawer })}>⚗ {T('experiments')}</button>
+        {!s.easy && <>
+          <button class="plain" onClick={() => A.resetMemory()} title={T('resetMemoryHint')}>⟲ {T('resetMemory')}</button>
+          <button class={`plain ${s.drawer ? 'on' : ''}`} onClick={() => A.set({ drawer: !s.drawer })}>⚗ {T('experiments')}</button>
+        </>}
+        {embedded && <button class="plain" data-testid="view-toggle" aria-pressed={!s.easy} onClick={() => A.setEasy(!s.easy)}>{s.easy ? (s.lang === 'ru' ? '🔬 Вся лаборатория' : '🔬 Full lab') : (s.lang === 'ru' ? '🙂 Проще' : '🙂 Easy')}</button>}
         <button class="icon" data-testid="school-open" onClick={() => A.openSchool()} aria-label={FLY_NAMES.school[s.lang]} title={FLY_NAMES.school[s.lang]}>🎓</button>
         <fieldset class="seg lang" aria-label="Language">
           {(['en', 'ru'] as const).map(l => <button key={l} class={s.lang === l ? 'on' : ''} onClick={() => A.setLang(l)}>{l.toUpperCase()}</button>)}
@@ -261,6 +278,9 @@ const TOOLS: { id: string; emoji: string; key?: Key; odor?: OdorId }[] = [
   { id: 'erase', emoji: '🧽', key: 'toolErase' },
 ];
 
+/** the easy view keeps the tools that need no science word */
+const EASY_TOOLS = new Set(['look', 'sugar', 'bitter', 'water', 'vinegar', 'blue', 'orange', 'banana', 'threat', 'puff', 'erase']);
+
 /** short tool labels (the full name is in the tooltip) */
 const SHORT: Record<Lang, Partial<Record<OdorId, string>>> = {
   en: { vinegar: 'Vinegar', geosmin: 'Mould', co2: 'CO₂', blue: 'Blue', orange: 'Orange', banana: 'Banana', teal: 'Teal' },
@@ -289,7 +309,7 @@ function ArenaUI() {
         )}
       </div>
       <div class="ov-tr">
-        <SimControls />
+        {!s.easy && <SimControls />}
         <fieldset class="seg">
           <button class={s.cam === 'chase' ? 'on' : ''} onClick={() => A.setCam('chase')}>{T('camChase')}</button>
           <button class={s.cam === 'orbit' ? 'on' : ''} onClick={() => A.setCam('orbit')}>{T('camOrbit')}</button>
@@ -298,7 +318,7 @@ function ArenaUI() {
       <NowBanner />
       <Captions />
       <div class="tools" role="toolbar" aria-label={T('toolHint')}>
-        {TOOLS.map(t => {
+        {TOOLS.filter(t => !s.easy || EASY_TOOLS.has(t.id)).map(t => {
           const od = t.odor ? ODORS.find(o => o.id === t.odor) : null;
           const label = od ? SHORT[s.lang][od.id] ?? od.name[s.lang] : T(t.key!);
           const full = od ? od.name[s.lang] : label;
@@ -377,6 +397,12 @@ function BrainUI() {
   const s = useLab();
   const [more, setMore] = useState(() => window.innerHeight >= 980);
   if (s.little) return null;
+  if (s.easy) return (
+    <>
+      <div class="ov-tl"><Head title={T('brain')} sub={T('brainSub')} subWhy="brainSub"><Chip kind="real" /></Head></div>
+      {s.starLink === false && <a class="starlink" href="/" target="_blank" rel="noopener">{linkHint(s.lang)}</a>}
+    </>
+  );
   return (
     <>
       <div class="ov-tl">

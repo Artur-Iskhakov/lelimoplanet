@@ -529,7 +529,6 @@ body.cinematic #hud, body.cinematic #radio, body.cinematic #chatlog { opacity: 0
 #intro .comic.molly .bubble::before { content: ''; position: absolute; left: -16px; bottom: 26px; border: 10px solid transparent; border-right: 14px solid #111; }
 #intro .intro-ctl { position: absolute; right: 18px; bottom: 3vh; display: flex; gap: 8px; pointer-events: auto; }
 @keyframes pop { from { transform: translateX(-50%) scale(0.85); opacity: 0; } to { transform: translateX(-50%) scale(1); opacity: 1; } }
-body:has(#radio:not(.hidden)) #tutorial { top: 150px; }
 #tutorial { position: fixed; left: 50%; top: 92px; transition: top 0.3s; transform: translateX(-50%); width: min(560px, calc(100vw - 32px)); padding: 12px 16px; border-radius: 6px; border-left: 3px solid var(--gold); }
 .tut-head { display: flex; align-items: center; gap: 10px; }
 .tut-head img { width: 38px; height: 38px; border-radius: 50%; }
@@ -791,21 +790,33 @@ body.intro-cam #tutorial { display: none; }
 /* ---------- First hour (docs/specs/first-hour.md, lane B): readable hits, fewer boxes, Peaceful mode ---------- */
 /* B4: three columns. The middle boxes are never wider than the room between the left and the right column. */
 :root { --mid-w: min(560px, max(300px, calc(100vw - 632px))); --side-w: calc(50vw - var(--mid-w) / 2 - 28px); }
-#hud .radio, #tutorial, .bossbar, #hintcard { width: var(--mid-w); max-width: none; }
+.bossbar { width: var(--mid-w); max-width: none; }
 .prompt, .callcard, .offer { max-width: var(--mid-w); box-sizing: border-box; }
 .prompt { text-align: center; }
 #toasts { max-width: var(--mid-w); } .toast { text-align: center; }
-body:has(#radio:not(.hidden)) #tutorial { top: 92px; } /* hudLayout.ts stacks the middle boxes */
-#hintcard { left: 50%; right: auto; top: 92px; bottom: auto; transform: translateX(-50%); animation: fadein 0.3s; box-sizing: border-box; }
-#tutorial, #hud .radio { box-sizing: border-box; }
+/* who talks (radio, tutorial, Molly's hint) stands on the left under the coins, one at a time: the middle stays free for the game */
+#hud .radio, #tutorial, #hintcard { position: fixed; left: 16px; right: auto; top: 200px; bottom: auto; transform: none; width: min(312px, var(--side-w)); box-sizing: border-box; padding: 10px 12px; }
+#hud .radio { border-top: 0; border-left: 3px solid var(--cyan); animation: talkIn 0.3s ease-out; }
+#tutorial, #hintcard { animation: talkIn 0.3s ease-out; }
+@keyframes talkIn { from { transform: translateX(-24px); opacity: 0; } }
+body.calm #hud .radio, body.calm #tutorial, body.calm #hintcard { animation: none; }
+#hud .radio .k { letter-spacing: 1.5px; } #hud .radio .t { font-size: 17px; } #hud .radio .rx { line-height: 1.25; }
+#tutorial .tut-body { gap: 10px; margin: 6px 0; } #tutorial .tut-pic img { width: 48px; height: 48px; } #tutorial .tut-pic > kbd { min-width: 48px; height: 48px; font-size: 24px; }
+#tutorial .wasd { grid-template-columns: repeat(3, 32px); gap: 4px; } #tutorial .wasd kbd { min-width: 32px; height: 32px; padding: 0; font-size: 17px; }
+#tutorial .tut-foot { flex-wrap: wrap; gap: 6px; }
 /* the team quest and Molly's hints wait while the radio or the tutorial talks; boxes of a too long right column wait too */
-body:has(#radio:not(.hidden)) #h-team, body:has(#tutorial) #h-team, body:has(#radio:not(.hidden)) #hintcard, body:has(#tutorial) #hintcard, body:has(.stagebanner) #hintcard, body:has(.siegeres) #hintcard, #hud .mission.fold { display: none; }
+body:has(#radio:not(.hidden)) #tutorial, body:has(#radio:not(.hidden)) #h-team, body:has(#tutorial) #h-team, body:has(#tutorial) #h-mission, body:has(#radio:not(.hidden)) #hintcard, body:has(#tutorial) #hintcard, body:has(.stagebanner) #hintcard, body:has(.siegeres) #hintcard, #hud .mission.fold { display: none; }
 /* bottom left: the "why" chips, above them chat lines that fade, above them the building card */
 .bl { bottom: 172px; width: min(420px, var(--side-w)); display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
 .bcard { position: static; width: min(300px, 100%); box-sizing: border-box; }
 #chatlog { max-height: 108px; -webkit-mask-image: linear-gradient(transparent, #000 20px); mask-image: linear-gradient(transparent, #000 20px); }
 #chatlog div { transition: opacity 0.5s; } #chatlog div.out { opacity: 0; }
 body.building .petdock, body.building #why-plaza { display: none; }
+/* one goal on the screen: the colony plan is one line with its bar until the mission is about it (or Build Mode is on), the team quest is one line */
+body:not(.colony):not(.building) #h-ready .g:not(.bad) { display: none; }
+body:not(.colony):not(.building) #h-ready .segs { margin-bottom: 0; }
+.mission.team { padding: 7px 12px; } .mission.team .g { font-size: 14px; } .mission.team .g b { color: var(--green); white-space: nowrap; }
+.mission .how { margin-top: 6px; font-size: 15px; font-weight: 600; line-height: 1.25; color: #ffe08a; }
 .mission .biggoal { margin-top: 6px; padding-top: 5px; border-top: 1px solid var(--line); font-size: 14px; font-weight: 600; color: #ffe08a; }
 
 /* B1: where the hit came from (red arc) and a monster coming from outside the view (orange chevron). No flash. */

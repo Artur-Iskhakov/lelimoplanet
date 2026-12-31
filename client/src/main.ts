@@ -49,7 +49,7 @@ import { nextToLearn } from '../../shared/learning/anywhere';
 import { levelRules, rocketLevel } from '../../shared/levels';
 import { TECH } from '../../shared/learning/tech';
 import { isNight } from '../../shared/config';
-import { ARRIVED, pickObjective, type Pt } from '../../shared/objective';
+import { ARRIVED, COLONY_EVENTS, missionTip, pickObjective, type Pt } from '../../shared/objective';
 import { TAP_TEXT, TerrariumView } from './terrarium';
 import { buildingCard } from '../../shared/buildingInfo';
 import { ObjectiveView } from './objective';
@@ -717,22 +717,36 @@ function applyYou(y: YouState, first = false) {
   const sc = y.superCharge;
   $('h-super').innerHTML = `<div style="width:${sc}%"></div><span>${sc >= 100 ? '💥 SUPER READY — press 1' : `SUPER ${sc}%`}</span>`;
   $('h-super').classList.toggle('full', sc >= 100);
-  const m = y.mission;
   document.body.classList.toggle('newbie', isNewbie(y));
-  const num = (prog: number, count: number, unit?: string) => unit ? `${prog} / ${count} ${unit}` : `${prog}/${count}`;
-  const step = m.kind === 'steps' && m.parts ? ` · step ${m.parts.findIndex(q => q.at === 'now') + 1} of ${m.parts.length}` : '';
-  // mission engine v2: "any ONE way" missions list every way with its own little bar
-  const ways = m.kind === 'ways' && m.parts ? `<ul class="ways">${m.parts.map(q => `<li><span>${esc(q.goal)}</span><b>${num(q.prog, q.count, q.unit)}</b></li>`).join('')}</ul>` : '';
-  $('h-mission').innerHTML = `<div class="k">📡 HQ mission ${m.n <= m.story ? `${m.n}/${m.story}` : '· bonus'}${step}</div><div class="t">${esc(m.title)}</div><div class="g">${esc(m.goal)}</div>${ways}${isNewbie(y) ? `<div class="biggoal">🚀 Big goal: ${BIG_GOAL}</div>` : ''}
-    ${ways ? '' : `<div class="bar"><div style="width:${Math.min(100, (m.prog / m.count) * 100)}%"></div></div>`}<div class="r">${ways ? '' : `${num(m.prog, m.count, m.unit)} · `}Reward: ${m.diamond ? '💎 Diamond Levi Coin' : `+${m.reward} LEVI`}</div>`;
+  document.body.classList.toggle('colony', COLONY_EVENTS.has(y.mission.ev ?? '')); // the 🚀 card is open only when the mission is about it (or in Build Mode)
+  paintMission(y);
   if (y.team) {
     $('h-team').classList.remove('hidden');
-    $('h-team').innerHTML = `<div class="k">🤝 Team quest · ${Math.ceil(y.team.secsLeft / 60)} min left</div><div class="g">${esc(y.team.goal)}</div>
-      <div class="bar"><div style="width:${(y.team.prog / y.team.count) * 100}%"></div></div><div class="r">${y.team.prog}/${y.team.count} · +${y.team.reward} LEVI each</div>`;
+    $('h-team').title = `Team quest: +${y.team.reward} LEVI each, ${Math.ceil(y.team.secsLeft / 60)} min left`;
+    $('h-team').innerHTML = `<div class="g">🤝 ${esc(y.team.goal)} <b>${y.team.prog}/${y.team.count}</b></div>
+      <div class="bar"><div style="width:${(y.team.prog / y.team.count) * 100}%"></div></div>`;
   } else $('h-team').classList.add('hidden');
   if (!$('shop').classList.contains('hidden')) renderShop();
   if (!$('trade').classList.contains('hidden')) renderTrade();
   if (crewOpen) renderCrew();
+}
+
+/** what to do next while the marker has nothing to show (objective.ts missionTip) */
+let tip = '';
+function paintMission(y: YouState) {
+  const m = y.mission;
+  const num = (prog: number, count: number, unit?: string) => unit ? `${prog} / ${count} ${unit}` : `${prog}/${count}`;
+  const step = m.kind === 'steps' && m.parts ? ` · step ${m.parts.findIndex(q => q.at === 'now') + 1} of ${m.parts.length}` : '';
+  // mission engine v2: "any ONE way" missions list every way with its own little bar
+  const ways = m.kind === 'ways' && m.parts ? `<ul class="ways">${m.parts.map(q => `<li><span>${esc(q.goal)}</span><b>${num(q.prog, q.count, q.unit)}</b></li>`).join('')}</ul>` : '';
+  $('h-mission').innerHTML = `<div class="k">📡 HQ mission ${m.n <= m.story ? `${m.n}/${m.story}` : '· bonus'}${step}</div><div class="t">${esc(m.title)}</div><div class="g">${esc(m.goal)}</div>${ways}${tip ? `<div class="how">👉 ${esc(tip)}</div>` : ''}${isNewbie(y) ? `<div class="biggoal">🚀 Big goal: ${BIG_GOAL}</div>` : ''}
+    ${ways ? '' : `<div class="bar"><div style="width:${Math.min(100, (m.prog / m.count) * 100)}%"></div></div>`}<div class="r">${ways ? '' : `${num(m.prog, m.count, m.unit)} · `}Reward: ${m.diamond ? '💎 Diamond Levi Coin' : `+${m.reward} LEVI`}</div>`;
+}
+function tipTick() {
+  if (!you) return;
+  const t = objective.target, home = !onToy(me.x, me.z) && !onNova(me.x), near = !!t && (t.kind === 'shop' || t.kind === 'lab') && Math.hypot(t.x - me.x, t.z - me.z) <= ARRIVED;
+  const now = home && (!t || near) ? missionTip(you.mission.ev ?? '', near) : '';
+  if (now !== tip) { tip = now; paintMission(you); }
 }
 
 /** 🐣 The first three missions: only what a new scout needs is on the screen (no colony plan, team quest, battle or trade yet). */
@@ -1132,10 +1146,12 @@ function guideTick(dt: number) {
   const st = ui.state.tutorial;
   if (st === 0 && Math.hypot(me.x - tut0.x, me.z - tut0.z) > 8) { ui.set({ tutorial: 1, tutCoins: 0 }); } // coins picked up on these first steps count too
 
-  if (st === 1) { const n = Math.max(0, Math.min(3, (you?.coins ?? 0) - tut0.coins)); if (n !== ui.state.tutCoins) ui.set({ tutCoins: n }); }
-  if (st === 1 && (you?.coins ?? 0) - tut0.coins >= 3) { ui.set({ tutorial: 2 }); tut0.zaps = zapsSent; }
-  if (st === 2 && zapsSent > tut0.zaps) ui.set({ tutorial: 3 });
-  if (st === 3 && !$('shop').classList.contains('hidden')) ui.set({ tutorial: 4 });
+  // every coin picked up counts, also when some were lost or put in the Vault meanwhile; a finished mission shows that the step is known
+  const did = you?.mission.n ?? 0;
+  if (st === 1) { const c = you?.coins ?? 0; if (c > tut0.coins) ui.set({ tutCoins: Math.min(3, ui.state.tutCoins + c - tut0.coins) }); tut0.coins = c; }
+  if (st === 1 && (ui.state.tutCoins >= 3 || did > 1)) { ui.set({ tutorial: 2 }); tut0.zaps = zapsSent; }
+  if (st === 2 && (zapsSent > tut0.zaps || did > 2)) ui.set({ tutorial: 3 });
+  if (st === 3 && (did > 3 || !$('shop').classList.contains('hidden'))) ui.set({ tutorial: 4 });
   if (st === 4 && ui.state.labOpen) ui.set({ tutorial: 5 });
   // smart hints
   const radioOn = !$('radio').classList.contains('hidden');
@@ -1692,7 +1708,7 @@ function frame(ts?: number) {
     else if (introPanel >= 0) { introPanel = -1; if (!panelOpen()) lock(); } // the story is over: the mouse turns the camera now
     if (introSpace && (ui.state.intro < 0 || ui.state.intro >= SPACE_PANELS)) { introSpace.dispose(); introSpace = null; }
     if (ui.state.intro >= 0) { /* the tutorial waits */ }
-    else if (tutorialPending) { tutorialPending = false; startTutorial(); }
+    else if (tutorialPending && you) { tutorialPending = false; if (you.mission.n <= 1) startTutorial(); } // a known player on another computer: they did all this already
     guideTick(dt);
 
     const nearShop = Math.hypot(me.x - SHOP_POS.x, me.z - SHOP_POS.z) < RANGE.shop;
@@ -1729,7 +1745,7 @@ function frame(ts?: number) {
     }
     if (offerEndsAt && performance.now() > offerEndsAt) { $('offer').classList.add('hidden'); offerEndsAt = 0; }
 
-    mapAcc += dt; if (mapAcc > 0.1) { mapAcc = 0; objective.set(pickTarget()); drawMaps(); }
+    mapAcc += dt; if (mapAcc > 0.1) { mapAcc = 0; objective.set(pickTarget()); tipTick(); drawMaps(); }
     const objHidden = base.active || panelOpen() || me.life !== LifeState.Alive || ui.state.intro >= 0;
     objective.update(me, t, objHidden);
     hitArrows.update(me, me.camYaw, bots.values(), panelOpen() || me.life !== LifeState.Alive || ui.state.intro >= 0, !!you?.peace);
