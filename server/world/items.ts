@@ -1,8 +1,9 @@
 // World system: items (methods of World, split out of room.ts)
 import { ISLAND_RADIUS, VOLCANO, ICE, } from '../../shared/config';
-import { heightAt, } from '../../shared/terrain';
+import { heightAt, slopeAt, } from '../../shared/terrain';
 import { NOVA, onNova } from '../../shared/planets';
-import { groves, isSpawnable, } from '../../shared/world';
+import { groves, isSpawnable, resolveCollision, } from '../../shared/world';
+import { NEW_LANDS, SHORE_COINS_MAX, TIDE, onTide } from '../../shared/shore';
 import { ItemKind, } from '../../shared/protocol';
 import type { World } from '../room';
 import { log } from '../log';
@@ -17,6 +18,18 @@ function zoneSpot(this: World, c: { x: number; z: number; r: number }, minR: num
     if (isSpawnable(x, z)) return { x, z };
   }
   return { x: c.x + minR, z: c.z };
+}
+
+/** 🐚 A dry, flat, free point on Tide Shore (isSpawnable is false there on purpose: nothing else spawns on the island). */
+function tideSpot() {
+  for (let k = 0; k < 60; k++) {
+    const a = Math.random() * Math.PI * 2, d = rand(6, TIDE.r - 22);
+    const x = TIDE.x + Math.cos(a) * d, z = TIDE.z + Math.sin(a) * d;
+    if (heightAt(x, z) < 0.6 || slopeAt(x, z) > 0.8) continue;
+    const p = resolveCollision(x, z, 0.8);
+    if (Math.abs(p.x - x) < 1e-3 && Math.abs(p.z - z) < 1e-3) return { x, z };
+  }
+  return null;
 }
 
 function randomSpot(this: World, minD: number, maxD: number) {
@@ -85,8 +98,9 @@ function refill(this: World) {
   this.expireLoot();
   const count = [0, 0, 0, 0, 0];
   const zc = new Map<object, [number, number]>([[VOLCANO, [0, 0]], [ICE, [0, 0]]]);
-  let novaCoins = 0, novaCrystals = 0;
+  let novaCoins = 0, novaCrystals = 0, tide = 0;
   for (const it of this.items.values()) {
+    if (onTide(it.x, it.z)) { tide++; continue; } // 🐚 the island has its own counter (every item there counts)
     if (onNova(it.x)) { if (it.kind === ItemKind.Coin) novaCoins++; if (it.kind === ItemKind.Crystal) novaCrystals++; continue; }
     const z = inZone(it.x, it.z, VOLCANO) ? VOLCANO : inZone(it.x, it.z, ICE) ? ICE : null;
     if (z) { const c = zc.get(z)!; if (it.kind === ItemKind.Coin) c[0]++; if (it.kind === ItemKind.Crystal) c[1]++; continue; }
@@ -102,6 +116,10 @@ function refill(this: World) {
     const nova = { x: NOVA.x, z: NOVA.z, r: NOVA.r };
     if (novaCoins < 30) this.spawnItem(ItemKind.Coin, this.zoneSpot(nova, NOVA.portR + 6, NOVA.r - 18));
     if (novaCrystals < 5 && Math.random() < 0.25) this.spawnItem(ItemKind.Crystal, this.zoneSpot(nova, NOVA.portR + 10, NOVA.r - 18), 15);
+  }
+  // 🐚 Tide Shore: coins of value 1, never more than SHORE_COINS_MAX items on the island, and only while someone is there
+  if (NEW_LANDS && [...this.players.values()].some(p => onTide(p.x, p.z))) {
+    for (let i = 0; i < 4 && tide + i < SHORE_COINS_MAX; i++) { const s = tideSpot(); if (s) this.spawnItem(ItemKind.Coin, s, 1); }
   }
   for (let i = 0; i < 6 && count[0] + i < COIN_TARGET; i++) this.spawnItem(ItemKind.Coin);
   if (count[1] < CRYSTAL_TARGET && Math.random() < 0.3) this.spawnItem(ItemKind.Crystal);
