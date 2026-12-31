@@ -26,7 +26,7 @@ function EyeButton() {
   const up = () => { ui.peek(false); ui.onClose(); };
   return (
     <button type="button" id="h-peek" class="eyebtn" aria-label={GLOW_TEXT.peek} title={GLOW_TEXT.peek} aria-keyshortcuts="8" aria-pressed={on} onKeyDown={gameKeys} onContextMenu={e => e.preventDefault()}
-      onPointerDown={e => { if (e.button) return; e.currentTarget.setPointerCapture(e.pointerId); ui.peek(true); }} onPointerUp={up} onPointerCancel={() => ui.peek(false)}
+      onPointerDown={e => { if (e.button) return; e.currentTarget.setPointerCapture(e.pointerId); ui.peek(true); }} onPointerUp={up} onPointerCancel={() => ui.peek(false)} onLostPointerCapture={() => ui.peek(false)}
       onClick={e => { if (e.detail === 0) { ui.peek(true); up(); } }}>
       <svg viewBox="0 0 48 48" width="44" height="44" aria-hidden="true"><path d="M3 24 Q24 4 45 24 Q24 44 3 24 Z" fill="#fff" stroke="#1a2233" stroke-width="2" /><circle cx="24" cy="24" r="9.5" fill={on ? '#8f6bff' : '#2f9fb0'} /><circle cx="24" cy="24" r="4.5" fill="#141a30" />{!on && <path d="M3 24 Q24 4 45 24 Z" fill="#8fa0c8" stroke="#1a2233" stroke-width="2" />}</svg>
       <span class="key" aria-hidden="true" data-key="8" />

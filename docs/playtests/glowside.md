@@ -9,6 +9,7 @@ Start: the child stands at the plaza, tutorial done, daylight. Say only: "There 
 |---|---|---|---|---|
 | Age band (5-6 / 7-9 / 10+) | | | | |
 | Flips without help? (yes / after how long) | | | | |
+| Uses the eye (8 or the button) without help? Understands what the circle shows? | | | | |
 | Finds the way home without help? (button, E, gold pillar) | | | | |
 | Walks down to the seabed on their own? | | | | |
 | First place reached, and how (pillar, map, luck) | | | | |
