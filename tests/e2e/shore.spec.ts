@@ -89,7 +89,7 @@ test('one player: the island is on the map, a pool is seen, a shell is picked up
     await srv.admin(`tp Ann ${r1(hatSpot.x)} ${r1(hatSpot.z)}`);
     await until(page, 'the pool and the rock hat are seen', HAT.pool, a => (window as any).__ui.state.you.shore.pools.includes(a) && (window as any).__ui.state.you.shore.seen.includes('rockhat'));
     expect((await shore(page)).visited).toBe(true);
-    await expect.poll(() => sparklePixels(page), { message: `the sparkle is gone after the first visit (it had ${sparkleBefore} pixels)` }).toBe(0);
+    await expect.poll(() => sparklePixels(page), { timeout: 30_000, message: `the sparkle is gone after the first visit (it had ${sparkleBefore} pixels)` }).toBe(0); // the minimap redraws every 0.1 s of game time: on a CI runner with software WebGL that is seconds
     expect(await page.evaluate(i => (window as any).__leo.world.shore.brain.has('pool', i), HAT.pool)).toBe(true);
     // the first pool pays the gift once
     expect((await page.evaluate(() => (window as any).__ui.state.you.shore.gift))).toBe(true);
