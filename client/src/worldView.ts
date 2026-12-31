@@ -12,10 +12,11 @@ import { CulledInstances } from './culledInstances';
 import { mergeStatic } from './merge';
 import { quietRandom } from './quietRandom';
 import { VOLCANO, LAVA_Y, LAB_POS, LAB_YAW, LAB_SCALE } from '../../shared/config';
-import { decorations, camps } from '../../shared/world';
+import { decorations, camps, type Deco } from '../../shared/world';
 import { CREWS } from '../../shared/crews';
 import { GRID_STEP, WORLD_HALF, PLAZA_RADIUS, ISLAND_RADIUS } from '../../shared/config';
 import { fbm, mulberry32 } from '../../shared/rng';
+import { asleepAt } from '../../shared/livingLand';
 import { PRESETS, type Engine, type Preset } from './engine';
 import type { Env } from './env';
 import { PLAZA_TOP, makePlazaMats, buildFloor, buildPylons, buildPod, buildSafeEdge, buildProps, buildShop } from './plaza';
@@ -27,6 +28,10 @@ const PAL = {
   grass: [C(0x4e8a37), C(0x5b9a40), C(0x467d32)],
   violet: [C(0x6a4c9c), C(0x7a58ad), C(0x5d4290)],
   dune: [C(0xd7b072), C(0xcfa565), C(0xdcb97f)],
+  /** sleeping meadow: rust-red dry ground (regolith, STYLE_LOCK §Plaza palette, dusted) */
+  sleep: [C(0xc97a52), C(0xd89468), C(0xb5633f)],
+  /** the same ground around a working pump: wet and darker */
+  damp: C(0x8e3a20),
 };
 
 /** Shared wind uniform for grass and leaves. */
@@ -115,15 +120,73 @@ export class WorldView {
     });
   }
 
+  /** 🌱 living land: how awake (0..1) and how damp every ground vertex is (written by livingLand.ts, then paintLand()) */
+  readonly life = new Float32Array(GRID_N * GRID_N);
+  readonly damp = new Float32Array(GRID_N * GRID_N);
+  /** goes up with every paintLand() */
+  landVersion = 0;
+  private asleep = new Uint8Array(GRID_N * GRID_N);
+  private bareCol!: Float32Array; private wakeCol!: Float32Array;
+  private groundCol!: THREE.BufferAttribute;
+  /** the trees that sleep: scaled copies in the culled scenery and in the hand-made meshes */
+  private treeSets: { list: Deco[]; set: (i: number, scale: number) => void; leaf: boolean; done: () => void }[] = [];
+
+  /** Awake 0..1 at a spot (land that never sleeps = 1). */
+  lifeAt(x: number, z: number) {
+    const i = Math.round((x + WORLD_HALF) / GRID_STEP), j = Math.round((z + WORLD_HALF) / GRID_STEP), k = j * GRID_N + i;
+    return this.asleep[k] ? this.life[k] : 1;
+  }
+  /** Repaint the ground of one rectangle of the grid from `life` and `damp`; grass and trees follow. */
+  paintLand(i0: number, j0: number, i1: number, j1: number) {
+    const col = this.groundCol.array as Float32Array, { bareCol, wakeCol } = this, damp = PAL.damp.toArray();
+    for (let j = j0; j <= j1; j++) {
+      for (let i = i0; i <= i1; i++) {
+        const k = j * GRID_N + i;
+        if (!this.asleep[k]) continue;
+        const l = this.life[k], wet = this.damp[k] * 0.8;
+        for (let e = 0, c = k * 3; e < 3; e++, c++) { const bare = bareCol[c] + (damp[e] - bareCol[c]) * wet; col[c] = bare + (wakeCol[c] - bare) * l; }
+      }
+      this.groundCol.addUpdateRange((j * GRID_N + i0) * 3, (i1 - i0 + 1) * 3);
+    }
+    this.groundCol.needsUpdate = true;
+    this.landVersion++;
+    if (i1 - i0 > GRID_N / 2) this.grassAt.set(1e9, 0, 0); // everything at once (login): re-pick the tufts on the next frame
+    this.grassStale = true;
+    this.updateTrees(-WORLD_HALF + i0 * GRID_STEP, -WORLD_HALF + j0 * GRID_STEP, -WORLD_HALF + i1 * GRID_STEP, -WORLD_HALF + j1 * GRID_STEP);
+  }
+  /** Sleeping trees stand without leaves; the leaves open as the ground around them wakes. */
+  private updateTrees(x0: number, z0: number, x1: number, z1: number, sets = this.treeSets) {
+    for (const t of sets) {
+      let any = false;
+      t.list.forEach((d, i) => {
+        if (d.x < x0 - 2 || d.x > x1 + 2 || d.z < z0 - 2 || d.z > z1 + 2) return;
+        const l = THREE.MathUtils.smoothstep(this.lifeAt(d.x, d.z), 0.25, 0.8);
+        t.set(i, t.leaf ? l : 1 - THREE.MathUtils.smoothstep(l, 0.6, 1)); any = true;
+      });
+      if (any) t.done();
+    }
+  }
+  private addTreeSet(list: Deco[], leaf: boolean, set: (i: number, scale: number) => void, done: () => void = () => {}) {
+    const t = { list, leaf, set, done }; this.treeSets.push(t);
+    this.updateTrees(-1e9, -1e9, 1e9, 1e9, [t]);
+  }
+  /** Water of the ponds: the same waves as the sea, on a small disc. */
+  pondMaterial() {
+    const n = this.waterNormal.clone(); n.repeat.set(2, 2);
+    return new THREE.MeshPhysicalMaterial({ color: 0x2b8fae, transparent: true, opacity: 0.88, roughness: 0.04, normalMap: n, normalScale: new THREE.Vector2(0.25, 0.25), envMapIntensity: 1.4, ior: 1.33 });
+  }
+
   private buildTerrain() {
     const N = GRID_N;
-    const pos = new Float32Array(N * N * 3), col = new Float32Array(N * N * 3), uv = new Float32Array(N * N * 2), glow = new Float32Array(N * N);
+    const pos = new Float32Array(N * N * 3), col = new Float32Array(N * N * 3), uv = new Float32Array(N * N * 2), glow = new Float32Array(N * N), wake = new Float32Array(N * N * 3);
     const tmp = new THREE.Color();
     for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
       const k = j * N + i, x = -WORLD_HALF + i * GRID_STEP, z = -WORLD_HALF + j * GRID_STEP, y = heightGrid[k];
       pos.set([x, y, z], k * 3);
       uv.set([x / 6, z / 6], k * 2);
       this.colorFor(x, y, z, tmp);
+      wake.set([tmp.r, tmp.g, tmp.b], k * 3);
+      if (y > -0.3 && asleepAt(x, z)) { this.asleep[k] = 1; this.colorFor(x, y, z, tmp, true); }
       col.set([tmp.r, tmp.g, tmp.b], k * 3);
       glow[k] = this.lavaGlow(x, y, z);
     }
@@ -134,7 +197,8 @@ export class WorldView {
     }
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    this.wakeCol = wake; this.bareCol = col.slice(); this.groundCol = new THREE.BufferAttribute(col, 3).setUsage(THREE.DynamicDrawUsage);
+    geo.setAttribute('color', this.groundCol);
     geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
     geo.setAttribute('aGlow', new THREE.BufferAttribute(glow, 1));
     geo.setIndex(idx);
@@ -199,17 +263,20 @@ export class WorldView {
     const pick = (d: { kind: string; biome: number }, i: number): ModelName =>
       d.biome === 1 ? (['alien1', 'alien2', 'alien3', 'alien4'] as const)[i % 4] : d.kind === 'pine' ? (i % 2 ? 'pine1' : 'pine2') : (['tree1', 'tree2', 'tree3'] as const)[i % 3];
     const H: Partial<Record<ModelName, number>> = { tree1: 5.6, tree2: 5.2, tree3: 5.8, pine1: 6.5, pine2: 6.0, alien1: 4.4, alien2: 4.4, alien3: 4.8, alien4: 4.6 };
-    const groups = new Map<ModelName, THREE.Matrix4[]>();
+    const groups = new Map<ModelName, THREE.Matrix4[]>(), decos = new Map<ModelName, Deco[]>();
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), p = new THREE.Vector3(), s = new THREE.Vector3();
     decorations.filter(d => d.kind === 'tree' || d.kind === 'pine').forEach((d, i) => {
       const name = pick(d, i);
       if (!models.has(name)) return;
       const list = groups.get(name) ?? [];
       list.push(m4.clone().compose(p.set(d.x, d.y - 0.15, d.z), q.setFromEuler(e.set(0, d.rot, 0)), s.setScalar(d.s)));
-      groups.set(name, list);
+      groups.set(name, list); decos.set(name, [...(decos.get(name) ?? []), d]);
     });
     if (!groups.size) return;
-    for (const [name, mats] of groups) this.culled.addModel(models.scene(name)!, mats, { height: H[name] ?? 5 });
+    for (const [name, mats] of groups) {
+      const k = this.culled.addModel(models.scene(name)!, mats, { height: H[name] ?? 5 });
+      if (k) this.addTreeSet(decos.get(name)!, true, (i, v) => this.culled.setScale(k, i, v));
+    }
     for (const o of this.procTrees) o.visible = false;
   }
 
@@ -217,20 +284,28 @@ export class WorldView {
   private flowersAll = { m: new Float32Array(0), c: new Float32Array(0), n: 0 };
   private grassN = 0; private flowersN = 0;
   private grassAt = new THREE.Vector3(1e9, 0, 0);
+  private grassStale = false; private grassTime = 0;
   /** Only the tufts within the preset's grass radius of the camera are drawn (re-picked after the camera moves 3 m). */
   private cullGrass(cp: THREE.Vector3) {
     const R = PRESETS[this.engine.preset].grassR;
     if (!R || !this.grassN) { this.grass.visible = this.flowers.visible = false; return; }
-    if (cp.distanceToSquared(this.grassAt) < 9) return;
+    const now = performance.now();
+    if (cp.distanceToSquared(this.grassAt) < 9 && !(this.grassStale && now - this.grassTime > 500)) return; // waking land: twice a second is enough
+    this.grassStale = false; this.grassTime = now;
     this.grassAt.copy(cp);
     const r2 = (R + 3) ** 2; // + the 3 m the camera may move before the next pick; the shader has shrunk them to 0 at R
-    const pack = (im: THREE.InstancedMesh, all: { m: Float32Array; c: Float32Array; n: number }, limit: number) => {
+    const pack = (im: THREE.InstancedMesh, all: { m: Float32Array; c: Float32Array; n: number }, limit: number, from: number) => {
       const m = im.instanceMatrix.array as Float32Array, c = im.instanceColor!.array as Float32Array;
       let k = 0;
       for (let i = 0, n = Math.min(limit, all.n); i < n; i++) {
         const o = i * 16, dx = all.m[o + 12] - cp.x, dy = all.m[o + 13] - cp.y, dz = all.m[o + 14] - cp.z;
         if (dx * dx + dy * dy + dz * dz > r2) continue;
-        m.set(all.m.subarray(o, o + 16), k * 16); c.set(all.c.subarray(i * 3, i * 3 + 3), k * 3); k++;
+        // 🌱 sleeping ground has no grass; on waking ground the tufts come up one after another (each has its own moment)
+        const l = this.lifeAt(all.m[o + 12], all.m[o + 14]), grow = l >= 1 ? 1 : Math.min(1, (l - from - ((i * 0.618) % 1) * 0.6) * 4);
+        if (grow <= 0) continue;
+        m.set(all.m.subarray(o, o + 16), k * 16);
+        if (grow < 1) for (let e = 0; e < 11; e++) m[k * 16 + e] *= grow;
+        c.set(all.c.subarray(i * 3, i * 3 + 3), k * 3); k++;
       }
       im.count = k; im.visible = k > 0;
       if (k) {
@@ -238,7 +313,7 @@ export class WorldView {
         im.instanceColor!.clearUpdateRanges(); im.instanceColor!.addUpdateRange(0, k * 3); im.instanceColor!.needsUpdate = true;
       }
     };
-    pack(this.grass, this.grassAll, this.grassN); pack(this.flowers, this.flowersAll, this.flowersN);
+    pack(this.grass, this.grassAll, this.grassN, 0.08); pack(this.flowers, this.flowersAll, this.flowersN, 0.3);
   }
 
   /** Right before every render: which grass, model trees and rocks are drawn, in which detail, and which cast shadows. */
@@ -389,7 +464,8 @@ export class WorldView {
     return ch < 0.11 ? (1 - ch / 0.11) * (1 - (dv - 14) / 38) * 1.2 : 0;
   }
 
-  private colorFor(x: number, y: number, z: number, out: THREE.Color) {
+  /** `bare`: the sleeping look of land that can wake up (meadow = rust ground, dunes = sand); without it the look when awake. */
+  private colorFor(x: number, y: number, z: number, out: THREE.Color, bare = false) {
     const slope = slopeAt(x, z);
     const n = fbm(x * 0.05, z * 0.05, 404, 3);       // patchy variation
     const n2 = fbm(x * 0.2, z * 0.2, 505, 2);
@@ -412,7 +488,7 @@ export class WorldView {
     if (y < -0.3) out.copy(PAL.sandWet).multiplyScalar(0.6 + Math.max(-0.35, y * 0.05));
     else if (y < 1.2 && Math.hypot(x, z) > PLAZA_RADIUS + 4) out.copy(PAL.sand).lerp(PAL.sandWet, Math.max(0, 0.6 - y * 0.5));
     else {
-      const set = b === 1 ? PAL.violet : b === 2 ? PAL.dune : PAL.grass;
+      const set = b === 1 ? PAL.violet : !bare ? PAL.grass : b === 2 ? PAL.dune : PAL.sleep;
       out.copy(set[0]).lerp(set[1], n).lerp(set[2], n2 * 0.6);
       const rockT = THREE.MathUtils.smoothstep(slope, 0.55, 1.05);
       out.lerp(n > 0.5 ? PAL.rock : PAL.rockDark, rockT);
@@ -484,6 +560,7 @@ export class WorldView {
       const set = treeCols[d.biome]; canopies.setColorAt(i, col.setHex(set[Math.floor(rnd() * set.length)]).offsetHSL(0, 0, (rnd() - 0.5) * 0.06));
     });
     canopies.castShadow = true; canopies.receiveShadow = true;
+    this.sleepers(canopies, trees, 2.6);
 
     const pineGeo = mergeGeometries([
       new THREE.ConeGeometry(1.35, 2.6, 9).translate(0, 2.3, 0),
@@ -498,6 +575,8 @@ export class WorldView {
       pinesMesh.setColorAt(i, col.setHex(d.biome === 4 ? 0x7f9ea6 : d.biome === 1 ? 0x3d3a7a : d.y > 14 ? 0x24523f : 0x2c5e33).offsetHSL(0, 0, (rnd() - 0.5) * 0.05));
     });
     pinesMesh.castShadow = true; pinesMesh.receiveShadow = true;
+    this.sleepers(pinesMesh, pines, 1.2);
+    this.buildBareTrees(allTrunks);
 
     const rockGeo = jitter(new THREE.DodecahedronGeometry(1, 1), 0.28, 9);
     const rockMesh = new THREE.InstancedMesh(rockGeo, new THREE.MeshStandardMaterial({ flatShading: true, roughness: 0.92, map: noiseTexture(64, 3, 0.7, 1) }), rocks.length);
@@ -551,6 +630,31 @@ export class WorldView {
     return g;
   }
 
+  /** Leaves of the hand-made trees: they shrink towards the middle of the crown (`mid` metres up) while the tree sleeps. */
+  private sleepers(im: THREE.InstancedMesh, list: Deco[], mid: number) {
+    const org = (im.instanceMatrix.array as Float32Array).slice(), a = im.instanceMatrix.array as Float32Array;
+    this.addTreeSet(list, true, (i, v) => {
+      const o = i * 16, k = Math.max(v, 0.001);
+      for (let e = 0; e < 11; e++) a[o + e] = org[o + e] * k;
+      a[o + 13] = org[o + 13] + org[o + 5] * mid * (1 - k);
+    }, () => { im.instanceMatrix.needsUpdate = true; });
+  }
+  /** 🌳 The sleeping look of the trees on land that can wake up: a pale trunk, bare branches and closed buds (asleep, not dead). */
+  private buildBareTrees(all: Deco[]) {
+    const list = all.filter(d => asleepAt(d.x, d.z));
+    if (!list.length) return;
+    const paint = (g: THREE.BufferGeometry, hex: number) => { const n = g.attributes.position.count, c = C(hex), a = new Float32Array(n * 3); for (let i = 0; i < n; i++) a.set([c.r, c.g, c.b], i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; };
+    const place = (g: THREE.BufferGeometry, y: number, tilt: number, yaw: number) => g.rotateZ(tilt).rotateY(yaw).translate(0, y, 0);
+    const limb = (len: number, r: number, y: number, tilt: number, yaw: number) => place(paint(new THREE.CylinderGeometry(r * 0.35, r, len, 5, 1, true).translate(0, len / 2, 0).toNonIndexed(), 0xa98a72), y, tilt, yaw);
+    const bud = (len: number, y: number, tilt: number, yaw: number) => place(paint(new THREE.OctahedronGeometry(0.13, 0).scale(1, 1.6, 1).translate(0, len, 0), 0xa9c46a), y, tilt, yaw);
+    const arms = [[1.9, 0.1, 1.5, 0.85, 0.4], [1.7, 0.09, 1.9, -0.8, 1.3], [1.5, 0.08, 2.3, 0.75, 2.6], [1.3, 0.07, 2.6, -0.65, 0.1], [1.1, 0.06, 2.9, 0.55, 4.2], [0.9, 0.05, 2.2, -1.1, 3.4]];
+    const geo = mergeGeometries([limb(3.4, 0.24, 0, 0.04, 0), bud(3.4, 0, 0.04, 0), ...arms.map(([a, b, c, d, e]) => limb(a, b, c, d, e)), ...arms.flatMap(([a, , c, d, e]) => [bud(a, c, d, e), bud(a * 0.62, c, d, e)])]);
+    const bark = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 });
+    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), p = new THREE.Vector3(), s = new THREE.Vector3();
+    const k = this.culled.addMesh(geo, bark, list.map(d => m4.clone().compose(p.set(d.x, d.y - 0.2, d.z), q.setFromEuler(e.set(0, d.rot, 0)), s.setScalar(d.s * 1.15))), null, true, true);
+    if (k) this.addTreeSet(list, false, (i, v) => this.culled.setScale(k, i, v));
+  }
+
   smoke: THREE.Vector3 = new THREE.Vector3(VOLCANO.x, 0, VOLCANO.z);
   private buildLava() {
     const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d')!;
@@ -574,32 +678,31 @@ export class WorldView {
     // open-ended: the base caps faced the ground and were never seen (half the grass triangles)
     const blade = new THREE.ConeGeometry(0.06, 0.6, 3, 1, true).translate(0, 0.3, 0);
     const tuft = mergeGeometries([0, 1, 2, 3, 4, 5].map(k => blade.clone().rotateZ((k - 2.5) * 0.16).rotateY(k * 1.1).translate((k - 2.5) * 0.07, 0, (k % 2) * 0.08 - 0.04)));
-    const max = 20000;
+    const max = 60000, maxF = 9000; // most of them sleep: only the tufts on awake ground are drawn (cullGrass)
     const mat = new THREE.MeshStandardMaterial({ roughness: 0.95 });
     addWindFade(mat, 0.18);
     this.grass = new THREE.InstancedMesh(tuft, mat, max);
     (this.grass as any).maxCount = max;
     const fmat = new THREE.MeshStandardMaterial({ roughness: 0.6, emissive: 0x111111 });
     addWindFade(fmat, 0.12);
-    this.flowers = new THREE.InstancedMesh(mergeGeometries([new THREE.CylinderGeometry(0.012, 0.012, 0.45, 3, 1, true).translate(0, 0.22, 0).toNonIndexed(), new THREE.IcosahedronGeometry(0.08, 0).translate(0, 0.47, 0)]), fmat, 3500);
-    (this.flowers as any).maxCount = 3500;
+    this.flowers = new THREE.InstancedMesh(mergeGeometries([new THREE.CylinderGeometry(0.012, 0.012, 0.45, 3, 1, true).translate(0, 0.22, 0).toNonIndexed(), new THREE.IcosahedronGeometry(0.08, 0).translate(0, 0.47, 0)]), fmat, maxF);
+    (this.flowers as any).maxCount = maxF;
     const rnd = mulberry32(5);
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3(), col = new THREE.Color(), up = new THREE.Vector3(0, 1, 0);
-    // denser near the centre so the start area looks lush
     let n = 0, f = 0;
-    for (let k = 0; k < 120000 && (n < max || f < 3500); k++) {
-      const r = Math.sqrt(rnd()) * ISLAND_RADIUS * (rnd() < 0.55 ? 0.45 : 1), a = rnd() * Math.PI * 2;
+    for (let k = 0; k < 320000 && (n < max || f < maxF); k++) {
+      const r = Math.sqrt(rnd()) * ISLAND_RADIUS * (rnd() < 0.3 ? 0.55 : 1), a = rnd() * Math.PI * 2;
       const x = Math.cos(a) * r, z = Math.sin(a) * r;
       const h = heightAt(x, z);
       if (h < 1.3 || h > 18 || slopeAt(x, z) > 0.6 || Math.hypot(x, z) < PLAZA_RADIUS + 1) continue;
       const b = biomeAt(x, z);
-      if (b === 2) continue;
+      if (b === 1 && n < max && rnd() < 0.75) continue; // the Violet Woods are always awake: about as many tufts there as before
       q.setFromAxisAngle(up, rnd() * 6.28);
       if (n < max) {
         this.grass.setMatrixAt(n, m4.compose(p.set(x, h - 0.05, z), q, s.setScalar(0.8 + rnd() * 1.0)));
         this.grass.setColorAt(n, col.setHex(b === 1 ? (rnd() < 0.5 ? 0x7c5cc4 : 0x9a6ad0) : (rnd() < 0.5 ? 0x5f9e3f : 0x4d8a34)).offsetHSL(0, 0, (rnd() - 0.5) * 0.08));
         n++;
-      } else if (f < 3500) {
+      } else if (f < maxF) {
         this.flowers.setMatrixAt(f, m4.compose(p.set(x, h - 0.05, z), q, s.setScalar(0.8 + rnd() * 0.6)));
         this.flowers.setColorAt(f, col.setHex([0xf2f2f2, 0xf5c542, 0xe86a9a, 0x6ac8f0, 0xff7a4a][Math.floor(rnd() * 5)]));
         f++;
