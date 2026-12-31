@@ -13,13 +13,16 @@ export function Tex({ tex, block = false }: { tex: string; block?: boolean }) {
   const ref = useRef<HTMLSpanElement>(null);
   useLayoutEffect(() => { // a long formula gets smaller until it fits its panel (the docked Institute is narrow; it used to be cut at the right edge)
     const el = ref.current; if (!el || !block) return;
-    const fit = () => {
+    const shrink = () => {
       el.style.fontSize = '';
       for (let k = 0; k < 4 && el.scrollWidth > el.clientWidth && el.clientWidth > 0; k++) el.style.fontSize = `${Math.max(11, parseFloat(getComputedStyle(el).fontSize) * (el.clientWidth / el.scrollWidth) * 0.98)}px`;
     };
-    fit();
-    window.addEventListener('resize', fit); document.fonts?.addEventListener('loadingdone', fit); // the formula fonts load on first use and change the width
-    return () => { window.removeEventListener('resize', fit); document.fonts?.removeEventListener('loadingdone', fit); };
+    shrink();
+    // the formula fonts load on first use and change the width of the parts: measure again
+    let raf = 0;
+    const again = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(shrink); }, ro = new ResizeObserver(again);
+    ro.observe(el); for (const part of el.querySelectorAll('.base')) ro.observe(part);
+    return () => { ro.disconnect(); cancelAnimationFrame(raf); };
   }, [html, block]);
   return <span ref={ref} class={block ? 'tex block' : 'tex'} dangerouslySetInnerHTML={{ __html: html }} />;
 }

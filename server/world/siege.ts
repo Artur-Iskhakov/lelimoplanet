@@ -37,6 +37,8 @@ const teamMods = (w: World, k: string) => { const tf = w.teamFn(); return w.save
 const siegeMods = (w: World) => w.save.data.modules.filter(m => w.siege!.mods.has(m.id));
 const siegePlayers = (w: World) => [...w.players.values()].filter(p => w.siege!.members.has(p.profile.name.toLowerCase()));
 
+/** A friend of another team who zapped a monster of this siege and is online: the siege goes on for them. */
+const helperFights = (w: World, S: Siege) => [...w.players.values()].some(p => S.bots.some(b => b.hurtBy?.has(p.profile.name.toLowerCase())));
 /** When the next wave comes (game time). */
 const nextWaveAt = (S: Siege) => S.startAt + S.wave * WAVE_GAP - S.early;
 /** Where wave n (1-based) comes from: one side of the base, a new side every wave. */
@@ -147,7 +149,7 @@ function tickSiege(this: World) {
     return;
   }
   // Nobody of the base is online: the siege waits a little for a reconnect, then the monsters leave — no damage, no result.
-  if (!siegePlayers(this).length && !this.teamPlayers(S.team).length) { S.alone ??= t; if (t - S.alone >= ALONE) this.endSiege(false, true); return; }
+  if (!siegePlayers(this).length && !this.teamPlayers(S.team).length && !helperFights(this, S)) { S.alone ??= t; if (t - S.alone >= ALONE) this.endSiege(false, true); return; }
   if (S.alone !== undefined) { S.startAt += t - S.alone; S.endAt += t - S.alone; S.alone = undefined; } // a defender is back: go on where it stopped
   if (t < S.startAt) { if (t >= S.nextSend) { S.nextSend = t + 5; this.broadcast(this.siegeMsg('warn')); } return; }
   if (S.wave < SIEGE_WAVES && t >= nextWaveAt(S)) this.spawnWave();

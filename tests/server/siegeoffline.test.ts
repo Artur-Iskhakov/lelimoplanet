@@ -73,4 +73,25 @@ describe('monster siege and reloads', () => {
     expect(end.state).not.toBe('over');
     if (end.state === 'won') { expect(end.text).toMatch(/1 defender gets \+/); expect(keeper.msgs.some(m => m.t === 'gain' && m.what === 'SIEGE SURVIVED')).toBe(true); }
   }, 90_000);
+
+  it('the defender leaves but a friend is fighting at the base: the siege is not called off', async () => {
+    for (let i = 0; i < walls.length; i++) { // the sieges above broke walls: a siege needs a standing base
+      await tp(keeper, 'Keeper', x0 + i * 2.5, z0 - 3);
+      for (let k = 0; k < 8; k++) { keeper.send({ t: 'repair', id: walls[i] }); await keeper.ticks(8); }
+    }
+    await tp(helper, 'Helper', x0 + 6, z0 - 6);
+    const i0 = helper.mark();
+    await helper.act(() => srv.admin('siege KEEP'), m => m.t === 'siege' && m.state === 'on' && m.left > 0, 15_000);
+    let hit = false;
+    for (const end = Date.now() + 20_000; !hit && Date.now() < end;) {
+      const snap = await helper.next('snap'), bots = (snap.b as number[][]).filter(b => SIEGE.includes(b[1]));
+      hit = bots.some(b => b[6] < b[7]);
+      const b = bots.sort((p, q) => Math.hypot(p[2] - helper.pos.x, p[4] - helper.pos.z) - Math.hypot(q[2] - helper.pos.x, q[4] - helper.pos.z))[0];
+      if (!hit && b) { helper.send({ t: 'zap', yaw: Math.atan2(b[2] - helper.pos.x, b[4] - helper.pos.z) }); await helper.ticks(10); }
+    }
+    expect(hit).toBe(true);
+    keeper.close();
+    const end = await helper.wait(m => m.t === 'siege' && ['over', 'won', 'lost'].includes(m.state), i0, 40_000);
+    expect(end.state).not.toBe('over');
+  }, 90_000);
 });

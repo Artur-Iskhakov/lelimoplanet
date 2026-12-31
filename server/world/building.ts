@@ -159,7 +159,7 @@ function tickBuildings(this: World) {
     const y = heightAt(m.x, m.z) + 2.1;
     let target: { x: number; y: number; z: number; hit: () => void } | null = null, bd = turretRange(m) + (isTuned(m) ? TURRET_TUNED_RANGE - TURRET_RANGE : 0); // ⬆️ Mk and 🔧 tuning reach farther
     for (const b of this.bots) {
-      if (!b.alive) continue;
+      if (!b.alive || (b.siege && this.siege?.alone !== undefined)) continue; // a paused siege is paused for both sides
       const d = Math.hypot(b.x - m.x, b.z - m.z);
       if (d < bd) { bd = d; target = { x: b.x, y: b.y + 0.8, z: b.z, hit: () => { b.hp -= 1; if (b.hp <= 0) { const owner = this.findOnline(m.owner); this.killBot(b, owner); } } }; }
     }
