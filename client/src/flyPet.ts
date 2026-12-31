@@ -86,8 +86,9 @@ export const BAND_COLORS: readonly number[] = [0x000000, 0x2fc4b2, 0xff9f43, 0x9
 export const HOOP_COLOR = 0x3b82f6;
 /** Wing tints (index = tint; 0 = clear). 1-3 unlock at level 3 (shared/flypet tintAllowed). The wing's alpha never changes. */
 export const TINT_COLORS: readonly number[] = [0xffffff, 0xff6fae, 0x4fb4ff, 0xffd24a];
-/** The lab-coat shell (level 4): the whole shell plain white, like a scientist's coat. */
+/** The lab-coat shell (level 4): a white coat; the plain shell is nearly white too, so the coat's collar, front line and hem are dark blue. */
 export const COAT_COLOR = 0xffffff;
+export const COAT_TRIM = 0x1f3f8f;
 /** Keys (KeyboardEvent.code). Every letter is taken in the game tab, so the pet sits next to "1 = Super". */
 export const PET_KEY = 'Digit2';
 export const PET_TRICK_KEY = 'Digit3';
@@ -358,11 +359,11 @@ export function screenShare(dist: number, scale: number, fovDeg = 60, aspect = 1
 }
 
 // ------------------------------------------------------------------------------------------------------------- model
-const PART_BODY = 0, PART_BAND = 1, PART_BANG = 2, PART_SHELL = 3, PART_STAR = 4, PART_FRONT = 5;
+const PART_BODY = 0, PART_BAND = 1, PART_BANG = 2, PART_SHELL = 3, PART_STAR = 4, PART_FRONT = 5, PART_TRIM = 3.25; // trim = the shell triangles that are dark blue on the coat
 const WINGS_PER_PET = 6; // three ghost blades per side = the blur fan (S1: never a flicker)
 const BLADE = [-0.5, 0, 0.5]; // stroke angles of the three blades (rad) around the wing's rest angle
 
-function piece(g: THREE.BufferGeometry, color: number | ((x: number, y: number, z: number) => number), part: number, m?: THREE.Matrix4) {
+function piece(g: THREE.BufferGeometry, color: number | ((x: number, y: number, z: number) => number), part: number, m?: THREE.Matrix4, trim?: (y: number, z: number) => boolean) {
   const geo = g.index ? g.toNonIndexed() : g;
   if (geo !== g) g.dispose();
   geo.deleteAttribute('uv');
@@ -370,6 +371,8 @@ function piece(g: THREE.BufferGeometry, color: number | ((x: number, y: number, 
   const pos = geo.getAttribute('position'), n = pos.count;
   const col = new Float32Array(n * 3), prt = new Float32Array(n).fill(part), c = new THREE.Color();
   for (let i = 0; i < n; i++) { c.setHex(typeof color === 'number' ? color : color(pos.getX(i), pos.getY(i), pos.getZ(i))); col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; }
+  // coat trim: whole triangles, chosen by their middle point
+  if (trim) for (let i = 0; i < n; i += 3) if (trim((pos.getY(i) + pos.getY(i + 1) + pos.getY(i + 2)) / 3, (pos.getZ(i) + pos.getZ(i + 1) + pos.getZ(i + 2)) / 3)) prt.fill(PART_TRIM, i, i + 3);
   const out = new THREE.BufferGeometry(); // a plain geometry: only the attributes the pet needs
   out.setAttribute('position', pos); out.setAttribute('normal', geo.getAttribute('normal'));
   out.setAttribute('color', new THREE.BufferAttribute(col, 3));
@@ -399,8 +402,8 @@ export function makePetBodyGeometry(): THREE.BufferGeometry {
   const SHELL = 0xece8e2, PANEL = 0xd9a45b, THORAX = 0xc9c4bc, EYE = 0xc8503c, LEG = 0x8c918d, BANG = 0xffd23f;
   const parts: THREE.BufferGeometry[] = [];
   // abdomen: ceramic shell with two amber panels (vertex colours, no texture)
-  parts.push(piece(new THREE.SphereGeometry(1, 8, 5), (_x, _y, z) => (z < -0.17 || (z > -0.125 && z < -0.085) ? PANEL : SHELL), PART_SHELL, TRS(0, 0, -0.11, 0.075, 0.12, 0.068, Math.PI / 2)));
-  parts.push(piece(new THREE.SphereGeometry(1, 6, 4), THORAX, PART_SHELL, TRS(0, 0.015, 0.02, 0.07, 0.07, 0.08)));
+  parts.push(piece(new THREE.SphereGeometry(1, 8, 5), (_x, _y, z) => (z < -0.17 || (z > -0.125 && z < -0.085) ? PANEL : SHELL), PART_SHELL, TRS(0, 0, -0.11, 0.075, 0.12, 0.068, Math.PI / 2), (_y, z) => z < -0.155 && z > -0.2)); // coat: a blue hem
+  parts.push(piece(new THREE.SphereGeometry(1, 6, 4), THORAX, PART_SHELL, TRS(0, 0.015, 0.02, 0.07, 0.07, 0.08), (y, z) => z > 0.03 && y > -0.03)); // coat: a blue collar
   parts.push(piece(new THREE.SphereGeometry(1, 6, 4), SHELL, PART_BODY, TRS(0, 0.02, 0.115, 0.06)));
   for (const sx of [-1, 1]) {
     parts.push(piece(new THREE.SphereGeometry(1, 5, 3), EYE, PART_BODY, TRS(sx * 0.04, 0.036, 0.135, 0.036))); // red eyes, matte
@@ -464,7 +467,7 @@ export class FlyPets {
     this.look = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4);
     this.look.setUsage(THREE.DynamicDrawUsage);
     bodyGeo.setAttribute('aLook', this.look);
-    const coat = new THREE.Color(COAT_COLOR);
+    const coat = new THREE.Color(COAT_COLOR), trim = new THREE.Color(COAT_TRIM);
     const hoop = new THREE.Color(HOOP_COLOR);
     const bodyMat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }); // matte: no glossy eyes (S3)
     bodyMat.onBeforeCompile = sh => {
@@ -472,6 +475,7 @@ export class FlyPets {
         .replace('#include <color_vertex>', `#include <color_vertex>
           if (aPart > 0.5 && aPart < 1.5) vColor.rgb = aFx.rgb;
           if (aPart > 2.5 && aPart < 3.5 && aLook.x > 0.5) vColor.rgb = vec3(${coat.r.toFixed(4)}, ${coat.g.toFixed(4)}, ${coat.b.toFixed(4)});
+          if (aPart > 3.1 && aPart < 3.5 && aLook.x > 0.5) vColor.rgb = vec3(${trim.r.toFixed(4)}, ${trim.g.toFixed(4)}, ${trim.b.toFixed(4)});
           if (aPart > 1.5 && aPart < 2.5 && aLook.w > 0.5) vColor.rgb = vec3(${hoop.r.toFixed(4)}, ${hoop.g.toFixed(4)}, ${hoop.b.toFixed(4)});`)
         .replace('#include <begin_vertex>', `#include <begin_vertex>
           bool petBand = mod(aFx.w, 2.0) > 0.5; bool petBang = aFx.w > 1.5;
@@ -482,7 +486,7 @@ export class FlyPets {
           }
           if (aPart > 4.5) transformed += aLook.z * vec3(-sign(position.x) * 0.045, 0.07, 0.1);`);
     };
-    bodyMat.customProgramCacheKey = () => 'fly-pet-body-3';
+    bodyMat.customProgramCacheKey = () => 'fly-pet-body-4';
     this.body = new THREE.InstancedMesh(bodyGeo, bodyMat, max);
     const wingMat = new THREE.MeshLambertMaterial({ color: 0xf4f6f8, transparent: true, opacity: 0.3, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true }); // single pass: three would draw a two-sided transparent mesh twice (3 calls)
     this.wings = new THREE.InstancedMesh(makePetWingGeometry(), wingMat, max * WINGS_PER_PET);

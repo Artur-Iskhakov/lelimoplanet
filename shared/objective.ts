@@ -64,6 +64,8 @@ const KILL: Record<string, (k: number) => boolean> = {
   kill_any: k => k !== BotKind.Overlord,
   kill_zip: k => k === BotKind.Zip,
   kill_rocko: k => k === BotKind.Rocko,
+  kill_ember: k => k === BotKind.Ember,
+  kill_yeti: k => k === BotKind.Yeti,
 };
 
 /** Pick the one thing to point at, by priority: danger first, then the story mission. */
@@ -105,6 +107,14 @@ function missionTarget(o: ObjInput, ev: string): Target | null {
       if (!c && inZone(o.me)) return null; // all taken: new ones grow soon
       const at = c ?? zone;
       return ev === 'magma_crystal' ? { x: at.x, z: at.z, label: c ? 'Magma crystal' : 'Volcano', icon: '🌋', kind: 'volcano', color: 0xff6a20 } : { x: at.x, z: at.z, label: c ? 'Ice crystal' : 'Ice Caves', icon: '❄️', kind: 'ice', color: 0x9fe8ff };
+    }
+    // pack monsters live in the danger zones: the nearest one there, or the zone while none is in sight
+    case 'kill_ember': case 'kill_yeti': {
+      const fire = ev === 'kill_ember', zone = fire ? VOLCANO : ICE, inZone = (p: Pt) => Math.hypot(p.x - zone.x, p.z - zone.z) < zone.r;
+      const b = nearest(o.me, o.bots, FAR, p => KILL[ev](p.kind));
+      if (!b && inZone(o.me)) return null; // none left near: a pack comes back soon
+      const at = b ?? zone;
+      return fire ? { x: at.x, z: at.z, label: b ? 'Ember' : 'Volcano', icon: '🌋', kind: 'volcano', color: 0xff6a20 } : { x: at.x, z: at.z, label: b ? 'Yeti' : 'Ice Caves', icon: '❄️', kind: 'ice', color: 0x9fe8ff };
     }
     case 'meteor': return o.meteor ? { ...o.meteor, label: 'Fallen meteor', icon: '☄️', kind: 'meteor', color: 0xff7a2a } : null;
     case 'boss': return o.meteor ? { ...o.meteor, label: 'Overlord meteor', icon: '☄️', kind: 'meteor', color: 0xff2a10 } : null;

@@ -206,7 +206,8 @@ button { font: inherit; cursor: pointer; }
 .item .pips { margin-left: auto; letter-spacing: 2px; color: var(--gold); font-size: 13px; }
 .item p { margin: 0; font-size: 14px; color: var(--dim); }
 .item .now { font-size: 14px; color: var(--ink); } .item .next { font-size: 14px; color: var(--cyan); }
-.item .btns { display: flex; gap: 6px; margin-top: 6px; }
+.item .btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.item .btns button { flex: 1 1 auto; white-space: nowrap; } .item.owned .btns .buy { flex-basis: 100%; } /* my gear: UPGRADE has its own row, Tune and Sell share the next */
 .buy { flex: 1; padding: 8px; border: 0; border-radius: 3px; font-weight: 700; color: #1a1204; background: linear-gradient(90deg, var(--gold), #ffdf8a); display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 15px; }
 .buy img { width: 18px; }
 .buy:disabled { background: rgba(255, 255, 255, 0.08); color: rgba(255, 255, 255, 0.45); cursor: default; }

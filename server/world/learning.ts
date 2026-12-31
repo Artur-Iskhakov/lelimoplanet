@@ -18,6 +18,7 @@ import type { World } from '../room';
 import { BOT_DEF, inSafe, type Player } from './common';
 import { studyAwayBlocker } from '../../shared/learning/anywhere';
 import { isHostile } from '../../shared/crews';
+import { onNova } from '../../shared/planets';
 import { onToy } from '../../shared/toymoon';
 
 const TRIES = 2; // two tries per task, then the worked solution is shown
@@ -286,8 +287,8 @@ function onGearTune(this: World, p: Player, id: GearTunable) {
   if ((p.profile.gearTuned?.[id] ?? 0) > Date.now()) return this.err(p, 'Already tuned.');
   const L = p.profile.learn;
   if (L.level < 0) return this.err(p, 'Visit the Molly Institute on the plaza first and choose your level.');
-  const me = p.profile.name.toLowerCase(), mine = this.save.data.modules.filter(m => m.owner === me);
-  const distHome = mine.length ? Math.min(...mine.map(m => Math.hypot(m.x - p.x, m.z - p.z))) : Math.hypot(p.x, p.z) + 40;
+  const me = p.profile.name.toLowerCase(), mine = this.save.data.modules.filter(m => m.owner === me && onNova(m.x) === onNova(p.x)); // a base on the other planet is no walk
+  const distHome = mine.length ? Math.min(...mine.map(m => Math.hypot(m.x - p.x, m.z - p.z))) : null;
   const task = gearTuneTask(id, L.level as Level, { walk: PLAYER.walkSpeed, ...p.st }, distHome, Math.random);
   const tid = this.nextTaskId++;
   p.task = { tid, task, mode: 'gear', node: id, tries: 0, hint: false, diff: 2 }; p.taskOffer = null;
