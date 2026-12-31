@@ -62,6 +62,13 @@ export const STORY: MissionDef[] = [
   { id: 'm24', title: 'Ready for the Colony', radio: 'Great work, Scout! One last test before we start building the colony.', goal: 'Collect 200 more Levi Coins', event: 'coin', count: 200, reward: 0, diamond: true },
   { id: 'm25', title: 'Meteor Overlord',     radio: 'ALERT! A giant meteor carries the METEOR OVERLORD. When it lands, team up and defeat it!', goal: 'Defeat the Meteor Overlord (it comes with a giant meteor)', event: 'boss', count: 1, reward: 100 },
 ];
+/** The first building comes early: 'Power Up' is mission 5 and 'Treasure Hunter' takes its old place (17). The list keeps its
+ *  length, so saves stay valid either way. false = the old order. */
+export const EARLY_BUILD = true;
+if (EARLY_BUILD) {
+  const a = STORY.findIndex(m => m.id === 'm5'), b = STORY.findIndex(m => m.id === 'm17');
+  [STORY[a], STORY[b]] = [STORY[b], STORY[a]];
+}
 /** 🐣 A new scout: everything before the "Night Watch" mission (m8). Monsters go easy on them (server/world/bots.ts). */
 const FIRST_NIGHT = STORY.findIndex(m => m.id === 'm8');
 export const isNewScout = (m: { i: number }) => m.i < FIRST_NIGHT;

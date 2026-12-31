@@ -1,6 +1,6 @@
 // Mission engine v2 (D1): one part, steps in order, any one of several ways, measured states.
 import { describe, expect, it } from 'vitest';
-import { advance, bonusChoices, currentMission, missionAt, missionView, STORY, type MissionDef, type MissionProgress } from '../../shared/missions';
+import { advance, bonusChoices, currentMission, missionAt, missionView, EARLY_BUILD, STORY, type MissionDef, type MissionProgress } from '../../shared/missions';
 
 /** Find a bonus mission by title (its index after the story). */
 function bonus(title: string) {
@@ -19,6 +19,11 @@ describe('mission engine v2', () => {
   it('kill_any takes every kind of zap', () => {
     const m = STORY.find(s => s.event === 'kill_any')!, prog: MissionProgress = { i: 1, p: 0 };
     expect(advance(m, prog, 'kill_zip').done).toBe(true);
+  });
+
+  it('the first building is mission 5 (EARLY_BUILD), and the story keeps its length and every mission once', () => {
+    expect(STORY[4].id).toBe(EARLY_BUILD ? 'm17' : 'm5');
+    expect(new Set(STORY.map(m => m.id)).size).toBe(STORY.length);
   });
 
   it('state missions keep the best measured value (not a sum)', () => {

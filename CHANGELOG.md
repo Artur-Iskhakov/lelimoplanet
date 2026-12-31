@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased: build your first building early
+- **Your first Solar Panel is now mission 5** (it was mission 17). A light shows a good place outside the plaza, and the card says which key to press. "Treasure Hunter" comes later. If you already have a panel, the mission is done at once. No protocol change.
+
 ## Unreleased: one goal at a time, and a Neuro Lab in simple words
 - **The middle of the screen is free.** HQ, the tutorial and Molly's hints now speak on the left, one at a time.
 - **One goal on the screen:** your first mission waits until the tutorial is done. The colony plan and the team quest are one short line; the plan opens when your mission is about the colony or when you build (C).

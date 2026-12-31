@@ -49,7 +49,7 @@ import { nextToLearn } from '../../shared/learning/anywhere';
 import { levelRules, rocketLevel } from '../../shared/levels';
 import { TECH } from '../../shared/learning/tech';
 import { isNight } from '../../shared/config';
-import { ARRIVED, BAG_FRESH, COLONY_EVENTS, missionTip, pickObjective, type Pt } from '../../shared/objective';
+import { ARRIVED, BAG_FRESH, COLONY_EVENTS, buildSpot, missionTip, pickObjective, type Pt } from '../../shared/objective';
 import { TAP_TEXT, TerrariumView } from './terrarium';
 import { buildingCard } from '../../shared/buildingInfo';
 import { ObjectiveView } from './objective';
@@ -1601,7 +1601,13 @@ function pickTarget() {
   if (ev === 'coin' && you && isNewbie(you)) for (const it of items.values()) if (it.kind === ItemKind.Coin && biomeAt(it.x, it.z) <= 2) coinList.push(it);
   const guide = ui.state.tutorial === 3 ? 'shop' : ui.state.tutorial === 4 ? 'lab' : null;
   const bag = you?.bag && me.life === LifeState.Alive && (onNova(you.bag.x) ? 1 : 0) === planet ? { ...you.bag, fresh: bagFresh(you.bag) } : null; // 👜 my lost coins wait here
-  return pickObjective({ me, planet, ev, guide, bag, peace: !!you?.peace, ship: shipAt && shipAt.until > now ? shipAt : null, newScout: !!you && isNewScout({ i: you.mission.n - 1 }), coins: coinList, needLab, seen: you?.mission.seen, siege: siegeAt, alarm, meteor, boss, bots: bl, chests, crystals, camps, players, peaks: PEAKS, biomes: AREAS, biomeNames: BIOME_NAMES, shore: you && !isNewbie(you) ? shoreInvite(!!you.shore?.visited) : null });
+  return pickObjective({ me, planet, ev, guide, site: ev === 'build_solar' && planet === 0 ? siteNow() : null, bag, peace: !!you?.peace, ship: shipAt && shipAt.until > now ? shipAt : null, newScout: !!you && isNewScout({ i: you.mission.n - 1 }), coins: coinList, needLab, seen: you?.mission.seen, siege: siegeAt, alarm, meteor, boss, bots: bl, chests, crystals, camps, players, peaks: PEAKS, biomes: AREAS, biomeNames: BIOME_NAMES, shore: you && !isNewbie(you) ? shoreInvite(!!you.shore?.visited) : null });
+}
+/** ☀️ where the first Solar Panel can stand: looked up once a second */
+let site: { at: number; p: Pt | null } = { at: -1e9, p: null };
+function siteNow(): Pt | null {
+  if (performance.now() - site.at > 1000) site = { at: performance.now(), p: buildSpot(me, [...base.mods.values()].map(e => e.p), camps) };
+  return site.p;
 }
 /** 👜 when I first saw this bag (a new place = a new bag) */
 let bagSeen = { key: '', at: 0 };
