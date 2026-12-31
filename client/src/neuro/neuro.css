@@ -68,6 +68,8 @@ a { color: var(--cyan); }
 .nl-top { min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding-block: 4px; padding-inline: 8px 10px; border-radius: var(--r); background: var(--glass-strong); border: 1px solid var(--line); position: relative; z-index: 6; }
 .brand { display: flex; align-items: center; gap: 8px; padding-right: 6px; }
 .brand img { width: 34px; height: 34px; filter: drop-shadow(0 0 10px rgba(255, 194, 61, 0.55)); }
+.brand .home { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; border: 1px solid var(--line-hi); background: rgba(255, 255, 255, 0.08); color: #fff; cursor: pointer; }
+.brand .home:hover { background: rgba(255, 255, 255, 0.18); }
 .brand b { white-space: nowrap; display: block; font: 800 19px/1 var(--display); letter-spacing: 1px; color: #fff; }
 .brand small { display: block; font: 600 12px/1.2 var(--sans); color: var(--dim); margin-top: 2px; white-space: nowrap; }
 .goalbtn { max-width: 250px; flex: 0 1 auto; display: flex; align-items: center; gap: 8px; height: 42px; padding: 0 10px 0 8px; border-radius: 10px; background: rgba(56, 224, 255, 0.07); border: 1px solid rgba(56, 224, 255, 0.35); min-width: 186px; text-align: left; }

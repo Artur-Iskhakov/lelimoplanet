@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased: ways in that are easy to find
+- **Walk into the rainbow ring and you are on Toy Moon.** No key needed; the ring there brings you home. E still works.
+- **E opens the Molly Institute along its whole glass front,** not only on the steps. No protocol change.
+
 ## Unreleased: learn where you stand, build at once
 - **A locked building? Press E right there.** In Build Mode a locked 🔒 building opens its lesson where you stand; no walk back to the plaza. When the research is done, press **🏗️ BUILD IT NOW**. Away from the plaza this works only when it is calm: no monster near, no fight, Battle Mode off.
 - Levi Shop: a **🔬 Learn it** button next to an upgrade that needs research.
@@ -23,6 +27,10 @@
 - **Jumps forgive you:** press Space up to 0.1 s too late (just over an edge, or running down a hill) or 0.1 s too early (just before landing) and you still jump. **Hold Space to jump about a quarter higher;** a short tap jumps as high as before. Your hero stretches on take-off and squashes on landing.
 - Zap, hit, hurt, jump and landing sounds have 3 or 4 versions and never play the same one twice in a row. Far fights are quieter.
 - Calm lights: no standing still, no camera shake, and the squash is about a third. Who is hit, and how hard, is still decided only by the server. No protocol change.
+
+## Unreleased: the labs are part of the game
+- **Neuro Lab, Worm Lab and Space Map open inside the game,** not in a new browser tab. The house button brings you back to the same page of the Molly Institute; you stay online and shielded. Mute and Calm lights work for the lab and the game together.
+- **The way into the Institute is smooth:** the room is ready before you reach the door, and the picture fades instead of jumping. No protocol change.
 
 ## Unreleased: the land wakes up around your base
 - **The meadows and dunes start asleep:** dry red ground, trees with closed buds, dust in the sky. **Your machines wake them.** A working Greenhouse brings back the planet's own wild plants (further with a Pump and a Habitat nearby), a Water Pump fills a pond, an Oxygen Generator filters the dust until the sky is blue.

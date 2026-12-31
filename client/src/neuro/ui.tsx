@@ -1,5 +1,6 @@
 // 🪰 Neuro Lab: Preact panels. main.ts owns the brain, the world and the canvases; this file only renders the
 // controls around them from one small mutable state object (LabState) and calls LabApi for every action.
+import { BACK, embedded, labReady, leaveLab } from '../ui/embed';
 import { CALM_LOCK_HINT, isCalmLocked } from '../calm';
 import { render, type ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
@@ -184,7 +185,9 @@ function TopBar() {
   return (
     <>
       <div class="brand">
-        <img src="/assets/molly/molly-star-48.png" alt="" />
+        {embedded
+          ? <button class="home" onClick={() => leaveLab(() => {})} aria-label={BACK[s.lang]} title={BACK[s.lang]} data-testid="nl-back"><svg viewBox="0 0 48 48" width="28" height="28" aria-hidden="true"><path d="M5 24 L24 7 L43 24 H37 V41 H28 V30 H20 V41 H11 V24 Z" fill="currentColor" /></svg></button>
+          : <img src="/assets/molly/molly-star-48.png" alt="" />}
         <div><b>{T('title')}</b><small>{T('subtitle')}</small></div>
       </div>
       <button class={`goalbtn ${s.goalMenu ? 'on' : ''}`} onClick={() => A.set({ goalMenu: !s.goalMenu })} aria-expanded={s.goalMenu}>
@@ -585,6 +588,7 @@ function Little() {
 function Layer() {
   const s = useLab();
   const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => { labReady(() => !S.little); }, []); // the full lab holds unsaved training: only its house button leaves, never a stray Esc
   useEffect(() => {
     const isTyping = (e: KeyboardEvent) => { const t = e.target as HTMLElement; return t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA'); };
     const down = (e: KeyboardEvent) => {
@@ -594,7 +598,7 @@ function Layer() {
       if (e.code === 'KeyR') A.dopamine('pam', true);
       else if (e.code === 'KeyP') A.dopamine('ppl1', true);
       else if (e.code === 'Space' && (e.target as HTMLElement).tagName !== 'BUTTON') { e.preventDefault(); A.setRunning(!S.running); }
-      else if (e.code === 'Escape') A.set({ goalMenu: false, credits: false, drawer: false });
+      else if (e.code === 'Escape') { A.set({ goalMenu: false, credits: false, drawer: false }); if (S.selected >= 0) A.select(-1); }
     };
     const up = (e: KeyboardEvent) => {
       if (e.code === 'KeyR') A.dopamine('pam', false);
