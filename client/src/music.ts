@@ -1,5 +1,5 @@
 // Generative soundtrack: no audio files. Three moods that crossfade — day (calm), night (mysterious), fight (driving).
-export type Mood = 'day' | 'night' | 'fight';
+export type Mood = 'day' | 'night' | 'fight' | 'glow';
 
 const NOTE = (n: number) => 440 * Math.pow(2, (n - 69) / 12); // MIDI -> Hz
 
@@ -9,6 +9,8 @@ const MOODS: Record<Mood, MoodDef> = {
   day:   { bpm: 84,  chords: [[60, 64, 67, 71], [55, 59, 62, 67], [57, 60, 64, 69], [53, 57, 60, 64]], scale: [72, 74, 76, 79, 81, 84, 86], bass: false, drums: false, pluckDensity: 0.45, padCutoff: 1800 },
   // A minor, sparse bells
   night: { bpm: 66,  chords: [[57, 60, 64], [53, 57, 60], [55, 59, 62], [52, 55, 59]], scale: [69, 72, 74, 76, 79, 81], bass: false, drums: false, pluckDensity: 0.2, padCutoff: 900 },
+  // 🌗 the other side: F lydian, slow soft bells
+  glow:  { bpm: 58,  chords: [[53, 57, 60, 64], [55, 59, 62], [52, 55, 59, 62], [50, 53, 57]], scale: [77, 79, 81, 83, 84, 88], bass: false, drums: false, pluckDensity: 0.32, padCutoff: 1200 },
   // D minor, pulse
   fight: { bpm: 124, chords: [[50, 53, 57], [46, 50, 53], [48, 52, 55], [45, 49, 52]], scale: [62, 65, 67, 69, 72, 74], bass: true, drums: true, pluckDensity: 0.6, padCutoff: 2400 },
 };
@@ -33,7 +35,7 @@ export class Music {
     const wet = ctx.createGain(); wet.gain.value = 0.35;
     delay.connect(fb); fb.connect(delay); delay.connect(wet); wet.connect(dest);
     this.out.connect(dest); this.out.connect(delay);
-    this.buses = { day: ctx.createGain(), night: ctx.createGain(), fight: ctx.createGain() };
+    this.buses = { day: ctx.createGain(), night: ctx.createGain(), fight: ctx.createGain(), glow: ctx.createGain() };
     for (const k of Object.keys(this.buses) as Mood[]) { this.buses[k].gain.value = k === 'day' ? 1 : 0; this.buses[k].connect(this.out); }
     this.noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 0.3, ctx.sampleRate);
     const d = this.noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
@@ -72,7 +74,7 @@ export class Music {
     if (step % 64 === 0) for (const n of chord) this.pad(bus, NOTE(n), t, s16 * 64, def.padCutoff);
     if (inBar % 2 === 0 && Math.random() < def.pluckDensity * (inBar % 4 === 0 ? 1 : 0.5)) {
       const n = def.scale[Math.floor(Math.random() * def.scale.length)];
-      this.pluck(bus, NOTE(n), t, mood === 'night' ? 1.6 : 0.6, mood === 'night' ? 'sine' : 'triangle');
+      this.pluck(bus, NOTE(n), t, mood === 'night' || mood === 'glow' ? 1.6 : 0.6, mood === 'night' || mood === 'glow' ? 'sine' : 'triangle');
     }
     if (def.bass && inBar % 2 === 0) this.bass(bus, NOTE(chord[0] - 12), t, s16 * 1.8);
     if (def.drums) {

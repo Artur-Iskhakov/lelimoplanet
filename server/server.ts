@@ -9,6 +9,7 @@ import { GAME_VERSION, MAX_PLAYERS_PER_ROOM, SUIT_COLORS, VISOR_COLORS } from '.
 import { speciesOk } from '../shared/species';
 import type { ServerMsg } from '../shared/protocol';
 import { parseClientMsg, type ValidClientMsg } from '../shared/schema';
+import { GLOW_ALLOWED, inGlow } from '../shared/glowside';
 import { Database, Sessions, Store, WorldSave, type Profile } from './store';
 import { World, newPlayer, type Player } from './room';
 import { Guard, clientIp, tmAllowed, viaTunnel } from './guard';
@@ -287,6 +288,7 @@ wss.on('connection', (ws: WebSocket, req) => {
 
 function route(p: Player, m: ValidClientMsg) {
   const w = world;
+  if (inGlow(p.x) && !GLOW_ALLOWED[m.t]) { if (m.t !== 'zap') w.err(p, 'Go home first: that is on the other side.'); return; } // 🌗 things of the normal side
   switch (m.t) {
     case 'in': w.onInput(p, m.x, m.y, m.z, m.yaw, m.anim); break;
     case 'zap': w.onZap(p, m.yaw); break;
@@ -336,6 +338,7 @@ function route(p: Player, m: ValidClientMsg) {
     case 'arcade': w.onArcade(p, m.act, m.a); break;
     case 'neuro': w.onNeuro(p, m.kind, m.ts); break;
     case 'flypet': w.onFlyPet(p, m); break;
+    case 'flip': w.onFlip(p, m.to); break;
     case 'shore': w.onShore(p, m.kind, m.i); break;
   }
 }

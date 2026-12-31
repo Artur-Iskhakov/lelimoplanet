@@ -1,6 +1,7 @@
 // 🪐 Planets: Leo Planet (home, around 0,0) and Nova — a second, alien planet far away on the same map (around x = 1200).
 // Teams fly there in their own rocket (from their Landing Pad, for rocket fuel) and can build colonies there.
 import { WORLD_LIMIT } from './config';
+import { GLOW_DX, homeX, inGlow } from './glowside';
 
 export const NOVA = {
   id: 1, name: 'Libi Planet', x: 1200, z: 0,
@@ -36,11 +37,12 @@ export const gravityAt = (x: number) => (onNova(x) ? NOVA.gravity : 1);
 /** Inside the playable area of the planet at this spot (minus a margin). */
 export function inBounds(x: number, z: number, margin = 0) {
   if (onNova(x)) return Math.abs(x - NOVA.x) <= NOVA.limit - margin && Math.abs(z - NOVA.z) <= NOVA.limit - margin;
-  return Math.abs(x) <= WORLD_LIMIT - margin && Math.abs(z) <= WORLD_LIMIT - margin;
+  return Math.abs(homeX(x)) <= WORLD_LIMIT - margin && Math.abs(z) <= WORLD_LIMIT - margin;
 }
 /** Keep a position inside its planet's playable area. */
 export function clampBounds(x: number, z: number): [number, number] {
   if (onNova(x)) return [Math.max(NOVA.x - NOVA.limit, Math.min(NOVA.x + NOVA.limit, x)), Math.max(-NOVA.limit, Math.min(NOVA.limit, z))];
+  if (inGlow(x)) { const [hx, hz] = clampBounds(homeX(x), z); return [hx + GLOW_DX, hz]; } // 🌗 the same area, seen from the other side
   return [Math.max(-WORLD_LIMIT, Math.min(WORLD_LIMIT, x)), Math.max(-WORLD_LIMIT, Math.min(WORLD_LIMIT, z))];
 }
 /** Distance from the planet's centre (the plaza on Leo Planet, the spaceport on Nova). */

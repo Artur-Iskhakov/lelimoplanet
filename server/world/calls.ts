@@ -8,6 +8,7 @@ import { LifeState } from '../../shared/protocol';
 import { rocketLevel } from '../../shared/levels';
 import { toView } from '../../shared/learning/tasks';
 import { onToy } from '../../shared/toymoon';
+import { inGlow } from '../../shared/glowside';
 import { DAY_SECONDS } from '../../shared/config';
 import { log, tag as ltag } from '../log';
 import type { World } from '../room';
@@ -31,7 +32,7 @@ function tickCalls(this: World) {
   let night: Placed[] | null = null;
   for (const p of this.players.values()) {
     if (p.call && this.time > p.call.until) p.call = null; // not answered: Molly hangs up
-    if (p.life !== LifeState.Alive || p.studying || p.little || p.task || p.call || p.offer || onToy(p.x, p.z) || this.siege) continue;
+    if (p.life !== LifeState.Alive || p.studying || p.little || p.task || p.call || p.offer || onToy(p.x, p.z) || inGlow(p.x) || this.siege) continue;
     if (now - (p.lastCallAt ?? 0) < GAP_MS) continue;
     const L = p.profile.learn; if (L.level < 0) continue;
     const k = this.teamOf(p.profile.name), tf = this.teamFn();

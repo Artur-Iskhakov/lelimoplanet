@@ -58,6 +58,8 @@ import { petBandNext, petToggle, petTrick, setPetNear } from './ui/flypet';
 import { FLY_DANCE_NEAR_M, packPet } from '../../shared/flypet';
 import { quietRandom } from './quietRandom';
 import { SAY, SAY_BY_ID, SAY_KEYS, sayForKey, type SayId } from '../../shared/chat';
+import { FLIP_STONES, GLOWSIDE, GLOW_NAME, GlowView, glowMapColor, stoneAt } from './glowside';
+import { savedLighter } from './ui/glowside';
 import { NEW_LANDS, landsMismatch, mismatchStep, shoreInvite, shoreMapColor } from './shore';
 import { SHORE_KEY, closeShore, openShore, toggleShore } from './ui/shore';
 
@@ -85,6 +87,24 @@ engine.preset = (store.get('preset') as Preset) || 'medium'; // known before the
 models.load(engine.preset !== 'low' && !new URLSearchParams(location.search).has('nomodels'));
 const env = new Env(engine);
 const world = new WorldView(engine, env);
+/** 🌗 the other side of the planet (null while the switch is off) */
+const glowView = GLOWSIDE ? new GlowView(engine) : null;
+env.glow = glowView;
+/** 🌗 the server moved me to a side: the look, the rules of the page and the buttons follow */
+let flippedAt = -1e9;
+function setGlow(on: boolean, instant = false) {
+  if (!glowView || (ui.state.glow === on && !instant)) return;
+  flippedAt = performance.now();
+  if (on && base.active) setBuild(false);
+  ui.set({ glow: on, atStone: false, glowLight: on ? savedLighter() : ui.state.glowLight });
+  me.dry = on; document.body.classList.toggle('glow', on);
+  if (world.shore) world.shore.quiet = on;
+  coins.mesh.visible = !on;
+  for (const it of items.values()) if (it.obj) it.obj.visible = !on;
+  glowView.flip(on, me.x, me.z, instant);
+  if (!instant) sfx.flip(on);
+}
+const GO_HOME = 'Go home first (E): that is on the other side.';
 addDeposits(engine.scene);
 const fx = new Fx(engine.scene);
 const coins = new CoinField(engine.scene);
@@ -329,6 +349,7 @@ function resetWorldState() {
   for (const v of bots.values()) disposeTree(v.view.root);
   for (const v of npcs.values()) disposeTree(v.av.root);
   for (const [id, it] of items) { if (it.obj) disposeTree(it.obj); else coins.remove(id); }
+  for (const id of remotes.keys()) glowView?.hide(id);
   remotes.clear(); bots.clear(); npcs.clear(); items.clear(); flyPets.clear();
   base.reset();
 }
@@ -359,7 +380,7 @@ function wireNet(n: Net) {
   n.on('deleteResult', m => { if (!m.ok) ui.set({ deleteMsg: m.msg, deleteBusy: false }); }); // VS-19: only a refusal arrives here; success arrives as `kicked.deleted`
   n.on('kicked', m => { if (m.deleted) { store.set('name', ''); forgetLabFly(); } /* VS-19: forget the saved nickname so the login screen starts clean */ n.onClose = null; lost(m.msg); });
   n.on('welcome', m => {
-    if (landsMismatch(m.newLands, NEW_LANDS)) return wrongLands(n); // 🌗 this page and the server have different lands
+    if (landsMismatch(m.newLands, NEW_LANDS) || !!m.glowside !== GLOWSIDE) return wrongLands(n); // 🌗 this page and the server have different lands
     try { sessionStorage.removeItem(LANDS_KEY); } catch { /* ignore */ }
     if (reconnecting || inGame) resetWorldState();
     const wasReconnect = reconnecting;
@@ -373,6 +394,7 @@ function wireNet(n: Net) {
     else if (!store.get('seen.' + myName)) { store.set('seen.' + myName, '1'); store.set('news', String(NEWS_VERSION)); tutorialPending = true; ui.set({ intro: 0 }); introT = 0; }
     else if (Number(store.get('news') ?? 0) < NEWS_VERSION) { ui.set({ newsOpen: true }); freeMouse(); } // 🆕 what's new since the last visit
     [me.x, me.y, me.z] = m.spawn;
+    setGlow(false, true); // 🌗 every visit starts on the normal side
     if (!wasReconnect) { // 5A: a new player's camera faces the Molly Institute and its star (a reconnect keeps the view; later respawns never come here)
       me.camYaw = introCamYaw(me.x, me.z); me.camDist = INTRO_CAM.dist; me.camPitch = INTRO_CAM.pitch; introEase = 1; introWait = 0;
     }
@@ -404,7 +426,7 @@ function wireNet(n: Net) {
       r.snap = p; r.ip.push({ t: now, x, y, z, yaw });
       r.av.setLook(color, p[12]); r.av.setSpecies(p[14] ?? 0); r.av.setHat(p[15] ?? 0);
     }
-    for (const [id, r] of remotes) if (!seen.has(id)) { disposeTree(r.av.root); remotes.delete(id); flyPets.drop(id); }
+    for (const [id, r] of remotes) if (!seen.has(id)) { disposeTree(r.av.root); remotes.delete(id); flyPets.drop(id); glowView?.hide(id); }
     const seenB = new Set<number>();
     for (const b of m.b) {
       const [id, kind, x, y, z, yaw] = b;
@@ -431,6 +453,7 @@ function wireNet(n: Net) {
       const it = items.get(id); if (!it) return;
       if (it.obj) disposeTree(it.obj); else coins.remove(id);
       items.delete(id);
+      if (n.side.glow) return; // 🌗 picked up on the other side
       if (by === myId && (it.kind === ItemKind.Coin || it.kind === ItemKind.Diamond)) {
         fx.fly(makeCoinMesh(it.kind === ItemKind.Diamond ? 0.75 : 0.5), new THREE.Vector3(it.x, it.y, it.z), () => new THREE.Vector3(me.x, me.y + 1.2, me.z), 0.32);
         return;
@@ -490,7 +513,7 @@ function wireNet(n: Net) {
     if (m.id !== myId && m.kind !== 'pet' && !npc) { const r = remotes.get(m.id); if (r) r.zapT = 0.3; }
   });
   n.on('kb', m => { flyPets.startle(myId); myAvatar.flinch(); lastHurtAt = performance.now(); me.knock(m.vx, m.vy, m.vz); sfx.hurt(); engine.shake(0.45); engine.hitFlash(performance.now()); });
-  n.on('tp', m => { me.assist.cancel(); me.x = m.x; me.y = m.y; me.z = m.z; me.vx = me.vy = me.vz = 0; me.kx = me.kz = 0; });
+  n.on('tp', m => { me.assist.cancel(); me.x = m.x; me.y = m.y; me.z = m.z; me.vx = me.vy = me.vz = 0; me.kx = me.kz = 0; setGlow(n.side.glow); });
   n.on('poof', m => { hits.poof(m.x, m.y, m.z); fx.burst(m.x, m.y, m.z, m.color, 60, 8, 0.45); fx.ring(m.x, m.y - 0.6, m.z, m.color, 4, 0.4); sfx.poof(); });
   n.on('meteor', m => {
     gameEvent('meteor');
@@ -533,6 +556,7 @@ function wireNet(n: Net) {
     if (Math.hypot(me.x - VOLCANO.x, me.z - VOLCANO.z) < 140 && !fromBoss) { engine.shake(0.4); sfx.boom(0.8); }
   });
   n.on('boss', m => {
+    if (n.side.glow) { meteorTarget = m.state === 'incoming' ? { x: m.x, z: m.z, until: performance.now() + 600_000 } : null; return; } // 🌗 not seen or heard from the other side; the mark is on the map after going home
     if (m.state === 'incoming') {
       gameEvent('meteor');
       sfx.whoosh(); meteorTarget = { x: m.x, z: m.z, until: performance.now() + 600_000 };
@@ -554,7 +578,7 @@ function wireNet(n: Net) {
     const who = m.id === myId ? null : remotes.get(m.id);
     if (who) who.emoteT = 1.4; else if (m.id === myId) me.emoteT = 1.4;
     if (m.five) { if (m.id === myId) gameEvent('highFive'); else who?.av.emoteEvent('highFive'); }
-    if (m.five) {
+    if (m.five && !n.side.far.has(m.id)) {
       const a = m.id === myId ? myAvatar.root.position : who?.av.root.position;
       if (a) { fx.burst(a.x, a.y + 2.2, a.z, 0xffe07a, 30, 5, 0.35); }
     }
@@ -635,6 +659,7 @@ function addItem([id, kind, x, y, z, value]: ItemSnap) {
   const obj = kind === ItemKind.Crystal ? makeCrystal(zc) : kind === ItemKind.Diamond ? makeDiamondCoin() : kind === ItemKind.Bag ? makeBag() : makeChest();
   obj.position.set(x, y, z);
   if (kind === ItemKind.Chest) obj.rotation.y = Math.random() * Math.PI * 2;
+  obj.visible = !ui.state.glow; // 🌗
   engine.scene.add(obj);
   items.set(id, { obj, kind, x, y, z, ph: Math.random() * 6, value });
 }
@@ -944,7 +969,7 @@ const panelOpen = () => uiPanelOpen() || htmlPanelOpen();
 let menuAt = -1e9; // when losing the mouse lock opened the Esc menu
 
 function zap() {
-  if (!inGame || me.life !== LifeState.Alive || me.frozen > 0) return;
+  if (!inGame || ui.state.glow || me.life !== LifeState.Alive || me.frozen > 0) return;
   if (myFlags & F.Hover) { net?.send({ t: 'ability', a: 'hover' }); toast('Hoverboard off — zap ready!'); return; }
   const now = performance.now() / 1000;
   if (now - lastZap < PLAYER.zapCooldown) return;
@@ -955,7 +980,7 @@ function zap() {
   zapsSent++;
 }
 function ability(a: 'freeze' | 'cloak' | 'hover' | 'teleport') {
-  if (!inGame || me.life !== LifeState.Alive) return;
+  if (!inGame || ui.state.glow || me.life !== LifeState.Alive) return;
   const owned = { freeze: 'freezeray', cloak: 'cloak', hover: 'hoverboard', teleport: 'teleport' }[a] as ArtifactId;
   if (!you?.arts[owned]) { toast(`You need ${ARTIFACT_BY_ID[owned].name} — buy it at the Levi Shop.`, 'bad'); return; }
   if (a === 'freeze') { me.zapT = 0.3; me.yaw = me.camYaw; }
@@ -979,7 +1004,10 @@ function toyRing() {
   ringArmed = r.armed;
   if (r.go) net?.send({ t: 'toy', act: p === TOY_PORTAL ? 'go' : 'home' });
 }
+/** ◎ 🌗 I stand at a flip stone of the normal side (it sleeps during the tutorial: one new thing at a time) */
+const stoneHere = () => GLOWSIDE && !ui.state.glow && ui.state.tutorial < 0 && !base.active && !me.driving && !riding && !onNova(me.x) && stoneAt(me.x, me.z) >= 0;
 function interact() { // the prompt in the frame loop checks the same things in the same order: change both together
+  if (ui.state.glow) { if (performance.now() - flippedAt > 1000) net?.send({ t: 'flip', to: 0 }); return; } // 🌗 on the other side E is always "go home" (not in the same second as the flip)
   const toy = toyHere();
   if (toy) { if (toy.kind === 'game') { openToyGame(toy.game); freeMouse(); keys.clear(); } else net?.send({ t: 'toy', act: toy.kind }); return; }
   if (labNearby()) { openLab(); return; }
@@ -988,6 +1016,7 @@ function interact() { // the prompt in the frame loop checks the same things in 
   if (d) { net?.send({ t: 'revive', id: d }); return; }
   const rv = roverNearby();
   if (rv) { net?.send({ t: 'ride', id: rv }); return; }
+  if (stoneHere()) { if (performance.now() - flippedAt > 1000) net?.send({ t: 'flip', to: 1 }); return; }
   const rp = repairable();
   if (rp) { net?.send({ t: 'repair', id: rp.id }); return; }
   const bc = base.beaconNear(me.x, me.z, myName);
@@ -1075,7 +1104,7 @@ function guideTick(dt: number) {
   // smart hints
   if (ui.state.hint && performance.now() - hintShownAt > 12_000) ui.set({ hint: null });
   hintAcc += dt; if (hintAcc < 2) return; hintAcc = 0;
-  if (!hintsOn() || !you || ui.state.hint || ui.state.intro >= 0 || ui.state.tutorial >= 0 || panelOpen()) return;
+  if (ui.state.glow || !hintsOn() || !you || ui.state.hint || ui.state.intro >= 0 || ui.state.tutorial >= 0 || panelOpen()) return;
   const L = you.learn;
   const mine = [...base.mods.values()].filter(e => e.p.owner === myName);
   const dark = mine.find(e => MODULE_BY_ID[e.p.type].needsPower && !e.p.powered);
@@ -1142,6 +1171,7 @@ let buildLeftAt = -1e9;
 /** The palette at once, not on its next 0.2 s turn: that turn counts frames, so a slow computer would show the old choice for seconds. */
 function showPalette() { if (base.active && you) base.renderPalette($('palette'), you.coins + you.vault, you.learn.nodes, clanOfName(myName)?.roles?.[myName] === 'engineer'); }
 function setBuild(on: boolean, sel = -1) {
+  if (on && ui.state.glow) { toast(GO_HOME); return; }
   if (sel >= 0) base.sel = sel;
   if (base.active && !on) buildLeftAt = performance.now();
   if (on && !base.active) toast('Build Mode: aim with the camera, click to build.');
@@ -1159,6 +1189,7 @@ ui.buildNow = node => {
 function roverNearby(): number | null {
   if (me.driving || riding) return null;
   for (const [id, r] of remotes) {
+    if (net?.side.far.has(id)) continue; // 🌗 on the other side
     if (!(r.snap[10] & F.Rover)) continue;
     if ([...remotes.values()].some(o => o.snap[13] === id)) continue; // seat taken
     const p = r.av.root.position; if (Math.hypot(p.x - me.x, p.z - me.z) < RANGE.ride) return id;
@@ -1167,13 +1198,15 @@ function roverNearby(): number | null {
 }
 function downedNearby(): number | null {
   for (const [id, r] of remotes) {
-    if (r.snap[9] !== LifeState.Downed) continue;
+    if (r.snap[9] !== LifeState.Downed || net?.side.far.has(id)) continue;
     const s = r.ip.last();
     if (s && Math.hypot(s.x - me.x, s.z - me.z) < RANGE.revive) return id;
   }
   return null;
 }
 
+/** 🌗 keys of things that stay on the normal side: building, zapping, gadgets, the rover */
+const HOME_KEYS = new Set(['KeyC', 'KeyF', 'Digit1', 'KeyR', 'KeyG', 'KeyH', 'KeyX', 'KeyB', 'KeyZ']);
 window.addEventListener('keydown', e => {
   if (!inGame) return;
   if (ui.state.intro >= 0) return; // the opening story has its own keys (guide.tsx): no game key works under the comic
@@ -1217,6 +1250,7 @@ window.addEventListener('keydown', e => {
   if (e.code === 'Enter' && ui.state.intro < 0 && TUTORIAL[ui.state.tutorial]?.enter) { e.preventDefault(); if (!e.repeat) nextTutorial(); return; } // the mouse is locked in the game: the tutorial goes on with a key
   if (e.code === 'Enter' && ui.state.intro < 0) { openSay(); return; }
   if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) jumpPressed = true; }
+  if (ui.state.glow && !e.repeat && HOME_KEYS.has(e.code)) { toast(GO_HOME); return; } // 🌗
   if (!e.repeat) {
     if (e.code === 'KeyC') setBuild(!base.active);
     if (base.active) {
@@ -1337,6 +1371,46 @@ const novaBg = document.createElement('canvas'); novaBg.width = novaBg.height = 
   }
   x.putImageData(img, 0, 0);
 }
+// 🌗 the map of the other side: no sea, violet land
+const glowBg = document.createElement('canvas'); glowBg.width = glowBg.height = MAP;
+if (GLOWSIDE) {
+  const x = glowBg.getContext('2d')!; const img = x.createImageData(MAP, MAP);
+  for (let j = 0; j < MAP; j++) for (let i = 0; i < MAP; i++) {
+    const c = glowMapColor(heightAt(-WORLD_HALF + (i / MAP) * WORLD_HALF * 2, -WORLD_HALF + (j / MAP) * WORLD_HALF * 2)), o = (j * MAP + i) * 4;
+    img.data[o] = c[0]; img.data[o + 1] = c[1]; img.data[o + 2] = c[2]; img.data[o + 3] = 255;
+  }
+  x.putImageData(img, 0, 0);
+}
+function mapStones() { // ◎ the flip stones
+  if (GLOWSIDE) for (const st of FLIP_STONES) {
+    const [x, y] = toMap(st.x, st.z);
+    mm.fillStyle = '#4ff0dc'; mm.strokeStyle = '#141a30'; mm.lineWidth = 1.5; mm.beginPath(); mm.arc(x, y, 4, 0, 7); mm.fill(); mm.stroke();
+  }
+}
+function mapPeople() {
+  for (const [id, r] of remotes) {
+    if (r.snap[10] & F.Invisible) continue;
+    const [x, y] = toMap(r.av.root.position.x, r.av.root.position.z);
+    mm.globalAlpha = net?.side.far.has(id) ? 0.5 : 1; // 🌗 a friend on the other side
+    mm.fillStyle = hex(r.snap[2]); mm.strokeStyle = r.snap[10] & F.Battle ? '#ff4f6a' : '#fff'; mm.lineWidth = 1.5;
+    mm.beginPath(); mm.arc(x, y, 4, 0, 7); mm.fill(); mm.stroke();
+  }
+  mm.globalAlpha = 1;
+}
+function mapMe() {
+  const [px, py] = toMap(me.x, me.z);
+  mm.translate(px, py); mm.rotate(Math.PI - me.camYaw);
+  mm.fillStyle = '#fff'; mm.beginPath(); mm.moveTo(0, -7); mm.lineTo(5, 5); mm.lineTo(0, 2); mm.lineTo(-5, 5); mm.closePath(); mm.fill();
+  mm.restore();
+}
+/** 🌗 The map of the other side: land, the plaza (home), the stones, people. Nothing of the normal side. */
+function drawGlowMap() {
+  mm.drawImage(glowBg, 0, 0);
+  const [cx, cz] = toMap(0, 0);
+  mm.strokeStyle = '#ffd98a'; mm.lineWidth = 2; mm.beginPath(); mm.arc(cx, cz, 7, 0, 7); mm.stroke();
+  mapStones(); mapPeople(); mapMe();
+  $('h-clock').textContent = `🌗 ${GLOW_NAME} · ${remotes.size + 1} online`;
+}
 const mm = $<HTMLCanvasElement>('minimap').getContext('2d')!;
 /** World → minimap pixels, for the planet I am on. */
 const toMap = (x: number, z: number) => onNova(me.x)
@@ -1346,7 +1420,7 @@ const toMap = (x: number, z: number) => onNova(me.x)
 let bcardHtml = '';
 function renderBuildingCard() {
   const el = $('bcard');
-  const sel = !base.active && !panelOpen() && me.life === LifeState.Alive && ui.state.intro < 0 && !onToy(me.x, me.z) ? base.selectNear(me.x, me.z, me.camYaw) : null;
+  const sel = !ui.state.glow && !base.active && !panelOpen() && me.life === LifeState.Alive && ui.state.intro < 0 && !onToy(me.x, me.z) ? base.selectNear(me.x, me.z, me.camYaw) : null;
   if (!sel) { if (bcardHtml) { el.classList.add('hidden'); bcardHtml = ''; } return; }
   const mineTeam = base.teamOf(sel.p.owner) === base.teamOf(myName);
   const p = { ...sel.p, tunedUntil: sel.tuned ? Date.now() + 1e9 : 0 };
@@ -1362,6 +1436,7 @@ function renderBuildingCard() {
 }
 /** 🎯 What should I do right now? (danger first, then the story mission) */
 function pickTarget() {
+  if (ui.state.glow) return null; // 🌗 the missions are at home
   const now = performance.now(), ev = you?.mission.ev;
   const planet = onToy(me.x, me.z) ? 2 : onNova(me.x) ? 1 : 0;
   const alarm = alarms.filter(a => a.until > now).at(-1) ?? null;
@@ -1389,6 +1464,7 @@ function pickTarget() {
 function drawMinimap() {
   mm.save(); mm.clearRect(0, 0, MAP, MAP);
   mm.beginPath(); mm.arc(MAP / 2, MAP / 2, MAP / 2, 0, Math.PI * 2); mm.clip();
+  if (ui.state.glow) return drawGlowMap();
   const nova = onNova(me.x);
   mm.drawImage(nova ? novaBg : mapBg, 0, 0);
   if (!nova) mm.drawImage(land.mapLayer(MAP), 0, 0);
@@ -1447,12 +1523,8 @@ function drawMinimap() {
     const [x, y] = toMap(n.av.root.position.x, n.av.root.position.z);
     mm.fillStyle = hex(CREWS[n.snap[1]].color); mm.beginPath(); mm.arc(x, y, 2.6, 0, 7); mm.fill();
   }
-  for (const r of remotes.values()) {
-    if (r.snap[10] & F.Invisible) continue;
-    const [x, y] = toMap(r.av.root.position.x, r.av.root.position.z);
-    mm.fillStyle = hex(r.snap[2]); mm.strokeStyle = r.snap[10] & F.Battle ? '#ff4f6a' : '#fff'; mm.lineWidth = 1.5;
-    mm.beginPath(); mm.arc(x, y, 4, 0, 7); mm.fill(); mm.stroke();
-  }
+  mapPeople();
+  if (!nova) mapStones();
   if (!nova) world.shore?.drawMap(mm, toMap, you?.shore); // 🐚 the island sparkles until the first visit
   const ot = objective.target;
   if (ot && !objective.off) { // 🎯 the objective, clamped to the map edge
@@ -1462,10 +1534,7 @@ function drawMinimap() {
     mm.fillStyle = c; mm.strokeStyle = '#000'; mm.lineWidth = 1.5;
     mm.beginPath(); mm.moveTo(x, y - s); mm.lineTo(x + s, y); mm.lineTo(x, y + s); mm.lineTo(x - s, y); mm.closePath(); mm.fill(); mm.stroke();
   }
-  const [px, py] = toMap(me.x, me.z);
-  mm.translate(px, py); mm.rotate(Math.PI - me.camYaw);
-  mm.fillStyle = '#fff'; mm.beginPath(); mm.moveTo(0, -7); mm.lineTo(5, 5); mm.lineTo(0, 2); mm.lineTo(-5, 5); mm.closePath(); mm.fill();
-  mm.restore();
+  mapMe();
   const h = Math.floor((6 + env.current * 24) % 24);
   const w = env.weather === Weather.Storm ? '⛈' : env.weather === Weather.Rain ? '🌧' : env.dayFactor > 0.3 ? '☀️' : '🌙';
   $('h-clock').textContent = `${w} ${String(h).padStart(2, '0')}:00 · ${remotes.size + 1} online`;
@@ -1508,6 +1577,11 @@ function frame(ts?: number) {
   const t = timer.getElapsed();
   if (ui.state.labPage && inGame) { fx.update(dt); requestAnimationFrame(frame); return; } // 🚪 a lab page covers the whole game: give it the whole computer (effects still fade, or they would pile up)
   world.update(t, dt);
+  if (glowView) {
+    glowView.lighter = ui.state.glowLight;
+    glowView.update(t, dt, engine.camera, world.water, env.dayFactor);
+    world.lava.visible = glowView.wave.k < 0.5;
+  }
 
   if (inGame) {
     me.hover = !!(myFlags & F.Hover);
@@ -1535,20 +1609,20 @@ function frame(ts?: number) {
     myAvatar.setRover(me.driving);
     if (me.driving && Math.abs(me.carSpeed) > 6 && me.onGround && Math.random() < 0.5) fx.dust(me.x - Math.sin(me.yaw) * 1.4, me.y, me.z - Math.cos(me.yaw) * 1.4, 1);
     const bio = biomeAt(me.x, me.z);
-    fx.ambient(me.x, me.y, me.z, 1 - env.dayFactor, dt, bio);
-    if (bio !== lastBiome && heightAt(me.x, me.z) > 0.1) {
+    fx.ambient(me.x, me.y, me.z, ui.state.glow ? 1 : 1 - env.dayFactor, dt, ui.state.glow ? 0 : bio);
+    if (bio !== lastBiome && !ui.state.glow && heightAt(me.x, me.z) > 0.1) {
       if (lastBiome >= 0) {
         if (bio === 3 || bio === 4) { toast(`${bio === 3 ? '🌋' : '❄️'} DANGER ZONE: ${BIOME_NAMES[bio]} — monsters hunt in PACKS! Coins ×3, a whole pack = a bag of coins. Bring friends!`, 'bad'); sfx.alarm(); }
         else toast(`📍 ${BIOME_NAMES[bio]}`);
       }
       lastBiome = bio;
     }
-    if (Math.hypot(me.x - VOLCANO.x, me.z - VOLCANO.z) < 260 && Math.random() < 0.6) fx.parts.emit(VOLCANO.x + (Math.random() - 0.5) * 8, LAVA_Y + 2 + Math.random() * 4, VOLCANO.z + (Math.random() - 0.5) * 8, (Math.random() - 0.5) * 1.5, 4 + Math.random() * 3, (Math.random() - 0.5) * 1.5, new THREE.Color(Math.random() < 0.3 ? 0xff5a10 : 0x222222).multiplyScalar(Math.random() < 0.3 ? 1 : 0.35), 5, 3.5, -0.3, 0.2);
+    if (!ui.state.glow && Math.hypot(me.x - VOLCANO.x, me.z - VOLCANO.z) < 260 && Math.random() < 0.6) fx.parts.emit(VOLCANO.x + (Math.random() - 0.5) * 8, LAVA_Y + 2 + Math.random() * 4, VOLCANO.z + (Math.random() - 0.5) * 8, (Math.random() - 0.5) * 1.5, 4 + Math.random() * 3, (Math.random() - 0.5) * 1.5, new THREE.Color(Math.random() < 0.3 ? 0xff5a10 : 0x222222).multiplyScalar(Math.random() < 0.3 ? 1 : 0.35), 5, 3.5, -0.3, 0.2);
     myAvatar.setGhost(cloakEnds > performance.now());
     myHold = Math.max(0, myHold - dt);
     myAvatar.animate(me.anim, t, myHold > 0 ? 0 : dt, hs, me.zapT, me.emoteT, me.turn);
     flyPets.track(myId, me.x, me.y, me.z, me.yaw, Math.hypot(me.vx, me.vy, me.vz));
-    world.shore?.update(t, dt, me, you?.shore, shoreSend); // 🐚 the shore animals look at MY hero only
+    if (!ui.state.glow) world.shore?.update(t, dt, me, you?.shore, shoreSend); // 🐚 the shore animals look at MY hero only
     (($('h-fuel').firstElementChild) as HTMLElement).style.width = `${me.fuel * 100}%`;
 
     inputAcc += dt;
@@ -1570,7 +1644,7 @@ function frame(ts?: number) {
       target.x - Math.sin(me.camYaw) * cp * camD,
       target.y + Math.sin(me.camPitch) * camD,
       target.z - Math.cos(me.camYaw) * cp * camD);
-    want.y = Math.max(want.y, heightAt(want.x, want.z) + 0.6, 0.5);
+    want.y = Math.max(want.y, heightAt(want.x, want.z) + 0.6, ui.state.glow ? -99 : 0.5); // 🌗 the seabed is ground there
     camPos.lerp(want, 1 - Math.exp(-dt * 16));
     engine.camera.position.copy(camPos);
     const liftWant = introEase ? INTRO_CAM.lift * Math.max(0, Math.min(1, (me.camDist - CAM_DEFAULT.dist) / (INTRO_CAM.dist - CAM_DEFAULT.dist))) : 0; // 5A: aim a little up while the intro view is on
@@ -1588,18 +1662,21 @@ function frame(ts?: number) {
     else if (tutorialPending) { tutorialPending = false; startTutorial(); }
     guideTick(dt);
 
-    const nearShop = Math.hypot(me.x - SHOP_POS.x, me.z - SHOP_POS.z) < RANGE.shop;
-    if (me.life === LifeState.Alive && !riding && !panelOpen() && !base.active && !ui.state.toyMenu) toyRing();
+    if (stoneHere() !== ui.state.atStone) ui.set({ atStone: stoneHere() });
+    const nearShop = !ui.state.glow && Math.hypot(me.x - SHOP_POS.x, me.z - SHOP_POS.z) < RANGE.shop;
+    if (me.life === LifeState.Alive && !riding && !panelOpen() && !base.active && !ui.state.toyMenu && !ui.state.glow) toyRing();
     const dn = downedNearby();
     const prompt = $('prompt');
-    { const st = stepEPrompt(ePrompt, !panelOpen() && !nearShop && !toyHere() && labNearby(), dt); prompt.classList.toggle('hard', st === 'hard'); }
+    { const st = stepEPrompt(ePrompt, !panelOpen() && !ui.state.glow && !nearShop && !toyHere() && labNearby(), dt); prompt.classList.toggle('hard', st === 'hard'); }
     // the same order as interact(): the prompt must name what E really does here
-    if (!panelOpen() && lockedPick()) { prompt.textContent = `E — 🔬 LEARN HOW TO BUILD: ${base.selected.name.toUpperCase()}`; prompt.classList.remove('hidden'); }
+    if (ui.state.glow) prompt.classList.add('hidden'); // 🌗 the big "Go home" button names the key
+    else if (!panelOpen() && lockedPick()) { prompt.textContent = `E — 🔬 LEARN HOW TO BUILD: ${base.selected.name.toUpperCase()}`; prompt.classList.remove('hidden'); }
     else if (!panelOpen() && toyHere()) { const t = toyHere()!; prompt.textContent = t.kind === 'go' ? 'E — 🧸 GO TO TOY MOON (a playground for little astronauts)' : t.kind === 'home' ? 'E — 🏠 BACK TO THE PLAZA' : (() => { const g = TOY_GAMES.find(x => t.kind === 'game' && x.id === t.game)!; return `E — PLAY ${g.icon} ${g.name.toUpperCase()}`; })(); prompt.classList.remove('hidden'); }
     else if (nearShop && !panelOpen()) { prompt.textContent = 'E — LEVI SHOP & VAULT'; prompt.classList.remove('hidden'); }
     else if (!panelOpen() && labNearby()) { showLabPrompt(prompt); }
     else if (dn) { prompt.textContent = `E — REVIVE ${remotes.get(dn)!.snap[1].toUpperCase()}`; prompt.classList.remove('hidden'); }
     else if (!panelOpen() && roverNearby()) { prompt.textContent = `E — JUMP INTO ${remotes.get(roverNearby()!)!.snap[1].toUpperCase()}'S ROVER`; prompt.classList.remove('hidden'); }
+    else if (!panelOpen() && stoneHere()) prompt.classList.add('hidden'); // ◎ the stone's own button names the key (ui/glowside.tsx)
     else if (!panelOpen() && repairable()) { const rp = repairable()!; const eng = clanOfName(myName)?.roles?.[myName] === 'engineer'; prompt.textContent = `E — REPAIR ${MODULE_BY_ID[rp.p.type].name.toUpperCase()} (${eng ? Math.ceil(repairCost(rp.p) / 2) : repairCost(rp.p)} LEVI${eng ? ' 🔧' : ''})`; prompt.classList.remove('hidden'); }
     else if (!panelOpen() && base.beaconNear(me.x, me.z, myName)) { prompt.textContent = `E — MOVE ${base.beaconNear(me.x, me.z, myName)!.store} COINS FROM THE BEACON TO YOUR VAULT`; prompt.classList.remove('hidden'); }
     else if (!panelOpen() && you?.training) { prompt.textContent = `🏃 TRAINING… ${you.training} s — stay next to the Gym`; prompt.classList.remove('hidden'); }
@@ -1647,7 +1724,7 @@ function frame(ts?: number) {
         const p = b.view.root.position;
         if (Math.hypot(p.x - me.x, p.z - me.z) < (b.snap[10] === 1 ? 18 : 9)) danger = true;
       }
-      music.setMood(danger ? 'fight' : env.dayFactor < 0.3 ? 'night' : 'day');
+      music.setMood(ui.state.glow ? 'glow' : danger ? 'fight' : env.dayFactor < 0.3 ? 'night' : 'day');
     }
   } else {
     // title screen: YOUR hero stands on the plaza next to the form, so every colour and hero is seen at once
@@ -1667,10 +1744,12 @@ function frame(ts?: number) {
 
   // remote players
   const rt = performance.now() - 110;
-  for (const r of remotes.values()) {
+  for (const [id, r] of remotes) {
     const s = r.ip.sample(rt); if (!s) continue;
     const flags = r.snap[10];
-    r.av.root.visible = !(flags & F.Invisible);
+    const far = !!net?.side.far.has(id); // 🌗 on the other side: a shape of light instead of the astronaut
+    r.av.root.visible = !(flags & F.Invisible) && !far;
+    if (far && !(flags & F.Invisible)) glowView?.show(id, r.snap[1], r.snap[2], s.x, s.y, s.z, s.yaw); else glowView?.hide(id);
     const sp = Math.hypot(s.x - r.lastPos.x, s.z - r.lastPos.z) / Math.max(dt, 0.001);
     r.lastPos.set(s.x, s.y, s.z);
     r.av.root.position.set(s.x, s.y, s.z); r.av.root.rotation.y = s.yaw;
@@ -1680,16 +1759,16 @@ function frame(ts?: number) {
     r.av.setGold(r.snap[11]);
     r.av.setGear(!!(flags & F.Hover), !!(flags & F.Pet), !!(flags & F.Frozen));
     r.av.setRover(!!(flags & F.Rover));
-    if ((flags & F.Rover) && sp > 6 && Math.random() < 0.4) fx.dust(s.x - Math.sin(s.yaw) * 1.4, s.y, s.z - Math.cos(s.yaw) * 1.4, 1);
+    if ((flags & F.Rover) && !far && sp > 6 && Math.random() < 0.4) fx.dust(s.x - Math.sin(s.yaw) * 1.4, s.y, s.z - Math.cos(s.yaw) * 1.4, 1);
     r.av.setLod(Math.hypot(s.x - me.x, s.z - me.z) > 28);
     r.av.animate(r.snap[7], t, dt, sp, r.zapT, r.emoteT, 0);
-    flyPets.track(r.snap[0], s.x, s.y, s.z, s.yaw, sp, !!(flags & F.Invisible)); // a cloaked player's pet hides with them
-    if ((flags & F.Hover) && Math.random() < 0.4) fx.trail(s.x, s.y + 0.05, s.z, 0x38e0ff, 0.3);
+    flyPets.track(r.snap[0], s.x, s.y, s.z, s.yaw, sp, far || !!(flags & F.Invisible)); // a cloaked player's pet hides with them
+    if ((flags & F.Hover) && !far && Math.random() < 0.4) fx.trail(s.x, s.y + 0.05, s.z, 0x38e0ff, 0.3);
   }
   // rival crew astronauts
   for (const n of npcs.values()) {
     const s = n.ip.sample(rt); if (!s) continue;
-    n.av.root.visible = n.snap[10] === 1 || n.juice.isDying;
+    n.av.root.visible = !ui.state.glow && (n.snap[10] === 1 || n.juice.isDying);
     if (!n.av.root.visible) continue;
     const sp = Math.hypot(s.x - n.lastPos.x, s.z - n.lastPos.z) / Math.max(dt, 0.001);
     n.lastPos.set(s.x, s.y, s.z);
@@ -1727,7 +1806,7 @@ function frame(ts?: number) {
   if (boss) { ($('bossbar').querySelector('.fill') as HTMLElement).style.width = `${(boss.snap[6] / boss.snap[7]) * 100}%`; ($('bossbar').querySelector('.hp') as HTMLElement).textContent = `${boss.snap[6]} / ${boss.snap[7]}`; }
   // items
   coins.update(t);
-  for (const it of items.values()) {
+  if (!ui.state.glow) for (const it of items.values()) {
     if (!it.obj) continue;
     if (it.kind === ItemKind.Crystal || it.kind === ItemKind.Diamond) {
       it.obj.rotation.y = t * 1.5 + it.ph; it.obj.position.y = it.y + 0.3 + Math.sin(t * 1.6 + it.ph) * 0.2;
@@ -1759,4 +1838,4 @@ function frame(ts?: number) {
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
-if (TEST_MODE) { (window as any).__leo = { THREE, me, engine, env, items, bots, remotes, npcs, fx, world, base, land, models, myAvatar, Avatar, objective, gameEvent, ePrompt, flyPets }; (window as any).__ui = ui; (window as any).__interior = () => interior; }
+if (TEST_MODE) { (window as any).__leo = { THREE, me, engine, env, items, bots, remotes, npcs, fx, world, base, land, models, myAvatar, Avatar, objective, gameEvent, ePrompt, flyPets, glowView }; (window as any).__ui = ui; (window as any).__interior = () => interior; }

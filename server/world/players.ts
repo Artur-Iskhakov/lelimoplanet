@@ -9,6 +9,7 @@ import type { World } from '../room';
 import { DT, r2, inSafe, inZone, type Item, type Player } from './common';
 import { NEW_LANDS, POOL_COUNT, POOL_RIM, SHORE_ANIMALS, SHORE_CHEST_COINS, SHORE_GIFT, SHORE_REACH, TIDE_BIOME, emptyShore, onTide, poolAt, shoreSpot, type ShoreKind } from '../../shared/shore';
 import { shoreAllowed } from '../guard';
+import { GLOW_BIOME, inGlow } from '../../shared/glowside';
 
 function tickPlayers(this: World) {
   const t = this.time;
@@ -80,6 +81,7 @@ function tickPlayers(this: World) {
       this.send(p, { t: 'kb', vx: (VOLCANO.x - p.x) * -1.5, vy: 14, vz: (VOLCANO.z - p.z) * -1.5 });
     }
     // exploration
+    if (inGlow(p.x)) continue; // 🌗 the other side has the same hills, but it is not one of the areas of the missions
     if (t >= p.biomeCheck) {
       if (Math.hypot(p.x - VOLCANO.x, p.z - VOLCANO.z) < 19 && p.y > heightAt(VOLCANO.x + 13, VOLCANO.z) - 4) { if (wants(currentMission(p.profile.mission), p.profile.mission, 'volcano_rim')) { this.event(p, 'volcano_rim'); this.sendYou(p); } }
       p.biomeCheck = t + 1;
@@ -147,7 +149,7 @@ function sendSnapshots(this: World) {
     p.ws.send(`${head}${ns.map(e => e.json).join(',')}],"b":[${near.join(',')}]${keep.length ? `,"k":[${keep.join(',')}]` : ''}}`);
   }
   if (Math.round(t * TICK_HZ) % (TICK_HZ * 2) === 0) {
-    this.broadcast({ t: 'board', rows: [...this.players.values()].map(p => [p.profile.name, p.profile.coins + p.profile.vault, p.color, p.battle, this.clanOf(p.profile.name)?.id ?? 0, onTide(p.x, p.z) ? TIDE_BIOME : inSafe(p.x, p.z) ? -1 : biomeAt(p.x, p.z)] as BoardRow) });
+    this.broadcast({ t: 'board', rows: [...this.players.values()].map(p => [p.profile.name, p.profile.coins + p.profile.vault, p.color, p.battle, this.clanOf(p.profile.name)?.id ?? 0, inGlow(p.x) ? GLOW_BIOME : onTide(p.x, p.z) ? TIDE_BIOME : inSafe(p.x, p.z) ? -1 : biomeAt(p.x, p.z)] as BoardRow) });
     for (const p of this.players.values()) if (this.team || p.cdCloak > t || p.cdFreeze > t || p.cdTeleport > t) this.sendYou(p);
   }
 }

@@ -144,10 +144,12 @@ export type ClientMsg =
   | { t: 'flypet'; act: import('./flypet').FlyAct; stage?: import('./flypet').FlyStage; ts?: number; band?: number; tint?: number; shell?: number }
   /** 🐚 Tide Shore: "I found this" (i = pool 0–7, shell 0–11, animal 0–3 for `seen`, 0 for arch and chest). The server checks the distance. No answer: the new state comes in `you.shore`. */
   | { t: 'shore'; kind: import('./shore').ShoreKind; i: number }
+  /** 🌗 to the other side (1, only at a flip stone) or home (0, from anywhere, never refused). The answer is a `tp`: its x says the side. */
+  | { t: 'flip'; to: number }
   | { t: 'clan'; act: 'create' | 'invite' | 'join' | 'decline' | 'leave' | 'kick' | 'lead' | 'rel' | 'answer' | 'merge' | 'role'; name?: string; tag?: string; color?: number; clan?: number; rel?: Rel; yes?: boolean; role?: string };
 
 export type ServerMsg =
-  | { t: 'welcome'; id: number; session: string; you: YouState; items: ItemSnap[]; spawn: [number, number, number]; phase: number; weather: Weather; mods: ModSnap[]; ready: ReadyView; /** 🌗 the server runs with NEW_LANDS on (missing = off); a client built with the other value has a different terrain */ newLands?: boolean }
+  | { t: 'welcome'; id: number; session: string; you: YouState; items: ItemSnap[]; spawn: [number, number, number]; phase: number; weather: Weather; mods: ModSnap[]; ready: ReadyView; /** 🌗 the server runs with NEW_LANDS on (missing = off); a client built with the other value has a different terrain */ newLands?: boolean; /** 🌗 the server runs with the flip on (missing = off) */ glowside?: boolean }
   | { t: 'mods'; add?: ModSnap[]; rem?: number[] }
   | { t: 'ready'; r: ReadyView }
   | { t: 'super'; id: number; x: number; y: number; z: number }

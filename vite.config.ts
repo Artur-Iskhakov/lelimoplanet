@@ -6,7 +6,11 @@ export default defineConfig({
   // 🌗 the NEW_LANDS switch (shared/shore.ts): `LEO_NEW_LANDS=1 npm run build` makes a client with the new lands; the server needs the same variable.
   // Defined ONLY when the variable is set: without it the client falls back to NEW_LANDS_DEFAULT, the same as the server does
   // (an always-defined `false` would disagree with a server whose default became `true`, and no join would ever work).
-  define: process.env.LEO_NEW_LANDS ? { __LEO_NEW_LANDS__: JSON.stringify(process.env.LEO_NEW_LANDS === '1') } : {},
+  // LEO_GLOWSIDE (shared/glowside.ts, the flip) works the same way.
+  define: {
+    ...(process.env.LEO_NEW_LANDS ? { __LEO_NEW_LANDS__: JSON.stringify(process.env.LEO_NEW_LANDS === '1') } : {}),
+    ...(process.env.LEO_GLOWSIDE ? { __LEO_GLOWSIDE__: JSON.stringify(process.env.LEO_GLOWSIDE === '1') } : {}),
+  },
   oxc: { jsx: { runtime: 'automatic', importSource: 'preact' } },
   build: {
     outDir: '../dist/client', emptyOutDir: true, chunkSizeWarningLimit: 2000,

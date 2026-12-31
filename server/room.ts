@@ -25,10 +25,12 @@ import { toyMethods } from './world/toymoon';
 import { callsMethods } from './world/calls';
 import { progressMethods } from './world/progress';
 import { pingsMethods } from './world/pings';
+import { glowsideMethods } from './world/glowside';
 import { arcadeMethods } from './world/arcade';
 import { neuroMethods } from './world/neuro';
 import { flyPetMethods } from './world/flypet';
 import { flyView } from '../shared/flypet';
+import { GLOWSIDE } from '../shared/glowside';
 import { NEW_LANDS, TIDE_BIOME, emptyShore } from '../shared/shore';
 import { dangerMethods } from './world/danger';
 import { ZONE_COIN_VALUE } from '../shared/danger';
@@ -254,7 +256,7 @@ export class World {
     this.players.set(p.id, p);
     if (this.nextMeteorAt === Infinity) this.nextMeteorAt = this.time + Number(process.env.LEO_FIRST_METEOR ?? 75); // first meteor ~1 min after someone arrives
     this.send(p, { t: 'welcome', id: p.id, session, you: this.you(p), spawn: [s.x, s.y, s.z], phase: this.phase, weather: this.weather,
-      mods: this.save.data.modules.map(m => this.modSnap(m)), ready: this.readyFor(p), newLands: NEW_LANDS || undefined,
+      mods: this.save.data.modules.map(m => this.modSnap(m)), ready: this.readyFor(p), newLands: NEW_LANDS || undefined, glowside: GLOWSIDE || undefined,
       items: [...this.items.values()].map(it => [it.id, it.kind, r2(it.x), r2(it.y), r2(it.z), it.value] as ItemSnap) });
     const m = currentMission(p.profile.mission);
     this.send(p, { t: 'radio', title: m.title, text: m.radio, goal: m.goal });
@@ -345,4 +347,4 @@ export class World {
 }
 
 // attach the methods that live in server/world/*.ts
-Object.assign(World.prototype, clansMethods, raidsMethods, teamplayMethods, learningMethods, itemsMethods, missionsMethods, movementMethods, combatMethods, economyMethods, botsMethods, buildingMethods, rocketsMethods, siegeMethods, planetsMethods, toyMethods, callsMethods, progressMethods, pingsMethods, arcadeMethods, neuroMethods, flyPetMethods, dangerMethods, crewsMethods, eventsMethods, playersMethods);
+Object.assign(World.prototype, clansMethods, raidsMethods, teamplayMethods, learningMethods, itemsMethods, missionsMethods, movementMethods, combatMethods, economyMethods, botsMethods, buildingMethods, rocketsMethods, siegeMethods, planetsMethods, toyMethods, callsMethods, progressMethods, pingsMethods, arcadeMethods, neuroMethods, flyPetMethods, dangerMethods, crewsMethods, eventsMethods, playersMethods, glowsideMethods);

@@ -64,11 +64,12 @@ jobs:
   new-lands:
     # 🌗 the NEW_LANDS switch ON (shared/shore.ts): one build with LEO_NEW_LANDS=1, then the Tide Shore tests that need it.
     # The jobs above run with the switch off (the value on `main`), where tests/e2e/shore.spec.ts skips itself.
-    name: new lands on (Tide Shore)
+    name: new lands on (Tide Shore, the flip)
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
       LEO_NEW_LANDS: '1'
+      LEO_GLOWSIDE: '1' # 🌗 the flip (shared/glowside.ts), the same way
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -79,9 +80,13 @@ jobs:
       - run: npm run build
       - name: Tide Shore unit, server and client tests
         run: npx vitest run tests/shared/shore.test.ts tests/server/shore.test.ts tests/client/shore.test.ts
+      - name: Flip unit, server, client and fuzz tests
+        run: npx vitest run tests/shared/glowside.test.ts tests/server/glowside.test.ts tests/client/glowside.test.ts tests/server/fuzz.test.ts
       - run: npx playwright install --with-deps chromium
       - name: Tide Shore in a browser, switch on
         run: npx playwright test tests/e2e/shore.spec.ts
+      - name: The flip in a browser, switch on
+        run: npx playwright test tests/e2e/glowside.spec.ts
       - name: Keep the traces and screenshots of failed tests
         if: failure()
         uses: actions/upload-artifact@v4

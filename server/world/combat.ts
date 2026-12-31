@@ -3,6 +3,7 @@ import { PLAYER, RANGE, } from '../../shared/config';
 import { heightAt, } from '../../shared/terrain';
 import { NOVA, onNova } from '../../shared/planets';
 import { onToy } from '../../shared/toymoon';
+import { inGlow } from '../../shared/glowside';
 import { onTide } from '../../shared/shore';
 import { CREWS, isHostile } from '../../shared/crews';
 import { BotKind, ItemKind, LifeState, } from '../../shared/protocol';
@@ -218,7 +219,7 @@ function onSuper(this: World, p: Player) {
 function hurt(this: World, p: Player, dmg: number, kx: number, kz: number, by?: Player) {
   if (p.life !== LifeState.Alive || p.invulnUntil > this.time || p.studying) return; // studying at the Lab = shielded
   if (inSafe(p.x, p.z) && !by) return;
-  if (onToy(p.x, p.z) || onTide(p.x, p.z)) return; // 🧸🐚 nobody gets hurt on Toy Moon and on Tide Shore
+  if (onToy(p.x, p.z) || onTide(p.x, p.z) || inGlow(p.x)) return; // 🧸🐚🌗 nobody gets hurt on Toy Moon, on Tide Shore and on the other side
   p.hearts -= dmg;
   p.invulnUntil = this.time + PLAYER.invulnAfterHit;
   p.lastHitAt = this.time; p.cloakUntil = 0;

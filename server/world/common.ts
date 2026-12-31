@@ -7,11 +7,12 @@ import { BotKind, type ItemKind, LifeState, } from '../../shared/protocol';
 import type { Profile, } from '../store';
 import { onToy } from '../../shared/toymoon';
 import { onTide } from '../../shared/shore';
+import { inGlow } from '../../shared/glowside';
 
 export const DT = 1 / TICK_HZ;
 export const rand = (a: number, b: number) => a + Math.random() * (b - a);
 export const r2 = (v: number) => Math.round(v * 100) / 100;
-export const inSafe = (x: number, z: number) => Math.hypot(x, z) < SAFE_RADIUS || onToy(x, z) || onTide(x, z); // the plaza, 🧸 Toy Moon and 🐚 Tide Shore
+export const inSafe = (x: number, z: number) => Math.hypot(x, z) < SAFE_RADIUS || onToy(x, z) || onTide(x, z) || inGlow(x); // the plaza, 🧸 Toy Moon, 🐚 Tide Shore and 🌗 the other side
 
 export interface Player {
   id: number; ws: WebSocket; profile: Profile; color: number; st: Stats;
@@ -33,6 +34,8 @@ export interface Player {
   flyGuard?: import('../../shared/flypet').FlyGuard;
   /** 🐚 Tide Shore: `shore` message limiter (this session); already counted as "entered the island" this session */
   shoreGuard?: import('../guard').ShoreGuard; shoreIn?: boolean;
+  /** 🌗 when this player last came home from the other side (game time) */
+  flipHomeAt?: number;
   /** 📍 last team ping (game time) */
   lastPingAt?: number;
   /** ⚡ a Molly Arcade race in progress */

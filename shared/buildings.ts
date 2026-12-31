@@ -4,6 +4,7 @@ import { VOLCANO } from './config';
 import { NOVA, inBounds, onNova } from './planets';
 import { onToy } from './toymoon';
 import { onTide } from './shore';
+import { FLIP_CLEAR, stoneAt } from './glowside';
 import { rocketLevel, type RocketLevel } from './levels';
 import { DEPOSITS, DEPOSIT_RADIUS, MINE_REACH, depositAt } from './resources';
 
@@ -134,6 +135,7 @@ export function placementError(type: ModuleId, x: number, z: number, existing: I
   if (!def) return 'Unknown module.';
   if (onToy(x, z)) return 'Toy Moon is a playground — no building here.';
   if (onTide(x, z)) return 'Tide Shore is a quiet place — no building here.';
+  if (stoneAt(x, z, FLIP_CLEAR + def.radius) >= 0) return 'Too close to a flip stone.';
   if (onNova(x)) {
     if (type === 'pad') return 'Libi Planet has a spaceport — Landing Pads are built on Leo Planet.';
     if (Math.hypot(x - NOVA.x, z - NOVA.z) < NOVA.portR + 10) return 'Too close to the spaceport.';

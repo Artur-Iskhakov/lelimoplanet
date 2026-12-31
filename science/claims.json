@@ -2099,5 +2099,34 @@
       "client/src/whySo.tsx#why-land-asleep"
     ],
     "needs_human_review": true
+  },
+  {
+    "id": "glowside-flip",
+    "claim": "Made up: nobody can flip a planet. In the game you touch a flip stone and stand on the other side, called Glowside: the same hills, a violet sky, glowing lines on the ground and no sea.",
+    "label": "FICTION",
+    "source_url": "https://github.com/acimp/lelimoplanet/blob/main/docs/specs/glowside.md",
+    "source_title": "Invented for the game (docs/specs/glowside.md, slice 2a)",
+    "checked_at": "2026-12-31",
+    "simplification": "Nothing in this slice is presented as real science: no real light, tide, dimension or parallel world is explained. The page says 'Made up' the whole time a player is there.",
+    "fiction_justification": "A second layer of the same map, so that children can walk on the bottom of the sea. No physical cause is claimed, on purpose: a wrong 'scientific' reason would teach something false. Real ideas (seeing ultraviolet, sensing heat, tide pools) come in later slices with their own claims.",
+    "where": [
+      "docs/specs/glowside.md#2a: rules",
+      "client/src/ui/glowside.tsx"
+    ],
+    "needs_human_review": true
+  },
+  {
+    "id": "glowside-stones",
+    "claim": "Flip stones are places on the map where you can flip. After you come home a stone rests for 8 seconds, and it does not answer for 5 seconds after a hit.",
+    "label": "GAME_RULE",
+    "source_url": "https://github.com/acimp/lelimoplanet/blob/main/docs/specs/glowside.md",
+    "source_title": "Game rule (docs/specs/glowside.md, slice 2a)",
+    "checked_at": "2026-12-31",
+    "simplification": "The pauses keep the flip from being an escape button in a fight. Going home never has a pause.",
+    "fiction_justification": null,
+    "where": [
+      "shared/glowside.ts"
+    ],
+    "needs_human_review": true
   }
 ]

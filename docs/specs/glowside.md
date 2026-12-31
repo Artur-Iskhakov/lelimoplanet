@@ -139,3 +139,62 @@ Verification commands (per lane, targeted: npx vitest run tests/...):
 
 Evidence (test ids, screenshot names per acceptance criterion):
 1-4 `tests/shared/shore.test.ts`; 5 `tests/client/shore.test.ts`; 6-11 `tests/server/shore.test.ts` and the fuzz suite; 12-13 `tests/e2e/shore.spec.ts`, `shore-minimap.png`; 14 `shore-arch.png`, `shore-pool.png`; 15 perf-budget report plus Artur's four numbers; 16 `tests/e2e/shore.spec.ts` (a11y) and the ux5-gate report; 17 CI `check` with the switch off; 18 the playtest sheet.
+
+---
+
+# Slice 2: the flip (2a = the flip itself, 2b = things to find)
+
+Written 2026-12-31. Requirements: Ф1-Ф14, Ф20-Ф26 of the requirements document. Slice 2a holds everything risky (server positions, look, performance, always being able to go home). Slice 2b only adds content on top. Both live behind their own switch.
+
+Working name of the layer: **Glowside**, in one constant (`GLOW_NAME` in `shared/glowside.ts`). Lev picks the final name.
+
+## The idea in one paragraph
+The planet has a second side. Touch a flip stone and you stand on the same spot, but the sky is violet, the ground glows, there are no monsters and there is no sea: you can walk down onto the seabed. Press one key and you are home again, from anywhere, at any time. Friends on the other side are glowing shapes with their names. Nobody can hurt you there and nothing there is lost.
+
+## 2a: rules
+- **Switch** `GLOWSIDE` (`LEO_GLOWSIDE=1` at build and at server start), separate from `NEW_LANDS`, `false` on `main`. The server says its value in `welcome.glowside`; a page that disagrees reloads once (same rule as `newLands`).
+- **Where a flipped player is.** The server keeps a flipped player at `x + GLOW_DX` (`GLOW_DX = -1200`), as it does for Libi Planet. So monsters, zaps, coins, buildings and raids of the normal side are 1,200 m away without one new rule in each system. `heightAt`, `biomeAt`, `inBounds`, `clampBounds` fold x back. The page keeps its own position in normal coordinates and translates in one place (`net.ts`).
+- **Entry** (`{ t: 'flip', to: 1 }`): only within 4 m of a flip stone (4 stones: beside the plaza, in the dunes on the way to Tide Shore, east coast, north coast). Refused with one short sentence when the player is knocked out, frozen, riding or driving, studying, in Battle Mode, was hit in the last 5 s, or flipped home less than 8 s ago.
+- **Home** (`{ t: 'flip', to: 0 }`): works from anywhere, has no pause and is never refused. The server puts you on the same spot, or on the nearest safe spot when there is water, a steep slope, a building, a monster within 12 m or another team's building within 16 m. Nobody lands inside a danger zone (Volcano, Ice Island).
+- **On Glowside:** no damage, no zaps, no building, no coins, no missions, no exploring reward, no calls from Molly. Talking, waving, quick phrases, team pings, the shop pages and settings work as before. `GLOW_ALLOWED` lists every client message as allowed or not; the type checker fails when a new message is added without a choice.
+- **No sea:** the seabed is ground. You walk on it. The hoverboard is off; jumping and the jet pack work as before. Trees, rocks, buildings and the plaza stay visible and solid, so the place is recognised.
+- **Reconnect:** you arrive at the plaza on the normal side, as today. Nothing about the flip is saved in 2a.
+- **Look:** the same ground mesh with a second set of colours in the same shader (`GLOW_GROUND` in `client/src/glowside.ts`), one extra sky dome, other fog and light colours. No light is added, removed or hidden. The change is a wave that starts under the player's feet and reaches the horizon in 0.6 s, in one direction, so there is no flash. In Calm it is an even cross-fade of the same length.
+- **Friends on the other side:** a glowing shape with the name, drawn through the ground. A cloaked player is never shown.
+- **Tutorial:** the stones sleep until the tutorial is over (one new thing at a time).
+- **Leaving is obvious:** a 64 px home button is always on screen; E always goes home there.
+- **"Lighter" button:** one tap makes Glowside brighter; the page remembers it.
+
+Science labels: the flip is FICTION and says so ("Made up: nobody can flip a planet"). The 8 s pause and the stones are GAME_RULE. No real-world claim is made in 2a. Nothing may look like a known series: no red lightning, spores, vines, decay, monsters or gates in walls.
+
+## 2a: acceptance criteria
+1. With the switch off: `npm run check` and every golden are unchanged, `welcome` is the same byte for byte, `flip` is rejected.
+2. All 4 stones stand on dry land (height ≥ 0.8), slope below 0.3, at least 2 m from any solid, and can be reached on foot from the plaza (vitest). Nothing can be built within 6 m of a stone.
+3. Entry works within 4 m of a stone and is refused beyond it, and for each of the blockers above (server test, one case each).
+4. Going home is accepted in every state in which a player can be on Glowside, also right after entering (server test).
+5. From 2,000 fixed points on Glowside, including the deep sea, the volcano crater and the inside of a building, going home puts the player on dry ground, slope ≤ 0.9, outside every solid, and in under 5 ms each (vitest).
+6. A flipped player is never hit, targeted, zapped or paid by anything of the normal side, and exploring on Glowside does not count for a mission (server tests).
+7. A player cannot walk from one side to the other, and a stale position after a flip is ignored (server test).
+8. Every client message is in `GLOW_ALLOWED`; blocked ones change nothing on the server (test + fuzz run with the player flipped).
+9. Flip key to picture: ≤ 300 ms after the server's answer; no frame longer than 50 ms on Artur's MacBook Air (measured by Artur before the switch is turned on).
+10. No new shader program is compiled by the first flip (`renderer.info.programs.length` is the same before and after, e2e).
+11. After 50 flips the numbers of geometries, textures and programs do not grow (e2e).
+12. Average picture brightness on Glowside at midnight is at least 18% (e2e, read from the screenshot), and higher with "Lighter".
+13. During the transition brightness moves in one direction only; the reduced motion setting makes it a plain cross-fade; the camera never moves.
+14. Two players on different sides see each other as shapes with names; cloaked players are not shown (e2e + client test).
+15. The home button is ≥ 64 px, "Lighter" is ≥ 44 px, both have a name for screen readers; the a11y e2e passes on Glowside.
+16. The minimap has Glowside colours, shows the plaza and the stones, and hides monsters and coins.
+17. `glow_enter` and `glow_home` are counted once per flip, with no position and no text.
+18. science-gate and safety-gate pass.
+
+## 2b: things to find (next PR)
+19. Six landmarks on the seabed (two within 60 m of a stone), each with one thing to look at and one thing to do; seen from at least 60 m.
+20. Twelve glow finds per player, remembered in the profile, each paid once; deleted with the player.
+21. A Glowside page in the journal: what was found, with REAL / MODEL / FICTION badges and sources for each real claim.
+22. No reward for time spent, no timer, no daily streak.
+23. [SAT] Playtest sheet: does each child find the way home without help; what do they call the place.
+
+Out of scope for slice 2: the peek lens (slice 3), monsters or animals on Glowside, puzzles across the two sides (slice 4), missions.
+
+## 2a: files
+`shared/glowside.ts` (new), `shared/{planets,terrain,schema,protocol,telemetry,buildings,world}.ts`, `server/world/glowside.ts` (new), `server/world/{movement,common,combat,players,learning,calls,pings}.ts`, `server/{room,server}.ts`, `client/src/glowside.ts` (new), `client/src/{net,main,env,worldView,player,music}.ts`, `client/src/ui/glowside.{tsx,css}` (new), `vite.config.ts`, `.github/workflows/ci.yml`, tests `tests/{shared,server,client,e2e}/glowside.*`, `science/claims.json`.
