@@ -1,5 +1,6 @@
 // 🪰 Neuro Lab: Preact panels. main.ts owns the brain, the world and the canvases; this file only renders the
 // controls around them from one small mutable state object (LabState) and calls LabApi for every action.
+import { BACK, embedded, labReady, leaveLab } from '../ui/embed';
 import { CALM_LOCK_HINT, isCalmLocked } from '../calm';
 import { render, type ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
@@ -35,7 +36,6 @@ export interface LabState {
   manual: { pam: number; ppl1: number };
   reinforce: { pam: number; ppl1: number };
   captions: Caption[];
-  autoSpeak: boolean;
   selected: number;
   selRate: number;
   simTime: number;
@@ -76,7 +76,7 @@ export interface LabState {
   /** T-maze test choices so far (U13) and the trained smell they are drawn with */
   choices: Choice[];
   littleOdor: OdorId;
-  /** Molly's spoken count, also the accessible name of the 6 pictures */
+  /** Molly's count, also the accessible name of the 6 pictures */
   littleResult: string;
   /** NOW! pulses harder after 1 missed window (U11) */
   nudge: boolean;
@@ -115,6 +115,8 @@ export interface LabApi {
   setCoach(on: boolean): void;
   setCalm(on: boolean): void;
   setMuted(on: boolean): void;
+  /** say this caption again (English recordings only) */
+  sayAgain(text: string): void;
   setRunning(on: boolean): void;
   setSpeed(x: number): void;
   setLang(l: Lang): void;
@@ -129,8 +131,6 @@ export interface LabApi {
   save(name: string): void | Promise<void>;
   load(id: string): void;
   del(id: string): void;
-  say(text: string): void;
-  setAutoSpeak(on: boolean): void;
   set(p: Partial<LabState>): void;
   /** little path: start one of the three picture cards / go back to the cards */
   littleStart(id: 'jump' | 'eat' | 'teach' | 'drive'): void;
@@ -158,9 +158,9 @@ function Why({ k }: { k: Key }) {
   const c = KEY_CLAIMS[k];
   return c === 'ui' ? null : <WhyChip claims={c} line={T(k)} lang={S.lang} />;
 }
-export function Chip({ kind }: { kind: 'real' | 'model' }) {
-  const tip = kind === 'real' ? 'realTip' : 'modelTip';
-  return <><span class={`chip ${kind}`} title={T(tip)}>{T(kind === 'real' ? 'real' : 'model')}</span><Why k={tip} /></>;
+export function Chip({ kind, compact }: { kind: 'real' | 'model'; /** a narrow panel: the first part of the label only ("Real wiring", without "· FlyWire") and no "?" of its own; the tip stays on the chip */ compact?: boolean }) {
+  const tip = kind === 'real' ? 'realTip' : 'modelTip', label = T(kind === 'real' ? 'real' : 'model');
+  return <><span class={`chip ${kind}`} title={T(tip)}>{compact ? label.split(' · ')[0] : label}</span>{!compact && <Why k={tip} />}</>;
 }
 function Head({ title, sub, subWhy, tip, children }: { title: string; sub?: string; subWhy?: Key; tip?: string; children?: ComponentChildren }) {
   // subWhy: the "?" for the sub-line sits next to that line, not next to the Real/Model chip's own "?" (two "?" side by side read as a bug)
@@ -185,7 +185,9 @@ function TopBar() {
   return (
     <>
       <div class="brand">
-        <img src="/assets/molly/molly-star-48.png" alt="" />
+        {embedded
+          ? <button class="home" onClick={() => leaveLab(() => {})} aria-label={BACK[s.lang]} title={BACK[s.lang]} data-testid="nl-back"><svg viewBox="0 0 48 48" width="28" height="28" aria-hidden="true"><path d="M5 24 L24 7 L43 24 H37 V41 H28 V30 H20 V41 H11 V24 Z" fill="currentColor" /></svg></button>
+          : <img src="/assets/molly/molly-star-48.png" alt="" />}
         <div><b>{T('title')}</b><small>{T('subtitle')}</small></div>
       </div>
       <button class={`goalbtn ${s.goalMenu ? 'on' : ''}`} onClick={() => A.set({ goalMenu: !s.goalMenu })} aria-expanded={s.goalMenu}>
@@ -350,8 +352,6 @@ function Captions() {
       <div class="bubbles">
         {last.map((c, i) => <p key={c.id} class={`cap ${c.kind} ${i === last.length - 1 ? 'new' : 'old'}`}>{c.text}</p>)}
       </div>
-      <button class={`speak ${s.autoSpeak ? 'on' : ''}`} title={T('readAloud')} aria-label={T('readAloud')} aria-pressed={s.autoSpeak}
-        onClick={() => { const on = !s.autoSpeak; A.setAutoSpeak(on); if (on && last.length) A.say(last[last.length - 1].text); }}>🔊</button>
     </div>
   );
 }
@@ -457,7 +457,16 @@ function CurveHead() {
 }
 function MotorHead() {
   if (useLab().little) return null;
-  return <Head title={T('motorTitle')}><Chip kind="real" /><Chip kind="model" /><Why k="motorModelTip" /></Head>;
+  // The narrowest panel (294 px at 1280, 350 px at most): two full chips with a "?" each and the panel's own "?" are 450 px wide,
+  // so they were cut off at every width, in English and in Russian. Here the chips are compact (short label, their tip on hover)
+  // and ONE "?" explains both: these neurons are real, what drives them is a model. If the row is still too narrow (Russian,
+  // 1280 px) the chips go under the title; the "?" is a 44 px tap target, so it overlaps the lines a little and the raster keeps its room.
+  return (
+    <div class="head-row" style={{ flexWrap: 'wrap', gap: '0 10px' }}>
+      <h2>{T('motorTitle')}</h2>
+      <div class="chips" style={{ margin: '-9px 0 -9px auto' }}><Chip kind="real" compact /><Chip kind="model" compact /><Why k="motorModelTip" /></div>
+    </div>
+  );
 }
 
 // ------------------------------------------------------------------ drawer
@@ -588,6 +597,7 @@ function Little() {
 function Layer() {
   const s = useLab();
   const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => { labReady(() => !S.little); }, []); // the full lab holds unsaved training: only its house button leaves, never a stray Esc
   useEffect(() => {
     const isTyping = (e: KeyboardEvent) => { const t = e.target as HTMLElement; return t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA'); };
     const down = (e: KeyboardEvent) => {
@@ -597,7 +607,7 @@ function Layer() {
       if (e.code === 'KeyR') A.dopamine('pam', true);
       else if (e.code === 'KeyP') A.dopamine('ppl1', true);
       else if (e.code === 'Space' && (e.target as HTMLElement).tagName !== 'BUTTON') { e.preventDefault(); A.setRunning(!S.running); }
-      else if (e.code === 'Escape') A.set({ goalMenu: false, credits: false, drawer: false });
+      else if (e.code === 'Escape') { A.set({ goalMenu: false, credits: false, drawer: false }); if (S.selected >= 0) A.select(-1); }
     };
     const up = (e: KeyboardEvent) => {
       if (e.code === 'KeyR') A.dopamine('pam', false);

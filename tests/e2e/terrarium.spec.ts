@@ -12,10 +12,11 @@ test('tap the glass of a Worm Terrarium', async ({ page }) => {
   const srv = await startServer({ LEO_FREEZE_PHASE: '0.3', LEO_NO_BOTS: '1' }, dir);
   const errors: string[] = []; page.on('pageerror', e => errors.push(e.message));
   await page.route(/fonts\.(googleapis|gstatic)\.com/, r => r.abort());
-  await page.addInitScript(() => { try { localStorage.setItem('leo.preset', 'low'); localStorage.setItem('seen.lev', '1'); localStorage.setItem('leo.news', '9999'); } catch { /* */ } (window as any).__pause = true; (window as any).__steps = 3; });
+  await page.addInitScript(() => { try { localStorage.setItem('leo.preset', 'low'); localStorage.setItem('leo.seen.Lev', '1'); localStorage.setItem('leo.news', '9999'); } catch { /* */ } (window as any).__pause = true; (window as any).__steps = 3; });
   await page.goto(`http://127.0.0.1:${srv.port}/?test=1#pass=test`);
   await page.fill('#f-name', 'Lev'); await page.fill('#f-pin', '1234'); await page.click('#f-join');
   await page.waitForFunction(() => !document.getElementById('hud')!.classList.contains('hidden'), null, { polling: 300, timeout: 60_000 });
+  await page.evaluate(() => (window as any).__ui.set({ intro: -1, tutorial: -1 })); // no story or tutorial over the game keys (as in the other tests)
   await page.evaluate(() => { const e = (window as any).__leo.engine; e.__render = e.renderer.render.bind(e.renderer); e.renderer.render = () => {}; });
   await srv.admin('tp Lev 24 -17.6');
   const step = (n: number) => page.evaluate(k => { (window as any).__steps = k; }, n);

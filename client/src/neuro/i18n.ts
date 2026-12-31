@@ -33,7 +33,6 @@ const EN = {
   resetMemoryHint: 'Wipe the fly’s memory: all learning-centre synapses back to new',
   experiments: 'Experiments',
   credits: 'Where this comes from',
-  readAloud: 'Read aloud',
   // panels
   arena: 'Arena',
   brain: 'Brain',
@@ -148,7 +147,6 @@ const RU: Record<Key, string> = {
   resetMemoryHint: 'Стереть память мушки: все синапсы центра обучения снова как новые',
   experiments: 'Опыты',
   credits: 'Откуда это',
-  readAloud: 'Читать вслух',
   arena: 'Арена',
   brain: 'Мозг',
   brainSub: '138 639 нейронов · 15,1 миллиона связей',

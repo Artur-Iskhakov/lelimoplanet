@@ -4,7 +4,7 @@
 // Axe (A/AA) runs on every step. Draw calls / triangles at the plaza are printed as `SLICE-PERF {...}` for the PR body.
 import { expect, test, type Page } from '@playwright/test';
 import { startServer } from '../helpers';
-import { runAxe, smallTargets, stubSpeech, type AxeFinding } from './a11y-helpers';
+import { runAxe, smallTargets, type AxeFinding } from './a11y-helpers';
 
 const steps: Record<string, { axe: AxeFinding[]; small: number }> = {};
 /** a named step that prints its wall time (`WALK-STEP name 12.3s`), so a CI log shows where a slow or hung run stops */
@@ -29,13 +29,10 @@ test('slice walk-through: Finn, plaza, Institute, Neuroscience Lab, Neuro Lab li
   let nl!: Page; // the Neuro Lab tab (opened in step 5)
   page.on('pageerror', e => errors.push(e.message));
   try {
-    await stubSpeech(page);
     await page.route(/fonts\.(googleapis|gstatic)\.com/, r => r.abort());
     await page.addInitScript(() => {
       try { localStorage.setItem('leo.preset', 'low'); localStorage.setItem('leo.seen.walkkid', '1'); localStorage.setItem('leo.news', '9999'); } catch { /* */ }
       const w = window as any; w.__pause = true; w.__steps = 3;
-      w.__opened = [] as string[]; // the hub button calls window.open('/neurolab.html', '_blank', 'noopener'): record it, the test opens the page itself
-      w.open = (url: string, target?: string, feat?: string) => { w.__opened.push(`${url}|${target}|${feat}`); return null; };
     });
     await page.setViewportSize({ width: 1280, height: 720 });
     await page.goto(`http://127.0.0.1:${srv.port}/?test=1&perf=1#pass=test`);
@@ -81,10 +78,12 @@ test('slice walk-through: Finn, plaza, Institute, Neuroscience Lab, Neuro Lab li
       await expect(page.locator('.neurocard .go')).toBeVisible();
 
     });
-    // ---- 5 the Neuro Lab button asks the browser for a new tab; the page itself is opened here with ?mock=1 and the little path
+    // ---- 5 the Neuro Lab button opens the page inside the game (lab-in-game.spec.ts walks through that); for speed the page itself is opened here in a tab with ?mock=1 and the little path
     await step('5 neurolab-open', async () => {
       await page.locator('.neurocard .go').click();
-      expect(await page.evaluate(() => (window as any).__opened)).toEqual(['/neurolab.html|_blank|noopener']);
+      await expect(page.locator('#labframe iframe')).toHaveAttribute('src', '/neurolab.html?quality=low'); // the game runs on Low
+      await page.evaluate(() => (window as any).__ui.set({ labPage: null }));
+      await expect(page.locator('.neurocard .go')).toBeVisible(); // the same lab page is still there
       // Root cause of the CI timeout (measured with `taskset -c 0`: Neuro Lab boot 4 s alone, 41 s with the game tab's idle WebGL
       // renderer alive, 10 s once it is disposed; stopping rAF / the socket / hiding the DOM changes nothing): on a software GPU the
       // game tab's live WebGL context starves every other tab. From here on the walk is DOM-only (hub, lab page, Neuro Lab tab), so
@@ -98,7 +97,6 @@ test('slice walk-through: Finn, plaza, Institute, Neuroscience Lab, Neuro Lab li
         window.close = () => { w.__closed++; };
         new MutationObserver(() => { for (const el of document.querySelectorAll('.lt-cap')) { const t = el.textContent ?? ''; if (t && !w.__caps.includes(t)) w.__caps.push(t); } }).observe(document, { childList: true, subtree: true, characterData: true });
       });
-      await stubSpeech(nl);
       await nl.goto(`http://127.0.0.1:${srv.port}/neurolab.html?mock=1&path=little&quality=low`);
       await nl.waitForFunction(() => (window as any).__neuro?.ready === true, null, { timeout: 90_000, polling: 250 });
       await expect(nl.getByTestId('little-path')).toBeVisible();
@@ -121,9 +119,6 @@ test('slice walk-through: Finn, plaza, Institute, Neuroscience Lab, Neuro Lab li
       const filled = await nl.locator('[data-testid=lt-result] .lt-shape.filled').count();
       await expect(nl.getByTestId('lt-caption')).toHaveText(`Our model fly went to Blue ${filled} times out of 6.`);
       await axeStep('neurolab-result', nl, { smallMax: 0 });
-      // silent device: every spoken line was also written
-      const { spoken, caps } = await nl.evaluate(() => ({ spoken: ((window as any).__speech.calls as { text: string }[]).map(c => c.text), caps: (window as any).__caps as string[] }));
-      for (const t of spoken) expect(caps, `spoken but not captioned: ${t}`).toContain(t);
 
     });
     // ---- 7 Back to the plaza: window.close() (blocked in the test) -> picture of the game tab; the game tab is still in the game

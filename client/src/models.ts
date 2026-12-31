@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { Squash } from '../../shared/juice';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Anim, BotKind } from '../../shared/protocol';
@@ -633,6 +634,16 @@ export class BotView {
   private lastHp = -1;
   private flash = 0;
   private windup = 0;
+  /** squash, recoil and the last pop (only a picture; main.ts places the body) */
+  juice = new Squash();
+  private baseScale = 1;
+  private hitShown = 0; // the flash already started with the zap: the later HP snapshot must not flash again
+  get heavy() { return this.kind === BotKind.Rocko || this.kind === BotKind.Yeti || this.kind === BotKind.Brute || this.kind === BotKind.Queen || this.kind === BotKind.Overlord; }
+  /** Hit right now, from direction (nx, nz): do not wait for the next snapshot. */
+  punch(nx: number, nz: number, strength: number, mine: boolean, calm: boolean) {
+    this.juice.hit(nx, nz, strength * (this.heavy ? 0.6 : 1), mine, calm);
+    if (this.hitShown <= 0) { this.flash = 1; this.hitShown = 0.4; } // U17: at most 3 flashes a second, also under many turrets
+  }
 
   constructor(public kind: BotKind) {
     this.root.add(this.body);
@@ -708,7 +719,17 @@ export class BotView {
         emissive: boss ? 0xff3a00 : brute ? 0x5a2aff : queen ? 0x1aff6a : 0xff4a00, emissiveIntensity: boss ? 0.25 : siege ? 0.2 : 0 });
       const lava = new THREE.MeshStandardMaterial({ color: 0x220800, emissive: yeti ? 0x5fc8ff : brute ? 0xa070ff : queen ? 0xc8ff3a : 0xff5a10, emissiveIntensity: boss ? 3.5 : 2 });
       this.flashMats.push(rockMat);
-      const rock = (r: number) => { const g = new THREE.DodecahedronGeometry(r, 1); const pa = g.attributes.position as THREE.BufferAttribute; for (let i = 0; i < pa.count; i++) pa.setXYZ(i, pa.getX(i) * (0.85 + Math.random() * 0.3), pa.getY(i) * (0.85 + Math.random() * 0.3), pa.getZ(i) * (0.85 + Math.random() * 0.3)); g.computeVertexNormals(); return new THREE.Mesh(g, rockMat); };
+      // a lumpy rock: every CORNER is moved once (the geometry repeats a corner for each face around it; moving the copies apart tore the rock into loose shards)
+      const rock = (r: number) => {
+        const g = new THREE.DodecahedronGeometry(r, 1), pa = g.attributes.position as THREE.BufferAttribute, moved = new Map<string, number[]>();
+        for (let i = 0; i < pa.count; i++) {
+          const x = pa.getX(i), y = pa.getY(i), z = pa.getZ(i), key = `${Math.round(x * 1e3 / r)},${Math.round(y * 1e3 / r)},${Math.round(z * 1e3 / r)}`;
+          let m = moved.get(key);
+          if (!m) moved.set(key, m = [x * (0.85 + Math.random() * 0.3), y * (0.85 + Math.random() * 0.3), z * (0.85 + Math.random() * 0.3)]);
+          pa.setXYZ(i, m[0], m[1], m[2]);
+        }
+        g.computeVertexNormals(); return new THREE.Mesh(g, rockMat); // not indexed: one normal per face (flat), as before
+      };
       const torso = rock(1.15); torso.position.y = 1.75; torso.scale.set(1.15, 1, 0.9);
       const crack = new THREE.Mesh(new THREE.TorusGeometry(0.75, 0.05, 6, 20), lava); crack.position.set(0, 1.8, 0.35); crack.rotation.set(0.2, 0, 0);
       const head = rock(0.55); head.position.y = 3.0;
@@ -754,7 +775,8 @@ export class BotView {
       m.color?.lerp(new THREE.Color(tint), 0.6);
       (m as any)._base = { e: glow, i: (v & 3) === 1 ? 0.45 : 0.8 };
     }
-    if (v & 4) this.root.scale.setScalar(1.3);
+    if (v & 4) this.baseScale = 1.3;
+    this.root.scale.setScalar(this.baseScale);
   }
 
   /** 🎨 Medium/High graphics: an animated model instead of the hand-made body. */
@@ -791,8 +813,11 @@ export class BotView {
   update(t: number, dt: number, moving: boolean, hp: number, maxHp: number, carrying: number, state: number, camera: THREE.Camera) {
     const tt = t + this.phase;
     let hit = 0;
-    if (this.lastHp >= 0 && hp < this.lastHp) { this.flash = 1; hit = this.lastHp - hp; }
-    this.lastHp = hp;
+    if (this.lastHp >= 0 && hp < this.lastHp) { if (this.hitShown <= 0) this.flash = 1; hit = this.lastHp - hp; }
+    this.lastHp = hp; this.hitShown -= dt;
+    const j = this.juice, bs = this.baseScale;
+    this.root.scale.set(bs * j.sxz, bs * j.sy, bs * j.sxz);
+    if (j.hold > 0) dt = 0; // the short hold: the monster's own animation stops too
     const frozen = state === 2;
     this.ice.visible = frozen;
     const wTarget = state === 1 ? 1 : 0;

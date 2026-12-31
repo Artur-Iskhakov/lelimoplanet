@@ -10,11 +10,15 @@ import { isBroken, maxHpOf, MODULE_BY_ID } from '../../shared/buildings';
 import { MK_BY_TOPIC, mkBlocker } from '../../shared/upgrades';
 import { GEAR_TUNABLE, gearTuneTask, isTunable, isTuned, TUNABLE, TUNE_MINUTES, tuneTask, type GearTunable } from '../../shared/learning/tune';
 import { DEPOSITS, MINE_REACH } from '../../shared/resources';
+import { rocketLevel } from '../../shared/levels';
 import { adapt, counts as adaptCounts, topicLevel, type Outcome } from '../../shared/learning/adapt';
 import { instBucket } from '../../shared/telemetry';
 import { log, tag as ltag } from '../log';
 import type { World } from '../room';
-import type { Player } from './common';
+import { BOT_DEF, inSafe, type Player } from './common';
+import { studyAwayBlocker } from '../../shared/learning/anywhere';
+import { isHostile } from '../../shared/crews';
+import { onToy } from '../../shared/toymoon';
 
 const TRIES = 2; // two tries per task, then the worked solution is shown
 const REVIEW_TASKS = 3; // daily review: 3 mixed tasks, double stars
@@ -38,7 +42,8 @@ function learnView(this: World, p: Player): LearnView {
   if (L.level >= 0) for (const [t, k] of Object.entries(L.know)) if (k.lv) levels[t] = topicLevel(L.level, k.lv);
   return { level: L.level, stars: L.stars, nodes: L.nodes, know: L.know, mastery: m, mk: { ...(L.mk ?? {}) }, levels,
     review: { done, need: REVIEW_TASKS, available: learnedTopics(L.nodes).length > 0 },
-    research: L.research ? { ...L.research, need: CHALLENGE_TASKS } : null };
+    research: L.research ? { ...L.research, need: CHALLENGE_TASKS } : null,
+    ...(L.paused && Object.keys(L.paused).length ? { paused: { ...L.paused } } : {}) }; // paused: researches set aside (node → tasks done); the client shows "continue"
 }
 
 /** Safe places to study: the Molly Institute on the plaza, or one of your own Habitat Domes. */
@@ -48,10 +53,21 @@ function atLab(this: World, p: Player) {
   return this.save.data.modules.some(m => m.type === 'habitat' && m.owner === me && Math.hypot(m.x - p.x, m.z - p.z) < 5);
 }
 
+/** 🔬 Learn where you stand: away from the Institute you may study only when it is calm — studying shields you, so it must
+ *  never be an escape button. Returns one short sentence (why not), or null. */
+function studyAway(this: World, p: Player): string | null {
+  let near = Infinity;
+  if (!inSafe(p.x, p.z)) { // on the plaza monsters can't hurt you anyway
+    for (const b of this.bots) if (b.alive && BOT_DEF[b.kind].dmg > 0) near = Math.min(near, Math.hypot(b.x - p.x, b.z - p.z));
+    for (const n of this.npcs) if (n.alive && (n.raid || isHostile(n.crew, p.profile.friends[n.crew], this.night))) near = Math.min(near, Math.hypot(n.x - p.x, n.z - p.z));
+  }
+  return studyAwayBlocker({ riding: p.rover || !!p.ride, battle: p.battle, sinceHit: this.time - p.lastHitAt, hostileDist: near, onToyMoon: onToy(p.x, p.z) });
+}
+
 function onStudy(this: World, p: Player, open: boolean) {
   if (open) {
     if (p.life !== LifeState.Alive) return;
-    if (!this.atLab(p)) return this.err(p, 'Study at the Molly Institute on the plaza, or inside your own Habitat Dome.');
+    if (!p.studying && !this.atLab(p)) { const why = this.studyAway(p); if (why) return this.err(p, why); }
     p.studying = true; p.rover = false; p.hover = false;
     // 📊 inst_open (spec §8): first time the Institute opens for this player: seconds since login as a bucket, once, no info
     if (labDist(p.x, p.z) < RANGE.lab + 1 && !p.instChecked) {
@@ -76,11 +92,21 @@ function onResearch(this: World, p: Player, nodeId: string) {
   const node = TECH_BY_ID[nodeId]; if (!node) return;
   const L = p.profile.learn;
   if (L.research?.node === nodeId) return this.sendYou(p); // already running
-  const why = researchBlocker(node, L.nodes, L.stars); if (why) return this.err(p, why);
-  L.stars -= node.cost;
-  L.research = { node: nodeId, done: 0 };
+  // a research set aside earlier goes on where it was, and is never paid twice
+  const kept = L.nodes.includes(nodeId) ? undefined : L.paused?.[nodeId];
+  if (kept === undefined) {
+    const why = researchBlocker(node, L.nodes, L.stars); if (why) return this.err(p, why);
+    L.stars -= node.cost;
+  }
+  if (L.research) { // the running one waits with its progress (it was paid for)
+    const old = TECH_BY_ID[L.research.node];
+    (L.paused ??= {})[L.research.node] = L.research.done;
+    if (old) this.send(p, { t: 'sys', text: `⏸ ${old.icon} ${old.title} waits for you (${L.research.done}/${CHALLENGE_TASKS}). Come back any time — it costs nothing.` });
+  }
+  if (L.paused) { delete L.paused[nodeId]; if (!Object.keys(L.paused).length) delete L.paused; }
+  L.research = { node: nodeId, done: Math.min(CHALLENGE_TASKS - 1, Math.max(0, Math.floor(kept ?? 0))) };
   this.store.markDirty(p.profile.name);
-  log.event(`[research] ${ltag(p.profile.name)} started ${nodeId} (−${node.cost} stars)`);
+  log.event(kept === undefined ? `[research] ${ltag(p.profile.name)} started ${nodeId} (−${node.cost} stars)` : `[research] ${ltag(p.profile.name)} went on with ${nodeId}`);
   this.sendYou(p);
 }
 
@@ -223,7 +249,10 @@ function onTune(this: World, p: Player, id: number) {
   const tf = this.teamFn(), mods = this.dayPower().filter(o => tf(o.owner) === k && !isBroken(o));
   const me = mods.find(o => o.id === m.id) ?? m;
   const rich = m.type === 'mine' && DEPOSITS.some(d => d.rich && Math.hypot(d.x - m.x, d.z - m.z) <= MINE_REACH + 0.5);
-  const task = tuneTask(me, mods, L.level as Level, this.teamState(k).res ?? { ice: 0 }, rich);
+  const ts = this.teamState(k), lv = rocketLevel(ts.level);
+  // 🌙 night levels: a generator counts for the Oxygen stage only if it also runs at night: the same count as the readiness on the HUD
+  if (m.type === 'oxygen' && lv.night) { const nightOn = new Map(this.nightPower().map(o => [o.id, !!o.powered])); for (const o of mods) o.powered = !!o.powered && nightOn.get(o.id) === true; }
+  const task = tuneTask(me, mods, L.level as Level, { ice: ts.res?.ice ?? 0, oxygenGoal: lv.oxygenPoints, night: lv.night }, rich); // the Oxygen stage goal of THIS team's rocket level
   if (!task) return this.err(p, m.type === 'turret' ? 'Nothing to protect yet — build a Habitat Dome, a Beacon or the Landing Pad near it.' : 'Nothing to calculate yet — build machines near it first.');
   const tid = this.nextTaskId++;
   p.task = { tid, task, mode: 'tune', node: String(m.id), tries: 0, hint: false, diff: 2 }; p.taskOffer = null;
@@ -304,6 +333,7 @@ declare module '../room' {
   interface World {
     learnView: typeof learnView;
     atLab: typeof atLab;
+    studyAway: typeof studyAway;
     onStudy: typeof onStudy;
     onLearnLevel: typeof onLearnLevel;
     onResearch: typeof onResearch;
@@ -319,4 +349,4 @@ declare module '../room' {
   }
 }
 
-export const learningMethods = { learnView, atLab, onStudy, onLearnLevel, onResearch, onTaskRequest, onAnswer, onHint, onLibrary, onPick, onTune, applyTune, onMk, onGearTune };
+export const learningMethods = { learnView, atLab, studyAway, onStudy, onLearnLevel, onResearch, onTaskRequest, onAnswer, onHint, onLibrary, onPick, onTune, applyTune, onMk, onGearTune };

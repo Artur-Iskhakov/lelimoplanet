@@ -1,6 +1,7 @@
 // Tiny synthesized sound effects (no audio files needed).
 import { Music } from './music';
 import { limiterCurve } from '../../shared/calm';
+import { nextVariant } from '../../shared/juice';
 import { isMuted, onCalmChange, setMuted } from './calm';
 export let music: Music | null = null;
 let ctx: AudioContext | null = null;
@@ -31,22 +32,25 @@ function tone(freq: number, dur: number, type: OscillatorType = 'sine', vol = 0.
   g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
   o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.02);
 }
-function noise(dur: number, vol = 0.4) {
+function noise(dur: number, vol = 0.4, cutoff = 900) {
   if (!ctx || !master) return;
   const b = ctx.createBuffer(1, ctx.sampleRate * dur, ctx.sampleRate);
   const d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
   const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = b; g.gain.value = vol;
-  const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 900;
+  const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = cutoff;
   s.connect(f); f.connect(g); g.connect(master); s.start();
 }
+/** One of n variants, never the same twice in a row. */
+const lastVar: Record<string, number> = {};
+const variant = (name: string, n: number) => (lastVar[name] = nextVariant(n, lastVar[name] ?? -1));
 export const sfx = {
   coin: () => { tone(988, 0.08, 'square', 0.18); tone(1319, 0.18, 'square', 0.18, undefined, 0.07); },
   big: () => { [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.18, 'triangle', 0.3, undefined, i * 0.07)); },
-  zap: () => tone(1400, 0.18, 'sawtooth', 0.22, 180),
+  zap: () => { const k = [1, 0.92, 1.09, 1.18][variant('zap', 4)]; tone(1400 * k, 0.18, 'sawtooth', 0.22, 180 * k); },
   hit: () => { noise(0.15, 0.5); tone(220, 0.15, 'square', 0.2, 90); },
-  hurt: () => { tone(300, 0.25, 'triangle', 0.5, 80); noise(0.2, 0.3); },
+  hurt: () => { const k = [1, 0.88, 1.12][variant('hurt', 3)]; tone(300 * k, 0.25, 'triangle', 0.5, 80 * k); noise(0.2, 0.3); },
   buy: () => { [784, 988, 1175, 1568].forEach((f, i) => tone(f, 0.22, 'sine', 0.35, undefined, i * 0.08)); },
-  jump: () => tone(330, 0.15, 'sine', 0.25, 660),
+  jump: (air = false) => { const k = [1, 0.94, 1.07][variant('jump', 3)] * (air ? 1.35 : 1); tone(330 * k, 0.15, 'sine', 0.25, 660 * k); },
   poof: () => { noise(0.3, 0.4); tone(600, 0.3, 'sine', 0.2, 1500); },
   revive: () => { [523, 784, 1047].forEach((f, i) => tone(f, 0.3, 'sine', 0.35, undefined, i * 0.1)); },
   err: () => tone(160, 0.2, 'square', 0.2),
@@ -58,10 +62,20 @@ export const sfx = {
   cloak: () => tone(800, 0.5, 'sine', 0.2, 200),
   diamond: () => { [1047, 1319, 1568, 2093, 2637].forEach((f, i) => tone(f, 0.3, 'triangle', 0.3, undefined, i * 0.06)); },
   radio: () => { tone(1200, 0.06, 'square', 0.12); tone(1600, 0.06, 'square', 0.12, undefined, 0.08); },
-  land: () => noise(0.08, 0.15),
+  /** v 0..1: how hard the landing is */
+  land: (v = 0.5) => { const k = [1, 0.85, 1.15][variant('land', 3)]; noise(0.08, 0.1 + v * 0.12, 900 * k); tone(120 * k, 0.09, 'sine', 0.12 + v * 0.25, 55); },
   tapGlass: () => { tone(1900, 0.07, 'sine', 0.22, 1500); tone(2850, 0.05, 'sine', 0.1); },
   dash: () => { noise(0.18, 0.3); tone(500, 0.15, 'sine', 0.12, 1400); },
-  hitBot: () => { tone(520, 0.08, 'square', 0.18, 260); noise(0.06, 0.25); },
+  hitBot: (v = 1) => {
+    const i = variant('hitBot', 4), k = [1, 0.84, 1.14, 1.3][i];
+    tone(520 * k, 0.08, i % 2 ? 'triangle' : 'square', (i % 2 ? 0.3 : 0.18) * v, 260 * k); noise(0.06, 0.25 * v, 900 + i * 300); tone(150 * k, 0.09, 'sine', 0.3 * v, 60);
+  },
+  /** A monster is beaten: a low pop, then a small happy "ta-da". Big monsters sound lower. */
+  defeat: (v = 1, big = false) => {
+    const k = [1, 0.94, 1.06][variant('defeat', 3)] * (big ? 0.7 : 1);
+    tone(210 * k, big ? 0.3 : 0.18, 'sine', 0.55 * v, 50); noise(big ? 0.25 : 0.12, 0.35 * v, 1400);
+    tone(587 * k, 0.1, 'triangle', 0.3 * v, undefined, 0.07); tone(880 * k, 0.2, 'triangle', 0.3 * v, undefined, 0.15);
+  },
   alarm: () => { [880, 660, 880, 660].forEach((f, i) => tone(f, 0.16, 'square', 0.2, undefined, i * 0.18)); },
   ping: (danger = false) => { tone(danger ? 740 : 1175, 0.12, 'sine', 0.3); tone(danger ? 554 : 1568, 0.2, 'sine', 0.25, undefined, 0.12); },
   /** Fly School yuck drop: a soft, silly "bloop-blep" (safety S12: comic, quiet, no buzz, no noise burst) */

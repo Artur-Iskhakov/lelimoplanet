@@ -110,16 +110,20 @@ function onBuild(this: World, p: Player, type: ModuleId, x: number, z: number, r
   if (mk > 1) m.mk = mk; // ⬆️ the owner's Mk II / Mk III research
   mods.push(m); this.save.markDirty();
   setDynamicSolids(m.id, moduleSolids(m));
-  computePowerTeams(mods, this.teamFn(), this.night);
+  const was = new Map(mods.map(o => [o.id, !!o.powered]));
+  computePowerTeams(mods, this.teamFn(), this.night, this.turboMul());
   const dayOn = new Map(this.dayPower().map(d => [d.id, !!d.powered]));
   this.broadcast({ t: 'mods', add: [this.modSnap(m)] });
+  // every machine the new building switched on or off (a Solar Panel built AFTER its machines: recompute() below sees no change any more)
+  const flipped = mods.filter(o => o !== m && was.get(o.id) !== !!o.powered);
+  if (flipped.length) this.broadcast({ t: 'mods', add: flipped.map(o => this.modSnap(o)) });
   this.broadcast({ t: 'poof', x, y: heightAt(x, z) + 0.5, z, color: 0x38e0ff });
   this.event(p, 'build_any');
   if (type === 'solar') this.event(p, 'build_solar');
   if (type === 'oxygen' && dayOn.get(m.id)) this.event(p, 'build_oxygen');
   if (type === 'solar') for (const o of mods) if (o.type === 'oxygen' && o.owner === owner && dayOn.get(o.id)) { this.event(p, 'build_oxygen'); break; }
   this.recompute();
-  if (def.needsPower && !dayOn.get(m.id)) this.send(p, { t: 'sys', text: `⚡ ${def.name} has no power: it needs ${def.watts} W, and no Solar Panel within 14 m has ${def.watts} W to spare (one panel = 900 W).` });
+  if (def.needsPower && !dayOn.get(m.id)) this.send(p, { t: 'sys', text: `⚡ ${def.name} has no power: it needs ${wattsOf(m)} W, and no Solar Panel within 14 m has ${wattsOf(m)} W to spare (one panel = 900 W).` });
   else if (def.needsPower && !m.powered) this.send(p, { t: 'sys', text: `🌙 ${def.name} is off for the night — a Battery near a Solar Panel gives 600 W at night.` });
   this.dirty(p);
 }
@@ -155,7 +159,7 @@ function tickBuildings(this: World) {
     const y = heightAt(m.x, m.z) + 2.1;
     let target: { x: number; y: number; z: number; hit: () => void } | null = null, bd = turretRange(m) + (isTuned(m) ? TURRET_TUNED_RANGE - TURRET_RANGE : 0); // ⬆️ Mk and 🔧 tuning reach farther
     for (const b of this.bots) {
-      if (!b.alive) continue;
+      if (!b.alive || (b.siege && this.siege?.alone !== undefined)) continue; // a paused siege is paused for both sides
       const d = Math.hypot(b.x - m.x, b.z - m.z);
       if (d < bd) { bd = d; target = { x: b.x, y: b.y + 0.8, z: b.z, hit: () => { b.hp -= 1; if (b.hp <= 0) { const owner = this.findOnline(m.owner); this.killBot(b, owner); } } }; }
     }
@@ -172,7 +176,7 @@ function tickBuildings(this: World) {
     if (owner) for (const n of this.npcs) {
       if (!n.alive || !isHostile(n.crew, owner.profile.friends[n.crew], this.night)) continue;
       const d = Math.hypot(n.x - m.x, n.z - m.z);
-      if (d < bd) { bd = d; target = { x: n.x, y: n.y + 1.1, z: n.z, hit: () => this.hitNpc(n, owner, 1, 0, 0) }; }
+      if (d < bd) { bd = d; target = { x: n.x, y: n.y + 1.1, z: n.z, hit: () => this.hitNpc(n, owner, 1, 0, 0, true) }; }
     }
     if (!target) continue;
     this.turretNext.set(m.id, t + 1.5);

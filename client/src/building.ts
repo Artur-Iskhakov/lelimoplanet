@@ -4,13 +4,14 @@ import { BEACON_CAP } from '../../shared/raids';
 import { rocketLevel } from '../../shared/levels';
 import { LIBI_STAGES } from '../../shared/planets';
 import { isTunable } from '../../shared/learning/tune';
-import { POWER_RANGE, SHIELD_RADIUS, turretRange, buildPrice, CHEAP_BUILDINGS, GROW_PER_BUILDING, MODULES, MODULE_BY_ID, maxHpOf, reinforceable, STAGES, STAGE_CAP, greenhouseGrowth, moduleSolids, placementError, powerAt, snap, type ModuleId, type Placed } from '../../shared/buildings';
+import { POWER_RANGE, SHIELD_RADIUS, turretRange, wattsOf, buildPrice, CHEAP_BUILDINGS, GROW_PER_BUILDING, MODULES, MODULE_BY_ID, maxHpOf, reinforceable, STAGES, STAGE_CAP, greenhouseGrowth, moduleSolids, placementError, powerAt, snap, type ModuleId, type Placed } from '../../shared/buildings';
 import { setDynamicSolids, camps } from '../../shared/world';
 import { heightAt } from '../../shared/terrain';
 import type { ModSnap, RaceRow, ReadyView } from '../../shared/protocol';
 import { ghostify, makeColonyShip, makeModule } from './models';
 import { ModuleBatch } from './moduleBatch';
-import { canBuild, nodeForModule } from '../../shared/learning/tech';
+import { canBuild, nodeForModule, TECH_BY_ID } from '../../shared/learning/tech';
+import { nextToLearn } from '../../shared/learning/anywhere';
 import { mkTopicOf } from '../../shared/upgrades';
 import type { Fx } from './fx';
 import type { Env } from './env';
@@ -45,6 +46,8 @@ export class BaseView {
   clanTag: (id: number) => { tag: string; color: number } | undefined = () => undefined;
   active = false;
   sel = 0;
+  /** my Molly Stars and running research (which topic E opens for a locked building) */
+  learnOf: { stars: number; running: string | null } = { stars: 0, running: null };
   rot = 0;
   ready: ReadyView = { parts: [0, 0, 0, 0], total: 0, stage: 0, landed: false, level: 1 };
   private ghost: THREE.Group | null = null;
@@ -248,6 +251,8 @@ export class BaseView {
     }
     return best;
   }
+  /** Every building of every team, with its tuning (for the living land). */
+  allMods(): Placed[] { return [...this.mods.values()].map(e => ({ ...e.p, tunedUntil: e.tuned ? Date.now() + 1e9 : 0 })); }
   /** All buildings of the team of `owner` (for power details). */
   teamMods(owner: string) { const t = this.teamOf(owner); return [...this.mods.values()].map(e => ({ ...e.p, tunedUntil: e.tuned ? Date.now() + 1e9 : 0 })).filter(p => this.teamOf(p.owner) === t); }
 
@@ -418,15 +423,24 @@ export class BaseView {
     if (el.innerHTML !== html) el.innerHTML = html;
   }
 
-  renderPalette(el: HTMLElement, coins: number, nodes: string[] = []) {
+  /** `engineer`: my clan role is Engineer, so the server sells me buildings 10% cheaper (buildPrice). */
+  renderPalette(el: HTMLElement, coins: number, nodes: string[] = [], engineer = false) {
     const me = this.me.toLowerCase();
     let owned = 0; for (const e of this.mods.values()) if (e.p.owner === me) owned++;
     const extra = Math.max(0, owned + 1 - CHEAP_BUILDINGS);
     const html = `<div class="bp-head">BUILD MODE · click = build · R = rotate · Backspace = remove yours · C = exit</div><div class="bp-row">` +
-      MODULES.map((m, i) => { const ok = canBuild(m.id, nodes); return `<div class="bp ${i === this.sel ? 'on' : ''} ${coins >= buildPrice(m.id, owned) ? '' : 'poor'} ${ok ? '' : 'locked'}" data-i="${i}"><span class="key">${i < 10 ? (i + 1) % 10 : ['-', '=', '[', ']', '\\', ';', "'", ',', '.', '/'][i - 10] ?? ''}</span><span class="ic">${ok ? m.icon : '🔒'}</span><span class="pr">${buildPrice(m.id, owned)}</span></div>`; }).join('') +
-      `</div><div class="bp-desc"><b>${this.selected.name}</b> <small>❤ ${this.selected.hp} HP</small> — ${canBuild(this.selected.id, nodes) ? this.selected.desc : `🔒 Research "${nodeForModule(this.selected.id)?.title}" in the Molly Institute first.`}${this.target.err ? ` <span class="bad">· ${this.target.err}</span>` : ''}${extra ? ` <span class="bad">· 🧮 you own ${owned} buildings: +${Math.round(extra * GROW_PER_BUILDING * 100)}% price</span>` : ''}</div>` +
+      MODULES.map((m, i) => { const ok = canBuild(m.id, nodes); return `<div class="bp ${i === this.sel ? 'on' : ''} ${coins >= buildPrice(m.id, owned, engineer) ? '' : 'poor'} ${ok ? '' : 'locked'}" data-i="${i}"><span class="key">${i < 10 ? (i + 1) % 10 : ['-', '=', '[', ']', '\\', ';', "'", ',', '.', '/'][i - 10] ?? ''}</span><span class="ic">${ok ? m.icon : '🔒'}</span><span class="pr">${buildPrice(m.id, owned, engineer)}</span></div>`; }).join('') +
+      `</div><div class="bp-desc"><b>${this.selected.name}</b> <small>❤ ${this.selected.hp} HP</small> — ${canBuild(this.selected.id, nodes) ? this.selected.desc : this.lockedLine(nodes)}${this.target.err ? ` <span class="bad">· ${this.target.err}</span>` : ''}${extra ? ` <span class="bad">· 🧮 you own ${owned} buildings: +${Math.round(extra * GROW_PER_BUILDING * 100)}% price</span>` : ''}${engineer ? ' <span class="good">· 🔧 Engineer: 10% off</span>' : ''}</div>` +
       this.powerLine() + this.growthLine();
     if (el.innerHTML !== html) el.innerHTML = html;
+  }
+
+  /** 🔒 What to do about a locked building: E opens its topic right here (or the first topic that one needs). */
+  private lockedLine(nodes: string[]) {
+    const n = nodeForModule(this.selected.id); if (!n) return '🔒 Locked.';
+    const first = TECH_BY_ID[nextToLearn(n.id, nodes, this.learnOf.stars, this.learnOf.running) ?? n.id];
+    return first.id === n.id ? `<span class="bp-learn">🔒 Press <kbd>E</kbd> to learn "${n.title}" and unlock it.</span>`
+      : `<span class="bp-learn">🔒 Press <kbd>E</kbd> to learn "${first.title}" first. Then "${n.title}" unlocks it.</span>`;
   }
 
   /** 🌱 Greenhouse planner: growth = the smallest of light, water and CO₂ at the spot you aim at. */
@@ -444,17 +458,18 @@ export class BaseView {
   /** ⚡ Power planner under the palette: what the spot in front of you has, in real watts. */
   private powerLine() {
     const def = this.selected, p = this.power;
+    const watts = wattsOf({ type: def.id, mk: this.mkOf[mkTopicOf(def.id) ?? ''] ?? 1 }); // a new building gets my Mk II / III, as on the server
     if (!p) return '';
     const W = (n: number) => `${n} W`;
     if (def.needsPower) {
-      const need = def.watts!;
+      const need = watts;
       const dayOk = p.day.spare >= need, nightOk = p.night.spare >= need;
       if (!p.day.n) return `<div class="bp-power bad">⚡ Needs ${W(need)} — no Solar Panel within 14 m here. Build one first!</div>`;
       return `<div class="bp-power"><span class="${dayOk ? 'good' : 'bad'}">☀️ day: ${p.day.n} panel${p.day.n > 1 ? 's' : ''} in range, ${W(p.day.spare)} spare − ${W(need)} = ${W(p.day.spare - need)} ${dayOk ? '✔' : '✘ not enough'}</span>` +
         `<span class="${nightOk ? 'good' : 'dim'}">🌙 night: ${p.night.n ? `${W(p.night.spare)} spare from batteries ${nightOk ? '✔' : '✘ off at night'}` : 'no battery — off at night'}</span></div>`;
     }
     if (def.id === 'solar' || def.id === 'battery') {
-      const ph = def.id === 'solar' ? p.day : p.night, per = def.watts!, what = def.id === 'solar' ? 'panel' : 'battery';
+      const ph = def.id === 'solar' ? p.day : p.night, per = watts, what = def.id === 'solar' ? 'panel' : 'battery';
       const n = Math.ceil(ph.unpowered / per), q = Math.round((ph.unpowered / per) * 100) / 100;
       return `<div class="bp-power">⚡ One ${what} gives ${W(per)}${def.id === 'battery' ? ' at night' : ''}. ` + (ph.unpowered
         ? `Machines here without ${def.id === 'battery' ? 'night ' : ''}power need ${W(ph.unpowered)}: ${ph.unpowered} ÷ ${per} = ${q} → round up → <b>${n} ${what}${n > 1 ? (what === 'battery' ? ' (batteries)' : 's') : ''}</b>.</div>`

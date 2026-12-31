@@ -2,21 +2,29 @@
 import katex from 'katex';
 import 'katex/contrib/mhchem';
 import 'katex/dist/katex.min.css';
-import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { parseNumberInput } from '../../../shared/learning/parse';
 import { sideAtoms } from '../../../shared/learning/chem';
 import type { Answer, TaskView } from '../../../shared/learning/types';
 import { drawSim, type SimState } from './sims';
-import { canSpeak, speak } from './speak';
 
 export function Tex({ tex, block = false }: { tex: string; block?: boolean }) {
   const html = useMemo(() => katex.renderToString(tex, { throwOnError: false, displayMode: block, output: 'html' }), [tex, block]);
-  return <span class={block ? 'tex block' : 'tex'} dangerouslySetInnerHTML={{ __html: html }} />;
-}
-
-export function Speak({ text }: { text: string }) {
-  if (!canSpeak()) return null;
-  return <button class="speak" title="Read aloud" onClick={() => speak(text)}>🔊</button>;
+  const ref = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => { // a long formula gets smaller until it fits its panel (the docked Institute is narrow; it used to be cut at the right edge)
+    const el = ref.current; if (!el || !block) return;
+    const shrink = () => {
+      el.style.fontSize = '';
+      for (let k = 0; k < 4 && el.scrollWidth > el.clientWidth && el.clientWidth > 0; k++) el.style.fontSize = `${Math.max(11, parseFloat(getComputedStyle(el).fontSize) * (el.clientWidth / el.scrollWidth) * 0.98)}px`;
+    };
+    shrink();
+    // the formula fonts load on first use and change the width of the parts: measure again
+    let raf = 0;
+    const again = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(shrink); }, ro = new ResizeObserver(again);
+    ro.observe(el); for (const part of el.querySelectorAll('.base')) ro.observe(part);
+    return () => { ro.disconnect(); cancelAnimationFrame(raf); };
+  }, [html, block]);
+  return <span ref={ref} class={block ? 'tex block' : 'tex'} dangerouslySetInnerHTML={{ __html: html }} />;
 }
 
 /** Canvas that draws a science picture; animates while `reveal` is on. */
@@ -204,7 +212,7 @@ function TilesTask({ task, locked, onSubmit }: WidgetProps) {
           {eq.right.map((m, i) => <span>{i > 0 && <i class="op">+</i>}{counter(eq.left.length + i)}<span class="mol">{m}</span></span>)}
         </div>
       ) : (
-        <div class="tiles">{task.labels.map((l, i) => <div class="tilebox"><div class="tl">{l}</div>{counter(i)}</div>)}</div>
+        <div class="tiles">{task.labels.map((l, i) => <div class="tilebox"><div class="tilelabel">{l}</div>{counter(i)}</div>)}</div>
       )}
       {atomTable}
       <button class="big check" disabled={locked} onClick={() => onSubmit(n)}>CHECK</button>

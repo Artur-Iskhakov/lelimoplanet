@@ -1,5 +1,5 @@
 // 🧸 Toy Moon: a safe playground island for the youngest players (5–7 years).
-// No reading needed: pictures, big buttons and a voice. No monsters, no raids, no damage, no Molly Stars —
+// No reading needed: pictures, big buttons and one short line. No monsters, no raids, no damage, no Molly Stars —
 // little ones collect 🌟 stickers instead, unlock hats for their astronaut, and help their family's team
 // (every 5 right answers charge the team's batteries: +25% at night for 10 minutes).
 import { mulberry32 } from './rng';
@@ -8,6 +8,12 @@ export const TOY = { x: 30, z: 248, r: 30, h: 2.6 };
 /** Portals: on the plaza (to Toy Moon) and on Toy Moon (home). */
 export const TOY_PORTAL = { x: 7.5, z: -11 };
 export const TOY_HOME_PORTAL = { x: TOY.x, z: TOY.z - 20 };
+/** Walking into the ring travels, like E does. `armed` = you were outside the ring since the last trip, so standing in it never sends you twice. */
+export const TOY_RING = { in: 1.2, out: 2.4 };
+export function ringStep(armed: boolean, dist: number): { armed: boolean; go: boolean } {
+  if (dist > TOY_RING.out) return { armed: true, go: false };
+  return armed && dist < TOY_RING.in ? { armed: false, go: true } : { armed, go: false };
+}
 export const onToy = (x: number, z: number) => Math.hypot(x - TOY.x, z - TOY.z) < TOY.r + 6;
 
 export type ToyGame = 'count' | 'shapes' | 'sort' | 'pattern' | 'more';
@@ -45,7 +51,7 @@ export function makeToyRound(game: ToyGame, seed: number, skill: number): { roun
       const n = int(1, top), food = FOOD[int(0, FOOD.length - 1)];
       const wrong = shuffle([n - 2, n - 1, n + 1, n + 2].filter(v => v >= 1 && v <= top + 2)).slice(0, 2);
       const choices = shuffle([n, ...wrong]);
-      return { round: { game, say: `How many aliens? Give each one a ${food === '🍎' ? 'apple' : 'snack'}! Tap the number.`, q: { aliens: n, food }, choices: choices.map(String) }, answer: choices.indexOf(n) };
+      return { round: { game, say: `How many aliens? Give each one ${food === '🍎' ? 'an apple' : 'a snack'}! Tap the number.`, q: { aliens: n, food }, choices: choices.map(String) }, answer: choices.indexOf(n) };
     }
     case 'shapes': {
       const want = SHAPES[int(0, SHAPES.length - 1)];

@@ -6,7 +6,7 @@ import type { ClientMsg, ServerMsg } from '../../shared/protocol';
 import type { FlyPetView } from '../../shared/flypet';
 import { NEURO_CHANNEL, parseNeuroBus, type NeuroBus } from '../../shared/neuro';
 import { forgetFlySchool } from './neuro/flySchool';
-import { WORM_KEY } from '../../shared/neuro';
+import { SPACE_KEY, WORM_KEY } from '../../shared/neuro';
 
 export interface NeuroBridge {
   reply(m: Extract<ServerMsg, { t: 'neuro' }>): void;
@@ -14,8 +14,8 @@ export interface NeuroBridge {
   flypet(m: Extract<ServerMsg, { t: 'flypet' }>): void;
 }
 
-/** "Delete my player" in this browser: forget the lab fly kept here too (its saved memory and its Fly School progress) and the Worm Lab medals. */
-export const forgetLabFly = () => { forgetFlySchool(); try { localStorage.removeItem(WORM_KEY); } catch { /* private mode */ } };
+/** "Delete my player" in this browser: forget the lab fly kept here too (its saved memory and its Fly School progress) and the Worm Lab and Space Map medals. */
+export const forgetLabFly = () => { forgetFlySchool(); try { localStorage.removeItem(WORM_KEY); localStorage.removeItem(SPACE_KEY); } catch { /* private mode */ } };
 
 /**
  * send = the game's ui.send; ready = logged in and connected (else the Neuro Lab says "open Leo Planet");

@@ -40,13 +40,14 @@ export function GrownUps() {
           <li>Fly School: which lessons your child finished and the fly&rsquo;s look, on our server (deleted with the player). The lab fly&rsquo;s memory stays only in this browser.</li>
           <li>Feedback, if someone sends it from the Esc menu: a face and, for older players, a short note.</li>
           <li>Clan names and tags that players make. A clan stays while it has other members.</li>
-          <li>Your device keeps a few settings, such as nickname, hero look, sound, language, the room password and Neuro Lab saves and Worm Lab medals. We use no cookies.</li>
+          <li>Your device keeps a few settings, such as nickname, hero look, sound, calm lights, language and the room password. It also keeps Neuro Lab saves, and Worm Lab and Space Map medals. We use no cookies.</li>
         </ul>
 
         <h3>What we do not keep or do</h3>
         <ul>
           <li>No ads. No analytics or tracking tools. We do not sell or share data for marketing.</li>
           <li>No photos, voices, real names, e-mails or birthdays. Please do not use a real name as a nickname.</li>
+          <li>Molly&rsquo;s voice is computer-made (ElevenLabs, voice &ldquo;Alice&rdquo;). The game only plays ready recordings: it never listens and sends nothing to ElevenLabs.</li>
           <li>Quick chat phrases are shown to players who are online. We do not save them.</li>
         </ul>
 

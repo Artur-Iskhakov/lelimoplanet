@@ -4,16 +4,17 @@ import { RAID_RULES } from '../../../shared/raids';
 import { SIEGE_RULES } from '../../../shared/siege';
 // Player guidance: the story intro (comic panels), the first-time tutorial, Rules & Help, and smart hints.
 import { useEffect } from 'preact/hooks';
-import { speak, stopSpeaking } from './speak';
 import { ui, useUI } from './store';
+import { stopVoice, voice } from './voice';
 
 // ---------------- Intro story (comic panels over a camera flight) ----------------
+// `secs` is a little longer than Molly's recording of the line (tests/shared/voice.test.ts lists the lines)
 export const INTRO: { who?: string; text: string; secs: number }[] = [
-  { text: 'Year 3026. Home Planet is full. Its people need a new world to live on.', secs: 6 },
-  { text: 'HQ sends its bravest scout first — YOU — to the green planet everyone calls LEO PLANET.', secs: 6 },
+  { text: 'Year 3026. Home Planet is full. Its people need a new world to live on.', secs: 6.5 },
+  { text: 'HQ sends its bravest scout first — YOU — to the green planet everyone calls LEO PLANET.', secs: 7 },
   { text: 'But on the way down, a meteor storm hits your ship…', secs: 5 },
-  { text: 'CRASH! The landing pod is safe. You are on Leo Planet. Other crews are here too.', secs: 6 },
-  { who: 'Professor Dr. Molly', text: 'Scout, this is Dr. Molly from HQ! Collect Levi Coins, learn in my Institute, build the colony — and get Leo Planet ready for the Colony Ship. Good luck!', secs: 9 },
+  { text: 'CRASH! The landing pod is safe. You are on Leo Planet. Other crews are here too.', secs: 6.5 },
+  { who: 'Professor Dr. Molly', text: 'Scout, this is Dr. Molly from HQ! Collect Levi Coins, learn in my Institute, build the colony — and get Leo Planet ready for the Colony Ship. Good luck!', secs: 11 },
 ];
 
 export function Intro() {
@@ -21,11 +22,11 @@ export function Intro() {
   const i = s.intro;
   useEffect(() => {
     document.body.classList.toggle('cinematic', i >= 0); // hide the HUD during the story
-    if (i < 0) return;
-    if (s.introSound) speak(INTRO[i].text); // the voice is off at the start (Artur): a tap on 🔇 turns it on
-    const next = () => { stopSpeaking(); ui.set({ intro: i + 1 < INTRO.length ? i + 1 : -1 }); };
+    if (i < 0) { stopVoice(); return; }
+    if (s.introSound) voice(INTRO[i].text); // off at the start (Artur): a tap on 🔇 turns it on
+    const next = () => { ui.set({ intro: i + 1 < INTRO.length ? i + 1 : -1 }); };
     const t = setTimeout(next, INTRO[i].secs * 1000);
-    const key = (e: KeyboardEvent) => { if (e.code === 'Space' || e.code === 'Enter' || e.code === 'ArrowRight') { e.preventDefault(); next(); } else if (e.code === 'Escape') { stopSpeaking(); ui.set({ intro: -1 }); } };
+    const key = (e: KeyboardEvent) => { if (e.code === 'Space' || e.code === 'Enter' || e.code === 'ArrowRight') { e.preventDefault(); e.stopPropagation(); next(); } else if (e.code === 'Escape') { e.stopPropagation(); ui.set({ intro: -1 }); } }; // stopPropagation: the key that ends the story must not also jump or open the phrases
     window.addEventListener('keydown', key, true);
     return () => { clearTimeout(t); window.removeEventListener('keydown', key, true); };
   }, [i]);
@@ -36,12 +37,12 @@ export function Intro() {
       <div class="bars top" /><div class="bars bottom" />
       <div class={`comic ${p.who ? 'molly' : ''}`} key={i}>
         {p.who && <img src="/assets/molly/molly-portrait.jpg" alt="" />}
-        <button type="button" class="bubble" onClick={() => { stopSpeaking(); ui.set({ intro: i + 1 < INTRO.length ? i + 1 : -1 }); }}>{p.who && <b>{p.who}:</b>} {p.text}
+        <button type="button" class="bubble" onClick={() => ui.set({ intro: i + 1 < INTRO.length ? i + 1 : -1 })}>{p.who && <b>{p.who}:</b>} {p.text}
           <small class="more">{i + 1}/{INTRO.length} · click or Space ▸</small></button>
       </div>
       <div class="intro-ctl">
-        <button class="pill" onClick={() => { const on = !s.introSound; ui.set({ introSound: on }); if (!on) stopSpeaking(); else speak(p.text); }}>{s.introSound ? '🔊 voice on' : '🔇 voice off'}</button>
-        <button class="pill go" onClick={() => { stopSpeaking(); ui.set({ intro: -1 }); }}>Skip ⏭</button>
+        <button class="pill" aria-pressed={s.introSound} onClick={() => { const on = !s.introSound; ui.set({ introSound: on }); if (on) voice(p.text); else stopVoice(); }}>{s.introSound ? '🔊 voice on' : '🔇 voice off'}</button>
+        <button class="pill go" onClick={() => ui.set({ intro: -1 })}>Skip ⏭</button>
       </div>
     </div>
   );
@@ -62,8 +63,8 @@ export const nextTutorial = () => { const i = ui.state.tutorial; ui.set({ tutori
 export function Tutorial() {
   const s = useUI();
   const i = s.tutorial;
-  // the voice is off at the start (Artur): the steps are read aloud only if it was turned on in the story
-  useEffect(() => { if (i >= 0 && s.intro < 0 && s.introSound) speak(TUTORIAL[i].text); }, [i, s.intro < 0]);
+  // the steps are said only if the voice was turned on in the story
+  useEffect(() => { if (s.introSound && s.intro < 0) { if (i >= 0) voice(TUTORIAL[i].text); else stopVoice(); } }, [i, s.intro < 0]);
   if (i < 0 || s.intro >= 0) return null;
   const st = TUTORIAL[i];
   return (
@@ -88,9 +89,9 @@ const RULES: { h: string; p: string[] }[] = [
   { h: '🎯 The goal', p: ['Make Leo Planet ready for colonists: fill the 🌍 Planet Readiness bar (Oxygen → Water → Life → Colony) with your friends. At 100% the Colony Ship lands!', '🚀 Then HQ orders a BIGGER ship — the next level: every stage needs more buildings. Level 2 (Big Ship): machines must also run at night (Batteries!). Level 3 (Star Freighter): the Landing Pad needs a Laser Turret within 14 m. Level 4 (Galaxy Liner, Lev\'s idea): a 🏫 School and ☄️ meteor storms every night. Level 5 (Mothership, Lev\'s idea): 30 Oxygen Generators within 60 minutes of play — or back to level 3! The bar on top shows your level.', '🏃 Gym (Lev\'s idea): press E next to a working Gym of your team and train for 15 s — you run 15% faster for 10 minutes.', 'Along the way: collect Levi Coins, finish HQ missions, learn in the Molly Institute, beat the Meteor Overlord.'] },
   { h: '🎮 Controls', p: ['W A S D move · Shift run · Space jump · mouse/trackpad look · click or F zap · Q dash', 'E use / talk / open (shop, Institute, crews, revive, tune) · C build mode · B Battle Mode · T trade · L Library · J mission journal · P progress & goals · Y/N answer Molly\'s call · Tab players · Enter say something · Esc menu', 'Artifact keys: R freeze · G cloak · H hoverboard · X teleport · Z rover · 1 SUPER'] },
   { h: '🪙 Money', p: ['Levi Coins you CARRY drop in a bag when you are knocked out. Coins in the VAULT (Levi Shop) are always safe.', '💎 Diamond Levi Coin = 100. Artifacts are yours forever: upgrade them (each level costs 2×), sell them back for 50%, or sell them to friends (5 coin tax).'] },
-  { h: '🔬 Learning — the Molly Institute', p: ['Study at the Molly Institute on the plaza or inside your own Habitat Dome. It has 8 labs: ⚡ Energy, 🧪 Chemistry, 🌱 Life Sciences, 🧠 Neuroscience, 🎯 Physics, 📐 Math & Engineering, 🚀 Space and ♟️ Strategy & Invention — every topic lives in one of them. While you study you are shielded and can\'t move — but your base is not!', 'Research = explore the lesson + solve 3 tasks (predict, find Bolt-9\'s mistake, put in order, design, calculate). It unlocks buildings. Every right answer gives ⭐ Molly Stars; you need stars for bigger research.', 'The thinking hint is free; the first-step hint costs 1 star. You get 2 tries per task; then Dr. Molly shows the full solution. Mastery % shows how well you know a topic — the 🔁 Daily review (3 tasks, double stars) keeps it high. Everything you learn is saved in your Library (L).'] },
+  { h: '🔬 Learning — the Molly Institute', p: ['Study at the Molly Institute on the plaza or inside your own Habitat Dome. You can also learn where you stand: in Build Mode (C) pick a locked 🔒 building and press E, and its topic opens right there. This works only when it is calm: no monster near, no fight, Battle Mode off. It has 8 labs: ⚡ Energy, 🧪 Chemistry, 🌱 Life Sciences, 🧠 Neuroscience, 🎯 Physics, 📐 Math & Engineering, 🚀 Space and ♟️ Strategy & Invention — every topic lives in one of them. While you study you are shielded and can\'t move — but your base is not!', 'Research = explore the lesson + solve 3 tasks (predict, find Bolt-9\'s mistake, put in order, design, calculate). It unlocks buildings. Every right answer gives ⭐ Molly Stars; you need stars for bigger research.', 'The thinking hint is free; the first-step hint costs 1 star. You get 2 tries per task; then Dr. Molly shows the full solution. Mastery % shows how well you know a topic — the 🔁 Daily review (3 tasks, double stars) keeps it high. Everything you learn is saved in your Library (L).'] },
   { h: '🔧 Use what you learned (tuning)', p: ['Press E next to a machine of your team (Solar Panel, Battery, Oxygen Generator, Water Pump, Greenhouse, Turret, Mine, Fuel Plant): Dr. Molly gives you a task made from the REAL numbers of your base.', 'Right answer → the machine works 25% better for 30 minutes (a golden ⚙️ shows it) and you get Molly Stars.'] },
-  { h: '🧸 Toy Moon (for little astronauts)', p: ['The rainbow portal on the plaza takes you to Toy Moon — a safe playground with 5 picture games and a voice, no reading needed. Collect stickers and hats; every 5 right answers charge your team\'s batteries.'] },
+  { h: '🧸 Toy Moon (for little astronauts)', p: ['The rainbow portal on the plaza takes you to Toy Moon — a safe playground with 5 picture games and almost no reading. Collect stickers and hats; every 5 right answers charge your team\'s batteries.'] },
   { h: '☄️ Meteor Shield (teamwork)', p: ['Sometimes HQ warns of a meteor storm. Press U to give 5 coins to the Meteor Shield fund. If the team reaches the target in time, HQ multiplies the fund ×1.6 and shares it with EVERYONE online — givers and non-givers alike.', 'If the shield is not funded, everyone gets their coins back, but meteors hit buildings. That is a public good: best for all when everyone helps, but tempting to let the others pay. Learn the theory in the Molly Institute: ♟️ Strategy & Invention Lab → 🤝 Teamwork & Strategy.'] },
   { h: '🏴 Clans and raids', p: ['Press K: found a clan (up to 4 scouts) or join one when a friend invites you. Clan mates and allies can never hurt each other.', 'Clan leaders choose relations: alliances and peace need both clans to agree; war can be declared by one side. Allies can merge into one clan (🔗 in the Clan panel).', '🏁 Rocket race: every clan builds its OWN base and rocket — power works only inside your team. Players without a clan build together as the Free Colonists. The first team to land each ship gets +50%.', ...RAID_RULES] },
   { h: '☠️ Monster sieges (tower defense)', p: SIEGE_RULES },
@@ -101,8 +102,9 @@ const RULES: { h: string; p: string[] }[] = [
 
 // ---------------- 🆕 What's new (once after an update) ----------------
 /** Bump when there is news worth showing; the card shows once per browser for every new number. */
-export const NEWS_VERSION = 34;
+export const NEWS_VERSION = 35;
 export const NEWS: { icon: string; key?: string; title: string; text: string }[] = [
+  { icon: '🌱', title: 'Wake up the land', text: 'The ground is asleep: dry and red. Build a Greenhouse, a Water Pump and an Oxygen Generator, give them power, and watch the plants, the pond and the sky!' },
   { icon: '💬', key: 'Enter', title: 'Say something', text: 'Press Enter and pick a phrase with a picture: Hi! Follow me! Help me, please! No typing. To give coins to a friend, press T.' },
   { icon: '🏛️', title: 'Molly Institute', text: "Dr. Molly's Lab grew into the Molly Institute — 8 labs: Energy, Chemistry, Life Sciences, Neuroscience, Physics, Math & Engineering, Space, Strategy & Invention. A glowing lab has something new for you!" },
   { icon: '🌋', title: 'Danger zones', text: 'The Volcano and the Ice Caves swarm with monster PACKS — hit one and they all come! Coins ×3, and a whole pack drops a bag of 30 coins. Go together!' },
@@ -114,16 +116,15 @@ export const NEWS: { icon: string; key?: string; title: string; text: string }[]
   { icon: '🔬', title: "Molly's challenge", text: 'Every lesson starts with a challenge: make the simulation do something. Then Molly tells you why.' },
   { icon: '📈', key: 'P', title: 'Your week', text: 'P shows your Molly Week: 5 right Lab answers a week keep your streak. Ask a parent to set a goal with a real reward!' },
 ];
-export function closeNews() { stopSpeaking(); try { localStorage.setItem('leo.news', String(NEWS_VERSION)); } catch { /* */ } ui.set({ newsOpen: false }); ui.onClose(); }
+export function closeNews() { try { localStorage.setItem('leo.news', String(NEWS_VERSION)); } catch { /* */ } ui.set({ newsOpen: false }); ui.onClose(); }
 export function News() {
   const s = useUI();
   if (!s.newsOpen) return null;
-  const all = NEWS.map(n => `${n.title}. ${n.text}`).join(' ');
   return (
     <div class="overlay dim" id="news">
       <div class="panel news">
         <div class="lab-head"><div class="lab-title"><h2>🆕 WHAT'S NEW</h2><small>New things to try today</small></div>
-          <div class="lab-right"><button class="pill" onClick={() => speak(all)}>🔊 Read aloud</button><button class="x" onClick={closeNews}>✕</button></div></div>
+          <div class="lab-right"><button class="x" onClick={closeNews}>✕</button></div></div>
         <div class="news-grid">{NEWS.map(n => (
           <div class="news-item"><div class="ic">{n.icon}</div><div><h3>{n.title}{n.key && <kbd>{n.key}</kbd>}</h3><p>{n.text}</p></div></div>
         ))}</div>

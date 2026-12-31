@@ -1131,30 +1131,32 @@
   },
   {
     "id": "plaza-no-outdoor-plants",
-    "claim": "Plants cannot grow in the open air of the plaza: there is no oxygen for their roots and seeds, and little CO2, so they grow only in sealed greenhouses.",
+    "claim": "Plants from home cannot grow in the open air of this planet: there is no oxygen for their roots and seeds, and little CO2, so they grow only in sealed greenhouses.",
     "label": "FICTION",
-    "source_url": "https://ntrs.nasa.gov/search.jsp?R=20040090136",
-    "source_title": "NASA NTRS 20040090136 (hypobaric plant growth, O2 needed for respiration); review 'Terraforming Mars: conceptual solutions to the problem of plant growth in low concentrations of oxygen' (root pO2 ~20-100 mbar); hypobaria and hypoxia lettuce study (Scientia Horticulturae, ScienceDirect S0304423809002490)",
-    "checked_at": "2026-11-22",
-    "simplification": "Real plant biology; the planet's air is invented.",
-    "fiction_justification": "Planet air is mostly nitrogen with 0 % O2 and low CO2 (see plaza-sky-blue); plant roots and seeds need O2 for respiration, so open-air plants would die; greenhouses supply O2, CO2 (from the Habitat), water and warmth.",
+    "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7356549",
+    "source_title": "Loreti E. & Perata P. (2020) The Many Facets of Hypoxia in Plants (PMC7356549; plants are aerobic and need oxygen for respiration); Nakamura M. & Noguchi K. (2020) Tolerant mechanisms to O2 deficiency under submergence conditions in plants. J Plant Res 133:343-371 (PMC7214491; most land plants cannot survive long without O2); Rolletschek H. et al. (2024) Advances in seed hypoxia research. Plant Physiology (PMC11852284)",
+    "checked_at": "2026-12-31",
+    "simplification": "Real plant biology; the planet's air is invented. Exception: rice seeds can start to grow with almost no oxygen, but the plant still needs oxygen later. The planet's own wild plants are a separate, invented case (land-native-plants). The plaza ring (22 m) stays bare.",
+    "fiction_justification": "Planet air is mostly nitrogen with 0 % O2 and low CO2 (see plaza-sky-blue); roots and seeds of plants from home need O2 for respiration, so they would die in open air; greenhouses supply O2, CO2 (from the Habitat), water and warmth.",
     "where": [
       "docs/art/STYLE_LOCK.md#Plaza plants",
-      "GAME_DESIGN.md#Stage 1 moss (text to fix: moss in greenhouse or sealed planter)"
+      "GAME_DESIGN.md#Stage 1 moss (text to fix: moss in greenhouse or sealed planter)",
+      "docs/specs/living-land.md#Science content"
     ],
     "needs_human_review": false
   },
   {
     "id": "plaza-sky-blue",
-    "claim": "The planet's sky is blue because its air is thick and clear: air molecules scatter blue light more than red (Rayleigh scattering). The air is mostly nitrogen with no oxygen, so you still need a suit.",
+    "claim": "Where the dust has settled, the planet's sky is blue because its air is thick and clear: air molecules scatter blue light more than red (Rayleigh scattering). The air is mostly nitrogen with no oxygen, so you still need a suit.",
     "label": "FICTION",
-    "source_url": "https://svs.gsfc.nasa.gov/11875",
-    "source_title": "NASA SVS 11875 / JPL PIA19400 (Mars: dust makes a butterscotch sky, dust-free air scatters blue); webexhibits Causes of Color 14C; Bodhaine et al. 1999 (Rayleigh optical depth scales with surface pressure); Britannica: Titan atmosphere (thick N2 air on a small world)",
-    "checked_at": "2026-11-22",
-    "simplification": "Twilight colours ignore the missing ozone layer beyond a paler zenith. Red ground = iron-oxide dust as on Mars (NASA Mars Fact Sheet not yet attached).",
-    "fiction_justification": "Physical difference from Mars: about 1 bar of mostly N2 instead of 0.006 bar CO2, with little dust or haze, so Rayleigh scattering dominates and the day sky is blue; O2 = 0 % and CO2 is low, so air is not breathable and plants need greenhouses.",
+    "source_url": "https://spaceplace.nasa.gov/blue-sky/",
+    "source_title": "NASA Space Place: Why Is the Sky Blue? (air molecules scatter blue light most; dusty Mars day sky looks orange or reddish); NASA/JPL PIA00917 (Martian dust absorbs blue light); webexhibits Causes of Color 14C (without dust the Mars day sky would be blue). Listed in the 2026-11-22 review, not reopened 2026-12-31: Bodhaine et al. 1999 (Rayleigh optical depth scales with surface pressure); Britannica: Titan atmosphere (thick N2 air on a small world)",
+    "checked_at": "2026-12-31",
+    "simplification": "Twilight colours ignore the missing ozone layer beyond a paler zenith. Red ground = iron-oxide dust as on Mars (NASA Mars Fact Sheet not yet attached). Over dry, sleeping land the sky is dusty (land-dust-sky).",
+    "fiction_justification": "Physical difference from Mars: about 1 bar of mostly N2 instead of 0.006 bar CO2. Where there is little dust, Rayleigh scattering dominates and the day sky is blue; over dry, bare land dust absorbs blue light and the sky is butterscotch until the dust is filtered (land-dust-sky). O2 = 0 % and CO2 is low, so air is not breathable and plants from home need greenhouses.",
     "where": [
-      "docs/art/STYLE_LOCK.md#Plaza sky"
+      "docs/art/STYLE_LOCK.md#Plaza sky",
+      "docs/specs/living-land.md#Science content"
     ],
     "needs_human_review": false
   },
@@ -1194,7 +1196,7 @@
     "source_url": "https://www.csb.gov/assets/1/20/sb-nitrogen-6-11-03.pdf",
     "source_title": "US Chemical Safety Board (2003) Safety Bulletin 2003-10-B: Hazards of nitrogen asphyxiation (nitrogen-rich air without enough oxygen makes people unconscious quickly, without warning); Feder M.E. & Burggren W.W. (1985) Cutaneous gas exchange in vertebrates: design, patterns, control and implications. Biol Rev 60:1-45 (doi 10.1111/j.1469-185X.1985.tb00416.x) (amphibian skin is a major site of gas exchange); Harrison J.F. et al. (2013) How locusts breathe. Physiology 28:18-27 (doi 10.1152/physiol.00043.2012) (insects breathe through valved spiracles on thorax and abdomen into tracheae); Cockell C.S. et al. (2000) The ultraviolet environment of Mars: biological implications past, present, and future. Icarus 146:343-359 (Mars surface DNA-weighted UV about 1000x Earth's); Bailey L. (1954) (honeybee thoracic spiracle ventilation; cited via J Exp Biol)",
     "checked_at": "2026-11-23",
-    "simplification": "Real breathing biology; the planet air is invented. Air pressure is about Earth's (plaza-sky-blue), so the suits are gas-tight but not pressure suits. Locusts stand in for bees for the general insect tracheal plan; Bailey 1954 covers honeybee spiracles (cited via J Exp Biol, not read in full). UV is the stated reason for full suits on human, red panda and flamingo (decided 2026-11-23, DECISIONS, option A; Lev may change). The 1000x UV figure (Cockell 2000) is for Mars (0.006 bar CO2); 1 bar of N2 scatters more UV, so the plaza value is lower but still far above Earth's; not quantified. Rejected reasons: cold (conflicts with seasons), dust (conflicts with plaza-sky-blue), planetary protection (policy, conflicts with colonisation lore). 'Planet Readiness: Oxygen 0 %' (GAME_DESIGN.md) matches O2 = 0 % here; the spec's earlier wording 'low O2' was corrected to 'no O2'. Drafted by learning-science-designer (task 3.2), fixed per science-gate 2026-11-23.",
+    "simplification": "Real breathing biology; the planet air is invented. Air pressure is about Earth's (plaza-sky-blue), so the suits are gas-tight but not pressure suits. Locusts stand in for bees for the general insect tracheal plan; Bailey 1954 covers honeybee spiracles (cited via J Exp Biol, not read in full). UV is the stated reason for full suits on human, red panda and flamingo (decided 2026-11-23, DECISIONS, option A; Lev may change). The 1000x UV figure (Cockell 2000) is for Mars (0.006 bar CO2); 1 bar of N2 scatters more UV, so the plaza value is lower but still far above Earth's; not quantified. Rejected reasons: cold (conflicts with seasons), dust (it clears near bases, land-dust-sky, but suits are still needed), planetary protection (policy, conflicts with colonisation lore). 'Planet Readiness: Oxygen 0 %' (GAME_DESIGN.md) matches O2 = 0 % here. When the Oxygen bar rises it counts air made for sealed buildings; the outside air stays at O2 = 0 %; the spec's earlier wording 'low O2' was corrected to 'no O2'. Drafted by learning-science-designer (task 3.2), fixed per science-gate 2026-11-23.",
     "fiction_justification": "Chemical change: the planet air has O2 = 0 % (about 1 bar, mostly N2, low CO2; the same air as plaza-sky-blue and plaza-no-outdoor-plants). Consequence: every oxygen-breathing visitor needs a gas-tight suit with its own oxygen outdoors; because frog skin and insect spiracles exchange gas over the whole body, the frog and bee suits must seal the whole body (morphology-specific sealed suits, ART_DIRECTION §2). Indoors the habitat makes oxygen (habitat-breathable-air), so no suits there. Second consequence of O2 = 0 %: no O2 → no ozone (O3 forms from O2), so UV-B/UV-C reach the ground; all suited heroes need covered skin and a UV-filter visor. In O2-free air frog skin would lose O2 from the blood outward, so the frog suit must cover all skin.",
     "where": [
       "docs/art/STYLE_LOCK.md#Sealed-suit physics",
@@ -1666,6 +1668,249 @@
     "notes": "J2 Worm Lab (docs/specs/worm-lab.md)"
   },
   {
+    "id": "space-positions",
+    "claim": "The Space Map shows where the Sun, the eight planets, Pluto, our Moon and the four big moons of Jupiter really are on the date on the screen.",
+    "label": "REAL",
+    "source_url": "https://github.com/cosinekitty/astronomy",
+    "source_title": "Astronomy Engine 2.1.19 (Don Cross, MIT): planets from VSOP87, Pluto by integration, Moon after Montenbruck & Pfleger, Jupiter moons from L1.2. Compared with JPL DE421 (Folkner W.M., Williams J.G. & Boggs D.H. (2009) The Planetary and Lunar Ephemeris DE 421, IPN Progress Report 42-178)",
+    "checked_at": "2026-12-30",
+    "simplification": "Positions of the centres, without the time light needs. Checked against DE421 on six dates 1969-2045 in tests/space/ephem.test.ts (Jupiter moons are not in that check). The drawn orbit is one lap from today; real orbits change a little.",
+    "fiction_justification": null,
+    "where": [
+      "client/src/space/text.ts#sub",
+      "client/src/space/text.ts#visitStart",
+      "client/src/space/text.ts#ABOUT"
+    ],
+    "needs_human_review": false,
+    "notes": "J4 Space Map (docs/specs/space-map.md)"
+  },
+  {
+    "id": "space-stars",
+    "claim": "The 5,044 stars behind the planets are real stars, at their real places in the sky.",
+    "label": "REAL",
+    "source_url": "https://github.com/ofrohn/d3-celestial",
+    "source_title": "d3-celestial 0.7.35 (Olaf Frohn, BSD-3), stars down to magnitude 6 from the XHIP catalogue: Anderson E. & Francis C. (2012) XHIP: An extended Hipparcos compilation. Astronomy Letters 38:331-346",
+    "checked_at": "2026-12-30",
+    "simplification": "Directions as seen from the Solar System (J2000). Bright stars are drawn as bigger dots; colours follow the measured B-V colour but are shown stronger. Seen in space, stars are points.",
+    "fiction_justification": null,
+    "where": [
+      "client/src/space/text.ts#ABOUT"
+    ],
+    "needs_human_review": false,
+    "notes": "J4 Space Map (docs/specs/space-map.md)"
+  },
+  {
+    "id": "space-facts",
+    "claim": "Size, gravity, length of a day and a year, and average temperature of the Sun, the planets, the Moon and Pluto on the cards of the Space Map; also the drawn widths of Saturn's main rings, the sizes of Jupiter's four big moons, and the tilt and turn of each world.",
+    "label": "REAL",
+    "source_url": "https://nssdc.gsfc.nasa.gov/planetary/factsheet/index.html",
+    "source_title": "NASA Planetary Fact Sheet - Metric (D.R. Williams, NSSDC, NASA Goddard); Sun Fact Sheet; Pluto Fact Sheet (gravity 0.62 m/s²); Saturn rings: https://nssdc.gsfc.nasa.gov/planetary/factsheet/satringfact.html; Jupiter moons: https://nssdc.gsfc.nasa.gov/planetary/factsheet/joviansatfact.html; tilt and turn: IAU WGCCRE 2015 report, as computed by Astronomy Engine RotationAxis (Earth: its own precession and nutation model)",
+    "checked_at": "2026-12-30",
+    "simplification": "Rounded. Size is the width at the equator. One day is from noon to noon. For the giant planets gravity and temperature are at the height where the air pressure is 1 bar, because they have no ground. The Sun: temperature of its visible surface. Only the C, B and A rings are drawn. While time runs fast the worlds do not spin.",
+    "fiction_justification": null,
+    "where": [
+      "client/src/space/text.ts#jumpWeak",
+      "client/src/space/text.ts#jumpVenus",
+      "client/src/space/text.ts#jumpMercury",
+      "client/src/space/text.ts#ABOUT"
+    ],
+    "needs_human_review": false,
+    "notes": "J4 Space Map (docs/specs/space-map.md)"
+  },
+  {
+    "id": "space-scale",
+    "claim": "Distances on the Space Map are true. On the wide map the worlds are drawn bigger by the number on the plate (planets up to 1,500 times, the Sun up to 20 times); near a world and in \"Real size\" everything has its real size.",
+    "label": "MODEL",
+    "source_url": "https://nssdc.gsfc.nasa.gov/planetary/factsheet/index.html",
+    "source_title": "Own drawing rule (client/src/space/worlds.ts bigger, biggerSun); sizes from the NASA Planetary Fact Sheet",
+    "checked_at": "2026-12-30",
+    "simplification": "Dots, rings and names on the map only mark a place. Worlds are drawn as perfect balls; Saturn and Jupiter are really a little flat.",
+    "fiction_justification": null,
+    "where": [
+      "client/src/space/text.ts#scaleReal",
+      "client/src/space/text.ts#scaleBig",
+      "client/src/space/text.ts#sizeReal",
+      "client/src/space/text.ts#sizeDone",
+      "client/src/space/text.ts#ABOUT"
+    ],
+    "needs_human_review": false,
+    "notes": "J4 Space Map (docs/specs/space-map.md)"
+  },
+  {
+    "id": "space-light",
+    "claim": "Sunlight needs about 8 minutes to reach Earth and hours to reach the far planets; the card works it out from the distance today.",
+    "label": "REAL",
+    "source_url": "https://www.bipm.org/en/si-base-units/metre",
+    "source_title": "Speed of light 299,792.458 km/s (exact, SI definition of the metre); distances: claim space-positions",
+    "checked_at": "2026-12-30",
+    "simplification": "Distance from the centre of the Sun divided by the speed of light.",
+    "fiction_justification": null,
+    "where": [
+      "client/src/space/text.ts#light"
+    ],
+    "needs_human_review": false,
+    "notes": "J4 Space Map (docs/specs/space-map.md)"
+  },
+  {
+    "id": "space-ball",
+    "claim": "If the Sun were a football 22 cm wide, Earth would be a crumb about 2 mm wide, about 24 metres away.",
+    "label": "REAL",
+    "source_url": "https://nssdc.gsfc.nasa.gov/planetary/factsheet/index.html",
+    "source_title": "Own arithmetic from the NASA fact sheets: Sun 1,391,400 km, Earth 12,756 km, mean distance 149.6 million km",
+    "checked_at": "2026-12-30",
+    "simplification": "22 cm x 12,756 / 1,391,400 = 0.20 cm; 0.22 m x 149.6 million / 1.3914 million = 23.7 m. Tested in tests/space/game.test.ts.",
+    "fiction_justification": null,
+    "where": [
+      "client/src/space/text.ts#sizeAsk",
+      "client/src/space/text.ts#sizeYes",
+      "client/src/space/text.ts#sizeNo",
+      "client/src/space/text.ts#sizeDone"
+    ],
+    "needs_human_review": false,
+    "notes": "J4 Space Map (docs/specs/space-map.md)"
+  },
+  {
+    "id": "space-hello",
+    "claim": "One simple true sentence about each of the eleven worlds (for example: Venus is the hottest planet, Uranus spins lying on its side, Pluto is a dwarf planet smaller than our Moon).",
+    "label": "REAL",
+    "source_url": "https://science.nasa.gov/solar-system/planets/",
+    "source_title": "NASA Science: planets overview https://science.nasa.gov/solar-system/planets/ (Mercury, Neptune); https://science.nasa.gov/venus/venus-facts/; https://science.nasa.gov/earth/facts/; https://science.nasa.gov/moon/moon-walkers/; https://science.nasa.gov/mars/facts/; https://science.nasa.gov/jupiter/jupiter-facts/; https://science.nasa.gov/saturn/facts/; https://science.nasa.gov/uranus/; https://science.nasa.gov/dwarf-planets/pluto/facts/; numbers: NASA Planetary Fact Sheet",
+    "checked_at": "2026-12-30",
+    "simplification": "Strictly, the Sun and the planets go around their common centre of mass, which is in or near the Sun. Twelve people walked on the Moon in 1969-1972 (Apollo).",
+    "fiction_justification": null,
+    "where": [
+      "client/src/space/text.ts#HELLO"
+    ],
+    "needs_human_review": false,
+    "notes": "J4 Space Map (docs/specs/space-map.md)"
+  },
+  {
+    "id": "space-jump",
+    "claim": "With the same push off the ground you jump higher where gravity is weaker: 30 cm on Earth would be about 0.8 m on Mars and Mercury, 1.8 m on the Moon and 4.7 m on Pluto.",
+    "label": "MODEL",
+    "source_url": "https://nssdc.gsfc.nasa.gov/planetary/factsheet/index.html",
+    "source_title": "Free flight with constant gravity: height = v²/2g, time = 2v/g; gravity from the NASA Planetary Fact Sheet",
+    "checked_at": "2026-12-30",
+    "simplification": "The same take-off speed everywhere (2.4 m/s). No air (on Venus the thick air would slow you), no heavy spacesuit. Real astronauts in suits jumped much lower. The jump runs in real time.",
+    "fiction_justification": null,
+    "where": [
+      "client/src/space/text.ts#jumpWeak",
+      "client/src/space/text.ts#jumpVenus",
+      "client/src/space/text.ts#jumpMercury",
+      "client/src/space/text.ts#ABOUT"
+    ],
+    "needs_human_review": false,
+    "notes": "J4 Space Map (docs/specs/space-map.md)"
+  },
+  {
+    "id": "space-hohmann",
+    "claim": "A rocket can coast to Mars along half an ellipse around the Sun; that takes about 8 to 9 months, so it must aim where Mars will be.",
+    "label": "MODEL",
+    "source_url": "https://www.jpl.nasa.gov/edu/resources/lesson-plan/lets-go-to-mars-calculating-launch-windows/",
+    "source_title": "NASA JPL Education: Let's Go to Mars! Calculating Launch Windows (Hohmann transfer, about 259 days, Mars about 44° ahead at launch)",
+    "checked_at": "2026-12-30",
+    "simplification": "Starts from the real place of Earth and ends on the real orbit of Mars, so the time changes with the date (about 235 to 285 days). Flat, without the gravity of Earth and Mars, without steering.",
+    "fiction_justification": null,
+    "where": [
+      "client/src/space/text.ts#marsStart",
+      "client/src/space/text.ts#marsHit",
+      "client/src/space/text.ts#ABOUT"
+    ],
+    "needs_human_review": false,
+    "notes": "J4 Space Map (docs/specs/space-map.md)"
+  },
+  {
+    "id": "space-window",
+    "claim": "Real rockets to Mars leave in a special season that comes about every 26 months. Eleven real launches from 1975 to 2020 all lie within 45 days of the best day of our simple model.",
+    "label": "REAL",
+    "source_url": "https://nssdc.gsfc.nasa.gov/planetary/chronology_mars.html",
+    "source_title": "NASA NSSDC: Chronology of Mars Exploration (launch dates); 26 months: NASA Science, Mars Mission Timeline, https://science.nasa.gov/planetary-science/programs/mars-exploration/mission-timeline/; best day: own calculation, tested in tests/space/flight.test.ts",
+    "checked_at": "2026-12-30",
+    "simplification": "Real spacecraft use faster or slower paths than half an ellipse, and rockets with plenty of fuel can leave a little outside the best season.",
+    "fiction_justification": null,
+    "where": [
+      "client/src/space/text.ts#marsHit"
+    ],
+    "needs_human_review": false,
+    "notes": "J4 Space Map (docs/specs/space-map.md)"
+  },
+  {
+    "id": "space-surfaces",
+    "claim": "The maps on the worlds of the Space Map are based on spacecraft pictures and height data.",
+    "label": "REAL",
+    "source_url": "https://www.solarsystemscope.com/textures/",
+    "source_title": "Solar System Scope textures, CC BY 4.0, based on NASA elevation and imagery data; Pluto: USGS Astrogeology, New Horizons LORRI-MVIC global mosaic 300 m (2017), https://astrogeology.usgs.gov/search/map/pluto_new_horizons_lorri_mvic_global_mosaic_300m; pale colour of Uranus and Neptune: Irwin et al. 2024, https://doi.org/10.1093/mnras/stad3761, https://ras.ac.uk/news-and-press/news/new-images-reveal-what-neptune-and-uranus-really-look; dark south of Pluto: https://www.jpl.nasa.gov/images/pia21862-global-mosaics-of-pluto-and-charon/; Venus contrast: https://www.jpl.nasa.gov/images/pia23791-venus-from-mariner-10/; Sun in invisible light: https://svs.gsfc.nasa.gov/11385/",
+    "checked_at": "2026-12-30",
+    "simplification": "The map makers filled unmapped gaps with drawn land and made colours slightly more saturated. Jupiter's moons are plain colours. Colours are adjusted (tools/space/surfaces.py): Mars calmer, Uranus and Neptune pale, Pluto coloured from a grey mosaic. The part of Pluto that was dark in 2015 is one plain colour. Clouds and storms are not of the date on the screen. Venus and the Sun have more contrast than in visible light. The rings of Saturn are drawn from their real widths.",
+    "fiction_justification": null,
+    "where": [
+      "client/src/space/text.ts#ABOUT"
+    ],
+    "needs_human_review": false,
+    "notes": "J4 Space Map (docs/specs/space-map.md)"
+  },
+  {
+    "id": "space-rules",
+    "claim": "Tries, guesses, medals and Molly Stars; a meeting with Mars counts when Mars is within 12 degrees of the rocket on arrival.",
+    "label": "GAME_RULE",
+    "source_url": null,
+    "source_title": null,
+    "checked_at": "2026-12-30",
+    "simplification": null,
+    "fiction_justification": null,
+    "where": [
+      "client/src/space/text.ts#marsHit",
+      "client/src/space/text.ts#ABOUT"
+    ],
+    "needs_human_review": false,
+    "notes": "J4 Space Map (docs/specs/space-map.md)"
+  },
+  {
+    "id": "space-leo",
+    "claim": "Leo Planet and Libi are not on the real map of space.",
+    "label": "FICTION",
+    "source_url": null,
+    "source_title": null,
+    "checked_at": "2026-12-30",
+    "simplification": null,
+    "fiction_justification": "Leo Planet and its moon belong to the story of the game. They are kept off the map so that made-up worlds are never mixed with real ones.",
+    "where": [
+      "client/src/space/text.ts#ABOUT"
+    ],
+    "needs_human_review": false,
+    "notes": "J4 Space Map (docs/specs/space-map.md)"
+  },
+  {
+    "id": "space-sun-eyes",
+    "claim": "Looking straight at the real Sun can hurt your eyes.",
+    "label": "REAL",
+    "source_url": "https://science.nasa.gov/eclipses/future-eclipses/eclipse-2024/safety/",
+    "source_title": "NASA Science: Total Solar Eclipse Safety (it is not safe to look directly at the bright Sun without specialized eye protection for solar viewing)",
+    "checked_at": "2026-12-30",
+    "simplification": "Only special solar filters make it safe. The Sun on the screen is a picture and is harmless.",
+    "fiction_justification": null,
+    "where": [
+      "client/src/space/text.ts#HELLO"
+    ],
+    "needs_human_review": false,
+    "notes": "J4 Space Map (docs/specs/space-map.md)"
+  },
+  {
+    "id": "space-suit",
+    "claim": "Real astronauts need a spacesuit on other worlds.",
+    "label": "REAL",
+    "source_url": "https://www.nasa.gov/learning-resources/for-kids-and-students/what-is-a-spacesuit-grades-5-8/",
+    "source_title": "NASA: What Is a Spacesuit? (Grades 5-8)",
+    "checked_at": "2026-12-30",
+    "simplification": "A suit gives oxygen and pressure and protects from heat, cold and dust. On Venus (464 °C, 92 times the air pressure of Earth) no suit of today would be enough.",
+    "fiction_justification": null,
+    "where": [
+      "client/src/space/text.ts#jumpStart"
+    ],
+    "needs_human_review": false,
+    "notes": "J4 Space Map (docs/specs/space-map.md)"
+  },
+  {
     "id": "worm-smell-learning",
     "claim": "A worm that eats bacteria that make it ill learns to stop going to their smell.",
     "label": "REAL",
@@ -1809,5 +2054,69 @@
     ],
     "needs_human_review": false,
     "notes": "J2 Worm Terrarium (docs/specs/worm-lab.md section 8)"
+  },
+  {
+    "id": "land-native-plants",
+    "claim": "The wild plants outside belong to this planet. They are not plants from home. They live without oxygen: they make food from light without giving off oxygen, and they use nitrate instead of oxygen to get energy from that food. So the land can be green while the air still has no oxygen.",
+    "label": "FICTION",
+    "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4791109",
+    "source_title": "Anoxygenic Photosynthesis - A Photochemical Reaction That Does Not Contribute to Oxygen Reproduction. Microbes and Environments 31(1) (PMC4791109); Ehrenreich A. & Widdel F. (1994) Anaerobic oxidation of ferrous iron by purple bacteria. Appl Environ Microbiol 60:4517-4526 (PMC202013); Zumft W.G., Cell biology and molecular basis of denitrification (PMC232623, abstract); Sabaty M. et al. (1999) J Bacteriol 181:6028-6032 (PMC103630: one photosynthetic bacterium that also denitrifies without oxygen); Stoimenova M. et al. (2007) Planta 226:465-474 (abstract)",
+    "checked_at": "2026-12-31",
+    "simplification": "Real bacteria do this; no known real plant can live its whole life this way (barley and rice root mitochondria can make a little ATP from nitrite without oxygen, about 3-5 % of the normal rate). Leaf colours, strong UV and low CO2 are not modelled: the plants are assumed to tolerate them. Violet Woods stays awake because natural underground water reaches its roots (invented).",
+    "fiction_justification": "Biological change: whole plants have the chemistry of some real bacteria. (1) Photosynthesis takes electrons from iron dissolved in damp ground instead of from water, so it leaves rust and releases no O2. (2) Respiration uses nitrate instead of O2. Consequence: green land with air at O2 = 0 %, so suits stay on and plants from home still need sealed greenhouses (plaza-no-outdoor-plants).",
+    "where": [
+      "docs/specs/living-land.md#Science content",
+      "client/src/whySo.tsx#why-land-asleep",
+      "client/src/worldView.ts#grass and trees"
+    ],
+    "needs_human_review": true
+  },
+  {
+    "id": "land-sleeping-trees",
+    "claim": "In dry ground the wild plants are asleep, not dead: trees have no leaves and seeds wait in the soil. Deep water wakes them. Some real trees also drop their leaves in a dry season and grow new ones after heavy rain, and many desert seeds wait in the soil until it is wet.",
+    "label": "FICTION",
+    "source_url": "https://borchert.ku.edu/veg.html",
+    "source_title": "Borchert R., The Phenology of Tropical Trees (University of Kansas; leaf shedding in drought, bud break after the first heavy rains or irrigation); Borchert R. (1994) Induction of rehydration and bud break by irrigation or rain in deciduous trees of a tropical dry forest in Costa Rica. Trees 8:198-204 (abstract); Chen Y. et al. (2019) AoB Plants 11(2):plz004 (PMC6410494; cold-desert annual, seeds germinate when the soil becomes moist)",
+    "checked_at": "2026-12-31",
+    "simplification": "Seconds instead of days to weeks: in Costa Rica buds began to open 5-7 days after 200 mm of irrigation and leaves were full about 2 weeks later. Not all dry-forest trees wait for rain: some leaf out in the dry season using deep soil water. Many seeds also need more than water to end dormancy.",
+    "fiction_justification": "The trees are native, invented plants (land-native-plants) that follow the real pattern of drought-deciduous trees. Physical condition: rain on this planet is light and dries before it reaches the roots, so showers do not wake the land; a pump soaks the ground deeply and does.",
+    "where": [
+      "docs/specs/living-land.md#Science content",
+      "client/src/whySo.tsx#why-land-asleep",
+      "client/src/livingLand.ts"
+    ],
+    "needs_human_review": true
+  },
+  {
+    "id": "land-greenhouse-care",
+    "claim": "A working greenhouse shares spare water and minerals (nitrate) with the soil around it, so green spreads out from it. It reaches further when its light, water and CO2 are all full.",
+    "label": "GAME_RULE",
+    "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7346567",
+    "source_title": "Vidal E.A. et al. (2020) Nitrate in 2020: Thirty Years from Transport to Signaling Networks. The Plant Cell 32(7) (nitrogen is an essential nutrient; roots take up nitrate from soil)",
+    "checked_at": "2026-12-31",
+    "simplification": "Distances and speed are game numbers. Real idea kept: plants need water and minerals from the soil, and the scarcest input limits growth. Minerals are not food: plants make their own food with light. The greenhouse stays sealed; it shares water and minerals, never its air.",
+    "fiction_justification": null,
+    "where": [
+      "docs/specs/living-land.md#Science content",
+      "shared/livingLand.ts",
+      "client/src/whySo.tsx#why-land-asleep"
+    ],
+    "needs_human_review": true
+  },
+  {
+    "id": "land-dust-sky",
+    "claim": "Dry, bare ground gives fine rust dust. Dust in the air makes the day sky look orange-brown, as on Mars; clean, thick air looks blue. The fans of the Oxygen Generator pull air through a dust filter, and that clears the sky over the base. The air machines of the Molly Institute do the same for the plaza. The oxygen itself does not change the colour of the sky.",
+    "label": "FICTION",
+    "source_url": "https://spaceplace.nasa.gov/blue-sky/",
+    "source_title": "NASA Space Place: Why Is the Sky Blue? (air molecules scatter blue light most; the dusty Mars day sky looks orange or reddish); NASA/JPL PIA00917 Color Variations in the Sky at Sunset (Martian dust absorbs blue light and gives the sky its red colour); US EPA: What is a HEPA filter? (filters remove dust from air); Fecan F., Marticorena B. & Bergametti G. (1999) Ann Geophys 17:149-157 (abstract: moist soil needs stronger wind to erode)",
+    "checked_at": "2026-12-31",
+    "simplification": "Real: dust colours the sky, filters catch dust. Invented: a few machines clearing open air within 45 m; in reality wind would bring new dust. Damp ground and plants also hold dust down in reality; the game does not count that. Near the Sun at sunset, Mars dust makes the sky look bluish; not shown.",
+    "fiction_justification": "Physical condition: sleeping land is dry and bare, so wind keeps iron-oxide dust in the air and the dust absorbs blue light. Change: the generator's filter is far stronger than a real one. With the dust gone, about 1 bar of mostly N2 air scatters blue light (plaza-sky-blue). O2 in the outside air stays at 0 %.",
+    "where": [
+      "docs/specs/living-land.md#Science content",
+      "client/src/env.ts",
+      "client/src/whySo.tsx#why-land-asleep"
+    ],
+    "needs_human_review": true
   }
 ]

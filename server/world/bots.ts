@@ -1,5 +1,5 @@
 // World system: bots (methods of World, split out of room.ts)
-import { ISLAND_RADIUS, VOLCANO } from '../../shared/config';
+import { ISLAND_RADIUS, SAFE_RADIUS, VOLCANO } from '../../shared/config';
 import { inBounds, onNova } from '../../shared/planets';
 import { heightAt, } from '../../shared/terrain';
 import { resolveCollision, } from '../../shared/world';
@@ -26,7 +26,7 @@ function updateBoss(this: World) {
     if (t < this.nextBossAt || !this.players.size) return;
     if (this.siege) { this.nextBossAt = t + 60; return; } // one big event at a time
     const s = this.randomSpot(45, 110);
-    this.boss = { bot: null, x: s.x, z: s.z, arriveAt: t + 12, leaveAt: t + 12 + 420, nextRain: 0, nextSummon: 0, hurtBy: new Set() };
+    this.boss = { bot: null, x: s.x, z: s.z, arriveAt: t + 12, leaveAt: t + 12 + 420, nextRain: 0, nextSummon: 0 };
     this.broadcast({ t: 'boss', state: 'incoming', x: r2(s.x), y: r2(heightAt(s.x, s.z)), z: r2(s.z), eta: 12 });
     this.sys('☄️☄️ A GIANT METEOR is coming… something is inside! Gather your friends!');
     return;
@@ -75,7 +75,6 @@ function updateBoss(this: World) {
 }
 
 function bossDefeated(this: World, b: Bot) {
-  const B = this.boss;
   b.alive = false;
   this.bots = this.bots.filter(x => x !== b);
   this.broadcast({ t: 'poof', x: b.x, y: b.y + 3, z: b.z, color: 0xff5a10 });
@@ -84,11 +83,11 @@ function bossDefeated(this: World, b: Bot) {
   this.scatterCoins(b.x, b.z, 40, 1, true); // boss loot: the cap never takes it
   // stag hunt: the big prize grows with every hunter who joined (+25% each, up to ×2)
   // (hunters counted by network address, so extra accounts on one computer don't raise it; only hunters get the bonus)
-  const hunterList = B ? [...B.hurtBy].map(id => this.players.get(id)).filter((x): x is Player => !!x) : [];
+  const hunterList = [...(b.hurtBy ?? [])].map(k => this.findOnline(k)).filter((x): x is Player => !!x);
   const hunters = Math.max(1, new Set(hunterList.map(p => p.ip)).size);
   const bonus = Math.min(2, 1 + 0.25 * (hunters - 1)), prize = Math.round(50 * bonus);
   for (const p of this.players.values()) {
-    const hunted = !!B?.hurtBy.has(p.id);
+    const hunted = !!b.hurtBy?.has(p.profile.name.toLowerCase());
     if (!hunted && Math.hypot(p.x - b.x, p.z - b.z) > 60) continue;
     const got = hunted ? prize : 50;
     p.profile.coins += got;
@@ -211,7 +210,8 @@ function tickBots(this: World) {
     let nx = b.x + (mx + b.vx) * DT, nz = b.z + (mz + b.vz) * DT;
     const r = resolveCollision(nx, nz, b.kind === BotKind.Overlord ? 2.2 : b.kind === BotKind.Rocko || b.kind === BotKind.Yeti ? 1.2 : 0.6);
     nx = r.x; nz = r.z;
-    if (inSafe(nx, nz) && !inSafe(b.x, b.z)) { nx = b.x; nz = b.z; }
+    if (b.siege && Math.hypot(nx, nz) < SAFE_RADIUS) { const l = Math.hypot(nx, nz) || 1; nx *= SAFE_RADIUS / l; nz *= SAFE_RADIUS / l; } // a siege monster pushed at the plaza slides along its edge
+    else if (inSafe(nx, nz) && !inSafe(b.x, b.z)) { nx = b.x; nz = b.z; }
     const floor = b.kind === BotKind.Zip ? -0.5 : 0.25;
     if (heightAt(nx, nz) > floor && inBounds(nx, nz) && onNova(nx) === onNova(b.x) && !(b.kind !== BotKind.Overlord && Math.hypot(nx - VOLCANO.x, nz - VOLCANO.z) < 11)) { b.x = nx; b.z = nz; }
     else { b.retargetAt = 0; b.tx = b.homeX; b.tz = b.homeZ; }

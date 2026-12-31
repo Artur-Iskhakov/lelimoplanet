@@ -1,5 +1,5 @@
 // Global game constants shared by client and server. Change gameplay numbers here.
-export const GAME_VERSION = 45;
+export const GAME_VERSION = 46;
 export const WORLD_SEED = 20261025;
 export const WORLD_HALF = 310;          // world spans -310..310 on X and Z
 export const ISLAND_RADIUS = 160;       // main island ends around here, ocean beyond
@@ -35,8 +35,14 @@ export const CAM_DEFAULT = { dist: 7, pitch: 0.35 };
 export const INTRO_CAM = { dist: 12, pitch: 0, yawOffset: -0.5, lift: 1.5 };
 /** camera yaw for a new player at (x, z): facing the Molly Institute and the star above it (the star stands over LAB_POS) */
 export const introCamYaw = (x: number, z: number) => Math.atan2(LAB_POS.x - x, LAB_POS.z - z) + INTRO_CAM.yawOffset;
-/** distance to the Institute entrance (E prompt, study range) */
-export const labDist = (x: number, z: number) => Math.hypot(x - LAB_DOOR.x, z - LAB_DOOR.z);
+/** half the width of the entrance front, in building metres: E works along the whole glass front, not only on the steps */
+export const LAB_FRONT_HALF = 3;
+/** distance to the Institute entrance front (E prompt, study range) */
+export function labDist(x: number, z: number) {
+  const a = labWorld(-LAB_FRONT_HALF, LAB_DOOR_LOCAL), b = labWorld(LAB_FRONT_HALF, LAB_DOOR_LOCAL), dx = b.x - a.x, dz = b.z - a.z;
+  const k = Math.max(0, Math.min(1, ((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz)));
+  return Math.hypot(x - a.x - dx * k, z - a.z - dz * k);
+}
 
 export const TICK_HZ = 20;
 export const INPUT_HZ = 15;

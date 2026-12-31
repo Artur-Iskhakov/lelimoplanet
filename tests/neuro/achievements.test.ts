@@ -1,9 +1,9 @@
 // ⭐ Neuro Lab achievements: the detector (pure logic) and the BroadcastChannel link to the game tab.
 import { describe, expect, it } from 'vitest';
-import { ACH, AchievementDetector, NeuroLink, achText, starsText, type DetectorFrame, type ExperimentSnap } from '../../client/src/neuro/achievements';
+import { ACH, AchievementDetector, LINK, NeuroLink, achText, starsText, type DetectorFrame, type ExperimentSnap } from '../../client/src/neuro/achievements';
 import { startNeuroBridge } from '../../client/src/neuroBridge';
 import type { ClientMsg } from '../../shared/protocol';
-import type { NeuroBus } from '../../shared/neuro';
+import { NEURO_MIN_GAP_S, type NeuroBus, type NeuroKind } from '../../shared/neuro';
 
 const motor0 = () => ({ mn9: 0, gf: 0, groom: 0, walkL: 40, walkR: 40, turnL: 5, turnR: 5, back: 0 });
 const frame = (now: number, p: Partial<DetectorFrame> = {}): DetectorFrame => ({ now, motor: motor0(), manual: { pam: 0, ppl1: 0 }, reinforce: { pam: 0, ppl1: 0 }, wDrop: 0, valence: 0, probes: [0, 0], opto: 0, ...p });
@@ -129,13 +129,67 @@ describe('NeuroLink (the Neuro Lab tab)', () => {
     game.onmessage = e => { const m = e.data as NeuroBus; if (m.t === 'neuroPing') game.postMessage({ t: 'neuroPong', ready: true }); else got.push(m); };
     now = 3000; link.ping();
     expect(link.linked).toBe(true);
-    expect(got).toEqual([{ t: 'neuroAch', kind: 'reflex', ts: 112 }, { t: 'neuroAch', kind: 'memory', ts: 113 }]);
+    // one at a time, oldest first (the first reflex keeps its place and its ts); the next one only after the server's answer and its spam gap
+    expect(got).toEqual([{ t: 'neuroAch', kind: 'reflex', ts: 111 }]);
+    game.postMessage({ t: 'neuroStars', kind: 'reflex', stars: 3, first: true, text: 'x' });
+    expect(got.length).toBe(1);
+    now = 3000 + LINK.gapMs; link.ping();
+    expect(got).toEqual([{ t: 'neuroAch', kind: 'reflex', ts: 111 }, { t: 'neuroAch', kind: 'memory', ts: 113 }]);
+    game.postMessage({ t: 'neuroStars', kind: 'memory', stars: 3, first: true, text: 'x' });
     expect(link.pending).toBe(0);
     // the game tab closes → after a few seconds the hint comes back
     game.onmessage = null;
-    now = 12_000; link.ping();
+    now = 20_000; link.ping();
     expect(link.linked).toBe(false);
     expect(changes).toBe(3);
+  });
+  /** A game tab + server with the server's spam guard: anything sooner than NEURO_MIN_GAP_S after the last accepted one is dropped
+   *  without an answer; a ts it has seen is ignored. `lose` = answers that get lost on the way back. */
+  function fakeServer(make: () => ReturnType<ReturnType<typeof fakeChannel>>, clock: () => number, lose = 0) {
+    const game = make(), sent: { kind: NeuroKind; ts: number; at: number }[] = [], paid: NeuroKind[] = [], seen = new Set<number>();
+    let at = -Infinity;
+    game.onmessage = e => {
+      const m = e.data as NeuroBus;
+      if (m.t === 'neuroPing') return game.postMessage({ t: 'neuroPong', ready: true });
+      if (m.t !== 'neuroAch') return;
+      sent.push({ kind: m.kind, ts: m.ts, at: clock() });
+      if (seen.has(m.ts) || clock() - at < NEURO_MIN_GAP_S * 1000) return;
+      at = clock(); seen.add(m.ts); paid.push(m.kind);
+      if (lose-- > 0) return;
+      game.postMessage({ t: 'neuroStars', kind: m.kind, stars: 3, first: true, text: 'x' });
+    };
+    return { sent, paid };
+  }
+  it('several rewards at once: each one is paid exactly once (the server drops what comes within its spam gap)', () => {
+    let now = 0;
+    const make = fakeChannel(), srv = fakeServer(make, () => now);
+    const stars: NeuroKind[] = [];
+    const link = new NeuroLink({ channel: make, clock: () => now, onChange: () => {}, onStars: m => stars.push(m.kind) });
+    link.start();
+    expect(link.linked).toBe(true);
+    // the Worm Lab case: the laser medal and the mystery medal in the same second, and a third one right after
+    link.achieve('wormlaser', 1); link.achieve('wormcase', 2);
+    now = 400; link.achieve('wormsmell', 3); link.achieve('wormcase', 4);
+    expect(link.pending).toBe(2); // the first was answered at once
+    for (; now < 30_000; now += 250) link.ping();
+    expect(srv.paid).toEqual(['wormlaser', 'wormcase', 'wormsmell']);
+    expect(stars).toEqual(['wormlaser', 'wormcase', 'wormsmell']);
+    expect(srv.sent.map(s => s.ts)).toEqual([1, 2, 3]); // nothing sent into the gap, nothing sent twice
+    expect(link.pending).toBe(0);
+  });
+  it('another lab tab used the server\'s gap, or the answer got lost: sent again, then given up (never twice paid)', () => {
+    let now = 0;
+    const make = fakeChannel(), srv = fakeServer(make, () => now, 1);
+    const other = make();
+    const link = new NeuroLink({ channel: make, clock: () => now, onChange: () => {}, onStars: () => {} });
+    link.start();
+    link.achieve('spacemars', 7); // paid, but the answer is lost
+    now = 1000; other.postMessage({ t: 'neuroAch', kind: 'tmaze', ts: 8 }); // the Neuro Lab tab: dropped by the gap (its own link sends it again)
+    link.achieve('wormlaser', 9);
+    for (; now < 60_000; now += 250) link.ping();
+    expect(srv.paid).toEqual(['spacemars', 'wormlaser']);
+    expect(srv.sent.filter(s => s.ts === 7).length).toBe(LINK.tries);
+    expect(link.pending).toBe(0);
   });
   it('a game tab that is not logged in does not count', () => {
     let now = 0;

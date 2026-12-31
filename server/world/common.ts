@@ -85,8 +85,8 @@ export interface Bot {
   zone?: import('../../shared/danger').DangerZone; pack?: number; leader?: boolean; lastHp?: number;
   /** ☠️ siege monster: the team it attacks, the building it chose, the next building hit (s) */
   siege?: { team: string; target: number; hitAt: number; stuck: number; lastX: number; lastZ: number };
-  /** players who hurt it (siege defenders and boss hunters) */
-  hurtBy?: Set<number>;
+  /** players who hurt it (siege defenders and boss hunters), by lower-case name: a reload gives a new connection id, the name stays */
+  hurtBy?: Set<string>;
 }
 
 export interface Npc {

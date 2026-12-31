@@ -44,7 +44,7 @@ describe('Molly Institute labs', () => {
   it('special cards: Neuro Lab in Neuroscience, Molly Arcade in Math & Engineering, each exactly once', () => {
     const specials = LABS.flatMap(l => l.special);
     expect(new Set(specials).size).toBe(specials.length);
-    expect([...specials].sort()).toEqual(['arcade', 'neurolab'] satisfies LabSpecial[]);
+    expect([...specials].sort()).toEqual(['arcade', 'neurolab', 'spacemap'] satisfies LabSpecial[]);
     expect(labOfSpecial('neurolab').id).toBe('neuro');
     expect(labOfSpecial('arcade').id).toBe('matheng');
   });
@@ -62,7 +62,7 @@ describe('Molly Institute labs', () => {
       'Neuroscience Lab': ['neuro', 'neurolab'],
       'Physics Lab': ['motion', 'shields'],
       'Math & Engineering Lab': ['area', 'arcade'],
-      'Space Lab': ['fuel', 'pad'],
+      'Space Lab': ['fuel', 'pad', 'spacemap'],
       'Strategy & Invention Lab': ['teamwork', 'triz'],
     });
   });

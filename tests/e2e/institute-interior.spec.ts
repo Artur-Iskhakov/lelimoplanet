@@ -108,9 +108,8 @@ for (const [w, h] of [[1100, 720], [1366, 768], [800, 600]]) {
       await page.locator('#lab .levelcard').first().click({ timeout: 20_000 }).catch(() => {}); // first visit asks for a level: pick one so the real hub shows
       await page.waitForSelector('#lab .inst-grid', { timeout: 20_000 });
       await step(page, 4);
-      const r = await page.evaluate(() => { const p = document.querySelector('#lab .panel.lab')!; const b = p.getBoundingClientRect(); const cards = [...p.querySelectorAll('.labcard')].map(c => c.getBoundingClientRect()); return { left: b.left, right: b.right, sx: p.scrollWidth - p.clientWidth, out: cards.filter(c => c.left < b.left - 1 || c.right > b.right + 1).length, tut: getComputedStyle(document.getElementById('tutorial')!).display, speak: [...document.querySelectorAll('#lab .speak')].map(e => { const q = e.getBoundingClientRect(); return [q.width, q.height]; }) }; });
+      const r = await page.evaluate(() => { const p = document.querySelector('#lab .panel.lab')!; const b = p.getBoundingClientRect(); const cards = [...p.querySelectorAll('.labcard')].map(c => c.getBoundingClientRect()); return { left: b.left, right: b.right, sx: p.scrollWidth - p.clientWidth, out: cards.filter(c => c.left < b.left - 1 || c.right > b.right + 1).length, tut: getComputedStyle(document.getElementById('tutorial')!).display }; });
       expect(r.sx).toBeLessThanOrEqual(1); expect(r.out).toBe(0); expect(r.tut).toBe('none');
-      for (const [sw, sh] of r.speak) { expect(sw).toBeGreaterThanOrEqual(44); expect(sh).toBeGreaterThanOrEqual(44); }
       if (w >= 1100) expect(r.left).toBeGreaterThan(w * 0.5); else expect(r.left).toBeLessThan(w * 0.2);
       if (process.env.LEO_SHOTS) { fs.mkdirSync(OUT, { recursive: true }); await page.screenshot({ path: path.join(OUT, `wing-hub-open-${w}x${h}.png`), timeout: 60_000 }); }
     } finally { await srv.stop(); }

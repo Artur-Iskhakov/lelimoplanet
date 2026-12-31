@@ -21,8 +21,9 @@ export const isTuned = (m: Placed, now = Date.now()) => (m.tunedUntil ?? 0) > no
 const H: TrizHint = { principle: 'Feedback', text: 'Use the real numbers of YOUR base — look around you, then calculate.' };
 const near = (a: Placed, b: Placed) => Math.hypot(a.x - b.x, a.z - b.z) <= POWER_RANGE;
 
-/** The tuning task for building `m`, with the team's buildings `mods` (with power) and team storage. Null = nothing to calculate here yet. */
-export function tuneTask(m: Placed, mods: Placed[], level: Level, res: { ice: number }, rich = false): Task | null {
+/** The tuning task for building `m`, with the team's buildings `mods` (with power), team storage and the Oxygen stage goal of the team's rocket level
+ *  (`rocketLevel(n).oxygenPoints`). Null = nothing to calculate here yet. */
+export function tuneTask(m: Placed, mods: Placed[], level: Level, res: { ice: number; oxygenGoal?: number; /** 🌙 level: generators count only if they also run at night */ night?: boolean }, rich = false): Task | null {
   const T = TUNABLE[m.type]; if (!T) return null;
   const base = (prompt: string, hint: string) => ({ topic: T.topic, level, prompt: `🔧 TUNE YOUR ${MODULE_BY_ID[m.type].name.toUpperCase()}\n${prompt}`, hint, triz: H, gen: `tune-${m.type}` });
   switch (m.type) {
@@ -37,10 +38,15 @@ export function tuneTask(m: Placed, mods: Placed[], level: Level, res: { ice: nu
         steps: [`${W} W ÷ ${per} W = ${(W / per).toFixed(2)}`, `Round up: ${ans}.`], mistakes: [{ value: Math.floor(W / per), why: 'You rounded down — then some machines stay dark. Always round UP.' }].filter(x => x.value !== ans) };
     }
     case 'oxygen': {
-      const k = mods.filter(o => o.type === 'oxygen' && o.powered).length;
-      const goal = 25, have = k * 5, more = Math.max(0, Math.ceil((goal - have) / 5));
-      return { ...base(`Each working Oxygen Generator gives 5 points to the Oxygen stage. Your base has ${k} working (${have} points). The stage is full at ${goal} points. How many MORE generators do you need?`, 'How many points are missing? How many generators make that many?'),
-        kind: 'number', unit: 'generators', answer: more, steps: [`${goal} − ${have} = ${Math.max(0, goal - have)} points missing`, `${Math.max(0, goal - have)} ÷ 5 = ${more}`] };
+      const k = mods.filter(o => o.type === 'oxygen' && o.powered).length; // on 🌙 levels the caller counts only those that also run at night
+      const w = res.night ? 'working (day AND night)' : 'working';
+      const goal = res.oxygenGoal ?? 25, have = k * 5, all = Math.ceil(goal / 5);
+      // the stage is already full: nothing is missing, so ask how many generators the whole stage needs
+      if (have >= goal) return { ...base(`Each ${res.night ? 'Oxygen Generator that works day AND night' : 'working Oxygen Generator'} gives 5 points to the Oxygen stage. The stage is full at ${goal} points — and your base has ${k} ${res.night ? 'such' : 'working'} generators, so it IS full. How many working generators does a full stage need at least?`, 'How many times does 5 fit into the points of a full stage?'),
+        kind: 'number', unit: 'generators', answer: all, steps: [`${goal} ÷ 5 = ${all} generators`, k > all ? `You have ${k}: ${k - all} more than the stage needs.` : `You have exactly ${k}. Keep them all powered!`] };
+      const more = Math.ceil((goal - have) / 5);
+      return { ...base(`Each ${res.night ? 'Oxygen Generator that works day AND night' : 'working Oxygen Generator'} gives 5 points to the Oxygen stage. Your base has ${k} ${w} (${have} points). The stage is full at ${goal} points. How many MORE generators do you need?`, 'How many points are missing? How many generators make that many?'),
+        kind: 'number', unit: 'generators', answer: more, steps: [`${goal} − ${have} = ${goal - have} points missing`, `${goal - have} ÷ 5 = ${more}`] };
     }
     case 'pump': {
       const W = wattsOf(m), g = Math.round((W * 60) / 334);
@@ -50,11 +56,12 @@ export function tuneTask(m: Placed, mods: Placed[], level: Level, res: { ice: nu
     case 'greenhouse': {
       const gr = greenhouseGrowth(m, mods);
       const names = ['☀️ light', '💧 water', '🫁 CO₂'], vals = [gr.light, gr.water, gr.co2];
-      const lim = vals.indexOf(Math.min(...vals));
+      const min = Math.min(...vals), lims = vals.flatMap((v, i) => (v === min ? [i] : [])), lim = lims[0];
       if (vals.every(v => v === 1)) return { ...base(`Your greenhouse has full light, water (a pump nearby) and CO₂ (a Habitat Dome nearby). It makes ${gr.coins} coins every 30 s. How many coins in 10 minutes?`, '10 minutes = how many times 30 seconds?'),
         kind: 'number', unit: 'coins', answer: gr.coins * 20, steps: ['10 min = 600 s; 600 ÷ 30 = 20', `20 × ${gr.coins} = ${gr.coins * 20}`] };
-      return { ...base(`Look at your greenhouse: light ${gr.light ? 'full' : 'none'}, water ${gr.water === 1 ? 'full (a pump nearby)' : 'half (no pump within 14 m)'}, CO₂ ${gr.co2 === 1 ? 'full (a dome nearby)' : 'half (no Habitat Dome within 14 m)'}. Plants grow only as fast as the SMALLEST of the three. What limits it?`, 'The limiting factor is the one there is least of.'),
-        kind: 'choice', choices: names, answer: lim, steps: [`${names[lim]} is the smallest — fix it and the greenhouse grows faster.`] };
+      return { ...base(`Look at your greenhouse: light ${gr.light ? 'full' : 'none'}, water ${gr.water === 1 ? 'full (a pump nearby)' : 'half (no pump within 14 m)'}, CO₂ ${gr.co2 === 1 ? 'full (a dome nearby)' : 'half (no Habitat Dome within 14 m)'}. Plants grow only as fast as the SMALLEST of the three. What limits it?${lims.length > 1 ? ' (Two of them tie — either one is right.)' : ''}`, 'The limiting factor is the one there is least of.'),
+        kind: 'choice', choices: names, answer: lim, alt: lims.slice(1), // a tie: every smallest need is a right answer
+        steps: [lims.length > 1 ? `${lims.map(i => names[i]).join(' and ')} are both the smallest — fix BOTH and the greenhouse grows faster.` : `${names[lim]} is the smallest — fix it and the greenhouse grows faster.`] };
     }
     case 'turret': {
       const keep = mods.filter(o => o.type === 'pad' || o.type === 'beacon' || o.type === 'habitat');

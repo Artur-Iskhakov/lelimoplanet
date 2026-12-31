@@ -2,8 +2,8 @@
 // No server connection: finished experiments go to the game tab over the same BroadcastChannel as the Neuro Lab.
 import { isCalm, isCalmLocked, isMuted, onCalmChange, setCalm, setMuted } from '../calm';
 import { WORM_KEY } from '../../../shared/neuro';
+import { labReady, leaveLab } from '../ui/embed';
 import { achText, NeuroLink, starsText } from '../neuro/achievements';
-import { speak } from '../ui/speak';
 import { WormBody } from './body';
 import { WormBrain, type WormData } from './brain';
 import { GROUP_CELLS, GROUP_ASKS, TouchWatch, WormGame, guessOf, loadMedals, saveMedals, type End, type Mode } from './game';
@@ -50,20 +50,9 @@ function start(data: WormData) {
   };
   view.calm = S.calm;
 
-  // ---- Molly's line: always written, spoken while read-aloud is on (after the first tap: browsers block it before)
-  let tapped = false;
-  addEventListener('pointerdown', () => { tapped = true; }, { once: true, capture: true });
-  addEventListener('keydown', () => { tapped = true; }, { once: true, capture: true });
-  function voice(l: Line) {
-    if (isMuted() || typeof speechSynthesis === 'undefined') return;
-    if (S.lang === 'en') { speak(l.en); return; }
-    speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(l.ru); u.lang = 'ru-RU'; u.rate = 0.95;
-    u.voice = speechSynthesis.getVoices().find(v => /^ru/i.test(v.lang)) ?? null;
-    speechSynthesis.speak(u);
-  }
-  function say(l: Line | LineId, mood: WormState['say'] = 'plain') { S.line = typeof l === 'string' ? T[l] : l; S.say = mood; if (tapped) voice(S.line); paint(); }
-  /** two short lines as one: both are written and spoken together */
+  // ---- Molly's line: always written
+  function say(l: Line | LineId, mood: WormState['say'] = 'plain') { S.line = typeof l === 'string' ? T[l] : l; S.say = mood; paint(); }
+  /** two short lines as one: both are written together */
   const both = (a: Line, b: Line): Line => ({ en: `${a.en} ${b.en}`, ru: `${a.ru} ${b.ru}`, claims: [...b.claims, ...a.claims] });
 
   // ---- timers that die with the activity they belong to
@@ -87,7 +76,7 @@ function start(data: WormData) {
   function touch(end: End, t?: number) {
     if (S.busy || !game.canTouch(end) || game.mode === 'map') return;
     if (!watch.start(end)) return;
-    // answered at once: a sound, the hair on the skin, a new line (not spoken: the real answer is spoken 1.5 s later)
+    // answered at once: a sound, the hair on the skin, a new line (the real answer comes 1.5 s later)
     S.busy = true; S.line = T.watch; S.say = 'plain'; sound.touch(); view.touch(end, t); paint();
   }
   function answered(r: { end: End; what: Parameters<WormGame['saw']>[1]; crawls: boolean }) {
@@ -134,10 +123,10 @@ function start(data: WormData) {
     part(p) { S.mapPart = p; view.mapNear = true; view.mapT = p === 'head' ? 0.12 : p === 'mid' ? 0.45 : 0.87; paint(); },
     zoom() { S.zoom = view.zoom = S.zoom === 'near' ? 'dish' : 'near'; paint(); },
     lang() { S.lang = S.lang === 'en' ? 'ru' : 'en'; document.documentElement.lang = S.lang; try { localStorage.setItem('neuro.lang', S.lang); } catch { /* private mode */ } say(S.line, S.say); },
-    mute() { setMuted(!isMuted()); S.muted = isMuted(); if (!S.muted) voice(S.line); paint(); },
+    mute() { setMuted(!isMuted()); S.muted = isMuted(); paint(); },
     calm() { setCalm(!isCalm()); },
     about(on) { S.about = on; paint(); if (!on) (document.querySelector('[data-testid="wl-about"]') as HTMLElement | null)?.focus(); },
-    back() { try { window.close(); } catch { /* blocked */ } setTimeout(() => { if (!window.closed) { S.blocked = true; voice(T.blocked); paint(); setTimeout(() => { S.blocked = false; paint(); }, 5000); } }, 350); },
+    back() { leaveLab(() => { S.blocked = true; paint(); setTimeout(() => { S.blocked = false; paint(); }, 5000); }); },
     // smell school
     choose() { if (game.smell.letChoose()) { sound.touch(); S.line = T.watch2; S.say = 'plain'; paint(); } },
     teach() { if (game.smell.teach()) { sound.touch(); say('smellEat'); } },
@@ -153,13 +142,11 @@ function start(data: WormData) {
     },
     duelNext() { if (game.duel.next()) { turn++; say(DUEL_ASK[game.duel.round]); } },
     duelAgain() { turn++; game.duel.start(); say(DUEL_ASK.shadow); },
-    hear() { if (isMuted()) api.mute(); else voice(S.line); },
   };
   onCalmChange(() => { S.calm = view.calm = isCalm(); S.muted = isMuted(); paint(); });
 
   // "Delete my player" in the game tab removes the medals: forget them here too, or the next medal would write them back
   addEventListener('storage', e => { if ((e.key === WORM_KEY || e.key === null) && e.newValue === null) { game.medals.clear(); paint(); } });
-  addEventListener('pagehide', () => { if (typeof speechSynthesis !== 'undefined') speechSynthesis.cancel(); });
 
   /** the smell school reached a new step */
   function smelled(step: ReturnType<typeof game.smell.tick>) {
@@ -244,5 +231,6 @@ function start(data: WormData) {
   measure(); addEventListener('resize', measure);
   requestAnimationFrame(frame);
   if (TEST) (window as any).__worm = { S, api, brain, game, view, body, link, data, advance, school, pick, guessOf };
+  labReady(() => S.about);
   document.body.dataset.ready = '1';
 }

@@ -1,8 +1,13 @@
-// 🧸 Toy Moon games for the youngest players (5–7): big pictures, big buttons, a voice — almost no reading.
+// 🧸 Toy Moon games for the youngest players (5–7): big pictures, big buttons, one short line — almost no reading.
 import { useEffect } from 'preact/hooks';
 import { HATS, STICKERS, TOY_GAMES, stickersOf } from '../../../shared/toymoon';
-import { speak } from './speak';
 import { ui, useUI } from './store';
+import { stopVoice, voice } from './voice';
+
+const WELL_DONE = ['Great job!', 'Yes! Well done!', 'Super!'] as const;
+const STICKER = 'Great job! A new sticker!', TURBO = "Great job! You charged your team's batteries!", ALMOST = "Almost! Let's try another one.";
+/** What Molly says after an answer (the same is on the screen in pictures and words). */
+export const TOY_PRAISE: readonly string[] = [...WELL_DONE, STICKER, TURBO, ALMOST];
 
 const repeat = (n: number, s: string) => Array.from({ length: n }, () => s).join('');
 const dots = (n: number) => repeat(n, '•');
@@ -19,7 +24,7 @@ function Picture({ round }: { round: NonNullable<ReturnType<typeof useUI>['toyRo
     case 'count': return <div class="toy-pic"><div class="toy-big">{repeat(q.aliens, '👽')}</div><div class="toy-small">{q.food} ?</div></div>;
     case 'shapes': return <div class="toy-pic"><div class="toy-big">🚀</div><div class="toy-hole">{q.hole}</div></div>;
     case 'sort': return <div class="toy-pic"><div class="toy-huge">{q.item}</div></div>;
-    case 'pattern': return <div class="toy-pic"><div class="toy-big">{(q.seq as string[]).join(' ')} <span class="toy-q">❓</span></div></div>;
+    case 'pattern': return <div class="toy-pic"><div class={`toy-big ${q.seq.length > 6 ? 'long' : ''}`}>{(q.seq as string[]).join(' ')} <span class="toy-q">❓</span></div></div>;
     case 'more': return <div class="toy-pic toy-piles">{(q.piles as number[]).map((n, i) => <button class="toy-pile" onClick={() => answer(i)}>{repeat(n, '⭐')}</button>)}</div>;
   }
 }
@@ -33,11 +38,12 @@ function answer(a: number) {
 export function ToyScreen() {
   const s = useUI();
   const round = s.toyRound, res = s.toyResult, game = TOY_GAMES.find(g => g.id === s.toyGame);
-  useEffect(() => { if (round) speak(round.say); }, [round?.id]);
+  useEffect(() => { if (round) voice(round.say); }, [round?.id]);
+  useEffect(() => stopVoice, [s.toyGame]);
   useEffect(() => {
     if (!res) return;
-    speak(res.ok ? (res.turbo ? 'Great job! You charged your team\'s batteries!' : res.sticker ? 'Great job! A new sticker!' : ['Great job!', 'Yes! Well done!', 'Super!'][Math.floor(Math.random() * 3)]) : 'Almost! Let\'s try another one.');
-    const t = setTimeout(() => { if (ui.state.toyGame) { ui.set({ toyRound: null, toyResult: null }); ui.send({ t: 'toy', act: 'start', game: ui.state.toyGame }); } }, res.ok ? 1700 : 2300);
+    voice(!res.ok ? ALMOST : res.turbo ? TURBO : res.sticker ? STICKER : WELL_DONE[Math.floor(Math.random() * WELL_DONE.length)]);
+    const t = setTimeout(() => { if (ui.state.toyGame) { ui.set({ toyRound: null, toyResult: null }); ui.send({ t: 'toy', act: 'start', game: ui.state.toyGame }); } }, !res.ok ? 2500 : res.turbo ? 3400 : res.sticker ? 2200 : 1700); // long enough for Molly's words
     return () => clearTimeout(t);
   }, [res]);
   const right = s.you?.junior?.right ?? 0;
@@ -50,7 +56,7 @@ export function ToyScreen() {
         <div class="toy-head">
           <span class="toy-title">{game?.icon} {game?.name}</span>
           <span class="toy-stars">🌟 {right}</span>
-          <button class="toy-btn" title="Say it again" onClick={() => round && speak(round.say)}>🔊</button>
+          <button class="toy-btn" title="Say it again" aria-label="Say it again" onClick={() => round && voice(round.say)}>🔊</button>
           <button class="toy-btn" title="My stickers" onClick={() => ui.set({ toyAlbum: true })}>📒</button>
           <button class="toy-btn" title="Close" onClick={closeToy}>✕</button>
         </div>

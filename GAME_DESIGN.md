@@ -22,7 +22,7 @@ Inspired by: Fortnite, GTA, Minecraft, Brawl Stars, Roblox, Warcraft, Civilizati
 ### 💡 The goal: Planet Readiness 0 → 100%
 | Stage | What you do | Unlocks |
 |---|---|---|
-| 1. Oxygen (0–25%) | Build oxygen generators, plant home-planet moss in sealed planters (no O₂ outside yet; `science/claims.json` plaza-no-outdoor-plants) | Greenhouse |
+| 1. Oxygen (0–25%) | Build oxygen generators, plant home-planet moss in sealed planters (no O₂ outside yet; `science/claims.json` plaza-no-outdoor-plants); the planet's own wild plants wake up around working greenhouses (`docs/specs/living-land.md`) | Greenhouse |
 | 2. Water (25–50%) | Pump water, melt ice from Ice Caves | Farms, first animals |
 | 3. Life (50–75%) | Breed organisms from home (plants → small animals → big animals) | Pets, mounts |
 | 4. Colony (75–100%) | Build a landing pad, a city, and defenses | Colony Ship lands (big celebration!) → HQ orders a **bigger ship** (next level) |
@@ -160,7 +160,7 @@ HQ missions with radio messages, day and night (8 min), rain and storms, meteors
 Base building (C), Solar power, the Planet Readiness bar (Oxygen → Water → Life → Colony), the Colony Ship landing at 100%, and your SUPER (key 1). Building uses **ready-made modules** for now (option A below). Blocks can come later if you want them.
 
 ## 🏛️ Molly Institute and its labs (21 Nov 2026)
-Dr. Molly's Lab on the plaza grew into the **Molly Institute** — sign: *"Prof. Molly Institute of Science & Discovery"*. Press E at the golden star: the hub shows the institute-wide things on top (⭐ stars, level, 🔊 read aloud, 📚 Library, 🔁 Daily review) and **8 labs, named by theme**. Each lab card shows its topics, how many are researched, the average mastery, and **glows** when a research is ready to start (✨ NEW) or running. Every topic and special card lives in exactly **one** lab (MECE, checked by `tests/shared/labs.test.ts`; data in `shared/learning/labs.ts`).
+Dr. Molly's Lab on the plaza grew into the **Molly Institute** — sign: *"Prof. Molly Institute of Science & Discovery"*. Press E at the golden star: the hub shows the institute-wide things on top (⭐ stars, level, 📚 Library, 🔁 Daily review) and **8 labs, named by theme**. Each lab card shows its topics, how many are researched, the average mastery, and **glows** when a research is ready to start (✨ NEW) or running. Every topic and special card lives in exactly **one** lab (MECE, checked by `tests/shared/labs.test.ts`; data in `shared/learning/labs.ts`).
 
 | Lab | Topics (tech nodes) | Special |
 |---|---|---|
@@ -201,7 +201,7 @@ Ideas from games Lev knows: GTA, tower defense, Warcraft, Synthesis.
 - ❓ For Lev: which gadget should be tunable next? What should Mk III of the Landing Pad be?
 
 ## 🆕 v2.2 "Toy Moon" — for Lev to try
-- **🧸 Toy Moon:** a playground island for little astronauts (5–7). Rainbow portal on the plaza. 5 picture games with a voice, stickers, hats (🎉 🌼 🧢 👑). Every 5 right answers charge your team's batteries.
+- **🧸 Toy Moon:** a playground island for little astronauts (5–7). Rainbow portal on the plaza. 5 picture games, stickers, hats (🎉 🌼 🧢 👑). Every 5 right answers charge your team's batteries.
 - **🔧 Tuning:** press E next to your machines — Dr. Molly makes a task from YOUR base's real numbers. Solve it → the machine works 25% better for 30 minutes (golden ⚙️).
 - ❓ For Lev: which game should Toy Moon get next? Should little ones get a pet on Toy Moon?
 

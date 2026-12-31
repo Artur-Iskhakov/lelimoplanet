@@ -1,6 +1,7 @@
 // 🧸 Toy Moon: portal, play stations, stickers, hats, and batteries charged for the family team.
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { placementError } from '../../shared/buildings';
+import { RANGE, SHOP_POS } from '../../shared/config';
 import { TOY, TOY_PORTAL, TOY_STATIONS, makeToyRound, onToy, TOY_GAMES } from '../../shared/toymoon';
 import { camps } from '../../shared/world';
 import { Client, startServer, type TestServer } from '../helpers';
@@ -61,6 +62,9 @@ it('a little astronaut starts on Toy Moon and plays from the tap menu (no walkin
   expect(r.t).toBe('toyRound');
   const home = await c.act(() => c.send({ t: 'toy', act: 'home' }), m => m.t === 'tp');
   expect(onToy(home.x, home.z)).toBe(false);
+  // the way home lands next to the plaza portal (its E prompt: closer than 3 m), outside the Levi Shop's range
+  expect(Math.hypot(home.x - TOY_PORTAL.x, home.z - TOY_PORTAL.z)).toBeLessThan(3);
+  expect(Math.hypot(home.x - SHOP_POS.x, home.z - SHOP_POS.z)).toBeGreaterThan(RANGE.shop + 1);
   c.close();
 }, 30_000);
 

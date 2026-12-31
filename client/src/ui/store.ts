@@ -11,6 +11,8 @@ export type ResultMsg = Extract<ServerMsg, { t: 'result' }>;
 export interface UIState {
   you: YouState | null;
   labOpen: boolean;
+  /** 🚪 a lab page open inside the game (ui/labFrame.tsx) */
+  labPage: { id: import('./labFrame').LabPageId; url: string } | null;
   libraryOpen: boolean;
   task: TaskMsg | null;
   /** ★/★★/★★★: three tasks to choose from */
@@ -44,6 +46,7 @@ export interface UIState {
   tutCoins: number;
   /** intro comic panel (-1 = off) */
   intro: number;
+  /** Molly's recorded voice in the story and the tutorial: off until the player turns it on (Artur) */
   introSound: boolean;
   /** 🧸 Toy Moon: the game being played, its round and the last result; the sticker album */
   toyGame: import('../../../shared/toymoon').ToyGame | null;
@@ -70,10 +73,12 @@ export interface UIState {
 
 const listeners = new Set<() => void>();
 export const ui = {
-  state: { you: null, labOpen: false, libraryOpen: false, task: null, taskOffer: null, result: null, library: null, lab: null, node: null, rulesOpen: false, journalOpen: false, clans: [], rels: [], offers: [], race: [], clanOpen: false, board: [], myName: '', stepHint: null, hint: null, tutorial: -1, tutCoins: 0, intro: -1, introSound: false, toyGame: null, toyRound: null, toyResult: null, toyAlbum: false, toyMenu: false, call: null, progressOpen: false, newsOpen: false, grownupsOpen: false, deleteOpen: false, deleteMsg: '', deleteBusy: false, arcade: null, arcadeOn: false, progress: null } as UIState,
+  state: { you: null, labOpen: false, labPage: null, libraryOpen: false, task: null, taskOffer: null, result: null, library: null, lab: null, node: null, rulesOpen: false, journalOpen: false, clans: [], rels: [], offers: [], race: [], clanOpen: false, board: [], myName: '', stepHint: null, hint: null, tutorial: -1, tutCoins: 0, intro: -1, introSound: false, toyGame: null, toyRound: null, toyResult: null, toyAlbum: false, toyMenu: false, call: null, progressOpen: false, newsOpen: false, grownupsOpen: false, deleteOpen: false, deleteMsg: '', deleteBusy: false, arcade: null, arcadeOn: false, progress: null } as UIState,
   send: (_m: ClientMsg) => {},
   /** Called when a panel closes (to lock the mouse again etc.). */
   onClose: () => {},
+  /** 🏗️ "Build it now": close the Institute and enter Build Mode with a building of this research selected (set by main.ts). */
+  buildNow: (_node: string) => {},
   set(patch: Partial<UIState>) { this.state = { ...this.state, ...patch }; for (const l of listeners) l(); },
 };
 

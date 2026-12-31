@@ -2,7 +2,7 @@
 // controls under 44 px than the baseline (it can only go down).
 import { expect, test } from '@playwright/test';
 import { startServer, type TestServer } from '../helpers';
-import { releaseGameGpu, runAxe, smallTargets, stubSpeech, type AxeFinding } from './a11y-helpers';
+import { releaseGameGpu, runAxe, smallTargets, type AxeFinding } from './a11y-helpers';
 
 let srv: TestServer;
 test.beforeAll(async () => { srv = await startServer({ LEO_NO_BOTS: '1' }); });
@@ -21,7 +21,6 @@ async function report(name: string, page: import('@playwright/test').Page, findi
 
 test('axe baseline: login, For grown-ups page, hub, lab page, Neuro Lab', async ({ page }) => {
   test.setTimeout(180_000);
-  await stubSpeech(page);
   await page.route(/fonts\.(googleapis|gstatic)\.com/, r => r.abort());
   await page.addInitScript(() => { try { localStorage.setItem('leo.preset', 'low'); localStorage.setItem('leo.seen.labkid', '1'); localStorage.setItem('leo.news', '9999'); } catch { /* */ } (window as any).__pause = true; (window as any).__steps = 3; });
   await page.goto(`http://127.0.0.1:${srv.port}/?test=1#pass=test`);
@@ -60,7 +59,6 @@ test('axe baseline: login, For grown-ups page, hub, lab page, Neuro Lab', async 
 
   await releaseGameGpu(page); // the game tab is done: an idle software-GL context would starve the Neuro Lab tab (see helper)
   const nl = await page.context().newPage();
-  await stubSpeech(nl);
   await nl.goto(`http://127.0.0.1:${srv.port}/neurolab.html?mock=1&quality=low`);
   await nl.waitForFunction(() => (window as any).__neuro?.ready === true, null, { timeout: 60_000, polling: 250 });
   await report('neurolab', nl, await runAxe(nl));

@@ -97,7 +97,7 @@ const cadet: Gen[] = [
     return { ...base(l, `T-maze test: ${n} flies were tested. ${a} went into the 🔵 blue arm and all the others went into the 🟠 orange arm. Slide to how many flies went to orange.`, 'Start from ALL the flies and take away the ones that went to blue.', H.inversion),
       kind: 'slider', sim: 'neuro', min: 0, max: n, step: 1, unit: 'flies', params: { mode: 3, nA: a, nB: b, slider: 2 }, answer: b,
       mistakes: ms({ value: a, why: `${a} flies went to BLUE. The question asks about orange.` }, { value: n, why: `${n} is ALL the flies. Take away the ${a} that went to blue.` }),
-      steps: [`All flies: ${n}.`, `${n} − ${a} = ${b} went to orange.`, `${a} > ${b}: more flies chose blue.`] };
+      steps: [`All flies: ${n}.`, `${n} − ${a} = ${b} ${b === 1 ? 'fly' : 'flies'} went to orange.`, `${a} > ${b}: more flies chose blue.`] };
   },
   (r, l) => { // 5 out of every 100
     const total = pick(r, [500, 1000, 2000, 5000]), k = pick(r, [5, 5, 10]), ans = (total / 100) * k;
@@ -143,7 +143,7 @@ const engineer: Gen[] = [
     const ws = Array.from({ length: c.k + 1 }, (_, i) => fmt(0.5 ** i));
     return { ...base(l, `The "go away" synapse starts at 1 and each pairing halves it (our model). The fly walks to 🔵 blue once that synapse is ${c.t}. Slide to the SMALLEST number of pairings.`, 'Halve 1 again and again and count the steps.', H.nesting),
       kind: 'slider', sim: 'neuro', min: 0, max: 8, step: 1, unit: 'pairings', params: { mode: 1 }, answer: c.k,
-      mistakes: ms({ value: c.k - 1, why: `After ${c.k - 1} pairings it is ${fmt(0.5 ** (c.k - 1))} — not small enough yet.` }, { value: c.k + 1, why: `${c.k + 1} works, but ${c.k} is already enough. Find the smallest.` }),
+      mistakes: ms({ value: c.k - 1, why: `After ${c.k - 1} pairing${c.k === 2 ? '' : 's'} it is ${fmt(0.5 ** (c.k - 1))} — not small enough yet.` }, { value: c.k + 1, why: `${c.k + 1} works, but ${c.k} is already enough. Find the smallest.` }),
       steps: [`${ws.join(' → ')}.`, `After ${c.k} pairings: ${fmt(0.5 ** c.k)} — ${c.t}. After ${c.k - 1}: ${fmt(0.5 ** (c.k - 1))}, not yet.`] };
   },
 ];
@@ -197,10 +197,10 @@ const cadetThink: Gen[] = [
   (r, l) => { // Bolt-9 counts a T-maze
     const n = pick(r, [10, 12, 20]), a = int(r, n / 2 + 1, n - 1), b = n - a;
     if (r() < 0.5) return { ...base(l, `${BOLT}\nProblem: ${a} flies went to 🔵 blue and ${b} to 🟠 orange. Which smell did more flies choose, and by how many?`, 'Read each line and check it against the tally.', H.checkEach),
-      kind: 'mistake', work: [`${a} flies went to blue.`, `${b} flies went to orange.`, `Altogether ${a} + ${b} = ${n} flies.`, `${a} − ${b} = ${a - b}, so ${a - b} more flies chose ORANGE.`], answer: 3,
+      kind: 'mistake', work: [`${a} flies went to blue.`, `${b} ${b === 1 ? 'fly' : 'flies'} went to orange.`, `Altogether ${a} + ${b} = ${n} flies.`, `${a} − ${b} = ${a - b}, so ${a - b} more flies chose ORANGE.`], answer: 3,
       steps: [`${a} is more than ${b}, so more flies chose BLUE.`, `${a - b} more flies chose blue.`] };
     return { ...base(l, `${BOLT}\nProblem: ${a} flies went to 🔵 blue and ${b} to 🟠 orange. How many flies were tested?`, 'Do the adding yourself.', H.checkEach),
-      kind: 'mistake', work: [`${a} flies went to blue.`, `${b} flies went to orange.`, `Altogether ${a} + ${b} = ${n + 2} flies.`, `So ${n + 2} flies were tested.`], answer: 2,
+      kind: 'mistake', work: [`${a} flies went to blue.`, `${b} ${b === 1 ? 'fly' : 'flies'} went to orange.`, `Altogether ${a} + ${b} = ${n + 2} flies.`, `So ${n + 2} flies were tested.`], answer: 2,
       steps: [`${a} + ${b} = ${n}, not ${n + 2}.`, `${n} flies were tested.`] };
   },
   (r, l) => { // order the learning steps
