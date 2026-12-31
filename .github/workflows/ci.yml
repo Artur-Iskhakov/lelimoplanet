@@ -8,8 +8,8 @@ permissions:
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
-# Job graph (ADR 004): `unit` and the 3 `e2e` shards run in parallel; `check` is a tiny gate that is green only when
-# all of them passed. `check` and `image` are the two checks a PR needs (CLAUDE.md) — keep those job ids.
+# Job graph (ADR 004): `unit`, the `e2e` shards and `new-lands` run in parallel; `check` is a tiny gate that is green only
+# when all of them passed. `check` and `image` are the two checks a PR needs (CLAUDE.md) — keep those job ids.
 jobs:
   unit:
     # audit, typecheck, lint, build, and the unit/server/fuzz tests (vitest)
@@ -61,21 +61,51 @@ jobs:
           path: test-results/
           retention-days: 7
 
+  new-lands:
+    # 🌗 the NEW_LANDS switch ON (shared/shore.ts): one build with LEO_NEW_LANDS=1, then the Tide Shore tests that need it.
+    # The jobs above run with the switch off (the value on `main`), where tests/e2e/shore.spec.ts skips itself.
+    name: new lands on (Tide Shore)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      LEO_NEW_LANDS: '1'
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Tide Shore unit, server and client tests
+        run: npx vitest run tests/shared/shore.test.ts tests/server/shore.test.ts tests/client/shore.test.ts
+      - run: npx playwright install --with-deps chromium
+      - name: Tide Shore in a browser, switch on
+        run: npx playwright test tests/e2e/shore.spec.ts
+      - name: Keep the traces and screenshots of failed tests
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-results-new-lands
+          path: test-results/
+          retention-days: 7
+
   check:
-    # the gate: green only when `unit` and every e2e shard succeeded. `always()` so it reports failure (never
+    # the gate: green only when `unit`, every e2e shard and `new-lands` succeeded. `always()` so it reports failure (never
     # "skipped", which branch protection would count as passing) when a job it needs failed or was cancelled.
-    needs: [unit, e2e]
+    needs: [unit, e2e, new-lands]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: unit and all e2e shards passed
+      - name: unit, all e2e shards and new-lands passed
         env:
           UNIT: ${{ needs.unit.result }}
           E2E: ${{ needs.e2e.result }}
+          LANDS: ${{ needs.new-lands.result }}
         run: |
-          echo "unit: $UNIT, e2e: $E2E"
-          test "$UNIT" = success && test "$E2E" = success
+          echo "unit: $UNIT, e2e: $E2E, new-lands: $LANDS"
+          test "$UNIT" = success && test "$E2E" = success && test "$LANDS" = success
 
   image:
     # the production image builds and the game answers /health inside it (same Dockerfile Fly uses)

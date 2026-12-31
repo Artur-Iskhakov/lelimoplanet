@@ -3,8 +3,10 @@ import { defineConfig } from 'vite';
 const page = (f: string) => fileURLToPath(new URL(`./client/${f}`, import.meta.url));
 export default defineConfig({
   root: 'client',
-  // 🌗 the NEW_LANDS switch (shared/shore.ts): `LEO_NEW_LANDS=1 npm run build` makes a client with the new lands; the server needs the same variable
-  define: { __LEO_NEW_LANDS__: JSON.stringify(process.env.LEO_NEW_LANDS === '1') },
+  // 🌗 the NEW_LANDS switch (shared/shore.ts): `LEO_NEW_LANDS=1 npm run build` makes a client with the new lands; the server needs the same variable.
+  // Defined ONLY when the variable is set: without it the client falls back to NEW_LANDS_DEFAULT, the same as the server does
+  // (an always-defined `false` would disagree with a server whose default became `true`, and no join would ever work).
+  define: process.env.LEO_NEW_LANDS ? { __LEO_NEW_LANDS__: JSON.stringify(process.env.LEO_NEW_LANDS === '1') } : {},
   oxc: { jsx: { runtime: 'automatic', importSource: 'preact' } },
   build: {
     outDir: '../dist/client', emptyOutDir: true, chunkSizeWarningLimit: 2000,

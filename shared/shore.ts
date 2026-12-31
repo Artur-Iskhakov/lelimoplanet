@@ -8,15 +8,25 @@ import { fbm, lerp, mulberry32, smoothstep } from './rng';
 // ---------------------------------------------------------------- the switch and the place
 // (These two belong in shared/config.ts; they live here until the producer moves them: config.ts has a single writer.)
 
-/** Set by the client build (Vite `define: { __LEO_NEW_LANDS__: 'true' }`); not defined on the server and in tests. */
+/** Set by the client build ONLY when it was built with LEO_NEW_LANDS=1|0 (vite.config.ts); not defined otherwise, on the server and in tests. */
 declare const __LEO_NEW_LANDS__: boolean | undefined;
 /** The value on `main`. Turning the new lands on for everyone = this one line (plus a GAME_VERSION bump). */
 const NEW_LANDS_DEFAULT = false;
+/** The switch from its three sources: the client build constant wins, else the variable LEO_NEW_LANDS ('1' on, '0' off,
+ *  anything else = not set), else the default. Client and server built from the same commit with no variable both get the default. */
+export function resolveNewLands(built: boolean | undefined, env: string | undefined, dflt: boolean): boolean {
+  if (typeof built === 'boolean') return built;
+  return env === '1' ? true : env === '0' ? false : dflt;
+}
 const built = typeof __LEO_NEW_LANDS__ !== 'undefined' ? __LEO_NEW_LANDS__ : undefined;
 const env = typeof process !== 'undefined' && process.env ? process.env.LEO_NEW_LANDS : undefined;
-/** 🌗 New lands on/off. Read ONCE when the module loads: the build constant, else LEO_NEW_LANDS=1|0 (server, tests), else the default.
+/** 🌗 New lands on/off. Read ONCE when the module loads (see `resolveNewLands`).
  *  The terrain is computed on both sides, so client and server must agree: the server says its value in `welcome.newLands`. */
-export const NEW_LANDS: boolean = built ?? (env === '1' ? true : env === '0' ? false : NEW_LANDS_DEFAULT);
+export const NEW_LANDS: boolean = resolveNewLands(built, env, NEW_LANDS_DEFAULT);
+/** Does a page disagree with its server about the new lands? (`welcome.newLands` is missing when the server has them off.) */
+export const landsMismatch = (serverNewLands: boolean | undefined, pageNewLands: boolean) => !!serverNewLands !== pageNewLands;
+/** What a page does on a mismatch: reload ONCE (a fresh page may be the right build); if it already did and still disagrees, only say so. */
+export const mismatchStep = (alreadyReloaded: boolean): 'reload' | 'tell' => (alreadyReloaded ? 'tell' : 'reload');
 
 /** The island: centre and radius (m). About 26 m of sea stays between it and the main coast. */
 export const TIDE = { x: -192, z: -192, r: 85 };
