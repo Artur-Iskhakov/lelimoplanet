@@ -90,16 +90,20 @@ function onCall(this: World, p: Player, id: number, accept: boolean) {
   if (!accept) { p.call = null; return; }
   if (this.time > c.until) { p.call = null; return this.err(p, '📻 Molly hung up — she will call again next time.'); }
   const tid = this.nextTaskId++;
-  p.task = { tid, task: c.task, mode: 'call', node: `${c.kind}:${c.mod}`, tries: 0, hint: false, diff: 2 }; p.taskOffer = null; p.callAt = this.time;
+  p.task = { tid, task: c.task, mode: 'call', node: `${c.kind}:${c.mod}`, tries: 0, hint: false, diff: 2 }; p.taskOffer = null; p.callUntil = this.time + ANSWER_SECS;
   const view: any = toView(c.task, tid);
   if (process.env.LEO_TEST_REVEAL_ANSWERS === '1') view.answer = c.task.answer;
   this.send(p, { t: 'task', task: view, mode: 'call', node: p.task.node, diff: 2 });
   p.call = null;
 }
 
-/** 📻 Working on Molly's question right now: monsters wait, for a minute at most. */
-const ANSWER_SECS = 60;
-function answeringCall(this: World, p: Player) { return p.task?.mode === 'call' && this.time - (p.callAt ?? -99) < ANSWER_SECS; }
+/** 📻 Working on Molly's question right now: monsters wait (90 s at most, and AFTER_SECS more to read the answer and look around). */
+const ANSWER_SECS = 90, AFTER_SECS = 8;
+function answeringCall(this: World, p: Player) {
+  const until = p.callUntil ?? 0; if (this.time >= until) return false;
+  if (p.task?.mode !== 'call') p.callUntil = Math.min(until, this.time + AFTER_SECS); // the task is over
+  return true;
+}
 
 /** The call task was solved: help arrives. */
 function callSolved(this: World, p: Player, node: string) {

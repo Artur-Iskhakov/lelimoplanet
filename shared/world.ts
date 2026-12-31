@@ -3,7 +3,8 @@ import { mulberry32 } from './rng';
 import { NOVA, inBounds } from './planets';
 import { onToy } from './toymoon';
 import { PLAZA_SOLIDS, POD_POS } from './plaza';
-import { heightAt, slopeAt, biomeAt } from './terrain';
+import { heightAt, slopeAt, biomeAt, oldHeightAt, oldSlopeAt } from './terrain';
+import { ARCH_LEGS, NEW_LANDS, SHORE_ROCKS, TIDE_BIOME, onTide } from './shore';
 
 export type DecoKind = 'tree' | 'pine' | 'rock' | 'crystal' | 'obsidian' | 'icespike' | 'arch';
 export interface Deco { kind: DecoKind; x: number; z: number; y: number; r: number; s: number; rot: number; biome: number; }
@@ -17,7 +18,7 @@ function landOk(x: number, z: number, minH = 0.8, maxSlope = 0.9) {
   const d = Math.hypot(x, z);
   if (d < PLAZA_RADIUS + 6) return false;
   if (d > ISLAND_RADIUS + 5) return false;
-  return heightAt(x, z) > minH && slopeAt(x, z) < maxSlope;
+  return oldHeightAt(x, z) > minH && oldSlopeAt(x, z) < maxSlope; // the old world's ground: see oldGrid in terrain.ts
 }
 
 {
@@ -29,7 +30,7 @@ function landOk(x: number, z: number, minH = 0.8, maxSlope = 0.9) {
     if (!landOk(x, z, 1.2, 0.7)) continue;
     const biome = biomeAt(x, z);
     if (biome === 2 && rnd() < 0.85) continue; // dunes: few trees
-    const kind: DecoKind = biome === 1 ? (rnd() < 0.8 ? 'tree' : 'pine') : (heightAt(x, z) > 12 || rnd() < 0.35 ? 'pine' : 'tree');
+    const kind: DecoKind = biome === 1 ? (rnd() < 0.8 ? 'tree' : 'pine') : (oldHeightAt(x, z) > 12 || rnd() < 0.35 ? 'pine' : 'tree');
     const s = 0.8 + rnd() * 0.8;
     decorations.push({ kind, x, z, y: heightAt(x, z), r: 0.55 * s, s, rot: rnd() * Math.PI * 2, biome });
   }
@@ -99,6 +100,9 @@ export const camps: { x: number; z: number }[] = [];
   for (let k = 0; k < 90; k++) { const p = spot(NOVA.portR + 12); if (heightAt(p.x, p.z) > 1 && slopeAt(p.x, p.z) < 1.3) put('rock', p.x, p.z, 0.7 + rnd() * 1.8, 0.9); }
   for (let k = 0; k < 6; k++) { const p = spot(30); if (heightAt(p.x, p.z) > 1) put('arch', p.x, p.z, 1 + rnd() * 0.6, 0); }
 }
+// 🐚 Tide Shore: its rocks (places from shared/shore.ts, random stream WORLD_SEED + 888). The Sea Arch is client art;
+// its two legs are solid (below) but it is not a decoration.
+if (NEW_LANDS) for (const q of SHORE_ROCKS) decorations.push({ kind: 'rock', x: q.x, z: q.z, y: heightAt(q.x, q.z), r: q.r, s: q.s, rot: q.rot, biome: TIDE_BIOME });
 
 /** Solid circles for collision: decorations + shop kiosk pillars. */
 export const solids: { x: number; z: number; r: number }[] = decorations.filter(d => d.r > 0).map(d => ({ x: d.x, z: d.z, r: d.r }));
@@ -117,6 +121,7 @@ export const INSTITUTE_SOLIDS: { lx: number; lz: number; r: number }[] = [
 for (const c of INSTITUTE_SOLIDS) solids.push({ ...labWorld(c.lx, c.lz), r: c.r * LAB_SCALE });
 for (const c of camps) solids.push({ x: c.x, z: c.z, r: 2.2 });   // crew camp domes
 solids.push({ x: NOVA.x, z: NOVA.z - 6, r: 2.4 });                // the rocket at the Nova spaceport
+if (NEW_LANDS) solids.push(...ARCH_LEGS); // 🐚 the legs of the Sea Arch (the shore rocks are decorations)
 
 const CELL = 8;
 const grid = new Map<number, number[]>();
@@ -172,8 +177,10 @@ export function resolveCollision(x: number, z: number, radius: number): { x: num
 export function isSpawnable(x: number, z: number) {
   if (!inBounds(x, z, 6)) return false;
   if (onToy(x, z)) return false; // 🧸 Toy Moon: no bots, no coins — only the play stations
+  if (onTide(x, z)) return false; // 🐚 Tide Shore is safe land: nothing spawns there (its own coins: server/world/items.ts)
   if (Math.hypot(x - VOLCANO.x, z - VOLCANO.z) < 15) return false; // not in the crater
-  if (heightAt(x, z) < 0.6 || slopeAt(x, z) > 0.8) return false;
+  // the old world's ground: the new land bridge is no spawn place, and seeded placements (deposits) never move
+  if (oldHeightAt(x, z) < 0.6 || oldSlopeAt(x, z) > 0.8) return false;
   const p = resolveCollision(x, z, 0.8);
   return Math.abs(p.x - x) < 1e-3 && Math.abs(p.z - z) < 1e-3;
 }

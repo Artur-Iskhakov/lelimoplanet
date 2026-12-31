@@ -3,7 +3,7 @@
 import { SHOP_POS, LAB_DOOR, VOLCANO, ICE } from './config';
 import { BotKind } from './protocol';
 
-export type TargetKind = 'siege' | 'alarm' | 'boss' | 'meteor' | 'shop' | 'lab' | 'volcano' | 'ice' | 'chest' | 'crystal' | 'bot' | 'camp' | 'peak' | 'biome' | 'player' | 'coin' | 'bag' | 'ship';
+export type TargetKind = 'siege' | 'alarm' | 'boss' | 'meteor' | 'shop' | 'lab' | 'volcano' | 'ice' | 'chest' | 'crystal' | 'bot' | 'camp' | 'peak' | 'biome' | 'player' | 'coin' | 'bag' | 'ship' | 'shore';
 export interface Target { x: number; z: number; label: string; icon: string; kind: TargetKind; color: number }
 export interface Pt { x: number; z: number }
 
@@ -42,6 +42,8 @@ export interface ObjInput {
   peaks?: Pt[];
   biomes?: (Pt & { b: number })[];
   biomeNames?: string[];
+  /** 🐚 Tide Shore not visited yet: the start of its land bridge (shared/shore.ts `shoreInvite`); null / missing = no invitation */
+  shore?: Pt | null;
 }
 
 /** Closer than this = "you are there", the marker hides. */
@@ -84,6 +86,8 @@ export function pickObjective(o: ObjInput): Target | null {
   const t = missionTarget(o, ev);
   if (t) return t;
   if (o.meteor) return { ...o.meteor, label: 'Fallen meteor', icon: '☄️', kind: 'meteor', color: 0xff7a2a };
+  // 🐚 nothing else to point at: invite to the new island (until the first visit)
+  if (o.shore) return { x: o.shore.x, z: o.shore.z, label: 'Tide Shore', icon: '🐚', kind: 'shore', color: 0x7fe8d8 };
   return null;
 }
 

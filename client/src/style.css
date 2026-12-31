@@ -226,7 +226,6 @@ button { font: inherit; cursor: pointer; }
 .offer { position: fixed; left: 50%; bottom: 120px; transform: translateX(-50%); z-index: 30; width: min(440px, 90vw); padding: 14px 18px; border-radius: 4px; border-top: 2px solid var(--gold); font-size: 18px; text-align: center; }
 .offer .big { margin-top: 8px; }
 /* the phrase grid (Enter) fills the bottom of the screen: the trade offer moves up, so neither covers the other */
-body:has(#say:not(.hidden)) .offer { bottom: auto; top: 96px; }
 
 .cdesc { color: var(--dim); font-size: 16px; margin: 0 0 12px; }
 .fbar { position: relative; height: 10px; background: linear-gradient(90deg, rgba(255,79,106,0.25), rgba(255,255,255,0.08) 50%, rgba(92,255,157,0.25)); border-radius: 2px; overflow: hidden; }
@@ -585,6 +584,7 @@ body:has(#shop:not(.hidden)) #tutorial, body:has(#menu:not(.hidden)) #tutorial {
 .toy-say { font-size: 22px; font-weight: 700; margin: 12px 0 6px; }
 .toy-pic { min-height: 150px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; }
 .toy-big { font-size: 64px; line-height: 1.15; letter-spacing: 4px; word-break: break-all; }
+.toy-big.long { font-size: 44px; } /* 7 to 9 lights and the ? stay in one row, away from the answers */
 .toy-huge { font-size: 120px; line-height: 1.1; }
 .toy-small { font-size: 34px; }
 .toy-hole { font-size: 72px; filter: grayscale(1) brightness(0.35); opacity: 0.55; border: 5px dashed #b48cff; border-radius: 24px; padding: 4px 18px; }

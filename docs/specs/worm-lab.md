@@ -69,4 +69,14 @@ Goal: the child sees that 302 cells are enough to **learn**, finds out which par
 Acceptance: `tests/worm/smell.test.ts` (every row above for 39 seeds, both models learn), `tests/e2e/wormlab.spec.ts` (all six by clicks, axe, 5 screen sizes, EN and RU). `GAME_VERSION` 44 (new star kind).
 Out of scope: long memory over days, odour gradients, real chemotaxis (pirouettes).
 
-## 8. Next: a worm terrarium at the player's base (own pull request, after the playtest of 2 January)
+## 8. Part 3: the Worm Terrarium at the base (2026-12-30)
+A building with a little experiment with computer worms: **do animals get used to things?** It belongs to the game world, so it has its own pull request and goes live after the playtest of 2 January.
+
+- **Building** `terrarium` (last in `MODULES`, key `/`): 30 coins, 40 HP, no power, no coins, no readiness points. It opens with the free research "How a Fly Learns".
+- **What a child does:** press E = tap the glass. The worms crawl backwards. Tap again and again: they go back less and less. Leave them for about a minute: they answer again. One short line tells what happened. Nothing is paid, nothing can go wrong, nobody has to feed anything.
+- **Real:** worms back up from a tap; the answer gets smaller with many taps; a rest brings it back (Rankin, Beck & Chiba 1990; review Bozorgmehr et al. 2013).
+- **Ours:** the numbers in `Habit` (`client/src/terrarium.ts`), backing up exactly along their track, five worms, the size (much bigger than real, said on the building and its card).
+- **Kind to animals:** the text says "computer worms" and "with real pets: look, don't tap".
+- **Technical:** the dish is instanced like every building; the worms of the 4 nearest dishes are one more draw call and are drawn within 26 m only. The taps live in the browser of the player: no message to the server, other players do not see them.
+
+Acceptance: the tests in `tests/shared/terrarium.test.ts` and `tests/e2e/terrarium.spec.ts`.

@@ -7,6 +7,7 @@
 //    sent by a visitor is ignored (the domain is DNS-only, Cloudflare does not proxy it).
 import type { IncomingMessage } from 'node:http';
 import { TM_MAX_PER_SESSION, TM_MIN_GAP_MS } from '../shared/telemetry';
+import { SHORE_PER_SEC } from '../shared/shore';
 
 const one = (h: string | string[] | undefined) => (Array.isArray(h) ? h[h.length - 1] : h);
 
@@ -51,7 +52,7 @@ export class Guard {
   private pinName = new Limiter(5, 600_000, 300_000);
   /** 15 wrong PINs from one address in an hour → 30 min block. */
   private pinIp = new Limiter(15, 3600_000, 1800_000);
-  /** New players: 5 per address per hour, 20 in total per hour. */
+  /** New players: 10 per address per hour (a playtest: six children behind one home address), 20 in total per hour. */
   private regIp = new Limiter(1e9, 3600_000, 0);
   private regAll = new Limiter(1e9, 3600_000, 0);
   /** "Delete my player" (VS-19): 3 tries per address AND name per hour, right or wrong; the 3rd closes it for an hour. */
@@ -74,7 +75,7 @@ export class Guard {
   /** Can this address create a new player now? Returns an error text or null. */
   canRegister(ip: string) {
     if (this.newPlayersLocked) return 'New players are paused by the host. Ask them to open it.';
-    if (this.regIp.count(ip) >= 5) return 'Too many new players from your network. Try again later.';
+    if (this.regIp.count(ip) >= 10) return 'Too many new players from your network. Try again later.';
     if (this.regAll.count('all') >= 20) return 'Too many new players right now. Try again later.';
     return null;
   }
@@ -88,5 +89,14 @@ export interface TmState { last: Record<string, number>; n: number }
 export function tmAllowed(st: TmState, kind: string, now = Date.now()): boolean {
   if (st.n >= TM_MAX_PER_SESSION || now - (st.last[kind] ?? -Infinity) < TM_MIN_GAP_MS) return false;
   st.last[kind] = now; st.n++;
+  return true;
+}
+
+/** 🐚 `shore` messages: at most SHORE_PER_SEC handled per player in any one second (on top of the connection's cap); the rest are dropped without an answer. */
+export interface ShoreGuard { times: number[] }
+export function shoreAllowed(st: ShoreGuard, now = Date.now()): boolean {
+  st.times = st.times.filter(t => now - t < 1000);
+  if (st.times.length >= SHORE_PER_SEC) return false;
+  st.times.push(now);
   return true;
 }

@@ -6,11 +6,12 @@ import type { MissionEvent, } from '../../shared/missions';
 import { BotKind, type ItemKind, LifeState, } from '../../shared/protocol';
 import type { Profile, } from '../store';
 import { onToy } from '../../shared/toymoon';
+import { onTide } from '../../shared/shore';
 
 export const DT = 1 / TICK_HZ;
 export const rand = (a: number, b: number) => a + Math.random() * (b - a);
 export const r2 = (v: number) => Math.round(v * 100) / 100;
-export const inSafe = (x: number, z: number) => Math.hypot(x, z) < SAFE_RADIUS || onToy(x, z); // the plaza and 🧸 Toy Moon
+export const inSafe = (x: number, z: number) => Math.hypot(x, z) < SAFE_RADIUS || onToy(x, z) || onTide(x, z); // the plaza, 🧸 Toy Moon and 🐚 Tide Shore
 
 export interface Player {
   id: number; ws: WebSocket; profile: Profile; color: number; st: Stats;
@@ -30,6 +31,8 @@ export interface Player {
   neuroGuard?: { at: number; kind: Record<string, number>; ts: number[] };
   /** 🪰 pet fly spam guard (this session): when the last flypet message and the last trick were accepted (ms) */
   flyGuard?: import('../../shared/flypet').FlyGuard;
+  /** 🐚 Tide Shore: `shore` message limiter (this session); already counted as "entered the island" this session */
+  shoreGuard?: import('../guard').ShoreGuard; shoreIn?: boolean;
   /** 📍 last team ping (game time) */
   lastPingAt?: number;
   /** ⚡ a Molly Arcade race in progress */
@@ -47,8 +50,8 @@ export interface Player {
   /** 💚 healing: when the last heart came back, and the cached "in a healing place" check (game seconds) */
   lastHealAt?: number; healNear?: boolean; healCheckAt?: number;
   /** 🌿 Peaceful mode: last switch and last "you cannot zap" message (game seconds) */
-  /** 📻 when the player took Molly's call (game seconds) */
-  callAt?: number;
+  /** 📻 answering Molly's call: monsters leave the player alone until then (game seconds) */
+  callUntil?: number;
   peaceToggleAt?: number; peaceSaidAt?: number;
   /** 🐣 a new scout at night: no Void Raider zaps before this time (all raiders share it) */
   raiderRestUntil?: number;
@@ -91,8 +94,8 @@ export interface Bot {
   zone?: import('../../shared/danger').DangerZone; pack?: number; leader?: boolean; lastHp?: number;
   /** ☠️ siege monster: the team it attacks, the building it chose, the next building hit (s) */
   siege?: { team: string; target: number; hitAt: number; stuck: number; lastX: number; lastZ: number };
-  /** players who hurt it (siege defenders and boss hunters) */
-  hurtBy?: Set<number>;
+  /** players who hurt it (siege defenders and boss hunters), by lower-case name: a reload gives a new connection id, the name stays */
+  hurtBy?: Set<string>;
 }
 
 export interface Npc {

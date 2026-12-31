@@ -69,11 +69,14 @@ export interface UIState {
   arcade: import('./arcade').ArcadeMsg | null;
   arcadeOn: boolean;
   progress: Extract<ServerMsg, { t: 'progress' }> | null;
+  /** 🐚 the Shore page, and the newest thing found on Tide Shore (its picture flies into the shell button; n = a counter) */
+  shoreOpen: boolean;
+  shoreNew: { kind: import('../../../shared/shore').ShoreKind; i: number; n: number } | null;
 }
 
 const listeners = new Set<() => void>();
 export const ui = {
-  state: { you: null, labOpen: false, labPage: null, libraryOpen: false, task: null, taskOffer: null, result: null, library: null, lab: null, node: null, rulesOpen: false, journalOpen: false, clans: [], rels: [], offers: [], race: [], clanOpen: false, board: [], myName: '', stepHint: null, hint: null, tutorial: -1, tutCoins: 0, intro: -1, introSound: false, toyGame: null, toyRound: null, toyResult: null, toyAlbum: false, toyMenu: false, call: null, progressOpen: false, newsOpen: false, grownupsOpen: false, deleteOpen: false, deleteMsg: '', deleteBusy: false, arcade: null, arcadeOn: false, progress: null } as UIState,
+  state: { you: null, labOpen: false, labPage: null, libraryOpen: false, task: null, taskOffer: null, result: null, library: null, lab: null, node: null, rulesOpen: false, journalOpen: false, clans: [], rels: [], offers: [], race: [], clanOpen: false, board: [], myName: '', stepHint: null, hint: null, tutorial: -1, tutCoins: 0, intro: -1, introSound: false, toyGame: null, toyRound: null, toyResult: null, toyAlbum: false, toyMenu: false, call: null, progressOpen: false, newsOpen: false, grownupsOpen: false, deleteOpen: false, deleteMsg: '', deleteBusy: false, arcade: null, arcadeOn: false, progress: null, shoreOpen: false, shoreNew: null } as UIState,
   send: (_m: ClientMsg) => {},
   /** Called when a panel closes (to lock the mouse again etc.). */
   onClose: () => {},

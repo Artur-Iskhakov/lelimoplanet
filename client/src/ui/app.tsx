@@ -23,6 +23,7 @@ import { ProgressPanel } from './progress';
 import { LabFrame, openLabPage } from './labFrame';
 import { ArcadeCard, ArcadeScreen } from './arcade';
 import { FlyPetDock } from './flypet';
+import { ShoreDock, ShorePage } from './shore';
 
 /** 🪰 Neuro Lab: a real fruit-fly brain (FlyWire connectome) to experiment with. It opens inside the game (labFrame.tsx). */
 function NeuroLabCard() {
@@ -187,13 +188,14 @@ function LabCard({ lab }: { lab: LabDef }) {
 
 function NodeCard({ n }: { n: TechNode }) {
   const L = useUI().you!.learn;
-  const st = nodeState(n, L.nodes, L.research, L.stars);
+  const kept = L.paused?.[n.id];
+  const st = kept !== undefined && !L.nodes.includes(n.id) ? 'open' : nodeState(n, L.nodes, L.research, L.stars); // set aside: open again, already paid
   return (
     <button class={`node ${st}`} onClick={() => ui.set({ node: n.id })}>
       <span class="ni">{n.icon}</span><b>{n.title}</b>
-      <small>{st === 'done' ? '✔ learned' : st === 'running' ? `research ${L.research!.done}/${CHALLENGE_TASKS}` : st === 'locked' ? `needs ${n.requires.map(r => TECH_BY_ID[r].title).join(' + ')}` : n.cost ? `${n.cost} ⭐` : 'free'}</small>
+      <small>{st === 'done' ? '✔ learned' : st === 'running' ? `research ${L.research!.done}/${CHALLENGE_TASKS}` : st === 'locked' ? `needs ${n.requires.map(r => TECH_BY_ID[r].title).join(' + ')}` : kept !== undefined ? `⏸ research ${kept}/${CHALLENGE_TASKS}` : n.cost ? `${n.cost} ⭐` : 'free'}</small>
       {n.topic && st === 'done' && <Mastery v={L.mastery[n.topic] ?? 0} />}
-      <small class="unl">{n.unlocks.length ? `builds: ${n.unlocks.map(m => MODULE_BY_ID[m].icon + ' ' + MODULE_BY_ID[m].name).join(', ')}` : (n.perk ?? '')}</small>
+      <small class="unl">{n.unlocks.length ? `builds: ${n.unlocks.map(m => MODULE_BY_ID[m].icon + ' ' + MODULE_BY_ID[m].name).join(', ')}${n.perk ? ` · ${n.perk}` : ''}` : (n.perk ?? '')}</small>
     </button>
   );
 }
@@ -248,16 +250,18 @@ function LevelTip() {
 function NodeScreen({ id }: { id: string }) {
   const s = useUI(); const L = s.you!.learn;
   const n = TECH_BY_ID[id]; const topic = n.topic ? TOPIC_BY_ID[n.topic] : null;
-  const st = nodeState(n, L.nodes, L.research, L.stars);
-  const start = () => { if (st === 'open') ui.send({ t: 'research', node: id }); ui.send({ t: 'task', mode: 'research' }); };
+  const kept = L.paused?.[id]; // set aside for another research: goes on where it was, never paid twice
+  const st = kept !== undefined && !L.nodes.includes(id) ? 'paused' : nodeState(n, L.nodes, L.research, L.stars);
+  const start = () => { if (st === 'open' || st === 'paused') ui.send({ t: 'research', node: id }); ui.send({ t: 'task', mode: 'research' }); };
   const action = st === 'done' ? (topic && <button class="big" onClick={() => ui.send({ t: 'task', topic: topic.id, mode: 'practice' })}>PRACTICE — EARN ⭐</button>)
     : st === 'running' ? <button class="big" onClick={start}>CONTINUE RESEARCH ({L.research!.done}/{CHALLENGE_TASKS})</button>
+    : st === 'paused' ? <button class="big" onClick={start}>CONTINUE RESEARCH ({kept}/{CHALLENGE_TASKS})</button>
     : st === 'open' ? <button class="big" onClick={start}>START RESEARCH {n.cost ? `— ${n.cost} ⭐` : '(free)'}</button>
     : <p class="warn">{researchBlocker(n, L.nodes, L.stars)}</p>;
   return (
     <div>
       <button class="back" onClick={() => ui.set({ node: null, lab: labOfTech(id)?.id ?? ui.state.lab })}>← {labOfTech(id)?.name ?? 'Molly Institute'}</button>
-      <h3 class="ntitle">{n.icon} {n.title} <small>{n.unlocks.length ? `unlocks ${n.unlocks.map(m => MODULE_BY_ID[m].name).join(', ')}` : (n.perk ?? '')}</small></h3>
+      <h3 class="ntitle">{n.icon} {n.title} <small>{n.unlocks.length ? `unlocks ${n.unlocks.map(m => MODULE_BY_ID[m].name).join(', ')}${n.perk ? ` · ${n.perk}` : ''}` : (n.perk ?? '')}</small></h3>
       {topic ? <Lesson topic={topic} level={Math.max(0, L.level) as Level} /> : (
         <p class="say">This research mixes tasks from {n.requires.map(r => TECH_BY_ID[r].title).join(', ')}. Show that you can use them together!</p>
       )}
@@ -435,7 +439,7 @@ function TaskScreen() {
           {r.steps && <ol>{r.steps.map(st => <li>{st}</li>)}</ol>}
           {r.mastery !== undefined && finished && <p class="mrow">{TOPIC_BY_ID[t.topic].icon} {TOPIC_BY_ID[t.topic].title} mastery <Mastery v={r.mastery} /></p>}
           {r.researched && (TECH_BY_ID[r.researched].unlocks.length
-            ? <p class="ok">🔬 Research complete! You can now build: {TECH_BY_ID[r.researched].unlocks.map(m => MODULE_BY_ID[m].icon + ' ' + MODULE_BY_ID[m].name).join(', ')}. Press C to build.</p>
+            ? <p class="ok">🔬 Research complete! You can now build: {TECH_BY_ID[r.researched].unlocks.map(m => MODULE_BY_ID[m].icon + ' ' + MODULE_BY_ID[m].name).join(', ')}. Press C to build.{TECH_BY_ID[r.researched].perk ? ` You also got: ${TECH_BY_ID[r.researched].perk}.` : ''}</p>
             : <p class="ok">🔬 Research complete! You got: {TECH_BY_ID[r.researched].perk}.</p>)}
           {reviewDone && finished && <p class="ok">🔁 Daily review done — great memory!</p>}
           {finished && !field && r.researched && TECH_BY_ID[r.researched].unlocks.length > 0 && <button class="buildnow" onClick={() => ui.buildNow(r.researched!)}>🏗️ BUILD IT NOW</button>}
@@ -508,8 +512,8 @@ function CallCard() {
 }
 export function answerCall(accept: boolean) { const c = ui.state.call; if (!c) return; ui.send({ t: 'callReply', id: c.id, accept }); ui.set({ call: null }); }
 
-function App() { return <><Lab /><LabFrame /><Library /><Rules /><Journal /><ClanPanel /><ToyScreen /><ProgressPanel /><News /><CallCard /><Intro /><Tutorial /><HintCard /><GrownUps /><DeleteMe /><FlyPetDock /></>; }
+function App() { return <><Lab /><LabFrame /><Library /><Rules /><Journal /><ClanPanel /><ToyScreen /><ProgressPanel /><News /><CallCard /><Intro /><Tutorial /><HintCard /><GrownUps /><DeleteMe /><FlyPetDock /><ShoreDock /><ShorePage /></>; }
 
 export function mountUI(root: HTMLElement) { render(<App />, root); }
-export const uiPanelOpen = () => ui.state.labOpen || ui.state.libraryOpen || ui.state.rulesOpen || ui.state.journalOpen || ui.state.clanOpen || !!ui.state.toyGame || ui.state.toyAlbum || ui.state.toyMenu || ui.state.progressOpen || ui.state.newsOpen || ui.state.grownupsOpen || ui.state.deleteOpen;
+export const uiPanelOpen = () => ui.state.labOpen || ui.state.libraryOpen || ui.state.rulesOpen || ui.state.journalOpen || ui.state.clanOpen || !!ui.state.toyGame || ui.state.toyAlbum || ui.state.toyMenu || ui.state.progressOpen || ui.state.newsOpen || ui.state.grownupsOpen || ui.state.deleteOpen || ui.state.shoreOpen;
 export { closeLab, closeLibrary };

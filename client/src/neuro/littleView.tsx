@@ -423,7 +423,7 @@ export function LittlePath({ s, a }: { s: LabState; a: LabApi }) {
     <div class="lt" data-scene={s.scene} data-testid="little-path">
       <BackButton s={s} a={a} />
       <button class={`lt-btn lt-sound ${s.muted ? '' : 'on'}`} aria-pressed={!s.muted} aria-label={s.lang === 'ru' ? 'Звук' : 'Sound'} data-testid="lt-sound"
-        onClick={() => { a.setMuted(!s.muted); if (s.muted && last) a.sayAgain(last.text); }}>{s.muted ? '🔇' : '🔊'}</button>
+        onClick={() => { const was = s.muted; a.setMuted(!was); if (was && last) a.sayAgain(last.text); }}>{s.muted ? '🔇' : '🔊'}</button>
       <button class={`lt-btn lt-calm ${s.calm ? 'on' : ''}`} aria-pressed={s.calm} disabled={isCalmLocked()} data-testid="lt-calm" aria-label={s.lang === 'ru' ? 'Спокойный свет' : 'Calm lights'}
         onClick={() => a.setCalm(!s.calm)}>🌙</button>
       {again && <School s={s} a={a} />}

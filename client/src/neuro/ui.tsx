@@ -158,9 +158,9 @@ function Why({ k }: { k: Key }) {
   const c = KEY_CLAIMS[k];
   return c === 'ui' ? null : <WhyChip claims={c} line={T(k)} lang={S.lang} />;
 }
-export function Chip({ kind }: { kind: 'real' | 'model' }) {
-  const tip = kind === 'real' ? 'realTip' : 'modelTip';
-  return <><span class={`chip ${kind}`} title={T(tip)}>{T(kind === 'real' ? 'real' : 'model')}</span><Why k={tip} /></>;
+export function Chip({ kind, compact }: { kind: 'real' | 'model'; /** a narrow panel: the first part of the label only ("Real wiring", without "· FlyWire") and no "?" of its own; the tip stays on the chip */ compact?: boolean }) {
+  const tip = kind === 'real' ? 'realTip' : 'modelTip', label = T(kind === 'real' ? 'real' : 'model');
+  return <><span class={`chip ${kind}`} title={T(tip)}>{compact ? label.split(' · ')[0] : label}</span>{!compact && <Why k={tip} />}</>;
 }
 function Head({ title, sub, subWhy, tip, children }: { title: string; sub?: string; subWhy?: Key; tip?: string; children?: ComponentChildren }) {
   // subWhy: the "?" for the sub-line sits next to that line, not next to the Real/Model chip's own "?" (two "?" side by side read as a bug)
@@ -457,7 +457,16 @@ function CurveHead() {
 }
 function MotorHead() {
   if (useLab().little) return null;
-  return <Head title={T('motorTitle')}><Chip kind="real" /><Chip kind="model" /><Why k="motorModelTip" /></Head>;
+  // The narrowest panel (294 px at 1280, 350 px at most): two full chips with a "?" each and the panel's own "?" are 450 px wide,
+  // so they were cut off at every width, in English and in Russian. Here the chips are compact (short label, their tip on hover)
+  // and ONE "?" explains both: these neurons are real, what drives them is a model. If the row is still too narrow (Russian,
+  // 1280 px) the chips go under the title; the "?" is a 44 px tap target, so it overlaps the lines a little and the raster keeps its room.
+  return (
+    <div class="head-row" style={{ flexWrap: 'wrap', gap: '0 10px' }}>
+      <h2>{T('motorTitle')}</h2>
+      <div class="chips" style={{ margin: '-9px 0 -9px auto' }}><Chip kind="real" compact /><Chip kind="model" compact /><Why k="motorModelTip" /></div>
+    </div>
+  );
 }
 
 // ------------------------------------------------------------------ drawer

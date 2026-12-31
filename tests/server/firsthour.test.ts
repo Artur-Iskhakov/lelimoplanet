@@ -222,7 +222,7 @@ describe('A3 first siege', () => {
     expect(mods.every(m => hpOf(m) === maxHpOf(m) || hpOf(m) === floor(m) + 2)).toBe(true); // nothing else was touched
     const end = a.got.filter(m => m.t === 'siege' && m.state === 'won').at(-1);
     expect(end.text).toMatch(/WELL DONE/);
-    expect(end.text).toMatch(/repaired \d+ buildings? for free/);
+    expect(end.text).toMatch(/repaired \d+ damaged buildings? for free/);
     expect(end.text).toMatch(/Laser Turrets and walls/);
     expect(a.p.profile.vault).toBeGreaterThan(0);
   });
@@ -287,14 +287,15 @@ describe('A5 Peaceful mode, A7 where the hit came from', () => {
     run(26); w.onPeace(a.p, false);
     expect(a.p.profile.peace).toBe(false);
   });
-  it('nobody is hurt while they answer the call of Molly (a minute at most); a new scout gets more time after a hit', () => {
+  it('nobody is hurt while they answer the call of Molly (90 s at most); a new scout gets more time after a hit', () => {
     const a = join('Caller'), at = wild(), from = { x: at.x + 1, z: at.z };
     put(a.p, at.x, at.z); a.p.invulnUntil = 0;
     const h = a.p.hearts;
-    a.p.task = { mode: 'call' } as any; a.p.callAt = w.time;
+    a.p.task = { mode: 'call' } as any; a.p.callUntil = w.time + 90;
     w.hurt(a.p, 1, 1, 1, undefined, from);
     expect(a.p.hearts).toBe(h);
-    a.p.callAt = w.time - 61;
+    a.p.task = null; expect(w.answeringCall(a.p)).toBe(true); expect(a.p.callUntil - w.time).toBeCloseTo(8); // a moment to read the answer
+    a.p.callUntil = w.time;
     w.hurt(a.p, 1, 1, 1, undefined, from);
     expect(a.p.hearts).toBe(h - 1);
     expect(a.p.invulnUntil - w.time).toBeCloseTo(2.5);

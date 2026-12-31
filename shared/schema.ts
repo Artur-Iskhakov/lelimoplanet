@@ -10,6 +10,7 @@ import { NOVA } from './planets';
 import { TECH } from './learning/tech';
 import { TOPICS } from './learning/topics';
 import { TM_COUNT, TM_KINDS, tmValid } from './telemetry';
+import { NEW_LANDS, SHORE_COUNT, SHORE_KINDS } from './shore';
 
 const num = (min: number, max: number) => z.number().finite().min(min).max(max);
 const int = (min: number, max: number) => z.number().int().min(min).max(max);
@@ -74,6 +75,8 @@ export const ClientMsgSchema = z.discriminatedUnion('t', [
   // 📊 slice telemetry: k from a fixed list, v a small integer index checked per k; strict = unknown keys are refused
   z.object({ t: z.literal('tm'), k: z.enum(TM_KINDS), v: z.number().int().min(0).max(Math.max(...Object.values(TM_COUNT)) - 1) }).strict().refine(m => tmValid(m.k, m.v)),
   z.object({ t: z.literal('neuro'), kind: z.enum(NEURO_KINDS), ts: num(0, 1e15).optional() }),
+  // 🐚 Tide Shore discovery: a kind and an index, nothing else (the per-kind range is checked in parseClientMsg and on the server)
+  z.object({ t: z.literal('shore'), kind: z.enum(SHORE_KINDS), i: int(0, Math.max(...Object.values(SHORE_COUNT)) - 1) }).strict(),
   z.object({ t: z.literal('flypet'), act: z.enum(FLY_ACTS), stage: z.enum(FLY_STAGES).optional(), ts: num(0, 1e15).optional(), band: int(0, 7).optional(), tint: int(0, 3).optional(), shell: int(0, 1).optional() }).strict(),
   z.object({
     t: z.literal('clan'), act: z.enum(['create', 'invite', 'join', 'decline', 'leave', 'kick', 'lead', 'rel', 'answer', 'merge', 'role']),
@@ -89,5 +92,8 @@ export function parseClientMsg(raw: string): ValidClientMsg | null {
   let data: unknown;
   try { data = JSON.parse(raw); } catch { return null; }
   const r = ClientMsgSchema.safeParse(data);
-  return r.success ? r.data : null;
+  if (!r.success) return null;
+  // 🐚 no such message while the new lands are off; the index must fit its kind
+  if (r.data.t === 'shore' && (!NEW_LANDS || r.data.i >= SHORE_COUNT[r.data.kind])) return null;
+  return r.data;
 }

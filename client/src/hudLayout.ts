@@ -51,7 +51,8 @@ export function layoutHud() {
   };
   put(TOP_STACK, TOP, 'top');
   const bar = ['#palette', '#abilities'].map(q => document.querySelector<HTMLElement>(q)).find(shown);
-  put(BOTTOM_STACK, (bar ? H - bar.getBoundingClientRect().top : 22) + GAP, 'bottom');
+  const say = document.querySelector<HTMLElement>('#say'), floor = shown(say) ? say : bar; // the phrase grid (Enter) lies over the hotbar
+  put(BOTTOM_STACK, (floor ? H - floor.getBoundingClientRect().top : 22) + GAP, 'bottom');
   // the right column: a box that is not drawn now keeps the height it had
   const els = COLUMN.map(s => document.querySelector<HTMLElement>(s));
   const hs = els.map((el, i) => {

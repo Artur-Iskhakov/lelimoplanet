@@ -11,6 +11,8 @@ import { BOT_DEF, inSafe, r2, rand, type Bot, type Player } from './common';
 // tests: LEO_SIEGE_FAST=1 → 2 s warning, a wave every 4 s, 14 s long
 const FAST = !!process.env.LEO_SIEGE_FAST;
 const WARN = FAST ? 2 : SIEGE_WARN, LEN = FAST ? 14 : SIEGE_SECONDS, WAVE_GAP = FAST ? 4 : 60;
+/** Seconds the monsters wait when no defender of the base is online (a reload, lost Wi-Fi) before they give up. */
+const ALONE = FAST ? 3 : 30;
 const FIRST = Number(process.env.LEO_SIEGE_FIRST ?? 900);   // first siege ~15 min after the server starts
 const EVERY = Number(process.env.LEO_SIEGE_EVERY ?? 1500);  // then every ~25 min (± 5 min)
 const GRACE = Number(process.env.LEO_SIEGE_GRACE ?? SIEGE_GRACE_SECONDS); // a new base is left alone for 10 min of play
@@ -29,6 +31,8 @@ export interface Siege {
   realStart: number;
   /** ⏩ seconds the waves were pulled forward by "call early", and the bonus earned by it */
   early: number; earlyBonus: number;
+  /** game time when the last defender of the base went offline: the siege waits (no waves, no hits on buildings) */
+  alone?: number;
 }
 
 const teamMods = (w: World, k: string) => { const tf = w.teamFn(); return w.save.data.modules.filter(m => tf(m.owner) === k); };
@@ -36,6 +40,8 @@ const teamMods = (w: World, k: string) => { const tf = w.teamFn(); return w.save
 const siegeMods = (w: World) => w.save.data.modules.filter(m => w.siege!.mods.has(m.id));
 const siegePlayers = (w: World) => [...w.players.values()].filter(p => w.siege!.members.has(p.profile.name.toLowerCase()));
 
+/** A friend of another team who zapped a monster of this siege and is online: the siege goes on for them. */
+const helperFights = (w: World, S: Siege) => [...w.players.values()].some(p => S.bots.some(b => b.hurtBy?.has(p.profile.name.toLowerCase())));
 /** When the next wave comes (game time). */
 const nextWaveAt = (S: Siege) => S.startAt + S.wave * WAVE_GAP - S.early;
 /** Where wave n (1-based) comes from: one side of the base, a new side every wave. */
@@ -166,6 +172,9 @@ function tickSiege(this: World) {
     if (!k || !this.startSiege(k)) this.nextSiegeAt = t + 60;
     return;
   }
+  // Nobody of the base is online: the siege waits a little for a reconnect, then the monsters leave — no damage, no result.
+  if (!siegePlayers(this).length && !this.teamPlayers(S.team).length && !helperFights(this, S)) { S.alone ??= t; if (t - S.alone >= ALONE) this.endSiege(false, true); return; }
+  if (S.alone !== undefined) { S.startAt += t - S.alone; S.endAt += t - S.alone; S.alone = undefined; } // a defender is back: go on where it stopped
   if (t >= this.nextPeaceCheck) { this.nextPeaceCheck = t + 1; if (this.teamPeaceful(S.team)) return this.calmSiege(); }
   if (t < S.startAt) { if (t >= S.nextSend) { S.nextSend = t + 5; this.broadcast(this.siegeMsg('warn')); } return; }
   if (S.wave < SIEGE_WAVES && t >= nextWaveAt(S)) this.spawnWave();
@@ -197,14 +206,16 @@ function repairPractice(this: World) {
   return fixed;
 }
 
-/** The timer ran out (or every monster is gone): did the base survive? */
-function endSiege(this: World, cleared: boolean) {
+/** The timer ran out (or every monster is gone): did the base survive? `nobody`: no defender was online, it ends without a result. */
+function endSiege(this: World, cleared: boolean, nobody = false) {
   const S = this.siege!;
   for (const b of S.bots) if (b.alive) { b.alive = false; this.broadcast({ t: 'poof', x: b.x, y: b.y + 1, z: b.z, color: 0xc8ff3a }); }
   this.bots = this.bots.filter(b => !S.bots.includes(b));
   const mods = siegeMods(this);
-  if (!mods.length) { // the base is gone (all removed): nothing to defend any more
-    this.broadcast(this.siegeMsg('over', '☠️ The monsters left — there was no base to attack any more.'));
+  if (nobody || !mods.length) { // nobody is home, or the base is gone (all removed): nothing to defend any more
+    if (nobody && S.practice) { this.teamState(S.team).sieges = 0; this.save.markDirty(); } // the practice siege was not played: the next one is the practice
+    if (nobody) log.event(`[siege] [${ltag(S.tag)}] called off: no defender online`);
+    this.broadcast(this.siegeMsg('over', nobody ? '☠️ The monsters left — nobody was home at the base.' : '☠️ The monsters left — there was no base to attack any more.'));
     this.siege = null; this.nextSiegeAt = this.time + EVERY * rand(0.8, 1.2);
     return;
   }
@@ -214,7 +225,7 @@ function endSiege(this: World, cleared: boolean) {
   const survived = (!key || !isBroken(key)) && broken < mods.length / 2;
   const helpers = new Map<number, Player>();
   for (const p of siegePlayers(this)) helpers.set(p.id, p);
-  for (const b of S.bots) for (const id of b.hurtBy ?? []) { const p = this.players.get(id); if (p) helpers.set(id, p); }
+  for (const b of S.bots) for (const k of b.hurtBy ?? []) { const p = this.findOnline(k); if (p) helpers.set(p.id, p); }
   let text: string;
   const stars = siegeStars(survived, broken, cleared);
   if (survived) {
@@ -225,8 +236,8 @@ function endSiege(this: World, cleared: boolean) {
       this.event(p, 'siege'); this.sendYou(p);
     }
     this.store.markDirty();
-    if (S.practice) text = `${'★'.repeat(stars)}${'☆'.repeat(3 - stars)} 🎓 WELL DONE, [${S.tag}]! Your base came through its practice siege${cleared ? ' and you zapped every monster (+50%)' : ''}. ${helpers.size} defender${helpers.size === 1 ? '' : 's'} get +${reward} Levi Coins.${fixed.length ? ` HQ repaired ${fixed.length} building${fixed.length === 1 ? '' : 's'} for free this time.` : ''} Real sieges come later and CAN break buildings: build Laser Turrets and walls, and repair with E.`;
-    else text = `${'★'.repeat(stars)}${'☆'.repeat(3 - stars)} 🛡️ [${S.tag}] SURVIVED the siege${cleared ? ' and zapped every monster (+50%)' : ''}${S.earlyBonus ? ` (⏩ +${S.earlyBonus} for calling waves early)` : ''}! ${helpers.size} defender${helpers.size === 1 ? '' : 's'} get +${reward} Levi Coins.${broken ? ` ${broken} building${broken === 1 ? ' is' : 's are'} broken — repair with E.` : ''}`;
+    if (S.practice) text = `${'★'.repeat(stars)}${'☆'.repeat(3 - stars)} 🎓 WELL DONE, [${S.tag}]! Your base came through its practice siege${cleared ? ' and you zapped every monster (+50%)' : ''}. ${helpers.size ? `${helpers.size} defender${helpers.size === 1 ? ' gets' : 's get'} +${reward} Levi Coins.` : ''}${fixed.length ? ` HQ repaired ${fixed.length} damaged building${fixed.length === 1 ? '' : 's'} for free this time.` : ''} Real sieges come later and CAN break buildings: build Laser Turrets and walls, and repair with E.`;
+    else text = `${'★'.repeat(stars)}${'☆'.repeat(3 - stars)} 🛡️ [${S.tag}] SURVIVED the siege${cleared ? ' and zapped every monster (+50%)' : ''}${S.earlyBonus ? ` (⏩ +${S.earlyBonus} for calling waves early)` : ''}! ${helpers.size ? `${helpers.size} defender${helpers.size === 1 ? ' gets' : 's get'} +${reward} Levi Coins.` : ''}${broken ? ` ${broken} building${broken === 1 ? ' is' : 's are'} broken — repair with E.` : ''}`;
   } else {
     const brave = braveReward(S.level);
     for (const p of helpers.values()) { p.profile.vault += brave; this.send(p, { t: 'gain', amount: brave, x: p.x, y: p.y + 2.5, z: p.z, what: 'BRAVE DEFENDER' }); this.sendYou(p); }
@@ -259,7 +270,7 @@ function monsterGoal(this: World, b: Bot, alive: Player[]): { x: number; z: numb
   const def = MODULE_BY_ID[m.type];
   const dist = Math.hypot(m.x - b.x, m.z - b.z) - def.radius;
   if (dist <= d.reach) {
-    if (t >= s.hitAt) {
+    if (t >= s.hitAt && this.siege?.alone === undefined) { // no hits while the base waits for its defenders
       s.hitAt = t + (b.kind === BotKind.Queen ? 1.6 : b.kind === BotKind.Brute ? 1.4 : 1.0);
       const base = b.kind === BotKind.Queen ? MONSTER_BUILDING_DMG.queen : b.kind === BotKind.Brute ? MONSTER_BUILDING_DMG.brute : MONSTER_BUILDING_DMG.mite;
       let dmg = b.kind === BotKind.Brute && (reinforceable(m.type) || m.type === 'turret') ? base * 2 : base;

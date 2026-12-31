@@ -71,6 +71,8 @@ function setRel(this: World, a: number, b: number, rel: Rel) {
   this.save.markDirty();
 }
 function membersOnline(this: World, c: Clan) { return c.members.map(m => this.findOnline(m)).filter((p): p is Player => !!p); }
+/** Clans keep lower-case keys; messages show the name as the player wrote it. */
+const realName = (w: World, k: string) => w.store.get(k)?.name ?? k;
 function tellClan(this: World, c: Clan, text: string) { for (const p of this.membersOnline(c)) this.send(p, { t: 'sys', text }); }
 
 function disband(this: World, c: Clan) {
@@ -158,7 +160,7 @@ function onClan(this: World, p: Player, m: ClanMsg) {
       this.tellClan(mine, `${p.profile.name} left the clan.`);
       this.send(p, { t: 'sys', text: `You left [${mine.tag}] ${mine.name}.` });
       if (!mine.members.length) this.disband(mine);
-      else if (mine.leader === me) { mine.leader = mine.members[0]; this.tellClan(mine, `👑 ${mine.leader} is the new clan leader.`); }
+      else if (mine.leader === me) { mine.leader = mine.members[0]; this.tellClan(mine, `👑 ${realName(this, mine.leader)} is the new clan leader.`); }
       this.save.markDirty();
       break;
     }
@@ -170,9 +172,9 @@ function onClan(this: World, p: Player, m: ClanMsg) {
         if (this.night && this.atWar(mine)) return this.err(p, 'Your clan is at war — nobody can be removed at night.');
         mine.members = mine.members.filter(x => x !== who);
         this.dropRole(mine, who);
-        this.tellClan(mine, `${who} was removed from the clan.`);
+        this.tellClan(mine, `${realName(this, who)} was removed from the clan.`);
         const o = this.findOnline(who); if (o) this.send(o, { t: 'sys', text: `You were removed from [${mine.tag}] ${mine.name}.` });
-      } else { mine.leader = who; this.tellClan(mine, `👑 ${who} is the new clan leader.`); }
+      } else { mine.leader = who; this.tellClan(mine, `👑 ${realName(this, who)} is the new clan leader.`); }
       this.save.markDirty();
       break;
     }
@@ -206,12 +208,12 @@ function onClan(this: World, p: Player, m: ClanMsg) {
       const who = String(m.name).toLowerCase();
       if (!mine.members.includes(who)) return this.err(p, 'Not a member of your clan.');
       const since = mine.roleAt?.[who] ?? 0, cd = Number(process.env.LEO_ROLE_COOLDOWN ?? ROLE_COOLDOWN) * 1000;
-      if (t - since < cd) return this.err(p, `Wait ${Math.ceil((cd - (t - since)) / 60000)} min before changing ${who}'s role again.`);
+      if (t - since < cd) return this.err(p, `Wait ${Math.ceil((cd - (t - since)) / 60000)} min before changing ${realName(this, who)}'s role again.`);
       mine.roles ??= {}; mine.roleAt ??= {};
       const o = this.findOnline(who), old = o ? this.maxHearts(o) : 0;
       if (isRole(m.role)) mine.roles[who] = m.role; else delete mine.roles[who];
       mine.roleAt[who] = t; this.save.markDirty();
-      this.tellClan(mine, isRole(m.role) ? `🎭 ${who} is now the clan's ${ROLES[m.role].icon} ${ROLES[m.role].name}: ${ROLES[m.role].perk}` : `🎭 ${who} has no role now.`);
+      this.tellClan(mine, isRole(m.role) ? `🎭 ${realName(this, who)} is now the clan's ${ROLES[m.role].icon} ${ROLES[m.role].name}: ${ROLES[m.role].perk}` : `🎭 ${realName(this, who)} has no role now.`);
       if (o) { o.hearts = Math.min(this.maxHearts(o), o.hearts + Math.max(0, this.maxHearts(o) - old)); this.sendYou(o); }
       break;
     }

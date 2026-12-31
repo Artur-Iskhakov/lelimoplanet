@@ -31,7 +31,7 @@ test('slice stress: plaza, 6 avatars, bots on, Medium stays within count budgets
   test.skip(!process.env.LEO_PERF, 'set LEO_PERF=1');
   test.setTimeout(480_000);
   await page.setViewportSize({ width: 640, height: 360 }); // software GL: small canvas, same scene (counts do not depend on size)
-  const srv = await startServer({ LEO_PROXY: 'fly' }); // bots ON; fly mode lets each mate come from its own address (max 5 new players per IP)
+  const srv = await startServer({ LEO_PROXY: 'fly' }); // bots ON; fly mode lets each mate come from its own address (max 10 new players per IP)
   const mates: Client[] = [];
   try {
     for (let i = 0; i < 5; i++) { const c = await Client.open(srv.port, { 'fly-client-ip': `10.8.0.${i + 2}` }); await c.join(`Mate${i}`, '1234'); mates.push(c); await c.walkTo(2 + i * 1.5, 3 + (i % 2) * 2, 1, 5, 20); }

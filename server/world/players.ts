@@ -7,6 +7,8 @@ import { variantOf } from '../../shared/danger';
 import { flyView, packPet } from '../../shared/flypet';
 import type { World } from '../room';
 import { isBroken } from '../../shared/buildings';
+import { NEW_LANDS, POOL_COUNT, POOL_RIM, SHORE_ANIMALS, SHORE_CHEST_COINS, SHORE_GIFT, SHORE_REACH, TIDE_BIOME, emptyShore, onTide, poolAt, shoreSpot, type ShoreKind } from '../../shared/shore';
+import { shoreAllowed } from '../guard';
 import { DT, r2, inSafe, inZone, HEAL, type Item, type Player } from './common';
 
 /** 💚 Hearts come back by themselves: fast in a safe place (the plaza, Toy Moon, or within HEAL.baseDist of a working building of the
@@ -71,7 +73,7 @@ function tickPlayers(this: World) {
         (b as any).rammedAt = t;
         b.hp -= b.kind === BotKind.Overlord ? 3 : 2; b.vx += (b.x - p.x) / (d || 1) * 18; b.vz += (b.z - p.z) / (d || 1) * 18; b.windupUntil = 0;
         this.broadcast({ t: 'zap', id: p.id, from: [r2(p.x), r2(p.y + 0.6), r2(p.z)], to: [r2(b.x), r2(b.y + 0.6), r2(b.z)], hit: true, kind: 'pet' });
-        if (b.kind === BotKind.Overlord) this.boss?.hurtBy.add(p.id);
+        if (b.kind === BotKind.Overlord) (b.hurtBy ??= new Set()).add(p.profile.name.toLowerCase());
         if (b.hp <= 0) this.killBot(b, p);
       }
     }
@@ -110,12 +112,19 @@ function tickPlayers(this: World) {
       if (Math.hypot(p.x - VOLCANO.x, p.z - VOLCANO.z) < 19 && p.y > heightAt(VOLCANO.x + 13, VOLCANO.z) - 4) { if (wants(currentMission(p.profile.mission), p.profile.mission, 'volcano_rim')) { this.event(p, 'volcano_rim'); this.sendYou(p); } }
       p.biomeCheck = t + 1;
       const h = heightAt(p.x, p.z);
-      if (h > 1.2 && Math.hypot(p.x, p.z) > 30) {
+      if (onTide(p.x, p.z)) {
+        // 🐚 Tide Shore: remembered as visited, but it is NOT one of the areas of the 'Scout Report' mission (no biome_new)
+        const there = h > 0.3 || poolAt(p.x, p.z, POOL_RIM) >= 0; // on its land or in a pool, not swimming past
+        if (there && !p.shoreIn) { p.shoreIn = true; this.metric(p, 'shore_enter'); }
+        if (there && !p.profile.biomes.includes(TIDE_BIOME)) { p.profile.biomes.push(TIDE_BIOME); this.dirty(p); }
+      } else if (h > 1.2 && Math.hypot(p.x, p.z) > 30) {
         const b = biomeAt(p.x, p.z);
         if (!p.profile.biomes.includes(b)) { p.profile.biomes.push(b); this.store.markDirty(); this.sendYou(p); }
       }
       // 'Scout Report': areas seen before the mission count too
       if (wants(currentMission(p.profile.mission), p.profile.mission, 'biome_new')) { const n = [0, 1, 2].filter(b => p.profile.biomes.includes(b)).length; if (n > p.profile.mission.p) { this.event(p, 'biome_new', n); this.sendYou(p); } }
+      // 'Stage Complete': a stage that was full before the mission counts too (also for a player who joins with this mission saved)
+      if (wants(currentMission(p.profile.mission), p.profile.mission, 'stage_done') && this.readyFor(p).parts.some(x => x >= 25)) { this.event(p, 'stage_done'); this.sendYou(p); }
       if (h > 20 && p.y > 19 && Math.hypot(p.x - VOLCANO.x, p.z - VOLCANO.z) > VOLCANO.r) { if (wants(currentMission(p.profile.mission), p.profile.mission, 'summit')) { this.event(p, 'summit'); this.sendYou(p); } }
     }
   }
@@ -168,16 +177,47 @@ function sendSnapshots(this: World) {
     p.ws.send(`${head}${ns.map(e => e.json).join(',')}],"b":[${near.join(',')}]${keep.length ? `,"k":[${keep.join(',')}]` : ''}}`);
   }
   if (Math.round(t * TICK_HZ) % (TICK_HZ * 2) === 0) {
-    this.broadcast({ t: 'board', rows: [...this.players.values()].map(p => [p.profile.name, p.profile.coins + p.profile.vault, p.color, p.battle, this.clanOf(p.profile.name)?.id ?? 0, inSafe(p.x, p.z) ? -1 : biomeAt(p.x, p.z)] as BoardRow) });
+    this.broadcast({ t: 'board', rows: [...this.players.values()].map(p => [p.profile.name, p.profile.coins + p.profile.vault, p.color, p.battle, this.clanOf(p.profile.name)?.id ?? 0, onTide(p.x, p.z) ? TIDE_BIOME : inSafe(p.x, p.z) ? -1 : biomeAt(p.x, p.z)] as BoardRow) });
     for (const p of this.players.values()) if (this.team || p.cdCloak > t || p.cdFreeze > t || p.cdTeleport > t) this.sendYou(p);
   }
 }
 
+/** 🐚 Tide Shore: "I found this". The player must stand within SHORE_REACH of the spot; everything is per player and
+ *  safe to send again (a set, and two pay-once flags). No answer on a refusal; a change comes back in `you.shore`. */
+function onShore(this: World, p: Player, kind: ShoreKind, i: number) {
+  if (!NEW_LANDS || !shoreAllowed(p.shoreGuard ??= { times: [] })) return;
+  const spot = shoreSpot(kind, i, p);
+  if (!spot || Math.hypot(p.x - spot.x, p.z - spot.z) > SHORE_REACH) return;
+  const s = p.profile.shore ??= emptyShore();
+  const pay = (n: number, what: string) => { p.profile.coins += n; p.profile.stats.coins += n; this.send(p, { t: 'gain', amount: n, x: spot.x, y: p.y + 1.5, z: spot.z, what }); };
+  if (kind === 'pool') {
+    if (s.pools.includes(i)) return;
+    s.pools.push(i);
+    if (!s.gift) { s.gift = true; pay(SHORE_GIFT, 'your first tide pool'); } // once per player, whatever is sent again
+    if (s.pools.length === POOL_COUNT) this.metric(p, 'shore_all_pools');
+  } else if (kind === 'shell') {
+    if (s.shells.includes(i)) return;
+    s.shells.push(i); this.metric(p, 'shore_shell');
+  } else if (kind === 'seen') {
+    const id = SHORE_ANIMALS[i];
+    if (s.seen.includes(id)) return;
+    s.seen.push(id); this.metric(p, 'shore_seen', i);
+  } else if (kind === 'arch') {
+    if (s.arch) return;
+    s.arch = true;
+  } else {
+    if (s.chest) return;
+    s.chest = true; pay(SHORE_CHEST_COINS, 'the chest behind the arch');
+  }
+  this.dirty(p);
+}
+
 declare module '../room' {
   interface World {
+    onShore: typeof onShore;
     tickPlayers: typeof tickPlayers;
     sendSnapshots: typeof sendSnapshots;
   }
 }
 
-export const playersMethods = { tickPlayers, sendSnapshots };
+export const playersMethods = { tickPlayers, sendSnapshots, onShore };

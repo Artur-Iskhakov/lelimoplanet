@@ -64,6 +64,7 @@ export const sfx = {
   radio: () => { tone(1200, 0.06, 'square', 0.12); tone(1600, 0.06, 'square', 0.12, undefined, 0.08); },
   /** v 0..1: how hard the landing is */
   land: (v = 0.5) => { const k = [1, 0.85, 1.15][variant('land', 3)]; noise(0.08, 0.1 + v * 0.12, 900 * k); tone(120 * k, 0.09, 'sine', 0.12 + v * 0.25, 55); },
+  tapGlass: () => { tone(1900, 0.07, 'sine', 0.22, 1500); tone(2850, 0.05, 'sine', 0.1); },
   dash: () => { noise(0.18, 0.3); tone(500, 0.15, 'sine', 0.12, 1400); },
   hitBot: (v = 1) => {
     const i = variant('hitBot', 4), k = [1, 0.84, 1.14, 1.3][i];
@@ -80,4 +81,7 @@ export const sfx = {
   /** Fly School yuck drop: a soft, silly "bloop-blep" (safety S12: comic, quiet, no buzz, no noise burst) */
   yuck: () => { tone(420, 0.16, 'sine', 0.22, 210); tone(260, 0.2, 'sine', 0.2, 390, 0.17); },
   mission: () => { [659, 784, 988, 1319].forEach((f, i) => tone(f, 0.35, 'triangle', 0.3, undefined, i * 0.09)); },
+  /** 🐚 Tide Shore: one soft chime when something is seen or found; a quiet echo under the Sea Arch (three fading drops) */
+  shoreChime: () => { tone(1319, 0.5, 'sine', 0.16); tone(1976, 0.7, 'sine', 0.1, undefined, 0.12); },
+  shoreEcho: () => { [0, 0.24, 0.48, 0.72].forEach((d, i) => tone(392 - i * 6, 0.32, 'sine', 0.16 * 0.55 ** i, 330, d)); },
 };

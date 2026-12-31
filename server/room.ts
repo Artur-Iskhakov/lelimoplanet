@@ -29,6 +29,7 @@ import { arcadeMethods } from './world/arcade';
 import { neuroMethods } from './world/neuro';
 import { flyPetMethods } from './world/flypet';
 import { flyView } from '../shared/flypet';
+import { NEW_LANDS, TIDE_BIOME, emptyShore } from '../shared/shore';
 import { dangerMethods } from './world/danger';
 import { ZONE_COIN_VALUE } from '../shared/danger';
 import { effectiveStreak, WEEK_TASKS, weekKey } from '../shared/progress';
@@ -75,12 +76,12 @@ export class World {
   nextWeatherAt = rand(120, 240);
   nextMeteorAt = Infinity;
   meteor: { x: number; z: number; at: number } | null = null;
-  team: { def: TeamQuestDef; prog: number; who: Set<number>; endsAt: number } | null = null;
+  team: { def: TeamQuestDef; prog: number; /** lower-case names (a reload keeps them) */ who: Set<string>; endsAt: number } | null = null;
   nextTeamAt = 20;
   nextEruptAt = Number(process.env.LEO_ERUPT_AT ?? rand(120, 200));
   bombs: { x: number; z: number; at: number }[] = [];
   nextBossAt = Number(process.env.LEO_BOSS_AT ?? 600);
-  boss: { bot: Bot | null; x: number; z: number; arriveAt: number; leaveAt: number; nextRain: number; nextSummon: number; hurtBy: Set<number> } | null = null;
+  boss: { bot: Bot | null; x: number; z: number; arriveAt: number; leaveAt: number; nextRain: number; nextSummon: number } | null = null;
 
   /** 🚀 each team's readiness (team = clan, or 'free' for players without a clan) and its last landing (ms) */
   readyByTeam = new Map<string, ReadyView>();
@@ -206,6 +207,7 @@ export class World {
       week: { count: p.profile.mollyWeek?.week === weekKey() ? p.profile.mollyWeek.count : 0, need: WEEK_TASKS, streak: effectiveStreak(p.profile.mollyWeek) },
       gearTuned: Object.fromEntries(Object.entries(p.profile.gearTuned ?? {}).filter(([, u]) => (u ?? 0) > Date.now()).map(([k, u]) => [k, Math.round(((u ?? 0) - Date.now()) / 1000)])),
       pet: flyView(p.profile.flyPet),
+      shore: NEW_LANDS ? { ...(p.profile.shore ?? emptyShore()), visited: p.profile.biomes.includes(TIDE_BIOME) } : undefined,
       team: this.team ? { title: this.team.def.title, goal: this.team.def.goal, prog: this.team.prog, count: this.team.def.count, reward: this.team.def.reward, secsLeft: Math.max(0, Math.round(this.team.endsAt - t)) } : null,
     };
   }
@@ -261,7 +263,7 @@ export class World {
     this.players.set(p.id, p);
     if (this.nextMeteorAt === Infinity) this.nextMeteorAt = this.time + Number(process.env.LEO_FIRST_METEOR ?? 75); // first meteor ~1 min after someone arrives
     this.send(p, { t: 'welcome', id: p.id, session, you: this.you(p), spawn: [s.x, s.y, s.z], phase: this.phase, weather: this.weather,
-      mods: this.save.data.modules.map(m => this.modSnap(m)), ready: this.readyFor(p),
+      mods: this.save.data.modules.map(m => this.modSnap(m)), ready: this.readyFor(p), newLands: NEW_LANDS || undefined,
       items: [...this.items.values()].map(it => [it.id, it.kind, r2(it.x), r2(it.y), r2(it.z), it.value] as ItemSnap) });
     const m = currentMission(p.profile.mission);
     this.send(p, { t: 'radio', title: m.title, text: m.radio, goal: this.radioGoal(p, m) });

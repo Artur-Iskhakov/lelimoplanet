@@ -1,6 +1,7 @@
 // World system: 🧸 Toy Moon — the safe playground for the youngest players (see shared/toymoon.ts).
 import { HATS, TOY, TOY_HOME_PORTAL, TOY_PORTAL, TOY_STATIONS, TOY_TURBO_EVERY, TOY_TURBO_MS, isToyGame, makeToyRound, onToy, stickersOf, STICKERS, type ToyGame } from '../../shared/toymoon';
 import { heightAt } from '../../shared/terrain';
+import { SHOP_POS } from '../../shared/config';
 import { LifeState } from '../../shared/protocol';
 import { log, tag as ltag } from '../log';
 import type { World } from '../room';
@@ -25,7 +26,9 @@ function onToyMoon(this: World, p: Player, m: ToyMsg) {
     case 'home': {
       if (Math.hypot(p.x - TOY_HOME_PORTAL.x, p.z - TOY_HOME_PORTAL.z) > 4 && !(p.little && onToy(p.x, p.z))) return;
       p.little = false;
-      const x = TOY_PORTAL.x - 3, z = TOY_PORTAL.z;
+      // 2 m from the plaza portal (its own E prompt shows, the way back), on the side away from the Levi Shop (outside the shop's range)
+      const dx = TOY_PORTAL.x - SHOP_POS.x, dz = TOY_PORTAL.z - SHOP_POS.z, d = Math.hypot(dx, dz);
+      const x = TOY_PORTAL.x + (dx / d) * 2, z = TOY_PORTAL.z + (dz / d) * 2;
       this.teleport(p, { x, y: heightAt(x, z) + 0.5, z });
       return;
     }

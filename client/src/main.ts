@@ -40,7 +40,7 @@ import { TOY_GAMES, TOY_HOME_PORTAL, TOY_PORTAL, TOY_STATIONS, onToy, ringStep }
 import { clanOfName, relOf, ui } from './ui/store';
 import { closeDelete, closeGrownUps } from './ui/grownups';
 import { INTRO, NEWS_VERSION, TUTORIAL, closeNews, nextTutorial } from './ui/guide';
-import { MODULE_BY_ID, MODULES, REINFORCE_ORE, repairCost } from '../../shared/buildings';
+import { MODULE_BY_ID, MODULES, REINFORCE_ORE, repairCost, type Placed } from '../../shared/buildings';
 import { canBuild, nodeForModule, TECH_BY_ID } from '../../shared/learning/tech';
 import { labOfTech } from '../../shared/learning/labs';
 import { nextToLearn } from '../../shared/learning/anywhere';
@@ -48,6 +48,7 @@ import { levelRules, rocketLevel } from '../../shared/levels';
 import { TECH } from '../../shared/learning/tech';
 import { isNight } from '../../shared/config';
 import { ARRIVED, pickObjective, type Pt } from '../../shared/objective';
+import { TAP_TEXT, TerrariumView } from './terrarium';
 import { buildingCard } from '../../shared/buildingInfo';
 import { ObjectiveView } from './objective';
 import { forgetLabFly, startNeuroBridge } from './neuroBridge';
@@ -69,6 +70,8 @@ import { battleKey, initPeace, peaceYou } from './peace';
 import { initStageParty, stageParty } from './stageParty';
 import { BIG_GOAL, SHIP_PROMPT, shipCardTick, shipNear, toggleShipCard } from './shipCard';
 import { bossBarShown, fadeChat, inInstitute as atInstitute, startHudLayout } from './hudLayout';
+import { NEW_LANDS, landsMismatch, mismatchStep, shoreInvite, shoreMapColor } from './shore';
+import { SHORE_KEY, closeShore, openShore, toggleShore } from './ui/shore';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 /** Test hooks (window.__leo, __pause) only exist when the page is opened with ?test=1 */
@@ -98,6 +101,7 @@ addDeposits(engine.scene);
 const fx = new Fx(engine.scene);
 const coins = new CoinField(engine.scene);
 const base = new BaseView(engine.scene, fx, env);
+const worms = new TerrariumView(engine.scene); // 🪱 the worms inside the Worm Terrariums
 // 🌱 the ground sleeps until buildings wake it (docs/specs/living-land.md)
 const land = new LivingLand(engine.scene, world, env, () => base.allMods(), o => base.teamOf(o), o => base.teamOf(o) === base.teamOf(myName));
 land.onFirst = k => toast(k === 'air' ? '🫧 Your Oxygen Generator filters the dust. The sky is clearing!' : k === 'water' ? '💧 Your pump works. A pond is filling!' : '🌱 Wild plants wake up around your Greenhouse!', 'good');
@@ -320,6 +324,26 @@ async function reconnect() {
   lost('Connection lost. Join again!');
 }
 
+/** After a reconnect the server has a fresh player: not studying, no task, no Toy Moon round, standing at the landing spot.
+ *  Screens left open from before would be dead (answers go nowhere), so bring them back to a state where the buttons work. */
+function resumeAfterReconnect(n: Net) {
+  const s = ui.state;
+  let text = 'Reconnected!';
+  if (s.labOpen) {
+    const tm = s.task?.mode, field = tm === 'tune' || tm === 'call' || tm === 'gear';
+    if (field) { closeLab(); ui.set({ taskOffer: null, stepHint: null }); text = 'Reconnected! Your task was closed. Try it again.'; }
+    else { // you land on the calm plaza, where studying is allowed: still in the Institute (or in the lab page over it), shielded again
+      if (!s.labPage) text = 'Reconnected! Pick your task again.';
+      ui.set({ task: null, taskOffer: null, result: null, stepHint: null, arcade: null, arcadeOn: false }); n.send({ t: 'study', open: true });
+    }
+  }
+  if (s.toyGame) {
+    if (s.toyMenu || onToy(me.x, me.z)) openToyGame(s.toyGame); // a fresh round (the old one is gone)
+    else { closeToy(); text = 'Reconnected! You are on the plaza. The Toy Moon portal takes you back.'; }
+  }
+  toast(text, 'good');
+}
+
 /** Clear everything the server will send again in 'welcome' (used after a reconnect). */
 function resetWorldState() {
   for (const r of remotes.values()) disposeTree(r.av.root);
@@ -331,6 +355,18 @@ function resetWorldState() {
 }
 
 // ---------------- networking ----------------
+const LANDS_KEY = 'leo.lands', LANDS_MSG = 'Game was updated — please refresh the page.';
+/** 🌗 The page and the server have different lands (shared/shore.ts NEW_LANDS). The page reloads itself ONCE: a fresh page may be the
+ *  right build. If it is still wrong after that, it only shows the message on the join screen: it never reloads in a loop. */
+function wrongLands(n: Net) {
+  n.onClose = null; n.ws.close();
+  let again = false;
+  try { again = sessionStorage.getItem(LANDS_KEY) === '1'; sessionStorage.setItem(LANDS_KEY, '1'); } catch { again = true; /* no storage: never reload */ }
+  if (mismatchStep(again) === 'reload' || inGame) return lost(LANDS_MSG); // in the game (a reconnect) the world is on the screen: the join screen needs a reload
+  session.set(null); reconnecting = false;
+  $('f-err').textContent = LANDS_MSG; sfx.err();
+  const btn = $<HTMLButtonElement>('f-join'); btn.disabled = false; btn.textContent = 'LAND ON LEO PLANET';
+}
 function wireNet(n: Net) {
   n.onClose = () => { if (net !== n) return; if (inGame) reconnect(); };
   n.on('err', m => {
@@ -344,15 +380,16 @@ function wireNet(n: Net) {
   n.on('deleteResult', m => { if (!m.ok) ui.set({ deleteMsg: m.msg, deleteBusy: false }); }); // VS-19: only a refusal arrives here; success arrives as `kicked.deleted`
   n.on('kicked', m => { if (m.deleted) { store.set('name', ''); forgetLabFly(); } /* VS-19: forget the saved nickname so the login screen starts clean */ n.onClose = null; lost(m.msg); });
   n.on('welcome', m => {
+    if (landsMismatch(m.newLands, NEW_LANDS)) return wrongLands(n); // 🌗 this page and the server have different lands
+    try { sessionStorage.removeItem(LANDS_KEY); } catch { /* ignore */ }
     if (reconnecting || inGame) resetWorldState();
     const wasReconnect = reconnecting;
     reconnecting = false; $('reconnect').classList.add('hidden');
     session.set({ name: myName || fName.value.trim().toLowerCase(), token: m.session, pass: fPass.value.trim() || session.get()?.pass || '' });
     myId = m.id; inGame = true;
-    if (wasReconnect && ui.state.labOpen) n.send({ t: 'study', open: true }); // still in the Institute: shielded again
     ui.set({ myName: myName || fName.value.trim().toLowerCase() });
     base.me = ui.state.myName; base.teamOf = teamOfName;
-    if (wasReconnect) toast('Reconnected!', 'good');
+    if (wasReconnect) $('h-shield').classList.add('hidden'); // a stale Meteor Shield bar: the server sends it again right after `welcome` if it is still open (the toast: resumeAfterReconnect below)
     else if (fLittle.checked) ui.set({ toyMenu: true }); // 🧸 no comic, no tutorial: the picture-game menu
     else if (!store.get('seen.' + myName)) { store.set('seen.' + myName, '1'); store.set('news', String(NEWS_VERSION)); tutorialPending = true; ui.set({ intro: 0 }); introT = 0; }
     else if (Number(store.get('news') ?? 0) < NEWS_VERSION) { ui.set({ newsOpen: true }); freeMouse(); } // 🆕 what's new since the last visit
@@ -369,6 +406,7 @@ function wireNet(n: Net) {
     $('login').classList.add('hidden'); $('hud').classList.remove('hidden');
     music?.setVolume(parseFloat(store.get('music') || '0.5')); music?.start();
     if (ui.state.intro < 0) lock(); // during the story the mouse stays free: its bubble and buttons are clicked
+    if (wasReconnect) resumeAfterReconnect(n);
   });
   n.on('snap', m => {
     const now = performance.now();
@@ -624,6 +662,7 @@ function addItem([id, kind, x, y, z, value]: ItemSnap) {
   items.set(id, { obj, kind, x, y, z, ph: Math.random() * 6, value });
 }
 
+const shoreSend = (m: Parameters<Net['send']>[0]) => { net?.send(m); };
 /** 🪰 my own pet fly follows `you.pet` (released and out). live = the change happened while I play: it comes from the Institute door. */
 function syncMyPet(live: boolean) {
   petOwner.x = me.x; petOwner.y = me.y; petOwner.z = me.z; petOwner.yaw = me.yaw; petOwner.speed = 0;
@@ -827,6 +866,7 @@ function lock() { const r = engine.renderer.domElement.requestPointerLock?.() as
 $('shop-close').onclick = closePanels;
 $('m-resume').onclick = closePanels;
 $('m-progress').onclick = () => { closePanels(); openProgress(); freeMouse(); };
+if (NEW_LANDS) { $('m-shore').classList.remove('hidden'); $('m-shore').onclick = () => { closePanels(); openShore(); }; } // 🐚 only with the new lands
 // 💬 feedback for the playtests: a face + a few words, saved on the server (host: feedback)
 let fbFace = 0;
 $('m-feedback').onclick = () => { $('m-fbtext').classList.toggle('hidden', ui.state.toyMenu); $('m-fb').classList.toggle('hidden'); }; // little astronauts: faces only (U22)
@@ -980,12 +1020,30 @@ function interact() { // the prompt in the frame loop checks the same things in 
   const gym = gymNear();
   if (gym) { net?.send({ t: 'gym', id: gym }); return; }
   if (flyHere()) { net?.send({ t: 'fly' }); return; }
+  const dish = dishHere();
+  if (dish) { tapGlass(dish); return; }
   const rf = base.reinforceNear(me.x, me.z);
   if (rf) { net?.send({ t: 'reinforce', id: rf.id }); return; }
   const tn = base.tuneNear(me.x, me.z);
   if (tn && !tn.tuned) { net?.send({ t: 'tune', id: tn.id }); return; }
   const n = nearestNpc(RANGE.crew - 0.5);
   if (n) { crewOpen = n; openPanel('crewp'); renderCrew(); }
+}
+/** 🪱 The dish E would tap: not next to a Gym or a ready ship, and not when a building to reinforce or tune is closer to me. */
+function dishHere(): number | null {
+  const id = base.terrariumNear(me.x, me.z);
+  if (!id || gymNear() || flyHere()) return null;
+  const edge = (p: Placed) => Math.hypot(p.x - me.x, p.z - me.z) - MODULE_BY_ID[p.type].radius;
+  const mine = edge(base.mods.get(id)!.p), rf = base.reinforceNear(me.x, me.z), tn = base.tuneNear(me.x, me.z);
+  return (rf && edge(rf.p) < mine) || (tn && !tn.tuned && edge(tn.p) < mine) ? null : id;
+}
+/** 🪱 Tap the glass of a Worm Terrarium: the worms back away, less and less with many taps (client only). */
+function tapGlass(id: number) {
+  const r = worms.tap(id, performance.now() / 1000);
+  if (!r) return;
+  sfx.tapGlass();
+  $('toasts').querySelectorAll('.tapglass').forEach(e => { e.remove(); }); // one line at a time, however fast the taps come
+  toast(TAP_TEXT[r.words], 'good'); $('toasts').lastElementChild!.classList.add('tapglass');
 }
 /** 🚀 Where E would fly me: from my team's Landing Pad (a ship has landed) to Nova, or from Nova's spaceport home. */
 function flyHere(): 'nova' | 'home' | null {
@@ -1174,6 +1232,7 @@ window.addEventListener('keydown', e => {
     if (ui.state.deleteOpen) { if (e.code === 'Escape') closeDelete(); return; }
     if (ui.state.grownupsOpen) { if (e.code === 'Escape') closeGrownUps(); return; }
     if (ui.state.newsOpen) { if (e.code === 'Escape' || e.code === 'Enter') closeNews(); return; }
+    if (ui.state.shoreOpen) { if (e.code === 'Escape' || e.code === SHORE_KEY) closeShore(); return; } // 🐚 the Shore page
     if (ui.state.progressOpen) { if (e.code === 'Escape' || (e.code === 'KeyP' && !(e.target as HTMLElement)?.closest?.('input'))) closeProgress(); return; } // 🧸 the toy games use the mouse only
     if (e.code === 'Escape' || (e.code === 'KeyE' && !(e.target as HTMLElement)?.closest?.('input'))) { if (ui.state.rulesOpen || ui.state.journalOpen || ui.state.clanOpen) { if ((e.target as HTMLElement)?.closest?.('input, select') && e.code === 'KeyE') return; ui.set({ rulesOpen: false, journalOpen: false, clanOpen: false }); lock(); } else if (ui.state.libraryOpen) closeLibrary(); else closeLab(); }
     return;
@@ -1217,6 +1276,7 @@ window.addEventListener('keydown', e => {
       if (e.code === 'Quote') base.sel = 16;
       if (e.code === 'Comma') base.sel = 17;
       if (e.code === 'Period') base.sel = 18;
+      if (e.code === 'Slash') { e.preventDefault(); base.sel = 19; }
       if (e.code === 'KeyR') base.rot = (base.rot + 1) % 4;
       showPalette();
       if (e.code === 'Backspace' || e.code === 'Delete') { const id = base.mineNear(myName); if (id) net?.send({ t: 'demolish', id }); else toast('Aim at one of your buildings to remove it.', 'bad'); }
@@ -1226,6 +1286,7 @@ window.addEventListener('keydown', e => {
     if (e.code === PET_KEY) petToggle(); // 🪰 send my fly home / call it
     if (e.code === PET_TRICK_KEY) petTrick(); // 🪰 Moonwalk (level 2)
     if (e.code === PET_BAND_KEY) petBandNext(); // 🪰 next band colour (level 2)
+    if (e.code === SHORE_KEY && NEW_LANDS) { toggleShore(); keys.clear(); return; } // 🐚 the Shore page
     if (e.code === 'Digit1') { if ((you?.superCharge ?? 0) >= 100) net?.send({ t: 'super' }); else toast('Super is charging — zap bots to fill it!'); }
     if (e.code === 'KeyF') zap();
     if (e.code === 'KeyZ') { if (riding) net?.send({ t: 'ride', id: 0 }); else if (you?.arts.rover) net?.send({ t: 'ability', a: 'rover' }); else toast('You need a Moon Rover — buy it at the Levi Shop.', 'bad'); }
@@ -1305,6 +1366,7 @@ const PEAKS: Pt[] = [], AREAS: (Pt & { b: number })[] = [];
     if (b === 3 && Math.hypot(wx - VOLCANO.x, wz - VOLCANO.z) < 9) c = [255, 110, 30];
     if (h > 1.2 && h < 21 && b < 3) { const k = 0.75 + Math.min(0.45, h / 35); c = c.map(v => Math.min(255, v * k)); }
     if (h < -0.3) { const k = 1 + Math.max(-0.5, h / 14); c = c.map(v => v * k); }
+    c = shoreMapColor(b, h, c); // 🐚 Tide Shore
     const o = (j * MAP + i) * 4; img.data[o] = c[0]; img.data[o + 1] = c[1]; img.data[o + 2] = c[2]; img.data[o + 3] = 255;
   }
   x.putImageData(img, 0, 0);
@@ -1371,7 +1433,7 @@ function pickTarget() {
   if (ev === 'coin' && you && isNewbie(you)) for (const it of items.values()) if (it.kind === ItemKind.Coin && biomeAt(it.x, it.z) <= 2) coinList.push(it);
   const guide = ui.state.tutorial === 3 ? 'shop' : ui.state.tutorial === 4 ? 'lab' : null;
   const bag = you?.bag && me.life === LifeState.Alive && (onNova(you.bag.x) ? 1 : 0) === planet ? you.bag : null; // 👜 my lost coins wait here
-  return pickObjective({ me, planet, ev, guide, bag, peace: !!you?.peace, ship: shipAt && shipAt.until > now ? shipAt : null, newScout: !!you && isNewScout({ i: you.mission.n - 1 }), coins: coinList, needLab, seen: you?.mission.seen, siege: siegeAt, alarm, meteor, boss, bots: bl, chests, crystals, camps, players, peaks: PEAKS, biomes: AREAS, biomeNames: BIOME_NAMES });
+  return pickObjective({ me, planet, ev, guide, bag, peace: !!you?.peace, ship: shipAt && shipAt.until > now ? shipAt : null, newScout: !!you && isNewScout({ i: you.mission.n - 1 }), coins: coinList, needLab, seen: you?.mission.seen, siege: siegeAt, alarm, meteor, boss, bots: bl, chests, crystals, camps, players, peaks: PEAKS, biomes: AREAS, biomeNames: BIOME_NAMES, shore: you && !isNewbie(you) ? shoreInvite(!!you.shore?.visited) : null });
 }
 function drawMinimap() {
   mm.save(); mm.clearRect(0, 0, MAP, MAP);
@@ -1444,6 +1506,7 @@ function drawMinimap() {
     const [x, y] = toMap(you.bag.x, you.bag.z);
     mm.strokeStyle = '#ffd23a'; mm.lineWidth = 2; mm.beginPath(); mm.arc(x, y, 6, 0, 7); mm.stroke(); mm.fillStyle = '#ffd23a'; mm.fillRect(x - 2.5, y - 2.5, 5, 5);
   }
+  if (!nova) world.shore?.drawMap(mm, toMap, you?.shore); // 🐚 the island sparkles until the first visit
   const ot = objective.target;
   if (ot && !objective.off) { // 🎯 the objective, clamped to the map edge
     let [x, y] = toMap(ot.x, ot.z); const dx = x - MAP / 2, dy = y - MAP / 2, r = Math.hypot(dx, dy);
@@ -1538,6 +1601,7 @@ function frame(ts?: number) {
     myHold = Math.max(0, myHold - dt);
     myAvatar.animate(me.anim, t, myHold > 0 ? 0 : dt, hs, me.zapT, me.emoteT, me.turn);
     flyPets.track(myId, me.x, me.y, me.z, me.yaw, Math.hypot(me.vx, me.vy, me.vz));
+    world.shore?.update(t, dt, me, you?.shore, shoreSend); // 🐚 the shore animals look at MY hero only
     (($('h-fuel').firstElementChild) as HTMLElement).style.width = `${me.fuel * 100}%`;
 
     inputAcc += dt;
@@ -1595,6 +1659,7 @@ function frame(ts?: number) {
     else if (!panelOpen() && you?.training) { prompt.textContent = `🏃 TRAINING… ${you.training} s — stay next to the Gym`; prompt.classList.remove('hidden'); }
     else if (!panelOpen() && gymNear()) { prompt.textContent = 'E — TRAIN AT THE GYM (15 s → run 15% faster for 10 min)'; prompt.classList.remove('hidden'); }
     else if (!panelOpen() && flyHere()) { prompt.textContent = flyHere() === 'home' ? 'E — 🚀 FLY HOME TO LEO PLANET' : `E — 🚀 FLY TO LIBI PLANET (${FLY_FUEL} ⛽ fuel)`; prompt.classList.remove('hidden'); }
+    else if (!panelOpen() && dishHere()) { prompt.textContent = 'E — 🪱 TAP THE GLASS'; prompt.classList.remove('hidden'); }
     else if (!panelOpen() && base.reinforceNear(me.x, me.z)) { const rf = base.reinforceNear(me.x, me.z)!; const lv = (rf.p.lvl ?? 1) + 1; prompt.textContent = `E — REINFORCE ${MODULE_BY_ID[rf.p.type].name.toUpperCase()} → LEVEL ${lv} (${REINFORCE_ORE[lv - 1]} ⛏️ ORE)`; prompt.classList.remove('hidden'); }
     else if (!panelOpen() && base.tuneNear(me.x, me.z)) { const tn = base.tuneNear(me.x, me.z)!; prompt.textContent = tn.tuned ? `⚙️ ${MODULE_BY_ID[tn.p.type].name.toUpperCase()} IS TUNED — ${TUNABLE[tn.p.type]!.what}` : `E — 🔧 TUNE ${MODULE_BY_ID[tn.p.type].name.toUpperCase()} with Lab knowledge (${TUNABLE[tn.p.type]!.what} for 30 min)`; prompt.classList.remove('hidden'); }
     else if (!panelOpen() && nearestNpc(RANGE.crew - 0.5)) { const n = npcs.get(nearestNpc(RANGE.crew - 0.5)!)!; prompt.textContent = `E — TALK TO ${n.snap[2].toUpperCase()} (${CREWS[n.snap[1]].name.toUpperCase()})`; prompt.classList.remove('hidden'); }
@@ -1620,6 +1685,7 @@ function frame(ts?: number) {
       if (ot) { W.ox = ot.x; W.oz = ot.z; }
     }
     base.update(t, dt, me.x, me.z, me.camYaw);
+    worms.update(dt, me.x, me.z, base.terrariums());
     if (base.deadlineAt && Math.floor(t) !== Math.floor(t - dt)) base.renderReady($('h-ready')); // ⏳ countdown once a second
     uiAcc += dt; if (uiAcc > 0.2) { uiAcc = 0; renderAbilities(); renderBuildingCard(); showPalette(); }
     moodAcc += dt;
@@ -1751,4 +1817,4 @@ function frame(ts?: number) {
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
-if (TEST_MODE) { (window as any).__leo = { THREE, me, engine, env, items, bots, remotes, npcs, fx, world, base, land, models, myAvatar, Avatar, objective, gameEvent, ePrompt, flyPets }; (window as any).__ui = ui; (window as any).__interior = () => interior; }
+if (TEST_MODE) { (window as any).__leo = { THREE, me, engine, env, items, bots, remotes, npcs, fx, world, base, land, models, myAvatar, Avatar, objective, gameEvent, ePrompt, flyPets, worms }; (window as any).__ui = ui; (window as any).__interior = () => interior; }

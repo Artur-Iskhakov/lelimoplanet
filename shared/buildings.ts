@@ -3,10 +3,11 @@ import { heightAt, slopeAt, isIce } from './terrain';
 import { VOLCANO } from './config';
 import { NOVA, inBounds, onNova } from './planets';
 import { onToy } from './toymoon';
+import { onTide } from './shore';
 import { rocketLevel, type RocketLevel } from './levels';
 import { DEPOSITS, DEPOSIT_RADIUS, MINE_REACH, depositAt } from './resources';
 
-export type ModuleId = 'solar' | 'oxygen' | 'pump' | 'greenhouse' | 'habitat' | 'pad' | 'turret' | 'wall' | 'lamp' | 'battery' | 'beacon' | 'school' | 'gym' | 'mine' | 'fuelplant' | 'gate' | 'shieldgen' | 'refinery' | 'cargo';
+export type ModuleId = 'solar' | 'oxygen' | 'pump' | 'greenhouse' | 'habitat' | 'pad' | 'turret' | 'wall' | 'lamp' | 'battery' | 'beacon' | 'school' | 'gym' | 'mine' | 'fuelplant' | 'gate' | 'shieldgen' | 'refinery' | 'cargo' | 'terrarium';
 
 export interface ModuleDef {
   id: ModuleId; name: string; icon: string; price: number; desc: string;
@@ -40,6 +41,7 @@ export const MODULES: ModuleDef[] = [
   { id: 'shieldgen',  name: 'Shield Generator', icon: '🛡️', price: 150, radius: 1.3, hp: 100, needsPower: true, watts: 500, desc: 'A force field: your team\'s buildings within 12 m take only HALF damage (raids, monsters, meteors). Needs 500 W.' },
   { id: 'refinery',   name: 'Crystal Refinery', icon: '⚗️', price: 140, radius: 1.6, hp: 80, needsPower: true, watts: 400, desc: 'ONLY on Libi Planet: melts the pink Libi crystals in the ground into rocket fuel — 1 ⛽ every 30 s, no ice needed. The fuel stays in your Libi storage until a Cargo Launcher ships it home. Needs 400 W.' },
   { id: 'cargo',      name: 'Cargo Launcher',   icon: '📦', price: 160, radius: 2.0, hp: 100, needsPower: true, watts: 300, desc: 'ONLY on Libi Planet: every 30 s a small cargo rocket flies up to 8 ore, ice or fuel from your Libi storage home to Leo Planet. Needs 300 W.' },
+  { id: 'terrarium',  name: 'Worm Terrarium',   icon: '🪱', price: 30,  radius: 1.3, hp: 40, desc: 'A closed dish with computer worms, shown much bigger than real (a real one is about 1 mm long). Press E to tap the glass and watch! What happens after many taps?' },
 ];
 export const MODULE_BY_ID = Object.fromEntries(MODULES.map(m => [m.id, m])) as Record<ModuleId, ModuleDef>;
 /** True only for real module ids. */
@@ -132,6 +134,7 @@ export function placementError(type: ModuleId, x: number, z: number, existing: I
   const def = MODULE_BY_ID[type];
   if (!def) return 'Unknown module.';
   if (onToy(x, z)) return 'Toy Moon is a playground — no building here.';
+  if (onTide(x, z)) return 'Tide Shore is a quiet place — no building here.';
   if (onNova(x)) {
     if (type === 'pad') return 'Libi Planet has a spaceport — Landing Pads are built on Leo Planet.';
     if (Math.hypot(x - NOVA.x, z - NOVA.z) < NOVA.portR + 10) return 'Too close to the spaceport.';
