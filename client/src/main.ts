@@ -308,8 +308,11 @@ function resumeAfterReconnect(n: Net) {
   let text = 'Reconnected!';
   if (s.labOpen) {
     const tm = s.task?.mode, field = tm === 'tune' || tm === 'call' || tm === 'gear';
-    if (!field && labNearby()) { ui.set({ task: null, taskOffer: null, result: null, stepHint: null, arcade: null, arcadeOn: false }); n.send({ t: 'study', open: true }); text = 'Reconnected! Pick your task again.'; }
-    else { closeLab(); ui.set({ taskOffer: null, stepHint: null }); text = field ? 'Reconnected! Your task was closed. Try it again.' : 'Reconnected! You are on the plaza. Walk to the Molly Institute to go on.'; }
+    if (field) { closeLab(); ui.set({ taskOffer: null, stepHint: null }); text = 'Reconnected! Your task was closed. Try it again.'; }
+    else { // you land on the calm plaza, where studying is allowed: still in the Institute (or in the lab page over it), shielded again
+      if (!s.labPage) text = 'Reconnected! Pick your task again.';
+      ui.set({ task: null, taskOffer: null, result: null, stepHint: null, arcade: null, arcadeOn: false }); n.send({ t: 'study', open: true });
+    }
   }
   if (s.toyGame) {
     if (s.toyMenu || onToy(me.x, me.z)) openToyGame(s.toyGame); // a fresh round (the old one is gone)
@@ -347,7 +350,6 @@ function wireNet(n: Net) {
     reconnecting = false; $('reconnect').classList.add('hidden');
     session.set({ name: myName || fName.value.trim().toLowerCase(), token: m.session, pass: fPass.value.trim() || session.get()?.pass || '' });
     myId = m.id; inGame = true;
-    if (wasReconnect && ui.state.labOpen) n.send({ t: 'study', open: true }); // still in the Institute: shielded again
     ui.set({ myName: myName || fName.value.trim().toLowerCase() });
     base.me = ui.state.myName; base.teamOf = teamOfName;
     if (wasReconnect) $('h-shield').classList.add('hidden'); // a stale Meteor Shield bar: the server sends it again right after `welcome` if it is still open (the toast: resumeAfterReconnect below)
