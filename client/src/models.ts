@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { Squash } from '../../shared/juice';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Anim, BotKind } from '../../shared/protocol';
@@ -633,6 +634,16 @@ export class BotView {
   private lastHp = -1;
   private flash = 0;
   private windup = 0;
+  /** squash, recoil and the last pop (only a picture; main.ts places the body) */
+  juice = new Squash();
+  private baseScale = 1;
+  private hitShown = 0; // the flash already started with the zap: the later HP snapshot must not flash again
+  get heavy() { return this.kind === BotKind.Rocko || this.kind === BotKind.Yeti || this.kind === BotKind.Brute || this.kind === BotKind.Queen || this.kind === BotKind.Overlord; }
+  /** Hit right now, from direction (nx, nz): do not wait for the next snapshot. */
+  punch(nx: number, nz: number, strength: number, mine: boolean, calm: boolean) {
+    this.juice.hit(nx, nz, strength * (this.heavy ? 0.6 : 1), mine, calm);
+    if (this.hitShown <= 0) { this.flash = 1; this.hitShown = 0.4; } // U17: at most 3 flashes a second, also under many turrets
+  }
 
   constructor(public kind: BotKind) {
     this.root.add(this.body);
@@ -754,7 +765,8 @@ export class BotView {
       m.color?.lerp(new THREE.Color(tint), 0.6);
       (m as any)._base = { e: glow, i: (v & 3) === 1 ? 0.45 : 0.8 };
     }
-    if (v & 4) this.root.scale.setScalar(1.3);
+    if (v & 4) this.baseScale = 1.3;
+    this.root.scale.setScalar(this.baseScale);
   }
 
   /** 🎨 Medium/High graphics: an animated model instead of the hand-made body. */
@@ -791,8 +803,11 @@ export class BotView {
   update(t: number, dt: number, moving: boolean, hp: number, maxHp: number, carrying: number, state: number, camera: THREE.Camera) {
     const tt = t + this.phase;
     let hit = 0;
-    if (this.lastHp >= 0 && hp < this.lastHp) { this.flash = 1; hit = this.lastHp - hp; }
-    this.lastHp = hp;
+    if (this.lastHp >= 0 && hp < this.lastHp) { if (this.hitShown <= 0) this.flash = 1; hit = this.lastHp - hp; }
+    this.lastHp = hp; this.hitShown -= dt;
+    const j = this.juice, bs = this.baseScale;
+    this.root.scale.set(bs * j.sxz, bs * j.sy, bs * j.sxz);
+    if (j.hold > 0) dt = 0; // the short hold: the monster's own animation stops too
     const frozen = state === 2;
     this.ice.visible = frozen;
     const wTarget = state === 1 ? 1 : 0;

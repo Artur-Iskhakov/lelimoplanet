@@ -4,6 +4,12 @@
 - **Dr. Molly speaks with recordings** (a warm British voice, "Alice") on **Toy Moon** and in **Fly School**, in English. In the story and the tutorial the voice is off at the start: tap 🔇 to hear it. 🔊 on Toy Moon says the line again.
 - Only recorded lines are spoken. Everything else stays silent, and every line is still written on the screen. Fixed "a apple" on Toy Moon. No protocol change.
 
+## Unreleased: hits and jumps you can feel
+- **Zaps hit harder to the eye:** a monster squashes, jumps back and stands still for a blink (0.07 s) when you hit it. A beaten monster swells and pops away with its own happy sound. Raiders of the rival crews react too, and the SUPER shakes everybody around you.
+- **Jumps forgive you:** press Space up to 0.1 s too late (just over an edge, or running down a hill) or 0.1 s too early (just before landing) and you still jump. **Hold Space to jump about a quarter higher;** a short tap jumps as high as before. Your hero stretches on take-off and squashes on landing.
+- Zap, hit, hurt, jump and landing sounds have 3 or 4 versions and never play the same one twice in a row. Far fights are quieter.
+- Calm lights: no standing still, no camera shake, and the squash is about a third. Who is hit, and how hard, is still decided only by the server. No protocol change.
+
 ## Unreleased: no more mechanical voice
 - **The computer voice is gone everywhere:** login, story, tutorial, What's New, Molly Institute, tasks, Toy Moon, "Why so?" cards, Neuro Lab, Fly School, Worm Lab and Space Map, in English and Russian. Every line it said is written on the screen. The buttons that only started the voice are gone too.
 - Game sounds (coins, zaps, the storm, the small tones in the labs) stay. The 🔊 button in the labs now switches those sounds. No protocol change.
