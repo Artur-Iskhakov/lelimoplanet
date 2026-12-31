@@ -12,6 +12,9 @@ test('rain is darker than a clear day; shop buttons fit', async ({ page }) => {
     await page.fill('#f-name', 'Rainy'); await page.fill('#f-pin', '1234'); await page.click('#f-join');
     await page.waitForFunction(() => !document.getElementById('hud')!.classList.contains('hidden'), null, { polling: 300, timeout: 60_000 });
     await page.evaluate(() => (window as any).__ui.set({ intro: -1, tutorial: -1 }));
+    // the story's space view is gone only after the next drawn frame. A scout who landed next to the shop has the prompt already, so on a
+    // slow computer the test came to the sky below before that frame and measured the space view twice (26.95 = 26.95)
+    await page.waitForFunction(() => (window as any).__leo.engine.renderer.domElement.dataset.view === 'plaza', null, { polling: 100, timeout: 60_000 });
 
     // the shop: a gadget I own has three buttons (UPGRADE, Tune, Sell)
     await srv.admin('give Rainy 900'); await srv.admin('tp Rainy 0 -5');
