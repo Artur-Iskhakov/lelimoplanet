@@ -99,7 +99,10 @@ test('locked building → E → topic → close → Build Mode again → researc
     expect(await building()).toBe(false);
     await expect(page.locator('#menu')).toBeHidden();
     await expect(page.locator('#abilities')).toBeVisible();
-    await page.evaluate(() => document.dispatchEvent(new Event('pointerlockchange'))); // outside Build Mode Esc still pauses
+    // outside Build Mode Esc still pauses. The game ignores a second Esc within 0.4 s of leaving Build Mode (one key press must not do both), so wait that out
+    await expect.poll(() => page.evaluate(() => !!document.pointerLockElement)).toBe(false);
+    await page.waitForTimeout(600);
+    await page.evaluate(() => document.dispatchEvent(new Event('pointerlockchange')));
     await expect(page.locator('#menu')).toBeVisible();
     await page.evaluate(() => document.getElementById('menu')!.classList.add('hidden'));
 
