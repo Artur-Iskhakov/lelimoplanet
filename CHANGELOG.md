@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased: clearer lab tasks, keys and login
+- **Login:** callsign and PIN are at the top of the form, always on the screen on a small laptop.
+- **Keys:** no game key works under the opening story. **Esc** closes the menu, the shop, trade and crew panels. **Y / N** answer a trade offer over any panel. The E prompt always names what E does (at the Toy Moon portal it said "Levi Shop").
+- **Institute tasks:** the atom counters have their names back; the cannon task accepts every angle the picture shows as a HIT; a greenhouse that needs two things equally accepts either; the oxygen task uses the real goal of your rocket level.
+- **Institute pictures:** ice stays at 0 °C while it melts, and the heater of the Engineer and Scientist lessons counts energy (kJ). The Scientist Area lesson shows a dome.
+- **Inventor's Workshop:** all puzzle sentences are rewritten so that they read well.
+- Building: the palette shows the Engineer price and the watts of your Mk II and Mk III machines. Worm Lab: the right answer in "Fly or worm?" has a ✓. Neuro Lab: lesson cards fit on a phone and the grown-ups notes fit on a laptop. No protocol change.
+
 ## Unreleased: the whole story can be played alone, fairer sieges and rewards
 - **No more dead ends in the HQ story.** "Scout Report" counts the areas you already visited. "Team Spirit" also works alone: press V next to a friendly crew astronaut. "Upgrade!" now comes later, when you have the Molly Stars for its research, and the marker leads to the Institute first. If you were on "Upgrade!", "Team Spirit" or "First Contact", you go on with "First Contact".
 - **"Magma Miner" and "Frozen Frontier" point at a real crystal** (the marker used to lead into the lava). The Volcano is in the north-east and the Ice Caves in the south-west, and HQ now says so.

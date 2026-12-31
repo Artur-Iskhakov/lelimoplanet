@@ -19,8 +19,17 @@ test('first visit: login, story, first coins, tutorial by keyboard, task cards',
       await page.setViewportSize({ width: 1280, height });
       await expect(page.locator('#f-join')).toBeInViewport({ ratio: 1 });
     }
+    // the callsign and the PIN are on the screen too, without scrolling the form, on every small laptop window
+    for (const [width, height] of [[1366, 650], [1280, 720], [1280, 600], [1024, 600]]) {
+      await page.setViewportSize({ width, height });
+      for (const id of ['#f-name', '#f-pin', '#f-join']) await expect(page.locator(id), `${id} at ${width}x${height}`).toBeInViewport({ ratio: 1 });
+    }
     await page.setViewportSize({ width: 1280, height: 720 });
     await expect(page.locator('#f-name-hint')).toBeInViewport({ ratio: 1 });
+    // a name in another alphabet: the message says which letters work
+    await page.fill('#f-name', 'Лев'); await page.fill('#f-pin', '1234'); await page.click('#f-join');
+    await expect(page.locator('#f-err')).toContainText('English letters');
+    await page.fill('#f-pin', '');
     // a missing PIN: the message is on the screen and the cursor is in the right box
     await page.fill('#f-name', 'FirstKid'); await page.click('#f-join');
     await expect(page.locator('#f-err')).toBeInViewport({ ratio: 1 });

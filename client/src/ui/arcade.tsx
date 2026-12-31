@@ -1,6 +1,6 @@
 // ⚡ Molly Arcade (Synthesis-style): a 60-second race of quick maths against Dr. Molly's ghost, in the Math & Engineering Lab of the Molly Institute.
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { ARCADE_SECONDS, ARCADE_STAR_WINS_PER_DAY, ARCADE_WIN_STARS } from '../../../shared/arcade';
+import { ARCADE_SECONDS, ARCADE_STAR_WINS_PER_DAY, ARCADE_WIN_STARS, arcadeText } from '../../../shared/arcade';
 import { parseNumberInput } from '../../../shared/learning/parse';
 import type { ServerMsg } from '../../../shared/protocol';
 import { ui, useUI } from './store';
@@ -57,7 +57,7 @@ export function ArcadeScreen() {
         <div class="lane you"><span>🧑‍🚀 You {m.right}</span><i style={`width:${(m.right / goal) * 100}%`} /></div>
         <div class="lane molly"><span>👩‍🔬 Molly {Math.floor(ghost)}</span><i style={`width:${(ghost / goal) * 100}%`} /></div>
       </div>
-      <div class="q">{m.q} = ?</div>
+      <div class="q">{arcadeText(m.q ?? '')}</div>
       <form onSubmit={e => { e.preventDefault(); submit(); }}>
         <input ref={input} class="ans" inputMode="decimal" autoFocus value={val} onInput={e => setVal((e.target as HTMLInputElement).value)} placeholder="answer ⏎" />
       </form>

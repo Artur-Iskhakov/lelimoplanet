@@ -1,0 +1,33 @@
+// 🔧 Tuning an Oxygen Generator asks about the Oxygen stage of the team's REAL rocket level (not always 25 points).
+import { afterAll, beforeAll, expect, it } from 'vitest';
+import { placementError } from '../../shared/buildings';
+import { rocketLevel } from '../../shared/levels';
+import { camps } from '../../shared/world';
+import { Client, startServer, type TestServer } from '../helpers';
+
+let srv: TestServer;
+beforeAll(async () => { srv = await startServer({ LEO_FREEZE_PHASE: '0.3', LEO_NO_BOTS: '1', LEO_TEST_REVEAL_ANSWERS: '1', LEO_BUILD_RATE: '100' }); });
+afterAll(async () => { await srv.stop(); });
+
+it('the oxygen tuning task uses the Oxygen stage goal of the team\'s rocket level', async () => {
+  const c = await Client.open(srv.port, { 'cf-connecting-ip': '10.32.0.1' });
+  await c.join('Oxy');
+  await srv.admin('teach Oxy all'); await srv.admin('give Oxy 500');
+  c.send({ t: 'learnLevel', level: 1 });
+  let s = { x: 0, z: 0 };
+  find: for (let x = 40; x < 120; x += 2) for (let z = -40; z < 60; z += 2) if (placementError('solar', x, z, [], camps) === null && placementError('oxygen', x + 3, z, [], camps) === null) { s = { x, z }; break find; }
+  await c.walkTo(s.x - 2, s.z - 2);
+  const build = async (m: string, x: number, z: number) => (await c.act(() => c.send({ t: 'build', m, x, z, rot: 0 }), r => (r.t === 'mods' && r.add?.length === 1) || r.t === 'err')).add[0][0];
+  await build('solar', s.x, s.z);
+  const oxy = await build('oxygen', s.x + 3, s.z);
+  for (const n of [1, 3]) {
+    await srv.admin(`level free ${n}`);
+    const goal = rocketLevel(n).oxygenPoints;
+    const task = await c.act(() => c.send({ t: 'tune', id: oxy }), m => m.t === 'task' || m.t === 'err');
+    expect(task.t, task.msg).toBe('task');
+    expect(task.task.prompt).toContain(`full at ${goal} points`);
+    expect(task.task.answer).toBe((goal - 5) / 5); // one working generator = 5 points
+  }
+  expect(rocketLevel(3).oxygenPoints).toBe(55);
+  c.close();
+}, 40_000);
