@@ -135,6 +135,8 @@ test('one player: the island is on the map, a pool is seen, a shell is picked up
     save('shore-page', await page.screenshot());
     await page.keyboard.press('Escape');
     await expect(pg).toBeHidden();
+    // headless Chromium can drop a pointer lock on its own, and the lost lock opens the PAUSED menu: keys work on the field, not in a panel (as in flypet.spec)
+    await page.evaluate(() => document.getElementById('menu')!.classList.add('hidden'));
     await page.keyboard.press('Digit5');
     await expect(pg).toBeVisible();
     await page.keyboard.press('Tab'); // one control: the focus stays on Close
