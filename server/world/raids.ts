@@ -182,6 +182,7 @@ function startNpcRaids(this: World, only?: string) {
     if (!raiders.length) break;
     const k = key(p);
     if (only && k !== only) continue;
+    if (this.teamPeaceful(this.teamOf(k))) continue; // 🌿 a team whose online players are all peaceful is left alone
     if (p.profile.friends[2] >= 20 || this.shieldDaysLeft(k) || this.save.data.modules.filter(m => m.owner === k).length < (only ? 1 : 4) || Math.random() >= chance) continue;
     const party = raiders.splice(0, 2);
     for (const n of party) n.raid = { owner: k, until: this.time + 150, nextHit: 0 };
@@ -195,7 +196,7 @@ function startNpcRaids(this: World, only?: string) {
 function npcRaidTarget(this: World, n: Npc): Placed | null {
   const r = n.raid; if (!r) return null;
   const owner = this.findOnline(r.owner);
-  if (!this.night || this.time > r.until || !owner) { n.raid = undefined; return null; }
+  if (!this.night || this.time > r.until || !owner || this.teamPeaceful(this.teamOf(r.owner))) { n.raid = undefined; return null; }
   if (owner.profile.friends[2] >= 20) { n.raid = undefined; this.send(owner, { t: 'sys', text: `🏴‍☠️ ${n.name}: "Friends of the Raiders are left alone." The raid is over.` }); return null; }
   let best: Placed | null = null, bd = Infinity;
   for (const m of this.save.data.modules) {

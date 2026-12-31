@@ -47,6 +47,12 @@ export interface Player {
   toy?: { id: number; game: import('../../shared/toymoon').ToyGame; answer: number; at: number } | null;
   /** 🐣 new scouts: the one monster that may hunt them now */
   hunter?: number;
+  /** 💚 healing: when the last heart came back, and the cached "in a healing place" check (game seconds) */
+  lastHealAt?: number; healNear?: boolean; healCheckAt?: number;
+  /** 🌿 Peaceful mode: last switch and last "you cannot zap" message (game seconds) */
+  /** 📻 answering Molly's call: monsters leave the player alone until then (game seconds) */
+  callUntil?: number;
+  peaceToggleAt?: number; peaceSaidAt?: number;
   /** 🐣 a new scout at night: no Void Raider zaps before this time (all raiders share it) */
   raiderRestUntil?: number;
   battle: boolean; lastHitAt: number; lastHitBy: number;
@@ -99,12 +105,14 @@ export interface Npc {
   vx: number; vz: number; frozenUntil: number;
   /** going around solid props (server/world/npcpath.ts): waypoints, the goal they lead to, blocked ticks, search cooldown */
   path?: number[]; pathGoal?: [number, number]; stuck?: number; replanIn?: number;
+  /** 💬 a scout stands next to it (talking, giving a gift): it waits for them, up to CREW_TALK_SECS */
+  talk?: { id: number; since: number };
   /** Void Raiders on a night raid against a player's base */
   raid?: { owner: string; until: number; nextHit: number };
 }
 
 /** dropAt: world time it was dropped (loot from monsters, meteors, knock-outs); refill spawns have none. keep: boss loot, never capped */
-export interface Item { id: number; kind: ItemKind; x: number; y: number; z: number; value: number; meteor?: boolean; dropAt?: number; keep?: boolean; }
+export interface Item { id: number; kind: ItemKind; x: number; y: number; z: number; value: number; meteor?: boolean; dropAt?: number; keep?: boolean; /** 👜 a knocked-out player's bag: whose it is (lower-case name) */ owner?: string; }
 
 export const BOT_DEF = {
   [BotKind.Gloop]:  { hp: 3, speed: 3,   chase: 5.4, sight: 16, reach: 1.9, wind: 0.42, dmg: 1, drop: 3,  leash: 45, color: 0x6dffa1, ev: 'kill_gloop' as MissionEvent },
@@ -125,5 +133,9 @@ export const BOT_DEF = {
  *  A knocked-out player's Bag, Diamonds and boss loot are never removed by the cap. */
 export const LOOT_TTL = Number(process.env.LEO_LOOT_TTL ?? 900), LOOT_MAX = Number(process.env.LEO_LOOT_MAX ?? 600);
 export const COIN_TARGET = 150, CRYSTAL_TARGET = 10, CHEST_TARGET = 10, ZONE_COINS = 20, ZONE_CRYSTALS = 6;
+/** 💚 Healing (game rule): in a safe place (the plaza, or near a working building of your team) hearts come back fast, anywhere else slowly. */
+export const HEAL = { nearWait: 5, nearEvery: 2, farWait: 12, farEvery: 8, baseDist: 12 };
+/** 🌿 the kind "Peaceful mode is on" message comes at most this often (s) */
+export const PEACE_SAY_EVERY = 5;
 export const inZone = (x: number, z: number, c: { x: number; z: number; r: number }) => Math.hypot(x - c.x, z - c.z) < c.r;
 

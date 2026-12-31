@@ -89,6 +89,7 @@ function onToyMoon(this: World, p: Player, m: ToyMsg) {
 /** 🧸 Little astronaut mode: the player starts on Toy Moon and plays from a tap menu (no walking needed). */
 function littleStart(this: World, p: Player) {
   p.little = true;
+  if (!p.profile.littleSeen) { p.profile.littleSeen = true; p.profile.peace = true; this.store.markDirty(p.profile.name); this.sendYou(p); } // 🌿 the youngest start in Peaceful mode
   const x = TOY.x, z = TOY.z - 8;
   this.teleport(p, { x, y: heightAt(x, z) + 0.5, z });
   log.event(`[toy] ${ltag(p.profile.name)} started as a little astronaut`);

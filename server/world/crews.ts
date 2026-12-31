@@ -14,6 +14,8 @@ import { isNewScout } from '../../shared/missions';
 
 /** 🐣 Void Raiders at night go easy on new scouts, like the monsters do (bots.ts): seen from half as far, fewer zaps, and never while a monster hunts the scout. */
 const RAIDER_SIGHT = 22, RAIDER_ZAP = 1.4;
+/** 💬 A crew astronaut waits this long (s) for a scout who stands next to it, so a gift is not refused because it walked away. */
+export const CREW_TALK_SECS = 60;
 
 // ---------- rival crews ----------
 function changeFriend(this: World, p: Player, crew: number, delta: number) {
@@ -43,21 +45,25 @@ function hitNpc(this: World, n: Npc, by: Player, dmg: number, fx: number, fz: nu
 
 function onCrew(this: World, p: Player, npcId: number, act: string, id?: ArtifactId) {
   const n = this.npcs.find(x => x.id === npcId);
-  if (!n?.alive || p.life !== LifeState.Alive) return;
+  // every "no" is said out loud: a silent refusal looks like a broken button
+  if (p.life !== LifeState.Alive) return this.err(p, 'You are knocked down — wait for the med-kit or a friend.');
+  if (!n) return this.err(p, 'That astronaut is not here any more.');
+  if (!n.alive) return this.err(p, `${n.name} is knocked out right now. Come back in a moment.`);
   if (Math.hypot(n.x - p.x, n.z - p.z) > RANGE.crew + 0.5) return this.err(p, 'Walk closer to them.');
   const crew = CREWS[n.crew], f = p.profile.friends[n.crew];
   if (act === 'gift') {
-    if (p.profile.coins < 10) return this.err(p, 'You need 10 carried coins for a gift.');
+    if (p.profile.coins < 10) return this.err(p, `A gift costs 10 carried coins (you carry ${p.profile.coins}). Collect some, or take coins out of the Vault.`);
     p.profile.coins -= 10; this.changeFriend(p, n.crew, n.crew === 2 ? 5 : 8);
     this.event(p, 'gift');
     this.send(p, { t: 'sys', text: `${n.name}: "Thanks, scout!" (${crew.name} friendship ${p.profile.friends[n.crew]})` });
   } else if (act === 'protect') {
-    if (n.crew !== 2) return;
-    if (p.profile.coins < 20) return this.err(p, 'Raiders want 20 carried coins.');
+    if (n.crew !== 2) return this.err(p, `Only the Void Raiders sell protection. The ${crew.name} like gifts.`);
+    if (p.profile.coins < 20) return this.err(p, `Raiders want 20 carried coins (you carry ${p.profile.coins}).`);
     p.profile.coins -= 20; this.changeFriend(p, 2, 15);
     this.send(p, { t: 'sys', text: `${n.name}: "Fine. We'll leave you alone… for now." (friendship ${p.profile.friends[2]})` });
   } else if (act === 'help') {
-    if (f < FRIEND_HELP) return this.err(p, `They need to like you more (${f}/${FRIEND_HELP}).`);
+    if (f < FRIEND_HELP) return this.err(p, `They need to like you more (${f}/${FRIEND_HELP}). Gifts help.`);
+    if (p.profile.peace) return this.err(p, '🌿 Peaceful mode is on: nobody attacks you, so you need no fighter now.');
     n.follow = p.id; n.followUntil = this.time + 90;
     this.send(p, { t: 'sys', text: `${n.name} of the ${crew.name} will fight next to you for 90 seconds!` });
   } else if (act === 'buy' && id) {
@@ -76,6 +82,20 @@ function onCrew(this: World, p: Player, npcId: number, act: string, id?: Artifac
   this.dirty(p);
 }
 
+/** 💬 Is a scout standing still next to this astronaut (reading its panel, giving a gift)? Then it waits for them, at most CREW_TALK_SECS. */
+function listensTo(w: World, n: Npc, t: number) {
+  let who: Player | undefined;
+  for (const p of w.players.values()) {
+    if (p.life !== LifeState.Alive || p.anim !== Anim.Idle || Math.hypot(p.x - n.x, p.z - n.z) > RANGE.crew) continue;
+    if (!who || p.id === n.talk?.id) who = p; // the scout it already listens to comes first
+  }
+  if (!who) { n.talk = undefined; return false; }
+  if (n.talk?.id !== who.id) n.talk = { id: who.id, since: t };
+  if (t - n.talk.since >= CREW_TALK_SECS) return false; // enough waiting; it listens again when the scout has moved
+  n.yaw = Math.atan2(who.x - n.x, who.z - n.z);
+  return true;
+}
+
 function tickNpcs(this: World) {
   const t = this.time;
   for (const n of this.npcs) {
@@ -89,7 +109,7 @@ function tickNpcs(this: World) {
     const gentle = (p: Player) => n.crew === 2 && this.night && isNewScout(p.profile.mission);
     let enemy: Player | null = null, ed = RAIDER_SIGHT;
     for (const p of this.players.values()) {
-      if (p.life !== LifeState.Alive || p.cloakUntil > t || p.studying || inSafe(p.x, p.z)) continue;
+      if (p.life !== LifeState.Alive || p.cloakUntil > t || p.studying || p.profile.peace || this.answeringCall(p) || inSafe(p.x, p.z)) continue; // 🌿 peaceful players are left alone
       if (!isHostile(n.crew, p.profile.friends[n.crew], this.night)) continue;
       const d = Math.hypot(p.x - n.x, p.z - n.z);
       if (gentle(p) && (p.hunter !== undefined || d > RAIDER_SIGHT * EASY.sight)) continue;
@@ -124,13 +144,15 @@ function tickNpcs(this: World) {
         this.broadcast({ t: 'zap', id: n.id, from: [r2(n.x), r2(n.y + 1.2), r2(n.z)], to, hit: !miss, kind: 'npc' });
         if (!miss) {
           const nx = Math.sin(n.yaw), nz = Math.cos(n.yaw);
-          this.hurt(enemy, 1, nx * 8, nz * 8);
+          this.hurt(enemy, 1, nx * 8, nz * 8, undefined, n);
           if (n.crew === 2 && enemy.profile.coins > 0) { // raiders steal coins
             const s = Math.min(3, enemy.profile.coins); enemy.profile.coins -= s; n.carrying += s;
             this.send(enemy, { t: 'sys', text: `💸 ${n.name} stole ${s} coins from you! Knock them out to get them back.` }); this.sendYou(enemy);
           }
         }
       }
+    } else if (listensTo(this, n, t)) {
+      gx = n.x; gz = n.z; // 💬 a scout stands next to it: it waits and looks at them
     } else {
       // gather coins for their colony
       if (n.carrying >= 12) { gx = camp.x; gz = camp.z; if (Math.hypot(camp.x - n.x, camp.z - n.z) < 3) n.carrying = 0; }

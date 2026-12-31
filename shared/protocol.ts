@@ -34,6 +34,10 @@ export interface YouState {
   rover: boolean;      // you are driving your rover
   learn: LearnView;
   studying: boolean;   // at a Lab terminal: shielded, can't move
+  /** 🌿 Peaceful mode is on */
+  peace?: boolean;
+  /** 👜 my last lost coin bag that is still on the ground */
+  bag?: { x: number; z: number; value: number } | null;
   /** 🏃 Gym: seconds of faster running left, and seconds left of the workout going on now */
   fitLeft: number; training: number;
   /** 🧸 Toy Moon: right answers and the hat you wear */
@@ -90,6 +94,8 @@ export type ClientMsg =
   | { t: 'sellback'; id: ArtifactId }
   | { t: 'vault'; op: 'dep' | 'wd'; amount: number }
   | { t: 'battle'; on: boolean }
+  /** 🌿 Peaceful mode: monsters and raiders leave me alone, and I cannot zap them */
+  | { t: 'peace'; on: boolean }
   | { t: 'ability'; a: 'freeze' | 'cloak' | 'hover' | 'teleport' | 'rover'; yaw?: number }
   | { t: 'ride'; id: number }
   | { t: 'offer'; to: number; id: ArtifactId; price: number }
@@ -159,7 +165,10 @@ export type ServerMsg =
   | { t: 'you'; you: YouState }
   | { t: 'env'; phase: number; weather: Weather }
   | { t: 'zap'; id: number; from: [number, number, number]; to: [number, number, number]; hit: boolean; kind?: 'freeze' | 'pet' | 'npc' | 'turret' }
-  | { t: 'kb'; vx: number; vy: number; vz: number }
+  /** from = where the hit came from (x, z): the client shows an arrow to it. Without it: no attacker (lava, a push) */
+  | { t: 'kb'; vx: number; vy: number; vz: number; from?: [number, number] }
+  /** 🎉 my team finished a Planet Readiness stage (n = 0-based stage) */
+  | { t: 'stage'; n: number; title: string }
   | { t: 'tp'; x: number; y: number; z: number }
   | { t: 'gain'; amount: number; x: number; y: number; z: number; what: string }
   | { t: 'poof'; x: number; y: number; z: number; color: number }

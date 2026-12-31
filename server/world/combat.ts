@@ -7,7 +7,8 @@ import { onTide } from '../../shared/shore';
 import { CREWS, isHostile } from '../../shared/crews';
 import { BotKind, ItemKind, LifeState, } from '../../shared/protocol';
 import type { World } from '../room';
-import { r2, inSafe, type Player, type Bot, type Npc, } from './common';
+import { currentMission, isNewScout } from '../../shared/missions';
+import { r2, inSafe, PEACE_SAY_EVERY, type Player, type Bot, type Npc, } from './common';
 
 /** Find the closest target in a narrow cone in front of the player. */
 function aim(this: World, p: Player, yaw: number, range: number, players: boolean) {
@@ -48,6 +49,7 @@ function onZap(this: World, p: Player, yaw: number) {
   const canPvp = p.battle && !inSafe(p.x, p.z);
   const { best: aimed, fx, fz } = this.aim(p, yaw, range, canPvp);
   let best = aimed;
+  if (p.profile.peace && best) { best = null; this.peaceSay(p); } // 🌿 the beam flies on, nobody is hit
   // raids: in Battle Mode a zap can hit an enemy clan's building (if it is closer than any creature)
   const bm = canPvp ? this.aimModule(p, yaw, range) : null;
   let modHit = false;
@@ -71,7 +73,7 @@ function onZap(this: World, p: Player, yaw: number) {
   } else if (best?.pl) {
     const o = best.pl; to[1] = o.y + 1; this.charge(p, 12);
     if (o.life === LifeState.Downed) this.knockOut(o, p);
-    else this.hurt(o, p.st.zapDmg, fx * 10, fz * 10, p);
+    else this.hurt(o, p.st.zapDmg, fx * 10, fz * 10, p, p);
   }
   this.broadcast({ t: 'zap', id: p.id, from: from.map(r2) as any, to: to.map(r2) as any, hit: !!best || modHit });
 }
@@ -109,6 +111,7 @@ function onAbility(this: World, p: Player, a: string, yaw?: number) {
   if (a === 'freeze') {
     if (!p.st.freezeSecs) return this.err(p, 'You need a Freeze Ray (Levi Shop).');
     if (p.cdFreeze > t || !Number.isFinite(yaw)) return;
+    if (p.profile.peace) return this.peaceSay(p);
     p.cdFreeze = t + p.st.freezeCd; p.cloakUntil = 0;
     const { best, fx, fz } = this.aim(p, yaw!, 20, p.battle && !inSafe(p.x, p.z));
     const end = best ? best.d : 20;
@@ -124,12 +127,42 @@ function onAbility(this: World, p: Player, a: string, yaw?: number) {
 
 function onBattle(this: World, p: Player, on: boolean) {
   if (p.battle === on || (on && p.studying)) return;
+  if (on && p.profile.peace) return this.err(p, '🌿 Peaceful mode is on. Turn it off first (Esc menu), then you can use Battle Mode.');
   if (this.time - p.battleToggleAt < 3) return this.err(p, 'Wait a moment before switching Battle Mode again.');
   p.battleToggleAt = this.time;
   if (!on && this.time - p.lastHitAt < 10) return this.err(p, 'You were just in a fight — wait 10 seconds.');
   p.battle = !!on;
   this.sendYou(p);
   this.sys(on ? `⚔️ ${p.profile.name} turned Battle Mode ON` : `🕊️ ${p.profile.name} turned Battle Mode off`);
+}
+
+/** 🌿 The kind "you cannot zap now" message (not more often than every PEACE_SAY_EVERY seconds). */
+function peaceSay(this: World, p: Player) {
+  if (this.time - (p.peaceSaidAt ?? -99) < PEACE_SAY_EVERY) return;
+  p.peaceSaidAt = this.time;
+  this.err(p, '🌿 Peaceful mode is on: you cannot zap monsters or astronauts. Turn it off in the menu (Esc) if you want to fight.');
+}
+
+/** 🌿 Once on, Peaceful mode stays on for at least this many seconds. */
+export const PEACE_MIN = 30;
+/** 🌿 Peaceful mode: monsters, the boss, siege monsters, meteors, lava bombs and hostile raiders leave the player alone,
+ *  and the player cannot zap, freeze, super or ram them. Saved in the profile. Switching it on switches Battle Mode off. */
+function onPeace(this: World, p: Player, on: boolean) {
+  if (!!p.profile.peace === on) return;
+  const since = this.time - (p.peaceToggleAt ?? -99), wait = on ? 2 : PEACE_MIN; // it is a way to play, not a shield for one hit
+  if (since < wait) return this.err(p, on ? 'Wait a moment before switching Peaceful mode again.' : `🌿 You can switch Peaceful mode off in ${Math.ceil(wait - since)} s.`);
+  if (on && p.battle) {
+    if (this.time - p.lastHitAt < 10) return this.err(p, 'You were just in a fight — wait 10 seconds.');
+    p.battle = false; p.battleToggleAt = this.time;
+    this.sys(`🕊️ ${p.profile.name} turned Battle Mode off`);
+  }
+  p.peaceToggleAt = this.time;
+  p.profile.peace = on;
+  p.hunter = undefined;
+  this.send(p, { t: 'sys', text: on ? '🌿 Peaceful mode is ON: monsters and raiders leave you alone, and you cannot zap them. Coins, chests, building and labs work as always.' : '🌿 Peaceful mode is off: monsters can hurt you again, and you can zap them.' });
+  const m = currentMission(p.profile.mission), goal = this.radioGoal(p, m);
+  if (on && goal !== this.radioGoal(p, m, false)) this.send(p, { t: 'radio', title: m.title, text: `${m.radio} This mission needs zapping: switch Peaceful mode off when you are ready.`, goal }); // the story is never blocked silently
+  this.dirty(p);
 }
 
 function onEmote(this: World, p: Player) {
@@ -189,6 +222,7 @@ function charge(this: World, p: Player, n: number) {
 /** Super: a shockwave around the player (Brawl Stars style). */
 function onSuper(this: World, p: Player) {
   if (p.life !== LifeState.Alive || p.profile.superCharge < 100 || p.studying) return;
+  if (p.profile.peace) return this.peaceSay(p);
   p.profile.superCharge = 0;
   const R = 9, dmg = 2 + Math.floor(p.st.zapDmg / 2);
   this.broadcast({ t: 'super', id: p.id, x: r2(p.x), y: r2(p.y), z: r2(p.z) });
@@ -208,35 +242,40 @@ function onSuper(this: World, p: Player) {
   if (p.battle && !inSafe(p.x, p.z)) for (const o of this.players.values()) {
     if (o === p || !o.battle || o.life !== LifeState.Alive || inSafe(o.x, o.z) || o.invulnUntil > this.time || this.friendly(p, o)) continue; // never clan mates or allies
     const d = Math.hypot(o.x - p.x, o.z - p.z); if (d > R) continue;
-    this.hurt(o, dmg, ((o.x - p.x) / (d || 1)) * 18, ((o.z - p.z) / (d || 1)) * 18, p);
+    this.hurt(o, dmg, ((o.x - p.x) / (d || 1)) * 18, ((o.z - p.z) / (d || 1)) * 18, p, p);
   }
   this.event(p, 'super');
   this.dirty(p);
 }
 
 // ---------- combat ----------
-function hurt(this: World, p: Player, dmg: number, kx: number, kz: number, by?: Player) {
+/** from = where the attacker stands (monster, raider, player, boss, meteor, bomb): the client points an arrow at it. Lava has none. */
+function hurt(this: World, p: Player, dmg: number, kx: number, kz: number, by?: Player, from?: { x: number; z: number }) {
   if (p.life !== LifeState.Alive || p.invulnUntil > this.time || p.studying) return; // studying at the Lab = shielded
+  if (p.profile.peace && from) return; // 🌿 Peaceful mode: no attacker hurts (lava still burns)
   if (inSafe(p.x, p.z) && !by) return;
+  if (!by && this.answeringCall(p)) return; // 📻 nobody bites while Molly's question is open
   if (onToy(p.x, p.z) || onTide(p.x, p.z)) return; // 🧸🐚 nobody gets hurt on Toy Moon and on Tide Shore
   p.hearts -= dmg;
-  p.invulnUntil = this.time + PLAYER.invulnAfterHit;
+  p.invulnUntil = this.time + (!by && isNewScout(p.profile.mission) ? PLAYER.invulnNewScout : PLAYER.invulnAfterHit);
   p.lastHitAt = this.time; p.cloakUntil = 0;
   if (by) { p.lastHitBy = by.id; by.lastHitAt = this.time; }
   p.kbBudget = Math.max(p.kbBudget, Math.hypot(kx, kz) * 0.45 + 3);
-  this.send(p, { t: 'kb', vx: kx, vy: 6, vz: kz });
+  this.send(p, from ? { t: 'kb', vx: kx, vy: 6, vz: kz, from: [r2(from.x), r2(from.z)] } : { t: 'kb', vx: kx, vy: 6, vz: kz });
   if (p.hearts <= 0) {
     p.hearts = 0; p.hover = false;
-    p.life = LifeState.Downed; p.lifeUntil = this.time + PLAYER.downedSeconds;
-    this.sys(`${p.profile.name} is down! Stand next to them and press E to revive.`);
+    p.life = LifeState.Downed; const friends = [...this.players.values()].some(o => o !== p && o.life === LifeState.Alive);
+    p.lifeUntil = this.time + (friends ? PLAYER.downedSeconds : PLAYER.downedAlone);
+    if (friends) this.sys(`${p.profile.name} is down! Stand next to them and press E to revive.`);
   }
   this.sendYou(p);
 }
 
-/** Knocked out: drop the carried coins in a bag, HQ sends a med-kit, respawn at your Habitat on this planet, or at the plaza (on Libi Planet: the spaceport). */
+/** Knocked out: drop the carried coins in a bag, HQ sends a med-kit, respawn at your Habitat on this planet, or at the plaza (on Libi Planet: the spaceport).
+ *  🐣 A new scout drops only half (rounded down) and keeps the rest. Every bag stays on the ground until somebody takes it. */
 function knockOut(this: World, p: Player, by?: Player) {
-  const lost = p.profile.coins;
-  if (lost > 0) { this.dropItem(ItemKind.Bag, { x: p.x, z: p.z }, lost); p.profile.coins = 0; }
+  const had = p.profile.coins, lost = isNewScout(p.profile.mission) ? Math.floor(had / 2) : had, kept = had - lost;
+  if (lost > 0) { this.dropItem(ItemKind.Bag, { x: p.x, z: p.z }, lost).owner = p.profile.name.toLowerCase(); p.profile.coins = kept; }
   p.nightWatch = false; p.rover = false; p.ride = 0; p.studying = false; p.task = null;
   for (const o of this.players.values()) if (o.ride === p.id) { o.ride = 0; this.sendYou(o); }
   const killer = by ?? (this.time - p.lastHitAt < 15 ? this.players.get(p.lastHitBy) : undefined);
@@ -252,7 +291,8 @@ function knockOut(this: World, p: Player, by?: Player) {
   const s = home ? { x: home.x + 2.8, y: heightAt(home.x + 2.8, home.z) + 0.5, z: home.z } : onNova(p.x) ? { ...port, y: Math.max(heightAt(port.x, port.z), 0) + 0.5 } : this.spawnPoint();
   p.life = LifeState.Alive; p.hearts = this.maxHearts(p); p.invulnUntil = this.time + 3;
   this.teleport(p, s);
-  this.send(p, { t: 'sys', text: lost > 0 ? `💊 HQ sent a med-kit. You lost ${lost} carried ${lost === 1 ? 'coin' : 'coins'}. Look for the bag where you fell and go get it!` : `💊 HQ sent a med-kit. You are back at the ${home ? 'base' : onNova(s.x) ? 'spaceport' : 'plaza'}.` });
+  const coins = (n: number) => `${n} ${n === 1 ? 'coin' : 'coins'}`;
+  this.send(p, { t: 'sys', text: lost > 0 ? `💊 HQ sent a med-kit. ${kept > 0 ? `You kept ${coins(kept)}. ` : ''}Your bag with ${coins(lost)} lies where you fell: follow the 👜 marker and get it!` : `💊 HQ sent a med-kit. You are back at the ${home ? 'base' : onNova(s.x) ? 'spaceport' : 'plaza'}.` });
   this.dirty(p);
 }
 
@@ -268,8 +308,10 @@ declare module '../room' {
     charge: typeof charge;
     onSuper: typeof onSuper;
     hurt: typeof hurt;
+    onPeace: typeof onPeace;
+    peaceSay: typeof peaceSay;
     knockOut: typeof knockOut;
   }
 }
 
-export const combatMethods = { aim, onZap, onAbility, onBattle, onEmote, onRide, onRevive, charge, onSuper, hurt, knockOut };
+export const combatMethods = { onPeace, peaceSay, aim, onZap, onAbility, onBattle, onEmote, onRide, onRevive, charge, onSuper, hurt, knockOut };
