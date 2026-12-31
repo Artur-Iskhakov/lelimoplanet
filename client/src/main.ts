@@ -46,7 +46,8 @@ import { ARRIVED, pickObjective, type Pt } from '../../shared/objective';
 import { buildingCard } from '../../shared/buildingInfo';
 import { ObjectiveView } from './objective';
 import { forgetLabFly, startNeuroBridge } from './neuroBridge';
-import { POD_POS, camClearOfShop } from '../../shared/plaza';
+import { POD_POS } from '../../shared/plaza';
+import { cameraDistance } from './camera';
 import { IntroSpace, SPACE_PANELS } from './introSpace';
 import { FlyPets, PET_BAND_KEY, PET_KEY, PET_TRICK_KEY, petText } from './flyPet';
 import { petBandNext, petToggle, petTrick, setPetNear } from './ui/flypet';
@@ -1403,7 +1404,7 @@ function frame(ts?: number) {
     const target = new THREE.Vector3(me.x, me.y + 1.65, me.z);
     shopView.value.copy(target);
     const cp = Math.cos(me.camPitch);
-    const camD = camClearOfShop(me.x, me.z, target.y - PLAZA_HEIGHT, me.camYaw, me.camPitch, me.camDist);
+    const camD = cameraDistance(me.x, target.y, me.z, me.camYaw, me.camPitch, me.camDist, dt, base.mods); // first-hour C1: nothing solid between the camera and the hero (camera.ts)
     const want = new THREE.Vector3(
       target.x - Math.sin(me.camYaw) * cp * camD,
       target.y + Math.sin(me.camPitch) * camD,
