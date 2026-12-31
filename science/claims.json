@@ -2007,19 +2007,19 @@
   },
   {
     "id": "shore-animals-local",
-    "claim": "These animals live only here. They do not need oxygen. On Earth, look-alikes are called crab, anemone, limpet.",
+    "claim": "These animals are made up. They live only here, without oxygen. They look a bit like Earth's crabs, sea anemones and limpets. Those need oxygen.",
     "label": "FICTION",
     "source_url": "https://doi.org/10.1186/1741-7007-8-31",
-    "source_title": "Precedent only: Levin L.A. (2010) Anaerobic Metazoans: No longer an oxymoron. BMC Biology 8:31 (commentary read; the original Danovaro et al. 2010 paper and the later disputes were not checked)",
+    "source_title": "Disputed precedent: Levin 2010, BMC Biology 8:31 (commentary on Danovaro et al. 2010, anaerobic Loricifera under 1 mm); challenged by Bernhard et al. 2015 (PMC4676161); defended by Danovaro et al. 2016 (PMC4895820); unresolved, Mentel et al. 2016 (PMC4895889)",
     "checked_at": "2026-12-31",
-    "simplification": "The Tide Shore animals are invented local animals of Leo Planet with invented names (working names: side-walker, pool flower, rock hat, shell-walker; Lev names them). They only look like an Earth crab, anemone, limpet and hermit crab; no Earth animal lives outdoors here. Animals without oxygen are fiction with a thin real precedent, so the line says 'these animals', never 'animals can'.",
-    "fiction_justification": "Biological change: native shore animals get energy without oxygen. Consequence: little energy, so they are small, slow and mostly sit still.",
+    "simplification": "The Tide Shore animals are invented local animals of Leo Planet with invented names (working names: side-walker, pool flower, rock hat, shell-walker; Lev names them). They only look like an Earth crab, anemone, limpet and hermit crab; no Earth animal lives outdoors here. Animals without oxygen are fiction with a disputed precedent (animals under 1 mm), so the line says 'these animals', never 'animals can'.",
+    "fiction_justification": "Biological change: native shore animals use nitrate instead of oxygen to get energy from food, like land-native-plants. Consequence: they can live where O2 = 0 %. Size, speed and UV tolerance are game choices. Nitrate use by a whole animal is invented.",
     "where": [
       "docs/specs/glowside.md#Science content + claims",
       "shared/shore.ts#SHORE_ANIMALS"
     ],
     "needs_human_review": true,
-    "notes": "J3 Tide Shore, PR 1a (docs/specs/glowside.md). Source read 2026-12-31 by learning-science-designer; science-gate has not passed yet. Must agree with hero-sealed-suit-outdoors, plaza-sky-blue, plaza-no-outdoor-plants, flypet-robot-body: no Earth animals outdoors, no birds."
+    "notes": "J3 Tide Shore, PR 1a (docs/specs/glowside.md). Source read 2026-12-31 by learning-science-designer; science-gate has not passed yet. Must agree with hero-sealed-suit-outdoors, plaza-sky-blue, plaza-no-outdoor-plants, flypet-robot-body: no Earth animals outdoors, no birds. science-gate 2026-12-31: PASS WITH CONDITIONS. Never say 'scientists found animals that live without oxygen'; safe: 'Scientists still argue whether any animal can live its whole life without oxygen.'"
   },
   {
     "id": "shore-tides-here",
@@ -2028,13 +2028,13 @@
     "source_url": "https://oceanservice.noaa.gov/education/tutorial_tides/tides02_cause.html",
     "source_title": "NOAA National Ocean Service, Tides and Water Levels: What Causes Tides (the Moon's gravity raises tides in Earth's sea); NASA/JPL PIA15606 (Titan: a locked moon on an oval orbit is still squeezed by tides from its planet)",
     "checked_at": "2026-12-31",
-    "simplification": "REAL part: Earth's tides come from the Moon's pull (the Sun's smaller share is left out); a tidally locked moon on an oval orbit still has tides. FICTION part: our world, its sea and its orbit. Not verified and not used: ocean (not solid-body) tides on a locked moon. The sea level does not move in this slice, so no text says 'watch the tide go out', and no text says how often the tide comes (a day here is 8 minutes). No number is shown to children.",
+    "simplification": "REAL part: Earth's tides come from the Moon's pull (the Sun's smaller share is left out); a tidally locked moon on an oval orbit still has tides. FICTION part: our world, its sea and its orbit. Sea tides on a locked moon are modelled for Titan (Vincent et al. 2018: up to 0.29 m). The sea level does not move in this slice, so no text says 'watch the tide go out', and no text says how often the tide comes (a day here is 8 minutes). No number is shown to children.",
     "fiction_justification": "Physical setup: the colony world is a tidally locked moon of a ringed giant planet (sky-ringed-planet-fixed) on a slightly oval orbit. Consequence: the giant's pull on the sea changes along the orbit, so the shore has pools that the sea fills and leaves.",
     "where": [
       "docs/specs/glowside.md#Science content + claims"
     ],
     "needs_human_review": true,
-    "notes": "J3 Tide Shore, PR 1a (docs/specs/glowside.md). Sources read 2026-12-31 by learning-science-designer; science-gate has not passed yet. Must agree with sky-ringed-planet-fixed: one small moon in the registry, never 'two moons'. Spec label: REAL (Earth tides) + FICTION (our world); the registry takes one label, so FICTION with the real part named in 'simplification'."
+    "notes": "J3 Tide Shore, PR 1a (docs/specs/glowside.md). Sources read 2026-12-31 by learning-science-designer; science-gate has not passed yet. Must agree with sky-ringed-planet-fixed: one small moon in the registry, never 'two moons'. Spec label: REAL (Earth tides) + FICTION (our world); the registry takes one label, so FICTION with the real part named in 'simplification'. science-gate 2026-12-31: locking alone gives a fixed bulge; the change needs an oval or tilted orbit. Never say the planet passes overhead, that tides work 'just like on Earth', or how often."
   },
   {
     "id": "land-native-plants",
