@@ -64,6 +64,7 @@ export const sfx = {
   radio: () => { tone(1200, 0.06, 'square', 0.12); tone(1600, 0.06, 'square', 0.12, undefined, 0.08); },
   /** v 0..1: how hard the landing is */
   land: (v = 0.5) => { const k = [1, 0.85, 1.15][variant('land', 3)]; noise(0.08, 0.1 + v * 0.12, 900 * k); tone(120 * k, 0.09, 'sine', 0.12 + v * 0.25, 55); },
+  tapGlass: () => { tone(1900, 0.07, 'sine', 0.22, 1500); tone(2850, 0.05, 'sine', 0.1); },
   dash: () => { noise(0.18, 0.3); tone(500, 0.15, 'sine', 0.12, 1400); },
   hitBot: (v = 1) => {
     const i = variant('hitBot', 4), k = [1, 0.84, 1.14, 1.3][i];
