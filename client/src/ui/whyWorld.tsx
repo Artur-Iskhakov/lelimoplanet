@@ -19,6 +19,7 @@ function Plaza() {
     <>
       <span aria-hidden="true">🧑‍🚀</span><WorldWhyChip card="why-suit-uv" lang="en" name="suits" />
       <span aria-hidden="true">🪐</span><WorldWhyChip card="why-giant-fixed" lang="en" name="big planet" />
+      <span aria-hidden="true">🌱</span><WorldWhyChip card="why-land-asleep" lang="en" name="bare ground" />
     </>
   );
 }
