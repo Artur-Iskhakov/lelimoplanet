@@ -1,4 +1,8 @@
 // 🧭 The story can be finished alone: areas seen before 'Scout Report' count, and a crew astronaut gives the 'Team Spirit' high-five.
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { STORY } from '../../shared/missions';
 import { biomeAt, heightAt } from '../../shared/terrain';
@@ -43,4 +47,15 @@ it('"Upgrade!" comes after the Institute is open and its first research is done'
   const at = (id: string) => STORY.findIndex(m => m.id === id);
   expect(at('m13')).toBeGreaterThan(at('m16b'));
   expect(at('m14')).toBeGreaterThan(at('m15')); // crews are introduced first
+});
+
+it('"Upgrade!" is done at once for a scout who already has a level 2 gadget (old saves meet it again after it moved)', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'leo-story-')), salt = 'abc', hash = crypto.scryptSync('1234', salt, 32).toString('hex');
+  const i = STORY.findIndex(m => m.id === 'm13') - 1; // 'Super Scout'
+  fs.writeFileSync(path.join(dir, 'players.json'), JSON.stringify({ upper: { name: 'Upper', salt, hash, vault: 0, arts: { boots: 2 }, superCharge: 100, mission: { i, p: 0 }, storyVer: 5 } }));
+  const s = await startServer({ LEO_NO_BOTS: '1' }, dir);
+  const c = await Client.open(s.port);
+  expect((await c.join('Upper')).you.mission.title).toBe(STORY[i].title);
+  await c.act(() => c.send({ t: 'super' }), m => m.t === 'you' && m.you.mission.title === STORY[i + 2].title);
+  c.close(); await s.stop();
 });

@@ -115,19 +115,23 @@ function sendSnapshots(this: World) {
   // siege monsters and the boss always (the minimap shows them)
   const bots = this.bots.filter(b => b.alive).map(b => ({ b, always: !!b.siege || b.kind === BotKind.Overlord,
     json: JSON.stringify([b.id, b.kind, r2(b.x), r2(b.y), r2(b.z), r2(b.yaw), b.hp, b.maxHp, 1, b.carrying, b.frozenUntil > t ? 2 : b.windupUntil ? 1 : 0, variantOf(b.zone, !!b.leader)] satisfies BotSnap) }));
-  const tick = Math.round(t * TICK_HZ), odd = tick & 1, npcAll = tick % TICK_HZ === 0;
-  // crew astronauts: near ones every tick, the far ones once a second (the client keeps every crew astronaut it has seen)
+  // crew astronauts: near ones every snapshot, the far ones once a second (the client keeps every crew astronaut it has seen)
   const npcs = this.npcs.map(n => ({ n, json: JSON.stringify([n.id, n.crew, n.name, r2(n.x), r2(n.y), r2(n.z), r2(n.yaw), n.anim, n.hp, n.maxHp, n.alive ? 1 : 0, n.carrying,
     n.follow && n.followUntil > t ? n.follow : 0] satisfies NpcSnap) }));
   const head = `{"t":"snap","p":${JSON.stringify(ps)},"n":[`;
   for (const p of this.players.values()) {
     if (p.ws.readyState !== 1) continue;
     if (p.ws.bufferedAmount > SNAP_BACKLOG) { this.snapSkips++; continue; } // backpressure: never pile snapshots up for a slow client
+    // far monsters: half of them (by id) get a position in each snapshot THIS player gets, the other half in the next one
+    const st = this.snapState.get(p) ?? { odd: 0, npcAt: 0 };
+    const odd = st.odd ^= 1, npcAll = t >= st.npcAt;
+    if (npcAll) st.npcAt = t + 1 - DT / 2;
+    this.snapState.set(p, st);
     const near: string[] = [], keep: number[] = [];
     for (const e of bots) {
       const d = Math.max(Math.abs(e.b.x - p.x), Math.abs(e.b.z - p.z));
       if (!e.always && d >= BOT_VIEW) continue;
-      if (!e.always && d > BOT_NEAR && (e.b.id & 1) !== odd) keep.push(e.b.id); // far: still there, new position next tick
+      if (!e.always && d > BOT_NEAR && (e.b.id & 1) !== odd) keep.push(e.b.id); // far: still there, new position in the next snapshot
       else near.push(e.json);
     }
     const ns = npcAll ? npcs : npcs.filter(e => Math.abs(e.n.x - p.x) < BOT_VIEW && Math.abs(e.n.z - p.z) < BOT_VIEW);

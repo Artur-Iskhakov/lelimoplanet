@@ -1243,7 +1243,8 @@ function pickTarget() {
     for (const r of remotes.values()) if (!(r.snap[10] & F.Invisible)) players.push({ x: r.av.root.position.x, z: r.av.root.position.z });
     for (const n of npcs.values()) if (n.snap[10] && you && !isHostile(n.snap[1], you.friends[n.snap[1]], env.isNight)) players.push({ x: n.av.root.position.x, z: n.av.root.position.z }); // crew astronauts high-five too
   }
-  const needLab = ev === 'upgrade' && !!you && Object.keys(you.arts).length > 0 && Object.entries(you.arts).every(([id, lv]) => lv! >= MAX_LEVEL || !!gearBlocker(id as ArtifactId, lv! + 1, you!.learn.nodes, you!.learn.mastery, t => t));
+  const open = ev === 'upgrade' && you ? Object.entries(you.arts).filter(([, lv]) => lv! < MAX_LEVEL) : []; // my gadgets that can still go up
+  const needLab = open.length > 0 && open.every(([id, lv]) => !!gearBlocker(id as ArtifactId, lv! + 1, you!.learn.nodes, you!.learn.mastery, t => t));
   const coinList: Pt[] = [];
   if (ev === 'coin' && you && isNewbie(you)) for (const it of items.values()) if (it.kind === ItemKind.Coin && biomeAt(it.x, it.z) <= 2) coinList.push(it);
   const guide = ui.state.tutorial === 3 ? 'shop' : ui.state.tutorial === 4 ? 'lab' : null;

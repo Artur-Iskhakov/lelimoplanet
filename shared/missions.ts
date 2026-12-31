@@ -89,7 +89,7 @@ const REPEATABLE: Omit<MissionDef, 'id'>[] = [
   { title: 'Supply Drop', radio: 'HQ: the lab needs energy samples. Bring them any way you like!', goal: 'Bring energy samples — pick ONE way', event: 'crystal', count: 4, reward: 35,
     ways: [{ goal: 'Collect {n} Star Crystals', event: 'crystal', count: 4 }, { goal: 'Open {n} treasure chests', event: 'chest', count: 2 }, { goal: 'Grab {n} meteor {crystal|crystals}', event: 'meteor', count: 1 }] },
   { title: 'Helping Hand', radio: 'HQ: colonists help each other. Do one kind thing — alone or with friends.', goal: 'Help someone — pick ONE way', event: 'gift', count: 1, reward: 30,
-    ways: [{ goal: 'Give a gift to a crew (E next to an astronaut)', event: 'gift', count: 1 }, { goal: 'Revive a knocked-out scout', event: 'revive', count: 1 }, { goal: 'High-five {n} scouts (V)', event: 'highfive', count: 2 }] },
+    ways: [{ goal: 'Give a gift to a crew (E next to an astronaut)', event: 'gift', count: 1 }, { goal: 'Revive a knocked-out scout', event: 'revive', count: 1 }, { goal: 'High-five {n} scouts or crew astronauts (V)', event: 'highfive', count: 2 }] },
   { title: 'Field Scientist', radio: 'Dr. Molly: first sharpen your brain, then use it on a real machine!', goal: 'Practise, then tune a machine', event: 'solve', count: 3, reward: 40,
     steps: [{ goal: 'Solve {n} tasks in the Molly Institute', event: 'solve', count: 3 }, { goal: 'Tune {n} of your team\'s buildings (E next to it)', event: 'tune', count: 1 }] },
   { title: 'Power Station', radio: 'HQ: a base needs power day AND night. Build it step by step — the ⚡ planner (C) shows the watts.', goal: 'Build a panel, then keep 2 machines running at night', event: 'build_solar', count: 1, reward: 50,
