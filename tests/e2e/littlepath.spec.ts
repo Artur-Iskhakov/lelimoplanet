@@ -133,3 +133,26 @@ test('full lab still has its text box; the grown-ups fold of the little path ope
 });
 
 const location_origin = (port: number) => `http://127.0.0.1:${port}`;
+
+test('little path: switching the sound back on says Molly\'s line again (and switching it off says nothing)', async ({ page }) => {
+  const srv = await startServer();
+  try {
+    await page.addInitScript(() => {
+      const w = window as any; w.__plays = [];
+      HTMLMediaElement.prototype.play = function (this: HTMLMediaElement) { w.__plays.push(this.src.split('/').pop()); return Promise.resolve(); };
+    });
+    await open(page, srv.port);
+    await expect.poll(() => page.evaluate(() => (window as any).__caps)).toContain('Tap a picture!');
+    const plays = () => page.evaluate(() => (window as any).__plays.length as number);
+    const sound = page.getByTestId('lt-sound');
+    await sound.click(); // off
+    await expect(sound).toHaveAttribute('aria-pressed', 'false');
+    const muted = await plays();
+    await sound.click(); // on again: the line on the screen is said again
+    await expect(sound).toHaveAttribute('aria-pressed', 'true');
+    await expect.poll(plays).toBe(muted + 1);
+    await sound.click(); // off: nothing new is played
+    await expect(sound).toHaveAttribute('aria-pressed', 'false');
+    expect(await plays()).toBe(muted + 1);
+  } finally { await srv.stop(); }
+});

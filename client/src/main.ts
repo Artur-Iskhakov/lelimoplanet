@@ -301,6 +301,26 @@ async function reconnect() {
   lost('Connection lost. Join again!');
 }
 
+/** After a reconnect the server has a fresh player: not studying, no task, no Toy Moon round, standing at the landing spot.
+ *  Screens left open from before would be dead (answers go nowhere), so bring them back to a state where the buttons work. */
+function resumeAfterReconnect(n: Net) {
+  const s = ui.state;
+  let text = 'Reconnected!';
+  if (s.labOpen) {
+    const tm = s.task?.mode, field = tm === 'tune' || tm === 'call' || tm === 'gear';
+    if (field) { closeLab(); ui.set({ taskOffer: null, stepHint: null }); text = 'Reconnected! Your task was closed. Try it again.'; }
+    else { // you land on the calm plaza, where studying is allowed: still in the Institute (or in the lab page over it), shielded again
+      if (!s.labPage) text = 'Reconnected! Pick your task again.';
+      ui.set({ task: null, taskOffer: null, result: null, stepHint: null, arcade: null, arcadeOn: false }); n.send({ t: 'study', open: true });
+    }
+  }
+  if (s.toyGame) {
+    if (s.toyMenu || onToy(me.x, me.z)) openToyGame(s.toyGame); // a fresh round (the old one is gone)
+    else { closeToy(); text = 'Reconnected! You are on the plaza. The Toy Moon portal takes you back.'; }
+  }
+  toast(text, 'good');
+}
+
 /** Clear everything the server will send again in 'welcome' (used after a reconnect). */
 function resetWorldState() {
   for (const r of remotes.values()) disposeTree(r.av.root);
@@ -330,10 +350,9 @@ function wireNet(n: Net) {
     reconnecting = false; $('reconnect').classList.add('hidden');
     session.set({ name: myName || fName.value.trim().toLowerCase(), token: m.session, pass: fPass.value.trim() || session.get()?.pass || '' });
     myId = m.id; inGame = true;
-    if (wasReconnect && ui.state.labOpen) n.send({ t: 'study', open: true }); // still in the Institute: shielded again
     ui.set({ myName: myName || fName.value.trim().toLowerCase() });
     base.me = ui.state.myName; base.teamOf = teamOfName;
-    if (wasReconnect) toast('Reconnected!', 'good');
+    if (wasReconnect) $('h-shield').classList.add('hidden'); // a stale Meteor Shield bar: the server sends it again right after `welcome` if it is still open (the toast: resumeAfterReconnect below)
     else if (fLittle.checked) ui.set({ toyMenu: true }); // 🧸 no comic, no tutorial: the picture-game menu
     else if (!store.get('seen.' + myName)) { store.set('seen.' + myName, '1'); store.set('news', String(NEWS_VERSION)); tutorialPending = true; ui.set({ intro: 0 }); introT = 0; }
     else if (Number(store.get('news') ?? 0) < NEWS_VERSION) { ui.set({ newsOpen: true }); freeMouse(); } // 🆕 what's new since the last visit
@@ -350,6 +369,7 @@ function wireNet(n: Net) {
     $('login').classList.add('hidden'); $('hud').classList.remove('hidden');
     music?.setVolume(parseFloat(store.get('music') || '0.5')); music?.start();
     if (ui.state.intro < 0) lock(); // during the story the mouse stays free: its bubble and buttons are clicked
+    if (wasReconnect) resumeAfterReconnect(n);
   });
   n.on('snap', m => {
     const now = performance.now();
