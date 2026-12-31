@@ -61,6 +61,12 @@ describe('learning', () => {
     await c.act(() => srv.admin('tp Shopper 0 -9'), m => m.t === 'tp');
     const r = await c.act(() => c.send({ t: 'study', open: true }), m => (m.t === 'you' && m.you.studying) || m.t === 'err');
     expect(r.t).toBe('you');
+    // shielded while studying, so no fighting either
+    const i = c.mark();
+    c.send({ t: 'zap', yaw: 0 }); c.send({ t: 'battle', on: true });
+    await c.ticks(3, i);
+    expect(c.msgs.slice(i).some(m => m.t === 'zap')).toBe(false);
+    expect(c.you.battle).toBe(false);
     c.close();
   });
 

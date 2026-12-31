@@ -34,6 +34,7 @@ test('locked building → E → topic → close → Build Mode again → researc
     await expect(page.locator('#palette')).toBeVisible();
     await page.keyboard.press(`Digit${slot('oxygen') + 1}`);
     await expect(page.locator('#palette .bp-learn')).toHaveText('🔒 Press E to learn "Making Oxygen" and unlock it.');
+    await expect(page.locator('#prompt')).toHaveText('E — 🔬 LEARN HOW TO BUILD: OXYGEN GENERATOR'); // the prompt says what E does now
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/learn-palette.png` });
     // a building whose topic needs another topic first: E opens that first one
     await page.keyboard.press(`Digit${slot('pump') + 1}`);

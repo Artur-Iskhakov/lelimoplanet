@@ -26,7 +26,7 @@ export function nextToLearn(target: string, nodes: readonly string[], stars = In
 }
 
 /** Studying shields you, so away from the Institute it is allowed only when it is calm. */
-export const STUDY_CALM = { hurtSeconds: 8, monsterRange: 25 } as const;
+export const STUDY_CALM = { hurtSeconds: 8, monsterRange: 18 } as const;
 
 export interface StudyAwayState {
   /** riding a rover (driver or passenger) */

@@ -1059,9 +1059,11 @@ function learnTopic(target: string) {
   net?.send({ t: 'study', open: true });
   if (labNearby()) { wantTopic = null; showTopic(id); } else wantTopic = id;
 }
-/** 🔒 Build Mode with a locked building selected: E or a click opens its topic. */
+/** 🔒 Build Mode with a locked building selected (a friend who needs help comes first): then the prompt and E are about learning it. */
+const lockedPick = () => base.active && !!you && !canBuild(base.selected.id, you.learn.nodes) && !downedNearby();
+/** E or a click opens its topic. */
 function learnLocked() {
-  if (!base.active || !you || canBuild(base.selected.id, you.learn.nodes)) return false;
+  if (!lockedPick()) return false;
   const n = nodeForModule(base.selected.id); if (!n) return false;
   learnTopic(n.id);
   return true;
@@ -1203,7 +1205,7 @@ document.addEventListener('pointerlockchange', () => {
   $('crosshair').classList.toggle('hidden', !locked);
   if (!locked && inGame && !panelOpen() && !chatOpen) {
     // Esc in Build Mode (the browser takes the key to free the mouse): just leave Build Mode, no PAUSED menu
-    if (base.active) setBuild(false); else if (performance.now() - buildLeftAt > 400) openPanel('menu');
+    if (base.active) { if (document.hasFocus()) setBuild(false); /* another window took the mouse: stay in Build Mode */ } else if (performance.now() - buildLeftAt > 400) openPanel('menu');
   }
 });
 
@@ -1474,7 +1476,8 @@ function frame(ts?: number) {
     const dn = downedNearby();
     const prompt = $('prompt');
     { const st = stepEPrompt(ePrompt, !panelOpen() && !nearShop && !toyHere() && labNearby(), dt); prompt.classList.toggle('hard', st === 'hard'); }
-    if (nearShop && !panelOpen()) { prompt.textContent = 'E — LEVI SHOP & VAULT'; prompt.classList.remove('hidden'); }
+    if (!panelOpen() && lockedPick()) { prompt.textContent = `E — 🔬 LEARN HOW TO BUILD: ${base.selected.name.toUpperCase()}`; prompt.classList.remove('hidden'); }
+    else if (nearShop && !panelOpen()) { prompt.textContent = 'E — LEVI SHOP & VAULT'; prompt.classList.remove('hidden'); }
     else if (!panelOpen() && toyHere()) { const t = toyHere()!; prompt.textContent = t.kind === 'go' ? 'E — 🧸 GO TO TOY MOON (a playground for little astronauts)' : t.kind === 'home' ? 'E — 🏠 BACK TO THE PLAZA' : (() => { const g = TOY_GAMES.find(x => t.kind === 'game' && x.id === t.game)!; return `E — PLAY ${g.icon} ${g.name.toUpperCase()}`; })(); prompt.classList.remove('hidden'); }
     else if (!panelOpen() && labNearby()) { showLabPrompt(prompt); }
     else if (dn) { prompt.textContent = `E — REVIVE ${remotes.get(dn)!.snap[1].toUpperCase()}`; prompt.classList.remove('hidden'); }

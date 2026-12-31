@@ -14,7 +14,7 @@ import { adapt, counts as adaptCounts, topicLevel, type Outcome } from '../../sh
 import { instBucket } from '../../shared/telemetry';
 import { log, tag as ltag } from '../log';
 import type { World } from '../room';
-import { inSafe, type Player } from './common';
+import { BOT_DEF, inSafe, type Player } from './common';
 import { studyAwayBlocker } from '../../shared/learning/anywhere';
 import { isHostile } from '../../shared/crews';
 import { onToy } from '../../shared/toymoon';
@@ -56,7 +56,7 @@ function atLab(this: World, p: Player) {
 function studyAway(this: World, p: Player): string | null {
   let near = Infinity;
   if (!inSafe(p.x, p.z)) { // on the plaza monsters can't hurt you anyway
-    for (const b of this.bots) if (b.alive) near = Math.min(near, Math.hypot(b.x - p.x, b.z - p.z));
+    for (const b of this.bots) if (b.alive && BOT_DEF[b.kind].dmg > 0) near = Math.min(near, Math.hypot(b.x - p.x, b.z - p.z));
     for (const n of this.npcs) if (n.alive && (n.raid || isHostile(n.crew, p.profile.friends[n.crew], this.night))) near = Math.min(near, Math.hypot(n.x - p.x, n.z - p.z));
   }
   return studyAwayBlocker({ riding: p.rover || !!p.ride, battle: p.battle, sinceHit: this.time - p.lastHitAt, hostileDist: near, onToyMoon: onToy(p.x, p.z) });
@@ -334,4 +334,4 @@ declare module '../room' {
   }
 }
 
-export const learningMethods = { learnView, atLab, studyAway: studyAway, onStudy, onLearnLevel, onResearch, onTaskRequest, onAnswer, onHint, onLibrary, onPick, onTune, applyTune, onMk, onGearTune };
+export const learningMethods = { learnView, atLab, studyAway, onStudy, onLearnLevel, onResearch, onTaskRequest, onAnswer, onHint, onLibrary, onPick, onTune, applyTune, onMk, onGearTune };

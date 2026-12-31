@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased: learn where you stand, build at once
+- **A locked building? Press E right there.** In Build Mode a locked 🔒 building opens its lesson where you stand; no walk back to the plaza. When the research is done, press **🏗️ BUILD IT NOW**. Away from the plaza this works only when it is calm: no monster near, no fight, Battle Mode off.
+- Levi Shop: a **🔬 Learn it** button next to an upgrade that needs research.
+- Esc in Build Mode just leaves Build Mode. A small "🖱️ Click to look around" hint shows when the mouse is free.
+- While you study you are shielded, and now you also cannot zap, use SUPER or switch Battle Mode on. No protocol change.
+
 ## Unreleased: no more mechanical voice
 - **The computer voice is gone everywhere:** login, story, tutorial, What's New, Molly Institute, tasks, Toy Moon, "Why so?" cards, Neuro Lab, Fly School, Worm Lab and Space Map, in English and Russian. Every line it said is written on the screen. The buttons that only started the voice are gone too.
 - Game sounds (coins, zaps, the storm, the small tones in the labs) stay. The 🔊 button in the labs now switches those sounds. No protocol change.
