@@ -2,7 +2,7 @@
 // No server connection: "the rocket met Mars" goes to the game tab over the same BroadcastChannel as the Neuro Lab.
 import { SPACE_KEY } from '../../../shared/neuro';
 import { isCalm, isCalmLocked, isMuted, onCalmChange, setCalm, setMuted } from '../calm';
-import { escLeavesLab, leaveLab } from '../ui/embed';
+import { labReady, leaveLab } from '../ui/embed';
 import { achText, NeuroLink, starsText } from '../neuro/achievements';
 import { sound } from '../worm/sound';
 import { DAY } from './ephem';
@@ -135,7 +135,6 @@ function start(stars: ArrayBuffer) {
     about(on) { S.about = on; paint(); if (!on) (document.querySelector('[data-testid="sm-about"]') as HTMLElement | null)?.focus(); },
     back() { leaveLab(() => { S.blocked = true; paint(); setTimeout(() => { S.blocked = false; paint(); }, 5000); }); },
   };
-  escLeavesLab(() => S.about);
   onCalmChange(() => { S.calm = view.calm = isCalm(); S.muted = isMuted(); paint(); });
   // "Delete my player" in the game tab removes the medals: forget them here too, or the next medal would write them back
   addEventListener('storage', e => { if ((e.key === SPACE_KEY || e.key === null) && e.newValue === null) { game.medals.clear(); paint(); } });
@@ -202,5 +201,6 @@ function start(stars: ArrayBuffer) {
   paint(); measure(); overview(true);
   requestAnimationFrame(frame);
   if (TEST) (window as any).__space = { S, api, game, view, link, advance, WORLDS };
+  labReady(() => S.about);
   document.body.dataset.ready = '1';
 }

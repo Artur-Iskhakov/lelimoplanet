@@ -1443,7 +1443,7 @@ function frame(ts?: number) {
   timer.update(ts);
   const dt = Math.min(0.05, timer.getDelta());
   const t = timer.getElapsed();
-  if (ui.state.labPage && inGame) { requestAnimationFrame(frame); return; } // 🚪 a lab page covers the whole game: give it the whole computer
+  if (ui.state.labPage && inGame) { fx.update(dt); requestAnimationFrame(frame); return; } // 🚪 a lab page covers the whole game: give it the whole computer (effects still fade, or they would pile up)
   world.update(t, dt);
 
   if (inGame) {

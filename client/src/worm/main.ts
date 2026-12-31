@@ -2,7 +2,7 @@
 // No server connection: finished experiments go to the game tab over the same BroadcastChannel as the Neuro Lab.
 import { isCalm, isCalmLocked, isMuted, onCalmChange, setCalm, setMuted } from '../calm';
 import { WORM_KEY } from '../../../shared/neuro';
-import { escLeavesLab, leaveLab } from '../ui/embed';
+import { labReady, leaveLab } from '../ui/embed';
 import { achText, NeuroLink, starsText } from '../neuro/achievements';
 import { WormBody } from './body';
 import { WormBrain, type WormData } from './brain';
@@ -143,7 +143,6 @@ function start(data: WormData) {
     duelNext() { if (game.duel.next()) { turn++; say(DUEL_ASK[game.duel.round]); } },
     duelAgain() { turn++; game.duel.start(); say(DUEL_ASK.shadow); },
   };
-  escLeavesLab(() => S.about);
   onCalmChange(() => { S.calm = view.calm = isCalm(); S.muted = isMuted(); paint(); });
 
   // "Delete my player" in the game tab removes the medals: forget them here too, or the next medal would write them back
@@ -232,5 +231,6 @@ function start(data: WormData) {
   measure(); addEventListener('resize', measure);
   requestAnimationFrame(frame);
   if (TEST) (window as any).__worm = { S, api, brain, game, view, body, link, data, advance, school, pick, guessOf };
+  labReady(() => S.about);
   document.body.dataset.ready = '1';
 }

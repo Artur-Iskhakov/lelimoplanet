@@ -1,7 +1,7 @@
 // 🚪 Neuro Lab, Worm Lab and Space Map open here, inside the game, not in a new browser tab. The player stays at the
 // Institute (still shielded, still online); closing the lab shows the same Institute page again.
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { LAB_CLOSE } from './embed';
+import { LAB_CLOSE, LAB_READY } from './embed';
 import { ui, useUI } from './store';
 
 const read = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
@@ -26,11 +26,14 @@ export const closeLabPage = () => ui.set({ labPage: null });
 export function LabFrame() {
   const p = useUI().labPage;
   const frame = useRef<HTMLIFrameElement>(null);
-  const [loaded, setLoaded] = useState('');
+  const [loaded, setLoaded] = useState(''), [own, setOwn] = useState(''); // own = the lab shows its own house button
   useEffect(() => {
-    if (!p) { setLoaded(''); return; }
+    if (!p) { setLoaded(''); setOwn(''); return; }
     const from = document.activeElement as HTMLElement | null;
-    const on = (e: MessageEvent) => { if (e.origin === location.origin && e.source === frame.current?.contentWindow && e.data?.t === LAB_CLOSE) closeLabPage(); };
+    const on = (e: MessageEvent) => { 
+      if (e.origin !== location.origin || e.source !== frame.current?.contentWindow) return;
+      if (e.data?.t === LAB_CLOSE) closeLabPage(); else if (e.data?.t === LAB_READY) setOwn(p.url);
+    };
     window.addEventListener('message', on);
     return () => { window.removeEventListener('message', on); if (from?.isConnected) from.focus({ preventScroll: true }); };
   }, [p]);
@@ -40,11 +43,12 @@ export function LabFrame() {
     <div id="labframe" role="dialog" aria-label={title}>
       <iframe ref={frame} key={p.url} src={p.url} title={title} allow="autoplay; fullscreen"
         onLoad={() => { setLoaded(p.url); frame.current?.contentWindow?.focus(); }} />
-      {/* the door: at once on the click, gone when the lab has its own picture. It has its own way out, in case the page never loads */}
+      {/* the door: at once on the click, gone when the page has its own loading picture */}
       <div class={`lf-door${ready ? ' open' : ''}`} aria-hidden={ready}>
         <span class="lf-ic" aria-hidden="true">{icon}</span><b>{title}</b>
-        {!ready && <button class="pill" onClick={closeLabPage}>← Molly Institute</button>}
       </div>
+      {/* the way out while the lab loads, and when it did not load at all */}
+      {own !== p.url && <button class="pill lf-out" onClick={closeLabPage}>← Molly Institute</button>}
     </div>
   );
 }

@@ -24,6 +24,10 @@
 - Zap, hit, hurt, jump and landing sounds have 3 or 4 versions and never play the same one twice in a row. Far fights are quieter.
 - Calm lights: no standing still, no camera shake, and the squash is about a third. Who is hit, and how hard, is still decided only by the server. No protocol change.
 
+## Unreleased: the labs are part of the game
+- **Neuro Lab, Worm Lab and Space Map open inside the game,** not in a new browser tab. The house button brings you back to the same page of the Molly Institute; you stay online and shielded. Mute and Calm lights work for the lab and the game together.
+- **The way into the Institute is smooth:** the room is ready before you reach the door, and the picture fades instead of jumping. No protocol change.
+
 ## Unreleased: no more mechanical voice
 - **The computer voice is gone everywhere:** login, story, tutorial, What's New, Molly Institute, tasks, Toy Moon, "Why so?" cards, Neuro Lab, Fly School, Worm Lab and Space Map, in English and Russian. Every line it said is written on the screen. The buttons that only started the voice are gone too.
 - Game sounds (coins, zaps, the storm, the small tones in the labs) stay. The 🔊 button in the labs now switches those sounds. No protocol change.

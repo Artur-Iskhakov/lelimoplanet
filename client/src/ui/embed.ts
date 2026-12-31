@@ -19,9 +19,14 @@ export function leaveLab(blocked: () => void) {
   setTimeout(() => { if (!window.closed) blocked(); }, 350); // a tab that really closed never runs this
 }
 
-/** Esc leaves an embedded lab, like every other panel of the game, unless `busy` says that Esc closes something inside the lab first. */
-export function escLeavesLab(busy: () => boolean) {
-  if (!embedded) return;
-  // capture: `busy` is asked before the lab's own Esc handler closes its dialog
-  addEventListener('keydown', e => { if (e.key === 'Escape' && !e.repeat && !busy()) leaveLab(() => {}); }, true);
+/** the message that says: my own way out is on the screen now, the game can take its button away */
+export const LAB_READY = 'leo.labReady';
+let busy = () => false;
+/** The lab has started and shows its own house button. `isBusy` = Esc must not leave now (it closes something inside the lab, or work would be lost). */
+export function labReady(isBusy: () => boolean) {
+  busy = isBusy;
+  if (embedded) window.parent.postMessage({ t: LAB_READY }, location.origin);
 }
+// Esc leaves an embedded lab like every other panel of the game, also while it still loads or did not load.
+// capture: `busy` is asked before the lab's own Esc handler closes its dialog
+if (embedded) addEventListener('keydown', e => { if (e.key === 'Escape' && !e.repeat && !busy()) leaveLab(() => {}); }, true);

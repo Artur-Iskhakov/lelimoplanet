@@ -1,6 +1,6 @@
 // 🚪 Neuro Lab, Worm Lab and Space Map open inside the game: no new tab, the player stays logged in at the same Institute
 // page, Esc and the house button lead back there, and Molly Stars still arrive. Needs `npm run build` first.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page, type WebSocketRoute } from '@playwright/test';
 import { startServer } from '../helpers';
 
 async function atInstitute(page: Page, port: number, admin: (c: string) => Promise<string>, name: string) {
@@ -52,7 +52,7 @@ test('Worm Lab opens inside the game; the house and Esc lead back to the same In
   } finally { await srv.stop(); }
 });
 
-test('Neuro Lab inside the game: linked at once, stars arrive, Esc leads back', async ({ page }) => {
+test('Neuro Lab inside the game: linked at once, stars arrive, only the house leaves', async ({ page }) => {
   test.setTimeout(180_000);
   const srv = await startServer({ LEO_NO_BOTS: '1' });
   const errors: string[] = []; page.on('pageerror', e => errors.push(e.message));
@@ -68,9 +68,41 @@ test('Neuro Lab inside the game: linked at once, stars arrive, Esc leads back', 
     await lab.locator('.goalbtn').click(); await expect(lab.locator('.goalmenu')).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(lab.locator('.goalmenu')).toHaveCount(0);
+    await page.keyboard.press('Escape'); // the full lab holds unsaved training: a stray Esc must not throw it away
     await expect(page.locator('#labframe')).toBeVisible();
-    await page.keyboard.press('Escape');
+    await lab.getByTestId('nl-back').click();
     await expect(page.locator('#labframe')).toHaveCount(0);
     expect(errors).toEqual([]);
+  } finally { await srv.stop(); }
+});
+
+test('Space Map that does not load still has a way out; mute reaches the game; a lost connection comes back in the Institute', async ({ page }) => {
+  test.setTimeout(180_000);
+  const srv = await startServer({ LEO_NO_BOTS: '1' });
+  try {
+    const sockets: WebSocketRoute[] = [];
+    await page.routeWebSocket(/\/ws/, ws => { ws.connectToServer(); sockets.push(ws); });
+    await atInstitute(page, srv.port, srv.admin, 'SpaceKid');
+    await page.evaluate(() => (window as any).__ui.set({ lab: 'space' }));
+    const lab = page.frameLocator('#labframe iframe');
+    // the data never arrives: the game's own button leads out
+    await page.route('**/space/stars.bin', r => r.abort());
+    await page.locator('.spacecard .go').click();
+    await expect(lab.locator('#loading button')).toBeVisible({ timeout: 60_000 });
+    await page.locator('.lf-out').click();
+    await expect(page.locator('#labframe')).toHaveCount(0);
+    await page.unroute('**/space/stars.bin');
+    // it loads: the game's button goes away, the lab has its own; mute inside the lab mutes the game
+    await page.locator('.spacecard .go').click();
+    await expect(lab.locator('body[data-ready="1"]')).toBeVisible({ timeout: 60_000 });
+    await expect(page.locator('.lf-out')).toHaveCount(0);
+    await lab.getByTestId('sm-sound').click();
+    await expect(page.locator('#m-mute')).toHaveAttribute('aria-pressed', 'true');
+    // the connection drops: still in the lab, and shielded again
+    await sockets[sockets.length - 1].close();
+    await expect(page.locator('#reconnect')).toBeVisible({ timeout: 20_000 });
+    await expect(page.locator('#reconnect')).toBeHidden({ timeout: 60_000 });
+    await expect.poll(() => page.evaluate(() => (window as any).__ui.state.you.studying), { timeout: 20_000 }).toBe(true);
+    await expect(page.locator('#labframe')).toBeVisible();
   } finally { await srv.stop(); }
 });
