@@ -5,14 +5,16 @@ import { SIEGE_RULES } from '../../../shared/siege';
 // Player guidance: the story intro (comic panels), the first-time tutorial, Rules & Help, and smart hints.
 import { useEffect } from 'preact/hooks';
 import { ui, useUI } from './store';
+import { stopVoice, voice } from './voice';
 
 // ---------------- Intro story (comic panels over a camera flight) ----------------
+// `secs` is a little longer than Molly's recording of the line (tests/shared/voice.test.ts lists the lines)
 export const INTRO: { who?: string; text: string; secs: number }[] = [
-  { text: 'Year 3026. Home Planet is full. Its people need a new world to live on.', secs: 6 },
-  { text: 'HQ sends its bravest scout first — YOU — to the green planet everyone calls LEO PLANET.', secs: 6 },
+  { text: 'Year 3026. Home Planet is full. Its people need a new world to live on.', secs: 6.5 },
+  { text: 'HQ sends its bravest scout first — YOU — to the green planet everyone calls LEO PLANET.', secs: 7 },
   { text: 'But on the way down, a meteor storm hits your ship…', secs: 5 },
-  { text: 'CRASH! The landing pod is safe. You are on Leo Planet. Other crews are here too.', secs: 6 },
-  { who: 'Professor Dr. Molly', text: 'Scout, this is Dr. Molly from HQ! Collect Levi Coins, learn in my Institute, build the colony — and get Leo Planet ready for the Colony Ship. Good luck!', secs: 9 },
+  { text: 'CRASH! The landing pod is safe. You are on Leo Planet. Other crews are here too.', secs: 6.5 },
+  { who: 'Professor Dr. Molly', text: 'Scout, this is Dr. Molly from HQ! Collect Levi Coins, learn in my Institute, build the colony — and get Leo Planet ready for the Colony Ship. Good luck!', secs: 11 },
 ];
 
 export function Intro() {
@@ -20,7 +22,8 @@ export function Intro() {
   const i = s.intro;
   useEffect(() => {
     document.body.classList.toggle('cinematic', i >= 0); // hide the HUD during the story
-    if (i < 0) return;
+    if (i < 0) { stopVoice(); return; }
+    if (s.introSound) voice(INTRO[i].text); // off at the start (Artur): a tap on 🔇 turns it on
     const next = () => { ui.set({ intro: i + 1 < INTRO.length ? i + 1 : -1 }); };
     const t = setTimeout(next, INTRO[i].secs * 1000);
     const key = (e: KeyboardEvent) => { if (e.code === 'Space' || e.code === 'Enter' || e.code === 'ArrowRight') { e.preventDefault(); next(); } else if (e.code === 'Escape') { ui.set({ intro: -1 }); } };
@@ -38,6 +41,7 @@ export function Intro() {
           <small class="more">{i + 1}/{INTRO.length} · click or Space ▸</small></button>
       </div>
       <div class="intro-ctl">
+        <button class="pill" aria-pressed={s.introSound} onClick={() => { const on = !s.introSound; ui.set({ introSound: on }); if (on) voice(p.text); else stopVoice(); }}>{s.introSound ? '🔊 voice on' : '🔇 voice off'}</button>
         <button class="pill go" onClick={() => ui.set({ intro: -1 })}>Skip ⏭</button>
       </div>
     </div>
@@ -59,6 +63,8 @@ export const nextTutorial = () => { const i = ui.state.tutorial; ui.set({ tutori
 export function Tutorial() {
   const s = useUI();
   const i = s.tutorial;
+  // the steps are said only if the voice was turned on in the story
+  useEffect(() => { if (s.introSound && s.intro < 0) { if (i >= 0) voice(TUTORIAL[i].text); else stopVoice(); } }, [i, s.intro < 0]);
   if (i < 0 || s.intro >= 0) return null;
   const st = TUTORIAL[i];
   return (

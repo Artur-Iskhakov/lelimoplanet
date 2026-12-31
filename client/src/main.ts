@@ -9,6 +9,8 @@ import { DEPOSITS } from '../../shared/resources';
 import { FLY_FUEL, NOVA, onNova } from '../../shared/planets';
 import { Avatar, BotView, CoinField, makeBag, makeChest, makeCoinMesh, makeCrystal, makeDiamondCoin } from './models';
 import { LocalPlayer } from './player';
+import { Hits } from './hits';
+import { HOLD_SECS, Squash } from '../../shared/juice';
 import { Net } from './net';
 import { Fx } from './fx';
 import { CALM_LOCK_HINT, isCalmLocked, isCalm, isMuted, onCalmChange, setCalm, setMuted } from './calm';
@@ -186,10 +188,13 @@ class Interp {
 /** 😀 VS-11: the hero reacts to a game event (face + shape icon above the head). Only your own hero reacts to your events. */
 function gameEvent(ev: GameEvent) { myAvatar.emoteEvent(ev); }
 const remotes = new Map<number, { av: Avatar; ip: Interp; snap: PlayerSnap; zapT: number; emoteT: number; lastPos: THREE.Vector3 }>();
-const bots = new Map<number, { view: BotView; ip: Interp; snap: BotSnap; last: THREE.Vector3; prevState?: number }>();
+const bots = new Map<number, { view: BotView; ip: Interp; snap: BotSnap; last: THREE.Vector3; prevState?: number; hitAt?: number }>();
 const items = new Map<number, { obj: THREE.Object3D | null; kind: ItemKind; x: number; y: number; z: number; ph: number; value: number }>();
 let boardRows: import('../../shared/protocol').BoardRow[] = [];
-const npcs = new Map<number, { av: Avatar; ip: Interp; snap: NpcSnap; zapT: number; lastPos: THREE.Vector3 }>();
+const npcs = new Map<number, { av: Avatar; ip: Interp; snap: NpcSnap; zapT: number; lastPos: THREE.Vector3; juice: Squash; hitAt?: number }>();
+/** 💥 game feel: squash and recoil on a hit, stretch on a jump, a short hold of my own hero's pose after a good zap */
+const hits = new Hits(bots, npcs, me), mySquash = new Squash();
+let myHold = 0;
 let crewOpen = 0; // npc id whose panel is open
 
 // ---------------- login ----------------
@@ -367,11 +372,14 @@ function wireNet(n: Net) {
       v.snap = b; v.ip.push({ t: now, x, y, z, yaw });
     }
     for (const id of m.k ?? []) seenB.add(id); // H10: far monsters skip every other snapshot; they are still there
-    for (const [id, v] of bots) if (!seenB.has(id)) { disposeTree(v.view.root); bots.delete(id); }
+    for (const [id, v] of bots) if (!seenB.has(id)) {
+      if (v.view.juice.isDying) { v.snap[8] = 0; continue; } // beaten: the server is done with it, its last "pop" plays to the end
+      disposeTree(v.view.root); bots.delete(id);
+    }
     for (const n of m.n ?? []) {
       const [id, crew, name, x, y, z, yaw] = n;
       let v = npcs.get(id);
-      if (!v) { const av = new Avatar(CREWS[crew].color, `${CREWS[crew].short} · ${name}`); engine.scene.add(av.root); v = { av, ip: new Interp(), snap: n, zapT: 0, lastPos: new THREE.Vector3(x, y, z) }; npcs.set(id, v); }
+      if (!v) { const av = new Avatar(CREWS[crew].color, `${CREWS[crew].short} · ${name}`); engine.scene.add(av.root); v = { av, ip: new Interp(), snap: n, zapT: 0, lastPos: new THREE.Vector3(x, y, z), juice: new Squash() }; npcs.set(id, v); }
       v.snap = n; v.ip.push({ t: now, x, y, z, yaw });
     }
   });
@@ -433,14 +441,15 @@ function wireNet(n: Net) {
     fx.beam(m.from, m.to, color, m.kind === 'pet' ? 0.03 : m.kind === 'freeze' ? 0.1 : 0.06);
     if (m.hit) {
       fx.burst(m.to[0], m.to[1], m.to[2], color, 18, 6, 0.3);
-      if (m.kind === 'freeze') sfx.freeze(); else sfx.hitBot();
+      if (m.kind === 'freeze') sfx.freeze();
+      else if (hits.zap(m.from, m.to, m.id === myId && !m.kind, m.kind === 'pet') && m.id === myId && !m.kind) { engine.shake(0.12); if (!isCalm()) myHold = HOLD_SECS; }
       if (m.id === myId) { $('crosshair').classList.add('hit'); setTimeout(() => $('crosshair').classList.remove('hit'), 120); }
     }
     if (m.id !== myId && m.kind !== 'pet' && !npc) { const r = remotes.get(m.id); if (r) r.zapT = 0.3; }
   });
   n.on('kb', m => { flyPets.startle(myId); myAvatar.flinch(); lastHurtAt = performance.now(); me.knock(m.vx, m.vy, m.vz); sfx.hurt(); engine.shake(0.45); engine.hitFlash(performance.now()); });
-  n.on('tp', m => { me.x = m.x; me.y = m.y; me.z = m.z; me.vx = me.vy = me.vz = 0; me.kx = me.kz = 0; });
-  n.on('poof', m => { fx.burst(m.x, m.y, m.z, m.color, 60, 8, 0.45); fx.ring(m.x, m.y - 0.6, m.z, m.color, 4, 0.4); sfx.poof(); });
+  n.on('tp', m => { me.assist.cancel(); me.x = m.x; me.y = m.y; me.z = m.z; me.vx = me.vy = me.vz = 0; me.kx = me.kz = 0; });
+  n.on('poof', m => { hits.poof(m.x, m.y, m.z); fx.burst(m.x, m.y, m.z, m.color, 60, 8, 0.45); fx.ring(m.x, m.y - 0.6, m.z, m.color, 4, 0.4); sfx.poof(); });
   n.on('meteor', m => {
     gameEvent('meteor');
     meteorAnim = true; meteorTarget = { x: m.x, z: m.z, until: performance.now() + 90_000 };
@@ -469,6 +478,7 @@ function wireNet(n: Net) {
     fx.burst(m.x, m.y + 1, m.z, 0xffd25a, 90, 14, 0.5, 6);
     for (let i = 0; i < 20; i++) fx.dust(m.x + (Math.random() - 0.5) * 8, m.y, m.z + (Math.random() - 0.5) * 8, 2);
     const d = Math.hypot(m.x - me.x, m.z - me.z); engine.shake(Math.max(0.15, 0.9 - d / 30)); sfx.boom(Math.max(0.3, 1 - d / 40));
+    hits.wave(m.x, m.z, 9, m.id === myId);
     if (p) p.zapT = 0.5; else me.zapT = 0.5;
   });
   n.on('erupt', m => {
@@ -1422,8 +1432,10 @@ function frame(ts?: number) {
     const hs = Math.hypot(me.vx, me.vz);
     dustAcc += dt;
     if (me.onGround && !me.hover && hs > 9 && dustAcc > 0.09) { dustAcc = 0; fx.dust(me.x, me.y, me.z, 2); }
-    if (me.landed > 0) { fx.dust(me.x, me.y, me.z, Math.round(6 + me.landed * 14)); engine.shake(me.landed * 0.25); me.landed = 0; }
+    if (me.tookOff) { me.tookOff = false; mySquash.bump(-0.16, isCalm()); fx.dust(me.x, me.y, me.z, 4); }
+    if (me.landed > 0) { mySquash.bump(0.12 + me.landed * 0.2, isCalm()); fx.dust(me.x, me.y, me.z, Math.round(6 + me.landed * 14)); engine.shake(me.landed * 0.25); me.landed = 0; }
     myAvatar.root.position.set(me.x, me.y, me.z);
+    mySquash.step(dt); myAvatar.root.scale.set(mySquash.sxz, mySquash.sy, mySquash.sxz);
     myAvatar.root.rotation.y = me.yaw;
     myAvatar.setGear(me.hover, !!(myFlags & F.Pet), me.frozen > 0 || !!(myFlags & F.Frozen));
     myAvatar.setRover(me.driving);
@@ -1439,7 +1451,8 @@ function frame(ts?: number) {
     }
     if (Math.hypot(me.x - VOLCANO.x, me.z - VOLCANO.z) < 260 && Math.random() < 0.6) fx.parts.emit(VOLCANO.x + (Math.random() - 0.5) * 8, LAVA_Y + 2 + Math.random() * 4, VOLCANO.z + (Math.random() - 0.5) * 8, (Math.random() - 0.5) * 1.5, 4 + Math.random() * 3, (Math.random() - 0.5) * 1.5, new THREE.Color(Math.random() < 0.3 ? 0xff5a10 : 0x222222).multiplyScalar(Math.random() < 0.3 ? 1 : 0.35), 5, 3.5, -0.3, 0.2);
     myAvatar.setGhost(cloakEnds > performance.now());
-    myAvatar.animate(me.anim, t, dt, hs, me.zapT, me.emoteT, me.turn);
+    myHold = Math.max(0, myHold - dt);
+    myAvatar.animate(me.anim, t, myHold > 0 ? 0 : dt, hs, me.zapT, me.emoteT, me.turn);
     flyPets.track(myId, me.x, me.y, me.z, me.yaw, Math.hypot(me.vx, me.vy, me.vz));
     (($('h-fuel').firstElementChild) as HTMLElement).style.width = `${me.fuel * 100}%`;
 
@@ -1578,11 +1591,11 @@ function frame(ts?: number) {
   // rival crew astronauts
   for (const n of npcs.values()) {
     const s = n.ip.sample(rt); if (!s) continue;
-    n.av.root.visible = n.snap[10] === 1;
+    n.av.root.visible = n.snap[10] === 1 || n.juice.isDying;
     if (!n.av.root.visible) continue;
     const sp = Math.hypot(s.x - n.lastPos.x, s.z - n.lastPos.z) / Math.max(dt, 0.001);
     n.lastPos.set(s.x, s.y, s.z);
-    n.av.root.position.set(s.x, s.y, s.z); n.av.root.rotation.y = s.yaw;
+    n.juice.step(dt); n.juice.place(n.av.root.position, s.x, s.y, s.z, dt); n.av.root.scale.set(n.juice.sxz, n.juice.sy, n.juice.sxz); n.av.root.rotation.y = s.yaw;
     n.zapT = Math.max(0, n.zapT - dt);
     n.av.setLabel(!!you && isHostile(n.snap[1], you.friends[n.snap[1]], env.isNight));
     n.av.animate(n.snap[7], t, dt, sp, n.zapT, 0, 0);
@@ -1590,15 +1603,15 @@ function frame(ts?: number) {
   // bots
   for (const b of bots.values()) {
     const s = b.ip.sample(rt); if (!s) continue;
-    b.view.root.visible = b.snap[8] === 1;
+    b.view.root.visible = b.snap[8] === 1 || b.view.juice.isDying;
     if (!b.view.root.visible) continue;
     const moving = Math.hypot(s.x - b.last.x, s.z - b.last.z) > 0.01;
     b.last.set(s.x, s.y, s.z);
-    b.view.root.position.set(s.x, s.y, s.z);
+    b.view.juice.step(dt); b.view.juice.place(b.view.root.position, s.x, s.y, s.z, dt);
     let dy = s.yaw - b.view.root.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
     b.view.root.rotation.y += dy * Math.min(1, dt * 10);
     const dmg = b.view.update(t, dt, moving, b.snap[6], b.snap[7], b.snap[9], b.snap[10], engine.camera);
-    if (b.prevState === 1 && b.snap[10] === 0) { // attack lands
+    if (b.prevState === 1 && b.snap[10] === 0 && b.snap[8] === 1) { // attack lands
       const rocko = b.snap[1] === BotKind.Rocko;
       fx.ring(s.x, s.y, s.z, rocko ? 0xffa040 : b.snap[1] === BotKind.Shadow ? 0xb04fff : 0x6dffa1, rocko ? 7 : 3, rocko ? 0.5 : 0.3);
       fx.dust(s.x, s.y, s.z, rocko ? 18 : 6, 0x6a5a4a);

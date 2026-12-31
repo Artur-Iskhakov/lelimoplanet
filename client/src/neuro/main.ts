@@ -17,6 +17,7 @@ import { resolveCircuits } from './circuits';
 import { MockBrain, type BrainPort } from './mock';
 import { optoPolicy as simOptoPolicy, optoPolicyReason } from './sim';
 import { initAudio, sfx } from '../audio';
+import { stopVoice, voice } from '../ui/voice';
 import { isCalm, isMuted, onCalmChange, setCalm, setMuted } from '../calm';
 import { LINES, LITTLE_CARDS, LITTLE_PONG_MS, LITTLE_WINDOW_MS, STILL_LOADING_MS, choiceOf, filledCount, isLittlePath, lineForNarration, nudgeFor, resultLine, smellName, type LineId } from './little';
 import {
@@ -263,8 +264,9 @@ function start(port: BrainPort, neurons: NeuronTable, mb: MBData, hook: (h: Hook
 
   // ---- VS-13 little path (U9–U15): pictures first, captions, untimed NOW!, a 6-picture result
   const littleCs: OdorId = 'blue';
-  /** a caption in the little path (U1) */
-  function littleText(text: string, kind: Caption['kind'] = 'info') {
+  /** a caption in the little path, with Molly's recorded voice where there is a clip (U1) */
+  function littleText(text: string, kind: Caption['kind'] = 'info', said: readonly string[] = [text]) {
+    if (lang === 'en') voice(...said); else stopVoice(); // recorded in English only
     littleOnly = true;
     try { caption(text, kind, text, 0); } finally { littleOnly = false; }
   }
@@ -286,7 +288,7 @@ function start(port: BrainPort, neurons: NeuronTable, mb: MBData, hook: (h: Hook
       S.captions = []; S.choices = [];
       loadPet(); // the Fly School fly comes back with what it learned (reserved slot, this browser only)
       showScene('pick'); littleSay('pick');
-    } else { endDrive(); endExtra(); setStage(null); }
+    } else { endDrive(); endExtra(); setStage(null); stopVoice(); }
     notify();
   }
   // ---- 🎓 Fly School stages. Nothing here pays stars; nothing starts by itself (S5).
@@ -538,7 +540,7 @@ function start(port: BrainPort, neurons: NeuronTable, mb: MBData, hook: (h: Hook
         setSchool({ ask: null, brake: { on: true, rows: brakeRows(b), running: false } });
         showScene('result');
         // about the same → the neutral line; otherwise only the honest counts (no line says the brake did it, C3)
-        littleText(b.same ? `${row} ${FLY_LINES.brakeSame[lang]}` : row, 'memory');
+        if (b.same) littleText(`${row} ${FLY_LINES.brakeSame[lang]}`, 'memory', [row, FLY_LINES.brakeSame[lang]]); else littleText(row, 'memory');
       } else {
         setSchool({ ask: 'brake', brake: { on, rows: brakeRows(b), running: false } });
         littleText(row, 'memory'); notify();
@@ -756,6 +758,7 @@ function start(port: BrainPort, neurons: NeuronTable, mb: MBData, hook: (h: Hook
     },
     setCalm(on) { setCalm(on); },
     setMuted(on) { setMuted(on); },
+    sayAgain(text) { if (lang === 'en') voice(text); },
     setCoach(on) { runner.setCoach(on); S.coach = on; notify(); },
     setRunning(on) { S.running = on; port.postMessage({ t: 'control', running: on }); notify(); },
     setSpeed(x) { S.speed = x; port.postMessage({ t: 'control', speed: x }); notify(); },
@@ -763,7 +766,7 @@ function start(port: BrainPort, neurons: NeuronTable, mb: MBData, hook: (h: Hook
       lang = l; S.lang = l; document.documentElement.lang = l;
       try { localStorage.setItem('neuro.lang', l); } catch { /* private mode */ }
       mbView.setLang(l); setModelTag(tr(l, 'model').toLowerCase()); fly.lang = l; raster.setGroups(rasterGroups(), 3); fly.setScaleLabel(tr(l, 'scaleBar'));
-      notify(); curveDirty = true;
+      stopVoice(); notify(); curveDirty = true;
     },
     resetMemory() { port.postMessage({ t: 'resetMemory' }); probeGen++; for (const k in byOdor) delete byOdor[k as OdorId]; caption(narr('viz.reset'), 'info'); },
     setTool(t) { S.tool = t; fly.tool = t; notify(); },
@@ -929,6 +932,7 @@ function start(port: BrainPort, neurons: NeuronTable, mb: MBData, hook: (h: Hook
 
   addEventListener('pagehide', () => {
     cancelAnimationFrame(raf);
+    stopVoice();
     link.stop();
     port.terminate();
     unmountUI();
