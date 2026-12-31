@@ -149,6 +149,8 @@ test('locked building → E → topic → close → Build Mode again → researc
     await srv.admin('tp BuildKid -3.9 1.9');
     await page.waitForFunction(() => { const me = (window as any).__leo.me; return Math.hypot(me.x + 3.9, me.z - 1.9) < 1; }, null, { polling: 200, timeout: 30_000 });
     await page.evaluate(() => (window as any).__ui.set({ tutorial: 4 }));
+    await page.mouse.wheel(0, 1); // the first camera view hides the card for 6 s of drawn frames (minutes on the CI computer): the wheel ends it at once
+    await expect(page.locator('#tutorial')).toBeVisible();
     await expect(page.locator('#prompt')).toBeVisible({ timeout: 10_000 });
     for (const vp of [{ width: 1100, height: 620 }, { width: 1280, height: 720 }]) {
       await page.setViewportSize(vp);
