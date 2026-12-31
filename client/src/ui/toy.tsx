@@ -104,7 +104,7 @@ function Party({ onDone }: { onDone: () => void }) {
         <div class="toy-result ok" style={calm ? 'animation:none' : ''}>🏆 {BOOK_FULL}</div>
         <p class="toy-say">You found all {STICKERS.length} stickers. You are a Toy Moon star!</p>
         <div class="toy-album">{STICKERS.map((st, i) => <span class="got" style={calm ? '' : `animation:toyPop 0.35s ${(i * 0.06).toFixed(2)}s ease-out backwards`}>{st}</span>)}</div>
-        <button class="toy-choice right" autoFocus onClick={onDone}><span>🎉</span><small>Hooray!</small></button>
+        <div class="toy-choices"><button class="toy-choice right" autoFocus onClick={onDone}><span>🎉</span><small>Hooray!</small></button></div>
       </div>
     </div>
   );

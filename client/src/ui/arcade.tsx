@@ -47,7 +47,7 @@ export function ArcadeScreen() {
         <p class="ascore">{m.right} right <small>· Molly: {m.molly}</small></p>
         {m.win && (m.stars ? <p class="ok">+{m.stars} ⭐ Molly Stars!</p> : <p class="fine">No more stars today (you won {ARCADE_STAR_WINS_PER_DAY}× — come back tomorrow). Still great practice!</p>)}
         {m.newBest && <p class="ok">⚡ NEW PERSONAL BEST: {m.best}! Next time Molly answers {mollyNext(m.best, s.you?.learn?.level)}.</p>}
-        {!m.win && <p class="fine">Molly always answers one more than your best — beat yourself to beat her!</p>}
+        {!m.win && <p class="fine">Molly answers one more than your best (never fewer than {mollyNext(1, s.you?.learn?.level)}) — beat yourself to beat her!</p>}
         {!!m.top?.length && <div class="top"><b>🏆 Family best</b>{m.top.map((r, i) => <div class={r.name === s.myName || r.name.toLowerCase() === s.myName ? 'me' : ''}>{['🥇', '🥈', '🥉', '4.', '5.'][i]} {r.name} — {r.best}</div>)}</div>}
         <div class="row"><button class="pill go" onClick={() => { ui.set({ arcade: null }); ui.send({ t: 'arcade', act: 'start' }); }}>RACE AGAIN</button><button class="pill" onClick={quit}>← back to the lab</button></div>
       </div>
