@@ -37,7 +37,8 @@ test('six places, a pearl from each, and the page that remembers them', async ({
       const p = PLACES[k];
       if (process.env.LEO_SHOTS) { await go(p.x, p.z + 60, p.x, p.z); await frames(8); save(`far-${k}`, await page.screenshot()); }
       await go(p.x - 3, p.z + 11, p.x, p.z); await expect(page.getByTestId('placecard')).toHaveAttribute('data-place', k); await frames(8);
-      if (k === 'salt') await page.waitForFunction(() => (window as any).__leo.glowView.places.brain.grow === 1, null, { polling: 100, timeout: 60_000 });
+      // 0.2 is enough to see it grow: a frame counts for at most 0.05 s of game time, so on a slow CI machine the whole 4 s take minutes (tests/client/glowFinds.test.ts covers the end)
+      if (k === 'salt') await page.waitForFunction(() => (window as any).__leo.glowView.places.brain.grow > 0.2, null, { polling: 100, timeout: 60_000 });
       if (k === 'pillows') { await page.keyboard.press('Space'); await page.waitForFunction(() => (window as any).__leo.glowView.places.brain.crack > 0, null, { polling: 50, timeout: 60_000 }); await frames(2); }
       if (process.env.LEO_SHOTS || i === 0) save(`place-${k}`, await page.screenshot());
       const pearl = PEARLS[i * 2 + 1]; await go(pearl.x, pearl.z, p.x, p.z);
