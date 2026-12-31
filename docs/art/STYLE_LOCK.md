@@ -355,11 +355,11 @@ Canon (Artur 2026-11-23), so that nobody regenerates them.
 - [ ] Noon, sunset, night goldens match the locked references (layout from noon). [GS]
 - [ ] Ringed planet: fixed azimuth, rings 20°, only lighting changes. [PW]+[GS]
 - [ ] Moon and ringed planet lit from the same side as the sun (noon, sunset, night). [GS]
-- [ ] Sky colours as the palette (blue noon, orange/gold low near the sun at sunset, night `#0A1230`); no butterscotch dust sky in the slice. [GS]
+- [ ] Sky colours as the palette (blue noon, orange/gold low near the sun at sunset, night `#0A1230`); no dust haze over the plaza (outside it, dust hangs over sleeping land: `docs/specs/living-land.md`). [GS]
 - [ ] Night: only interactive things emit. [GS]
 - [ ] Institute, Levi Shop, Toy Moon portal, landing pod each identified at 64 px. [GS]
 - [ ] Tracks as relief decals; no dirt textures anywhere. [GS]
-- [ ] No leafy plants, grasses, shrubs or cacti in open air; greenery only in the greenhouse wing, the atrium or sealed transparent planters with visible seals and a pipe/valve. [GS]+[SG]
+- [ ] No plants from home in open air, and nothing green inside the 22 m plaza ring (outside it: the planet's own wild plants, registry `land-native-plants`); greenery from home only in the greenhouse wing, the atrium or sealed transparent planters with visible seals and a pipe/valve. [GS]+[SG]
 - [ ] Grayscale + deuteranopia check on the noon golden. [GS]
 - [ ] Budgets per [§Budgets](#budgets) (plaza rows) and global budgets in the stress scene. [PW]+[VT]
 

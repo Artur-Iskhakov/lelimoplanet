@@ -30,6 +30,8 @@ const PAL = {
   dune: [C(0xd7b072), C(0xcfa565), C(0xdcb97f)],
   /** sleeping meadow: rust-red dry ground (regolith, STYLE_LOCK §Plaza palette, dusted) */
   sleep: [C(0xc97a52), C(0xd89468), C(0xb5633f)],
+  /** the same ground around a working pump: wet and darker */
+  damp: C(0x8e3a20),
 };
 
 /** Shared wind uniform for grass and leaves. */
@@ -136,19 +138,20 @@ export class WorldView {
   }
   /** Repaint the ground of one rectangle of the grid from `life` and `damp`; grass and trees follow. */
   paintLand(i0: number, j0: number, i1: number, j1: number) {
-    const col = this.groundCol.array as Float32Array, { bareCol, wakeCol } = this;
+    const col = this.groundCol.array as Float32Array, { bareCol, wakeCol } = this, damp = PAL.damp.toArray();
     for (let j = j0; j <= j1; j++) {
       for (let i = i0; i <= i1; i++) {
         const k = j * GRID_N + i;
         if (!this.asleep[k]) continue;
-        const l = this.life[k], wet = 1 - 0.75 * this.damp[k] * (1 - l * 0.5);
-        for (let c = k * 3; c < k * 3 + 3; c++) col[c] = (bareCol[c] + (wakeCol[c] - bareCol[c]) * l) * wet;
+        const l = this.life[k], wet = this.damp[k] * 0.8;
+        for (let e = 0, c = k * 3; e < 3; e++, c++) { const bare = bareCol[c] + (damp[e] - bareCol[c]) * wet; col[c] = bare + (wakeCol[c] - bare) * l; }
       }
       this.groundCol.addUpdateRange((j * GRID_N + i0) * 3, (i1 - i0 + 1) * 3);
     }
     this.groundCol.needsUpdate = true;
     this.landVersion++;
-    this.grassAt.set(1e9, 0, 0); // re-pick the tufts on the next frame
+    if (i1 - i0 > GRID_N / 2) this.grassAt.set(1e9, 0, 0); // everything at once (login): re-pick the tufts on the next frame
+    this.grassStale = true;
     this.updateTrees(-WORLD_HALF + i0 * GRID_STEP, -WORLD_HALF + j0 * GRID_STEP, -WORLD_HALF + i1 * GRID_STEP, -WORLD_HALF + j1 * GRID_STEP);
   }
   /** Sleeping trees stand without leaves; the leaves open as the ground around them wakes. */
@@ -281,11 +284,14 @@ export class WorldView {
   private flowersAll = { m: new Float32Array(0), c: new Float32Array(0), n: 0 };
   private grassN = 0; private flowersN = 0;
   private grassAt = new THREE.Vector3(1e9, 0, 0);
+  private grassStale = false; private grassTime = 0;
   /** Only the tufts within the preset's grass radius of the camera are drawn (re-picked after the camera moves 3 m). */
   private cullGrass(cp: THREE.Vector3) {
     const R = PRESETS[this.engine.preset].grassR;
     if (!R || !this.grassN) { this.grass.visible = this.flowers.visible = false; return; }
-    if (cp.distanceToSquared(this.grassAt) < 9) return;
+    const now = performance.now();
+    if (cp.distanceToSquared(this.grassAt) < 9 && !(this.grassStale && now - this.grassTime > 500)) return; // waking land: twice a second is enough
+    this.grassStale = false; this.grassTime = now;
     this.grassAt.copy(cp);
     const r2 = (R + 3) ** 2; // + the 3 m the camera may move before the next pick; the shader has shrunk them to 0 at R
     const pack = (im: THREE.InstancedMesh, all: { m: Float32Array; c: Float32Array; n: number }, limit: number, from: number) => {
@@ -690,6 +696,7 @@ export class WorldView {
       const h = heightAt(x, z);
       if (h < 1.3 || h > 18 || slopeAt(x, z) > 0.6 || Math.hypot(x, z) < PLAZA_RADIUS + 1) continue;
       const b = biomeAt(x, z);
+      if (b === 1 && n < max && rnd() < 0.75) continue; // the Violet Woods are always awake: about as many tufts there as before
       q.setFromAxisAngle(up, rnd() * 6.28);
       if (n < max) {
         this.grass.setMatrixAt(n, m4.compose(p.set(x, h - 0.05, z), q, s.setScalar(0.8 + rnd() * 1.0)));

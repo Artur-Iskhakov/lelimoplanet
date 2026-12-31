@@ -96,8 +96,9 @@ const RULES: { h: string; p: string[] }[] = [
 
 // ---------------- 🆕 What's new (once after an update) ----------------
 /** Bump when there is news worth showing; the card shows once per browser for every new number. */
-export const NEWS_VERSION = 34;
+export const NEWS_VERSION = 35;
 export const NEWS: { icon: string; key?: string; title: string; text: string }[] = [
+  { icon: '🌱', title: 'Wake up the land', text: 'The ground is asleep: dry and red. Build a Greenhouse, a Water Pump and an Oxygen Generator, give them power, and watch the plants, the pond and the sky!' },
   { icon: '💬', key: 'Enter', title: 'Say something', text: 'Press Enter and pick a phrase with a picture: Hi! Follow me! Help me, please! No typing. To give coins to a friend, press T.' },
   { icon: '🏛️', title: 'Molly Institute', text: "Dr. Molly's Lab grew into the Molly Institute — 8 labs: Energy, Chemistry, Life Sciences, Neuroscience, Physics, Math & Engineering, Space, Strategy & Invention. A glowing lab has something new for you!" },
   { icon: '🌋', title: 'Danger zones', text: 'The Volcano and the Ice Caves swarm with monster PACKS — hit one and they all come! Coins ×3, and a whole pack drops a bag of 30 coins. Go together!' },

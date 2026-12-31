@@ -64,7 +64,6 @@ test('new machines wake the land step by step, a removed greenhouse lets it slee
   try {
     await steps(page, 2);
     expect((await look(page)).here).toBe(0);
-    await page.waitForTimeout(3200); // after the first 3 s every change is animated
     const add = (list: Placed[]) => page.evaluate(m => { const l = (window as any).__leo; l.base.apply(m, true); l.land.changed(); }, list.map(snapOf));
     await add(C.mods);
     await pass(page, 1.5);

@@ -565,7 +565,7 @@ function wireNet(n: Net) {
       if (m.state === 'won') sfx.mission(); else sfx.boom(0.6);
     }
   });
-  n.on('clans', m => { ui.set({ clans: m.clans, rels: m.rels }); base.refreshTags(); land.changed(); base.renderReady($('h-ready')); });
+  n.on('clans', m => { ui.set({ clans: m.clans, rels: m.rels }); base.refreshTags(); land.teams(); base.renderReady($('h-ready')); });
   n.on('alarm', m => { toast(m.text, 'bad'); sfx.alarm(); alarms = [...alarms.filter(a => a.until > performance.now()), { x: m.x, z: m.z, until: performance.now() + 20_000 }]; });
   n.on('clanOffer', m => {
     const now = Date.now();

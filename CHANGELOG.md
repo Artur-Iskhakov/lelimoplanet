@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased: the land wakes up around your base
+- **The meadows and dunes start asleep:** dry red ground, trees with closed buds, dust in the sky. **Your machines wake them.** A working Greenhouse brings back the planet's own wild plants (further with a Pump and a Habitat nearby), a Water Pump fills a pond, an Oxygen Generator filters the dust until the sky is blue.
+- It needs power, and a broken machine lets the land fall asleep again. A base that already stands is awake as soon as you log in, and everybody sees the same land. The minimap shows it too.
+- New "Why so?" card on the plaza: why is the ground bare? Nobody can breathe outside yet: these plants give off no oxygen. Looks only: no coins, no protocol change.
+
 ## Unreleased: no more mechanical voice
 - **The computer voice is gone everywhere:** login, story, tutorial, What's New, Molly Institute, tasks, Toy Moon, "Why so?" cards, Neuro Lab, Fly School, Worm Lab and Space Map, in English and Russian. Every line it said is written on the screen. The buttons that only started the voice are gone too.
 - Game sounds (coins, zaps, the storm, the small tones in the labs) stay. The 🔊 button in the labs now switches those sounds. No protocol change.

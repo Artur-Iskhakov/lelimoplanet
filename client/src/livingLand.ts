@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import type { Placed } from '../../shared/buildings';
 import type { WorldView } from './worldView';
 import type { Env } from './env';
-import { asleepAt, BARE_RING, cleanAirAt, landPatches, landPonds, patchAt, type Patch, type PatchKind, type Pond } from '../../shared/livingLand';
+import { asleepAt, BARE_RING, cleanAirAt, DAMP_LIFE, landPatches, landPonds, patchAt, type Patch, type PatchKind, type Pond } from '../../shared/livingLand';
 import { GRID_STEP, WORLD_HALF } from '../../shared/config';
 import { GRID_N, heightAt } from '../../shared/terrain';
 import { smoothstep } from '../../shared/rng';
@@ -22,7 +22,11 @@ type Rect = [number, number, number, number];
 export class LivingLand {
   private patches = new Map<string, Live>();
   private ponds = new Map<string, LivePond>();
-  private seen = ''; private asked = true; private wait = 0; private acc = 0; private snapUntil = 0;
+  private seen = ''; private asked = true; private wait = 0; private acc = 0;
+  /** 2 = logged in, the clans are still on their way; 1 = everything has arrived; 0 = from now on changes are animated */
+  private snapping = 0;
+  /** kinds that already did something visible for my team in this visit (no second message after a repair) */
+  private known = new Set<PatchKind>();
   private pondMesh: { water: THREE.InstancedMesh; wall: THREE.InstancedMesh; stones: THREE.InstancedMesh };
   private dust = -1;
   /** a machine of this kind of my team woke the land for the first time in this visit */
@@ -41,34 +45,46 @@ export class LivingLand {
   }
 
   /** Buildings arrived with the login (or a reconnect): show the land as it already is, with no animation and no message. */
-  snap() { this.snapUntil = performance.now() + 3000; this.asked = true; this.seen = '?'; this.wait = 0; }
-  /** Buildings or teams may have changed. */
+  snap() { this.snapping = 2; this.asked = true; this.seen = '?'; this.wait = 0; }
+  /** Buildings may have changed. */
   changed() { this.asked = true; }
+  /** The clans arrived or changed. The server sends them right after the login: until then nobody knows whose power is shared. */
+  teams() { this.asked = true; if (this.snapping === 2) { this.snapping = 1; this.wait = 0; } }
 
   private recompute() {
     const mods = this.mods();
     // power switches at dusk and dawn for every machine: that alone changes nothing here
     const key = mods.map(m => `${m.id}:${(m.hp ?? 1) > 0 ? 1 : 0}${m.mk ?? 1}${(m.tunedUntil ?? 0) > 0 ? 't' : ''}${this.teamOf(m.owner)}`).join();
+    const snap = this.snapping > 0;
+    if (this.snapping === 1) this.snapping = 0;
     if (key === this.seen) return;
     this.seen = key;
-    const snap = performance.now() < this.snapUntil;
     const list = landPatches(mods, this.teamOf), keys = new Set<string>();
-    const had = new Set([...this.patches.values()].filter(l => l.on && this.isMine(l.p.owner)).map(l => l.p.kind)), first = new Set<PatchKind>();
+    const fresh = new Set<PatchKind>(), pumps = new Set<number>();
     for (const p of list) {
-      const id = `${p.kind}${p.id}`, l = this.patches.get(id); keys.add(id);
+      const id = `${p.kind}${p.id}`, l = this.patches.get(id), mine = this.isMine(p.owner); keys.add(id);
+      if (mine && p.kind === 'water') pumps.add(p.id);
+      else if (mine && !this.known.has(p.kind) && this.visible(p)) { if (l || snap) this.known.add(p.kind); else fresh.add(p.kind); }
       if (l) { l.on = true; if (l.p.r !== p.r || snap) { l.p = p; if (snap) { l.r = p.r; l.k = 1; } } }
-      else { this.patches.set(id, { p, k: snap ? 1 : 0, on: true, r: snap ? p.r : 0 }); if (!snap && !had.has(p.kind) && this.isMine(p.owner)) first.add(p.kind); }
+      else { this.patches.set(id, { p, k: snap ? 1 : 0, on: true, r: snap ? p.r : 0 }); }
     }
     for (const [id, l] of this.patches) if (!keys.has(id)) { l.on = false; if (snap) this.patches.delete(id); }
     const wet = new Set<string>();
     for (const p of landPonds(list, mods).slice(0, MAX_PONDS)) {
       const id = `${p.x.toFixed(1)},${p.z.toFixed(1)},${p.r.toFixed(1)}`; wet.add(id);
-      const l = this.ponds.get(id); if (l) l.on = true; else this.ponds.set(id, { p, k: snap ? 1 : 0, on: true });
+      const l = this.ponds.get(id);
+      if (pumps.has(p.id) && !this.known.has('water')) { if (l || snap) this.known.add('water'); else fresh.add('water'); }
+      if (l) l.on = true; else this.ponds.set(id, { p, k: snap ? 1 : 0, on: true });
     }
     for (const [id, l] of this.ponds) if (!wet.has(id)) { if (snap || !this.drains(l.p, mods)) this.ponds.delete(id); else l.on = false; }
     if (snap) { this.paint([0, 0, N - 1, N - 1]); this.dust = -1; }
     this.drawPonds();
-    for (const k of first) this.onFirst(k);
+    for (const k of fresh) if (!this.known.has(k)) { this.known.add(k); this.onFirst(k); }
+  }
+  /** Is there sleeping land in its reach, so that a player can see it work? */
+  private visible(p: Patch) {
+    for (const d of [0, 0.35, 0.6]) for (let a = 0; a < 8; a++) { const x = p.x + Math.cos(a * Math.PI / 4) * p.r * d, z = p.z + Math.sin(a * Math.PI / 4) * p.r * d; if (asleepAt(x, z) && Math.hypot(x, z) > BARE_RING + 2 && heightAt(x, z) > 0.6) return true; }
+    return false;
   }
   /** An old pond may dry out in its place only while no building and no new pond stands there. */
   private drains(p: Pond, mods: Placed[]) {
@@ -88,7 +104,7 @@ export class LivingLand {
       for (let j = b0; j <= b1; j++) for (let i = a0; i <= a1; i++) {
         const v = patchAt(l.p.kind, l.p.x, l.p.z, l.r, -WORLD_HALF + i * GRID_STEP, -WORLD_HALF + j * GRID_STEP), k = j * N + i;
         if (v > life[k]) life[k] = v;
-        if (l.p.kind === 'water' && v > damp[k]) damp[k] = v;
+        if (l.p.kind === 'water') damp[k] = Math.max(damp[k], v / DAMP_LIFE);
       }
     }
     this.world.paintLand(i0, j0, i1, j1);
@@ -127,7 +143,7 @@ export class LivingLand {
     this.acc += dt;
     if (this.acc >= 0.12) {
       const step = Math.min(this.acc, 0.5); this.acc = 0;
-      let rect: Rect | null = null, pond = false;
+      const rects: Rect[] = []; let pond = false;
       for (const [id, l] of this.patches) {
         const k = l.on ? Math.min(1, l.k + step / WAKE) : Math.max(0, l.k - step / SLEEP);
         const want = l.on ? l.p.r * Math.sqrt(k) : l.p.r * k;
@@ -135,8 +151,10 @@ export class LivingLand {
         const r = l.on ? l.r + Math.max(-step * 1.5, Math.min(step * 6, want - l.r)) : Math.min(l.r, want);
         if (k !== l.k || Math.abs(r - l.r) > 1e-3) {
           if (l.p.kind !== 'air') {
-            const m = Math.max(r, l.r) + GRID_STEP, a: Rect = [Math.floor(cell(l.p.x - m)), Math.floor(cell(l.p.z - m)), Math.ceil(cell(l.p.x + m)), Math.ceil(cell(l.p.z + m))];
-            rect = rect ? [Math.min(rect[0], a[0]), Math.min(rect[1], a[1]), Math.max(rect[2], a[2]), Math.max(rect[3], a[3])] : a;
+            const m = Math.max(r, l.r) + GRID_STEP; let a: Rect = [Math.floor(cell(l.p.x - m)), Math.floor(cell(l.p.z - m)), Math.ceil(cell(l.p.x + m)), Math.ceil(cell(l.p.z + m))];
+            // neighbours are painted together, distant colonies each on their own
+            for (let i = 0; i < rects.length; i++) { const b = rects[i]; if (a[0] <= b[2] && b[0] <= a[2] && a[1] <= b[3] && b[1] <= a[3]) { a = [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])]; rects.splice(i, 1); i = -1; } }
+            rects.push(a);
           }
           l.k = k; l.r = r;
         }
@@ -147,7 +165,7 @@ export class LivingLand {
         if (k !== l.k) { l.k = k; pond = true; }
         if (!l.on && k <= 0) this.ponds.delete(id);
       }
-      if (rect) this.paint(rect);
+      for (const r of rects) this.paint(r);
       if (pond) this.drawPonds();
       const d = this.dustAt(focus.x, focus.z);
       this.dust = this.dust < 0 ? d : this.dust + (d - this.dust) * Math.min(1, step * 0.8);

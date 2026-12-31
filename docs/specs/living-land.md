@@ -53,5 +53,5 @@ On-screen texts:
 **Telemetry:** none. **Safety:** no flashing (slow changes only), no text input, nothing collected. Calm lights: same.
 **Out of scope:** a new toy per stage, animals, colonists, weather, Libi, saving how long land has been awake.
 **Contract changes:** none in the protocol or the save; no GAME_VERSION bump.
-**Files:** `shared/livingLand.ts`, `client/src/livingLand.ts` (new); `client/src/worldView.ts`, `env.ts`, `culledInstances.ts`, a few lines in `main.ts`, `whySo.tsx`, `ui/whyWorld.tsx`; `science/claims.json`; `tests/shared/livingLand.test.ts`, `tests/e2e/living-land.spec.ts`, `tests/neuro/claims.test.ts`; `docs/art/STYLE_LOCK.md`.
+**Files:** `shared/livingLand.ts`, `client/src/livingLand.ts` (new); `client/src/worldView.ts`, `env.ts`, `culledInstances.ts`, `engine.ts` (tuft counts), `building.ts` (`allMods`), a few lines in `main.ts`, `whySo.tsx`, `ui/whyWorld.tsx`; `science/claims.json`; `tests/shared/livingLand.test.ts`, `tests/client/livingLand.test.ts`, `tests/e2e/living-land.spec.ts`, `tests/neuro/claims.test.ts`; `docs/art/STYLE_LOCK.md`.
 **Verification:** `npx vitest run tests/shared/livingLand.test.ts`, `npx playwright test living-land`, `npm run check`.

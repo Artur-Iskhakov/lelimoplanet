@@ -54,7 +54,7 @@ export function patchAt(kind: PatchKind, px: number, pz: number, r: number, x: n
   const d = Math.hypot(x - px, z - pz);
   if (d >= r) return 0;
   const edge = r * (0.78 + 0.22 * valueNoise(x * 0.22, z * 0.22, 616));
-  return (1 - smoothstep(edge * 0.6, edge, d)) * smoothstep(BARE_RING, BARE_RING + 3, Math.hypot(x, z)) * (kind === 'water' ? DAMP_LIFE : 1);
+  return (1 - smoothstep(kind === 'water' ? edge - 2 : edge * 0.6, edge, d)) * smoothstep(BARE_RING, BARE_RING + 3, Math.hypot(x, z)) * (kind === 'water' ? DAMP_LIFE : 1);
 }
 
 /** Awake 0..1 at a spot (the client keeps the same thing on a grid; this one is for tests and single spots). */
@@ -80,16 +80,19 @@ export function landPonds(patches: Patch[], mods: Iterable<Placed>): Pond[] {
     if (used.has(first.id)) continue;
     const group = [first]; used.add(first.id);
     for (const g of group) for (const p of pumps) if (!used.has(p.id) && Math.hypot(p.x - g.x, p.z - g.z) <= POWER_RANGE) { used.add(p.id); group.push(p); }
+    // only what can be in the way of this group (a pond is at most 3.6 m wide and 3.5 m off its pump)
+    const near = (x: number, z: number) => group.some(p => Math.abs(p.x - x) < 24 && Math.abs(p.z - z) < 24);
+    const mine = all.filter(m => near(m.x, m.z)), rocks = solids.filter(s => near(s.x, s.z)), ore = DEPOSITS.filter(s => near(s.x, s.z));
     let best: Pond | null = null, bestDiff = 1;
     for (let r = Math.min(3.6, 1.6 + 0.5 * group.length); r >= 1.5 && !best; r -= 0.7) for (const pump of group) for (const gap of [0.5, 2, 3.5]) for (let a = 0; a < 16; a++) {
       const d = MODULE_BY_ID.pump.radius + r + gap, x = pump.x + Math.cos(a / 8 * Math.PI) * d, z = pump.z + Math.sin(a / 8 * Math.PI) * d;
+      if (mine.some(m => Math.hypot(m.x - x, m.z - z) < MODULE_BY_ID[m.type].radius + r + 0.3)) continue;
+      if (rocks.some(s => Math.hypot(s.x - x, s.z - z) < s.r + r + 0.3) || ore.some(s => Math.hypot(s.x - x, s.z - z) < DEPOSIT_RADIUS + r)) continue;
+      if (out.some(p => Math.hypot(p.x - x, p.z - z) < p.r + r + 1)) continue;
       if (biomeAt(x, z) > 2 || onToy(x, z) || Math.hypot(x, z) < BARE_RING + 2 + r || Math.hypot(x - VOLCANO.x, z - VOLCANO.z) < VOLCANO.r || slopeAt(x, z) > 0.6) continue;
       let low = heightAt(x, z), high = low;
       for (let b = 0; b < 12; b++) { const h = heightAt(x + Math.cos(b / 6 * Math.PI) * r, z + Math.sin(b / 6 * Math.PI) * r); low = Math.min(low, h); high = Math.max(high, h); }
       if (low < 0.5 || high - low >= bestDiff) continue;
-      if (all.some(m => Math.hypot(m.x - x, m.z - z) < MODULE_BY_ID[m.type].radius + r + 0.3)) continue;
-      if (solids.some(s => Math.hypot(s.x - x, s.z - z) < s.r + r + 0.3) || DEPOSITS.some(s => Math.hypot(s.x - x, s.z - z) < DEPOSIT_RADIUS + r)) continue;
-      if (out.some(p => Math.hypot(p.x - x, p.z - z) < p.r + r + 1)) continue;
       best = { id: first.id, x, z, r, y: high + 0.1, low }; bestDiff = high - low;
     }
     if (best) out.push(best);

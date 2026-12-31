@@ -14,7 +14,7 @@ const FOG_DAY = C(0xdcd8d0), FOG_SET = C(0xf0b982), FOG_NIGHT = C(0x0a0f22), FOG
 const HEMI_SKY_DAY = C(0xbcd8ff), HEMI_SKY_NIGHT = C(0x4a62a8), HEMI_GND_DAY = C(0x4a4038), HEMI_GND_NIGHT = C(0x242a46);
 const FOG_SMOKE = C(0x5a4642), FOG_FROST = C(0x9db8d8), FOG_NOVA = C(0xc48aa8), HEMI_NOVA = C(0xffb0d0);
 /** 🌱 dust over sleeping land (registry land-dust-sky): butterscotch, like the day sky of Mars */
-const FOG_DUST = C(0xd9a878), DUST_ZEN = C(0xdcae7c), DUST_HOR = C(0xffdfb4);
+const FOG_DUST = C(0xd9a878), DUST_ZEN = new THREE.Color().setRGB(1.02, 0.7, 0.36), DUST_HOR = new THREE.Color().setRGB(1.26, 1.01, 0.63); // after tone mapping: about #D2B08C and #E8D2B0
 const SUN_DAY = C(0xfff2df), SUN_SET = C(0xffa060), MOON = C(0x9fb6ff);
 
 /**

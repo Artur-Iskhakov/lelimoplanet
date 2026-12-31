@@ -247,9 +247,9 @@ export class BaseView {
     }
     return best;
   }
-  /** All buildings of the team of `owner` (for power details). */
   /** Every building of every team, with its tuning (for the living land). */
   allMods(): Placed[] { return [...this.mods.values()].map(e => ({ ...e.p, tunedUntil: e.tuned ? Date.now() + 1e9 : 0 })); }
+  /** All buildings of the team of `owner` (for power details). */
   teamMods(owner: string) { const t = this.teamOf(owner); return [...this.mods.values()].map(e => ({ ...e.p, tunedUntil: e.tuned ? Date.now() + 1e9 : 0 })).filter(p => this.teamOf(p.owner) === t); }
 
   /** 🏃 A working Gym of my team within 4 m. */
