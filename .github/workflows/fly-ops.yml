@@ -87,7 +87,8 @@ jobs:
           case "$GLOWSIDE" in on) set -- "$@" LEO_GLOWSIDE=1;; off) set -- "$@" LEO_GLOWSIDE=0;; esac
           case "$TIDE" in on) set -- "$@" LEO_NEW_LANDS=1;; off) set -- "$@" LEO_NEW_LANDS=0;; esac
           [ "$#" -gt 0 ] || { echo "::error::Choose on or off for at least one of them"; exit 1; }
-          flyctl secrets set -a "$APP" "$@"
+          # a second run with the same value may be refused ("no change"): the live /health below decides, not this exit code
+          flyctl secrets set -a "$APP" "$@" || echo "::warning::flyctl secrets set failed, checking what the live game shows"
           for i in $(seq 1 30); do
             h=$(curl -fsS --max-time 10 "https://$DOMAIN/health" || true)
             if echo "$h" | jq -e --arg g "$GLOWSIDE" --arg t "$TIDE" '.ok == true and ($g == "keep" or .switches.glowside == ($g == "on")) and ($t == "keep" or .switches.lands == ($t == "on"))' >/dev/null 2>&1; then
