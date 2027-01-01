@@ -33,11 +33,11 @@ const decoRow = (w: W, d: W['world']['decorations'][number]) => [fx.kinds.indexO
 const changed = (w: W, x: number, z: number) => Math.hypot(x - w.shore.TIDE.x, z - w.shore.TIDE.z) < w.shore.TIDE.r + 10 || w.shore.bridgeDist(x, z) < 17;
 
 describe('the switch', () => {
-  it('is off unless LEO_NEW_LANDS=1 (or the client build defines __LEO_NEW_LANDS__)', async () => {
+  it('is on unless LEO_NEW_LANDS=0 (or the page / the client build says off)', async () => {
     expect(off.shore.NEW_LANDS).toBe(false);
     expect(on.shore.NEW_LANDS).toBe(true);
     vi.resetModules(); delete process.env.LEO_NEW_LANDS;
-    expect((await import('../../shared/shore')).NEW_LANDS).toBe(false); // the default on main
+    expect((await import('../../shared/shore')).NEW_LANDS).toBe(true); // the default on main
   });
   it('one rule for both sides: the build constant, else LEO_NEW_LANDS, else the default', () => {
     const { resolveNewLands: r } = off.shore;

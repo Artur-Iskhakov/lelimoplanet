@@ -3,6 +3,7 @@
 // The animals are drawn and moved by each client from its OWN player (one running child never spoils it for a friend);
 // the server only checks "was the player near that spot" and remembers what was found.
 import { ISLAND_RADIUS, WORLD_SEED } from './config';
+import { pageSwitch } from './switches';
 import { fbm, lerp, mulberry32, smoothstep } from './rng';
 
 // ---------------------------------------------------------------- the switch and the place
@@ -10,15 +11,15 @@ import { fbm, lerp, mulberry32, smoothstep } from './rng';
 
 /** Set by the client build ONLY when it was built with LEO_NEW_LANDS=1|0 (vite.config.ts); not defined otherwise, on the server and in tests. */
 declare const __LEO_NEW_LANDS__: boolean | undefined;
-/** The value on `main`. Turning the new lands on for everyone = this one line (plus a GAME_VERSION bump). */
-const NEW_LANDS_DEFAULT = false;
+/** The value on `main`. On for everyone since 2027-01-01 (Artur). Off in a hurry: Actions → Fly ops → switches (docs/DEPLOY.md). */
+const NEW_LANDS_DEFAULT = true;
 /** The switch from its three sources: the client build constant wins, else the variable LEO_NEW_LANDS ('1' on, '0' off,
  *  anything else = not set), else the default. Client and server built from the same commit with no variable both get the default. */
 export function resolveNewLands(built: boolean | undefined, env: string | undefined, dflt: boolean): boolean {
   if (typeof built === 'boolean') return built;
   return env === '1' ? true : env === '0' ? false : dflt;
 }
-const built = typeof __LEO_NEW_LANDS__ !== 'undefined' ? __LEO_NEW_LANDS__ : undefined;
+const built = pageSwitch('lands') ?? (typeof __LEO_NEW_LANDS__ !== 'undefined' ? __LEO_NEW_LANDS__ : undefined); // what the server wrote into the page comes first
 const env = typeof process !== 'undefined' && process.env ? process.env.LEO_NEW_LANDS : undefined;
 /** 🌗 New lands on/off. Read ONCE when the module loads (see `resolveNewLands`).
  *  The terrain is computed on both sides, so client and server must agree: the server says its value in `welcome.newLands`. */

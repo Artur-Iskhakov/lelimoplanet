@@ -63,7 +63,7 @@ jobs:
 
   new-lands:
     # 🌗 the NEW_LANDS switch ON (shared/shore.ts): one build with LEO_NEW_LANDS=1, then the Tide Shore tests that need it.
-    # The jobs above run with the switch off (the value on `main`), where tests/e2e/shore.spec.ts skips itself.
+    # The jobs above run with the defaults of `main` (both switches on since 2027-01-01) but leave these long specs to this job.
     name: new lands on (Tide Shore)
     runs-on: ubuntu-latest
     timeout-minutes: 30

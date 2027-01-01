@@ -1,5 +1,15 @@
 # Changelog
 
+## 2027-01-01: Glowside and Tide Shore
+- **🌗 Flip the planet.** Stand at the glowing stone near the plaza and press E. On Glowside the sea is gone, the ground glows and no monster can reach you. Press E to go home from anywhere.
+- **Six places on the dry seabed** with twelve pearls. Key 7 opens your page of finds.
+- **👁 Peek (hold 8)** shows the other side in a circle around you.
+- **Three lights (key 9):** flower light shows the hidden stripes of flowers, warm light shows sleepy animals in their mounds. Dr. Molly may call and ask for help; "not today" is fine.
+- **🐚 Tide Shore:** a land bridge leads to a quiet island with eight pools, twelve shells, a big stone arch and four shy animals. Run and they hide, stand still and they come out. Key 5 opens the Shore page.
+- Everything you find is saved. Nothing there can hurt you or take your coins.
+- Protocol change: `GAME_VERSION` 48 (refresh the page once).
+- For the host: both can be switched off in a few minutes without a new build (docs/DEPLOY.md, "Выключатели"). Finds stay in the save.
+
 ## Unreleased: build your first building early
 - **Your first Solar Panel is now mission 5** (it was mission 17). A light shows a good place outside the plaza, and the card says which key to press. "Treasure Hunter" comes later. If you already have a panel, the mission is done at once. No protocol change.
 
