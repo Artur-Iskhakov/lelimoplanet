@@ -354,6 +354,8 @@ describe('contract: message, objective, rules', () => {
     expect(off.shore.shoreInvite(false)).toBeNull();
     expect(pickObjective({ me, planet: 0, ev: 'kill_any', shore: shoreInvite(false) })).toMatchObject({ kind: 'shore', x: SHORE_BRIDGE_HEAD.x, z: SHORE_BRIDGE_HEAD.z, label: 'Tide Shore' });
     expect(pickObjective({ me, planet: 0, ev: 'kill_any', shore: shoreInvite(true) })).toBeNull();
+    // the card already says what to do here: the invitation waits, or it would hide that line (the first Solar Panel, CI of 2027-01-01)
+    for (const ev of ['build_solar', 'build_any', 'tune', 'chest', 'survive_night']) expect(pickObjective({ me, planet: 0, ev, site: null, shore: SHORE_BRIDGE_HEAD }), ev).toBeNull();
     expect(pickObjective({ me, planet: 0, ev: 'study', shore: SHORE_BRIDGE_HEAD })?.kind).toBe('lab');      // a mission target wins
     expect(pickObjective({ me, planet: 0, guide: 'shop', shore: SHORE_BRIDGE_HEAD })?.kind).toBe('shop');   // the tutorial wins
     expect(pickObjective({ me, planet: 0, meteor: { x: 5, z: 5 }, shore: SHORE_BRIDGE_HEAD })?.kind).toBe('meteor');

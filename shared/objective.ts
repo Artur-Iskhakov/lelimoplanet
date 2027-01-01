@@ -143,8 +143,9 @@ export function pickObjective(o: ObjInput): Target | null {
   const t = missionTarget(o, ev);
   if (t) return t;
   if (o.meteor) return { ...o.meteor, label: 'Fallen meteor', icon: '☄️', kind: 'meteor', color: 0xff7a2a };
-  // 🐚 nothing else to point at: invite to the new island (until the first visit)
-  if (o.shore) return { x: o.shore.x, z: o.shore.z, label: 'Tide Shore', icon: '🐚', kind: 'shore', color: 0x7fe8d8 };
+  // 🐚 nothing else to point at: invite to the new island (until the first visit). Not while the mission card says what to do right here
+  // ("You can build here! Press C"): a marker hides that line and would lead the child away.
+  if (o.shore && !TIPS[ev]) return { x: o.shore.x, z: o.shore.z, label: 'Tide Shore', icon: '🐚', kind: 'shore', color: 0x7fe8d8 };
   return null;
 }
 
