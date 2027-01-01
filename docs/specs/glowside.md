@@ -115,7 +115,7 @@ Risks / safety notes:
 - Animals that need no oxygen are fiction with a thin real precedent. science-gate has a veto; Lev may change the lore and the names.
 - Goldens: the island centre is 271 m from the plaza, beyond Medium fog; criteria 14 and 17 guard it.
 - `main.ts` is edited by open PRs #110 and #112: the build starts after they merge.
-- The "living planet" thread (branch `claude/project-thread-sni90d`, agreed 2026-12-31) rewrites ground colours: `WorldView` keeps `bareCol` and `wakeCol`, and `paintLand()` mixes them; `colorFor` gets a last argument `bare`. Its PR merges first. This slice adds a biome-6 branch in `colorFor` and does not touch `asleepAt` or `paintLand`. Slice 2 (the flip) swaps those two arrays and calls `paintLand` over the whole grid: that is the one place.
+- The "living planet" thread (branch `claude/project-thread-sni90d`, agreed 2026-12-31) rewrites ground colours: `WorldView` keeps `bareCol` and `wakeCol`, and `paintLand()` mixes them; `colorFor` gets a last argument `bare`. Its PR merges first. This slice adds a biome-6 branch in `colorFor` and does not touch `asleepAt` or `paintLand`. Slice 2 (the flip) needs its own full repaint, see "Slice 2: How it is built".
 - Safety: nothing chases, nothing is lost, no timer, no reward for time spent, no free text; discoveries are game progress and follow the existing delete and download paths.
 
 Out of scope: the flip, Glowside look, goggles, moving sea level, building on the island, monsters and danger zones there, missions that require the island, new music.
@@ -139,3 +139,75 @@ Verification commands (per lane, targeted: npx vitest run tests/...):
 
 Evidence (test ids, screenshot names per acceptance criterion):
 1-4 `tests/shared/shore.test.ts`; 5 `tests/client/shore.test.ts`; 6-11 `tests/server/shore.test.ts` and the fuzz suite; 12-13 `tests/e2e/shore.spec.ts`, `shore-minimap.png`; 14 `shore-arch.png`, `shore-pool.png`; 15 perf-budget report plus Artur's four numbers; 16 `tests/e2e/shore.spec.ts` (a11y) and the ux5-gate report; 17 CI `check` with the switch off; 18 the playtest sheet.
+
+---
+
+# Slice 2: Flip core
+
+Design by tech-lead, 2026-12-31 (read from the code after the "living land" merge; nothing measured on a GPU). Two PRs: **2a** is playable alone and holds all the risk; **2b** adds content.
+Switch: `GLOWSIDE` (`LEO_GLOWSIDE=1`, `__LEO_GLOWSIDE__`), resolved exactly like `NEW_LANDS` (`resolveNewLands` in `shared/shore.ts`), off by default.
+
+Goal / player fantasy: "I touch the strange stone, the whole world changes colour and the sea is gone. I can walk where the water was. My friends are glowing shapes. One big button always takes me home."
+
+Loop (minutes): find the flip stone by the plaza (0:30) → flip (instant) → walk down onto the dry seabed toward an island (2:00) → press Home, arrive on that island's beach in the normal world → look for the next stone.
+
+## Rules
+- **Entering:** only within 4 m of a flip stone. Refused when downed, frozen, riding, driving, studying, in an Arcade or Toy game, hit in the last 5 s, or within 8 s of the last return.
+- **Going home:** always works, from anywhere, in any state, with no cooldown, in under 1 s. It is handled before every other check.
+- **Where you arrive at home:** the server keeps the last 8 dry spots you stood on while flipped (home ground at least 0.3 m above the sea, outside solids, at least 4 m apart). Candidates in order: where you stand if it is dry, those spots from newest to oldest, the stone you used, the plaza. A candidate is skipped if a hostile bot or crew is within 12 m, a bomb or meteor within 10 m, the crater within 15 m, or another team's building within 8 m (so Glowside cannot be used to pass raid walls). You arrive with 3 s of protection. "Nearest shore" was rejected: it can strand a child on an islet.
+- **In Glowside:** no sea (the seabed is ground), no swimming, no monsters, crews or shore animals, no fight, no building, no study, no raids, sieges, boss or meteors, no loss of anything. Day and night are shared with home. Zap, build, abilities and study do nothing.
+- **Friends:** players in the other layer are drawn as one glowing outline each, with their name, at the same spot of the map. Quick chat and pings pass between layers.
+- **Reconnect:** you always rejoin at home.
+- **Look:** the same ground, trees, rocks and plaza in a second palette, with a bright glowing sky; never dark. Colours ease over 0.35 s (1 s in Calm mode). No screen fade through black. Player bases are hidden and not solid there (faint outlines come in 2b).
+
+## How it is built
+- **Server:** a flipped player lives at an x offset, `GLOW_DX = -2000` (`onGlow(x) = x < -1000`), the way Libi players live at x > 700. Combat, pick-ups, bot targeting and every distance check then separate by themselves; a `layer` field would need a check in each. `heightAt`, `biomeAt` (biome 7), `inBounds`, `clampBounds` fold the offset back. The wire carries server x; only the client converts, in one file.
+- **Client:** `me.x` stays in home coordinates. `WorldView.setLayer(on)` picks a second pair of ground colour arrays (`glowBare`, `glowWake`) and writes all vertices; `paintLand` reads the active pair, so the living land keeps working. (The note in slice 1 that "swap the arrays and call `paintLand`" is enough was wrong: `paintLand` skips every vertex that never sleeps.) The sea mesh stays but drops to y = -7.4 as wet seabed, so no void shows at the edge. Sky, fog and light colours change through existing uniforms; **no light is added, removed or hidden** (the plaza group holds a light: never hide it), so no shader recompiles. A second small environment map is baked once.
+- **No hitch:** `engine.prewarm(root)` compiles with the same render target the frame uses (bloom on: the composer's buffer), after `welcome` and again on preset or Calm change, including one dummy avatar in the outline material.
+
+Science content + claims: none shown in 2a. One registry entry, `glow-flip-fiction`: "The flip is made up. No one can step into another layer of a world." Label FICTION / GAME_RULE, no physical justification claimed; science-gate decides whether that is acceptable under the art-direction rule. Real science arrives with slice 3 (other-light goggles).
+
+UX for a 5-year-old (no reading): the stone glows and hums; standing on it shows one big button. In Glowside a Home button (at least 64 px) is always on screen. The frame of the screen, the sky and the music tell you where you are.
+
+Acceptance criteria (2a unless marked):
+1. Switch off: heights, decorations and spawn results match `main`; `flip` is rejected; `GAME_VERSION` unchanged; existing goldens unchanged.
+2. `heightAt(x + GLOW_DX, z) === heightAt(x, z)` at 2,000 points.
+3. Home works from 500 random spots, also when downed or frozen; the teleport is sent in the same call.
+4. Every arrival is dry, outside solids and clear of the listed dangers.
+5. From the middle of the sea you return to your last dry spot.
+6. You never return inside another team's base.
+7. Entry is refused when downed, frozen, riding, driving, studying, hit under 5 s ago, in cooldown, or too far from a stone.
+8. Enter, home, home, enter: the second home does nothing harmful; the second entry waits 8 s.
+9. Walking the seabed for 60 s causes no correcting teleport.
+10. Ten minutes flipped at night with a boss and a siege running: no hearts lost, no bot targets the player.
+11. Zap, build, ability and study do nothing there.
+12. (2b) At most 24 finds there; home item counts are unaffected.
+13. Disconnect while flipped, rejoin at home.
+14. Fuzz: a malformed `flip` never throws.
+15. Two clients see each other as outlines at the right spot, both ways (e2e).
+16. The first flip adds 0 shader programs on Medium, Low and Calm (e2e, `renderer.info.programs`).
+17. At midnight the mean screen brightness stays above a set floor on every frame of the transition, with at most 3 brightness reversals a second (e2e).
+18. The Home button is at least 64 px, always visible in Glowside, and changes the layer in under 1 s (e2e).
+19. Glowside draws no more calls or triangles than the same view at home (e2e).
+20. [Air] MacBook Air: worst flip frame 50 ms or less, p95 20 ms or less. [SAT] A 5-year-old gets home with no help.
+
+Telemetry (local only): `flip_in`, `flip_home`, seconds flipped per session.
+
+Risks / safety notes:
+- A missed coordinate conversion on the client puts a thing 2,000 m away. Mitigation: convert in `client/src/glow.ts` only; a test per positional message.
+- First-flip hitch. Mitigation: pre-warm and criterion 16; real numbers only from the Air.
+- Unsafe or exploitable return. Mitigation: the candidate list with the plaza as last resort; criteria 3 to 6.
+- Being alone in a strange world. Mitigation: friends' outlines and names, the Home button, bright palette, no creatures in this slice.
+
+Out of scope for 2a (goes to 2b): stones 2 to 4, finds, leaf and grass tint, a Glowside minimap, base outlines, sound, telemetry. Out of scope for slice 2: creatures, goggles, missions, free flip, cross-layer puzzles.
+
+Contract changes: new `shared/glow.ts` (switch, offset, stones, `homeX`); client message `{ t: 'flip', to: 'glow' | 'home' }` (strict; rejected when the switch is off); optional `welcome.glowside`, `you.flipIn`; confirmation is the existing `tp`. `in.x` accepts the offset range; `build` and `ping` cannot target Glowside. `GAME_VERSION` bump: only when the switch is turned on.
+
+Files owned per lane:
+- Lane A (rules and server): `shared/glow.ts`, `shared/terrain.ts`, `shared/planets.ts`, `shared/world.ts`, `shared/buildings.ts`, `shared/schema.ts`, `shared/protocol.ts`, `server/world/glow.ts`, `server/world/{common,combat,movement,bots,players,items,calls}.ts`, `server/server.ts`, `server/room.ts`, `vite.config.ts`, `.github/workflows/ci.yml`, `docs/adr/005-glowside-layer.md`, `tests/shared/glow.test.ts`, `tests/server/glow.test.ts`, fuzz.
+- Lane B (client): `client/src/{glow,worldView,env,engine,player,building,models,shore,main}.ts`, `client/index.html`, `client/src/style.css`, `tests/client/glow.test.ts`, `tests/e2e/glow.spec.ts`.
+- Single writer: `main.ts` (B), `movement.ts` and `terrain.ts` (A). Order: A, then B, then gates.
+
+Verification commands: Lane A `npx vitest run tests/shared/glow.test.ts tests/server/glow.test.ts` with the switch off and on, then `npm run check`. Lane B `npx vitest run tests/client/glow.test.ts`, the glow e2e with the switch on, smoke and plaza goldens with it off.
+
+Evidence: 1-14 the two vitest files and the fuzz suite; 15-19 `tests/e2e/glow.spec.ts` with screenshots `glow-plaza`, `glow-seabed`, `glow-friends`; 20 Artur's numbers and the playtest sheet.
