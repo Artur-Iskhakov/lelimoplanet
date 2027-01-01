@@ -33,11 +33,11 @@ const decoRow = (w: W, d: W['world']['decorations'][number]) => [fx.kinds.indexO
 const changed = (w: W, x: number, z: number) => Math.hypot(x - w.shore.TIDE.x, z - w.shore.TIDE.z) < w.shore.TIDE.r + 10 || w.shore.bridgeDist(x, z) < 17;
 
 describe('the switch', () => {
-  it('is off unless LEO_NEW_LANDS=1 (or the client build defines __LEO_NEW_LANDS__)', async () => {
+  it('is on unless LEO_NEW_LANDS=0 (or the page / the client build says off)', async () => {
     expect(off.shore.NEW_LANDS).toBe(false);
     expect(on.shore.NEW_LANDS).toBe(true);
     vi.resetModules(); delete process.env.LEO_NEW_LANDS;
-    expect((await import('../../shared/shore')).NEW_LANDS).toBe(false); // the default on main
+    expect((await import('../../shared/shore')).NEW_LANDS).toBe(true); // the default on main
   });
   it('one rule for both sides: the build constant, else LEO_NEW_LANDS, else the default', () => {
     const { resolveNewLands: r } = off.shore;
@@ -354,6 +354,8 @@ describe('contract: message, objective, rules', () => {
     expect(off.shore.shoreInvite(false)).toBeNull();
     expect(pickObjective({ me, planet: 0, ev: 'kill_any', shore: shoreInvite(false) })).toMatchObject({ kind: 'shore', x: SHORE_BRIDGE_HEAD.x, z: SHORE_BRIDGE_HEAD.z, label: 'Tide Shore' });
     expect(pickObjective({ me, planet: 0, ev: 'kill_any', shore: shoreInvite(true) })).toBeNull();
+    // the card already says what to do here: the invitation waits, or it would hide that line (the first Solar Panel, CI of 2027-01-01)
+    for (const ev of ['build_solar', 'build_any', 'tune', 'chest', 'survive_night']) expect(pickObjective({ me, planet: 0, ev, site: null, shore: SHORE_BRIDGE_HEAD }), ev).toBeNull();
     expect(pickObjective({ me, planet: 0, ev: 'study', shore: SHORE_BRIDGE_HEAD })?.kind).toBe('lab');      // a mission target wins
     expect(pickObjective({ me, planet: 0, guide: 'shop', shore: SHORE_BRIDGE_HEAD })?.kind).toBe('shop');   // the tutorial wins
     expect(pickObjective({ me, planet: 0, meteor: { x: 5, z: 5 }, shore: SHORE_BRIDGE_HEAD })?.kind).toBe('meteor');

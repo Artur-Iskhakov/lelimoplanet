@@ -3,6 +3,7 @@
 #  domain  – certificates for lelimoplanet.com + www, makes sure the app has IPv4 (shared, free) and IPv6, prints the DNS records
 #  restart – restarts the game server (players are kicked; saves are written first)
 #  logs    – the last server log lines
+#  switches – turns Glowside and/or Tide Shore off or on without a new build (players are kicked once; saves and finds stay)
 name: Fly ops
 on:
   workflow_dispatch:
@@ -10,8 +11,18 @@ on:
       op:
         description: What to do
         type: choice
-        options: [status, domain, restart, logs]
+        options: [status, domain, restart, logs, switches]
         default: status
+      glowside:
+        description: 'Only for "switches": the flipped world'
+        type: choice
+        options: [keep, 'off', 'on']
+        default: keep
+      tide_shore:
+        description: 'Only for "switches": the island Tide Shore'
+        type: choice
+        options: [keep, 'off', 'on']
+        default: keep
 permissions:
   contents: read
 concurrency:
@@ -63,3 +74,26 @@ jobs:
       - name: logs
         if: inputs.op == 'logs'
         run: timeout 20 flyctl logs -a "$APP" --no-tail | tail -n 300 || true
+
+      # The values live as Fly secrets, because those survive every later deploy. Setting them restarts the server with the same image.
+      # The server writes its values into the page, so one client build works with any of them (shared/switches.ts).
+      - name: switches
+        if: inputs.op == 'switches'
+        env:
+          GLOWSIDE: ${{ inputs.glowside }}
+          TIDE: ${{ inputs.tide_shore }}
+        run: |
+          set --
+          case "$GLOWSIDE" in on) set -- "$@" LEO_GLOWSIDE=1;; off) set -- "$@" LEO_GLOWSIDE=0;; esac
+          case "$TIDE" in on) set -- "$@" LEO_NEW_LANDS=1;; off) set -- "$@" LEO_NEW_LANDS=0;; esac
+          [ "$#" -gt 0 ] || { echo "::error::Choose on or off for at least one of them"; exit 1; }
+          # a second run with the same value may be refused ("no change"): the live /health below decides, not this exit code
+          flyctl secrets set -a "$APP" "$@" || echo "::warning::flyctl secrets set failed, checking what the live game shows"
+          for i in $(seq 1 30); do
+            h=$(curl -fsS --max-time 10 "https://$DOMAIN/health" || true)
+            if echo "$h" | jq -e --arg g "$GLOWSIDE" --arg t "$TIDE" '.ok == true and ($g == "keep" or .switches.glowside == ($g == "on")) and ($t == "keep" or .switches.lands == ($t == "on"))' >/dev/null 2>&1; then
+              echo "Live: $h"; exit 0
+            fi
+            sleep 5
+          done
+          echo "::error::The live game does not show the new values yet: $h"; exit 1

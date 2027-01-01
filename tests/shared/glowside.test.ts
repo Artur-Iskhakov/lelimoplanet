@@ -14,9 +14,9 @@ const flip = (to: unknown) => JSON.stringify({ t: 'flip', to });
 const stand = (x: number) => JSON.stringify({ t: 'in', x, y: 1, z: 0, yaw: 0, anim: 0 });
 
 describe('switch off', () => {
-  it('is off on main, and then nothing of the flip exists', async () => {
+  it('is on by default; switched off, nothing of the flip exists', async () => {
     vi.resetModules(); delete process.env.LEO_GLOWSIDE;
-    expect((await import('../../shared/glowside')).GLOWSIDE).toBe(false);
+    expect((await import('../../shared/glowside')).GLOWSIDE).toBe(true);
     const { glow, schema, terrain } = await load(false);
     expect(glow.inGlow(-1200)).toBe(false); expect(glow.stoneAt(23, 8)).toBe(-1);
     expect(schema.parseClientMsg(flip(1))).toBeNull(); expect(schema.parseClientMsg(flip(0))).toBeNull();

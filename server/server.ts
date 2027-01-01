@@ -9,7 +9,9 @@ import { GAME_VERSION, MAX_PLAYERS_PER_ROOM, SUIT_COLORS, VISOR_COLORS } from '.
 import { speciesOk } from '../shared/species';
 import type { ServerMsg } from '../shared/protocol';
 import { parseClientMsg, type ValidClientMsg } from '../shared/schema';
-import { GLOW_ALLOWED, inGlow } from '../shared/glowside';
+import { GLOWSIDE, GLOW_ALLOWED, inGlow } from '../shared/glowside';
+import { NEW_LANDS } from '../shared/shore';
+import { withSwitches } from '../shared/switches';
 import { Database, Sessions, Store, WorldSave, type Profile } from './store';
 import { World, newPlayer, type Player } from './room';
 import { Guard, clientIp, tmAllowed, viaTunnel } from './guard';
@@ -133,7 +135,7 @@ const server = http.createServer((req, res) => {
     if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405).end(); return; }
     // /health also shows how the server is doing (numbers only, no names, no secrets): uptime, memory, last minute's
     // tick lag and the sizes of the in-memory collections, so a slow leak is visible before players notice it
-    const info: Record<string, unknown> = { ok: true, version: GAME_VERSION, build: BUILD, online: online.size, open: OPEN };
+    const info: Record<string, unknown> = { ok: true, version: GAME_VERSION, build: BUILD, online: online.size, open: OPEN, switches: { glowside: GLOWSIDE, lands: NEW_LANDS } };
     if (rel === '/health') Object.assign(info, {
       uptime: Math.round(process.uptime()), memMB: Math.round(process.memoryUsage().rss / 1048576), lag: world.lag,
       counts: { ...world.counts(), conns: conns.size, sessions: sessions.size },
@@ -155,7 +157,7 @@ const server = http.createServer((req, res) => {
       'X-Content-Type-Options': 'nosniff',
       'Referrer-Policy': 'no-referrer',
     });
-    res.end(data);
+    res.end(file.endsWith('.html') ? withSwitches(data.toString('utf8'), { glowside: GLOWSIDE, lands: NEW_LANDS }) : data);
   });
 });
 

@@ -1,6 +1,8 @@
+import { GLOWSIDE } from '../../../shared/glowside';
 import { STORY } from '../../../shared/missions';
 import type { MissionView } from '../../../shared/protocol';
 import { RAID_RULES } from '../../../shared/raids';
+import { NEW_LANDS } from '../../../shared/shore';
 import { SIEGE_RULES } from '../../../shared/siege';
 // Player guidance: the story intro (comic panels), the first-time tutorial, Rules & Help, and smart hints.
 import { useEffect } from 'preact/hooks';
@@ -102,8 +104,12 @@ const RULES: { h: string; p: string[] }[] = [
 
 // ---------------- 🆕 What's new (once after an update) ----------------
 /** Bump when there is news worth showing; the card shows once per browser for every new number. */
-export const NEWS_VERSION = 35;
-export const NEWS: { icon: string; key?: string; title: string; text: string }[] = [
+export const NEWS_VERSION = 36;
+/** `on` = shown only while that switch is on. */
+export const NEWS: { icon: string; key?: string; title: string; text: string; on?: boolean }[] = [
+  { icon: '🌗', key: 'E', title: 'Flip the planet', text: 'Stand at the glowing stone near the plaza and press E. You are on Glowside: no sea, no monsters, and lots to find. Press E again to go home. It is made up!', on: GLOWSIDE },
+  { icon: '👁️', key: '8', title: 'Peek first', text: 'Hold 8 to look through to the other side before you flip.', on: GLOWSIDE },
+  { icon: '🐚', key: '5', title: 'Tide Shore', text: 'A land bridge goes to a quiet new island. Run and the animals hide. Stand still and they come out.', on: NEW_LANDS },
   { icon: '🌱', title: 'Wake up the land', text: 'The ground is asleep: dry and red. Build a Greenhouse, a Water Pump and an Oxygen Generator, give them power, and watch the plants, the pond and the sky!' },
   { icon: '💬', key: 'Enter', title: 'Say something', text: 'Press Enter and pick a phrase with a picture: Hi! Follow me! Help me, please! No typing. To give coins to a friend, press T.' },
   { icon: '🏛️', title: 'Molly Institute', text: "Dr. Molly's Lab grew into the Molly Institute — 8 labs: Energy, Chemistry, Life Sciences, Neuroscience, Physics, Math & Engineering, Space, Strategy & Invention. A glowing lab has something new for you!" },
@@ -125,7 +131,7 @@ export function News() {
       <div class="panel news">
         <div class="lab-head"><div class="lab-title"><h2>🆕 WHAT'S NEW</h2><small>New things to try today</small></div>
           <div class="lab-right"><button class="x" onClick={closeNews}>✕</button></div></div>
-        <div class="news-grid">{NEWS.map(n => (
+        <div class="news-grid">{NEWS.filter(n => n.on !== false).map(n => (
           <div class="news-item"><div class="ic">{n.icon}</div><div><h3>{n.title}{n.key && <kbd>{n.key}</kbd>}</h3><p>{n.text}</p></div></div>
         ))}</div>
         <button class="big" onClick={closeNews}>GOT IT — LET'S PLAY!</button>

@@ -4,17 +4,18 @@
 // So nothing of the normal side (monsters, zaps, coins, buildings, raids) can reach them, without a rule in each system.
 // The page keeps normal coordinates everywhere and translates only where messages come in and go out (client/src/net.ts).
 import type { ClientMsg } from './protocol';
+import { pageSwitch } from './switches';
 
 /** Working name of the layer: one place to change it (Lev picks the final one). */
 export const GLOW_NAME = 'Glowside';
 
 /** Set by the client build ONLY when it was built with LEO_GLOWSIDE=1|0 (vite.config.ts). */
 declare const __LEO_GLOWSIDE__: boolean | undefined;
-/** The value on `main`. Turning the flip on for everyone = this one line (plus a GAME_VERSION bump and a CHANGELOG entry). */
-const GLOWSIDE_DEFAULT = false;
-const built = typeof __LEO_GLOWSIDE__ !== 'undefined' ? __LEO_GLOWSIDE__ : undefined;
+/** The value on `main`. On for everyone since 2027-01-01 (Artur). Off in a hurry: Actions → Fly ops → switches (docs/DEPLOY.md). */
+const GLOWSIDE_DEFAULT = true;
+const built = pageSwitch('glowside') ?? (typeof __LEO_GLOWSIDE__ !== 'undefined' ? __LEO_GLOWSIDE__ : undefined);
 const env = typeof process !== 'undefined' && process.env ? process.env.LEO_GLOWSIDE : undefined;
-/** 🌗 The flip on/off, read ONCE when the module loads. Same order as NEW_LANDS: client build, then the variable, then the default.
+/** 🌗 The flip on/off, read ONCE when the module loads. Same order as NEW_LANDS: what the server wrote into the page, client build, then the variable, then the default.
  *  The server says its value in `welcome.glowside`; a page that disagrees reloads itself once. */
 export const GLOWSIDE: boolean = typeof built === 'boolean' ? built : env === '1' ? true : env === '0' ? false : GLOWSIDE_DEFAULT;
 
