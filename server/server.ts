@@ -9,7 +9,7 @@ import { GAME_VERSION, MAX_PLAYERS_PER_ROOM, SUIT_COLORS, VISOR_COLORS } from '.
 import { speciesOk } from '../shared/species';
 import type { ServerMsg } from '../shared/protocol';
 import { parseClientMsg, type ValidClientMsg } from '../shared/schema';
-import { Database, Store, WorldSave, type Profile } from './store';
+import { Database, Sessions, Store, WorldSave, type Profile } from './store';
 import { World, newPlayer, type Player } from './room';
 import { Guard, clientIp, tmAllowed, viaTunnel } from './guard';
 import { log } from './log';
@@ -96,7 +96,7 @@ world.database = database;
 const guard = new Guard();
 guard.newPlayersLocked = cfg.newPlayersLocked === true; // `newplayers off` stays off after a restart or a deploy (BACKLOG E9)
 const flyGoal = createFlyGoalHandler();
-const sessions = new Map<string, { name: string; exp: number }>();
+const sessions = new Sessions(database, store); // keyed by the SHA-256 of the token; saved, so a rejoin works after a restart
 
 // ---------- http: static files + local admin ----------
 const MIME: Record<string, string> = {
@@ -244,12 +244,12 @@ wss.on('connection', (ws: WebSocket, req) => {
       if (!crypto.timingSafeEqual(a, b)) { guard.passwordWrong(ip); log.event('[auth] wrong password'); return fail('Wrong room password.'); }
     }
     const name = m.name.trim();
-    if (!NAME_RE.test(name)) return fail('Name: 2–16 letters, numbers, spaces, - or _.');
+    if (!NAME_RE.test(name)) return fail('Name: 2–16 English letters, numbers, spaces, - or _.');
     const key = name.toLowerCase();
     let prof: Profile;
     // fast re-join after a lost connection: session token instead of the PIN
-    const sess = m.token ? sessions.get(m.token) : undefined;
-    if (sess && sess.name === key && sess.exp > Date.now() && store.get(key) && !store.get(key)!.banned) {
+    const sess = m.token ? sessions.get(Sessions.hash(m.token)) : undefined;
+    if (sess && sess.name === key && sess.exp > Date.now() && store.get(key) && !store.get(key)!.banned && !store.get(key)!.pinReset) {
       prof = store.get(key)!;
     } else {
       if (!/^\d{4,6}$/.test(m.pin ?? '')) return fail(m.token ? 'Please log in again.' : 'PIN must be 4–6 digits.');
@@ -275,7 +275,7 @@ wss.on('connection', (ws: WebSocket, req) => {
     store.markDirty(key);
     for (const [k, s] of sessions) if (s.name === key) sessions.delete(k); // one session per name
     const token = crypto.randomBytes(24).toString('base64url');
-    sessions.set(token, { name: key, exp: Date.now() + SESSION_TTL_MS });
+    sessions.set(Sessions.hash(token), { name: key, exp: Date.now() + SESSION_TTL_MS });
     const player = newPlayer(nextId++, ws, prof, ip);
     c.player = player;
     online.set(key, player);

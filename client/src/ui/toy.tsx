@@ -24,7 +24,7 @@ function Picture({ round }: { round: NonNullable<ReturnType<typeof useUI>['toyRo
     case 'count': return <div class="toy-pic"><div class="toy-big">{repeat(q.aliens, '👽')}</div><div class="toy-small">{q.food} ?</div></div>;
     case 'shapes': return <div class="toy-pic"><div class="toy-big">🚀</div><div class="toy-hole">{q.hole}</div></div>;
     case 'sort': return <div class="toy-pic"><div class="toy-huge">{q.item}</div></div>;
-    case 'pattern': return <div class="toy-pic"><div class="toy-big">{(q.seq as string[]).join(' ')} <span class="toy-q">❓</span></div></div>;
+    case 'pattern': return <div class="toy-pic"><div class={`toy-big ${q.seq.length > 6 ? 'long' : ''}`}>{(q.seq as string[]).join(' ')} <span class="toy-q">❓</span></div></div>;
     case 'more': return <div class="toy-pic toy-piles">{(q.piles as number[]).map((n, i) => <button class="toy-pile" onClick={() => answer(i)}>{repeat(n, '⭐')}</button>)}</div>;
   }
 }

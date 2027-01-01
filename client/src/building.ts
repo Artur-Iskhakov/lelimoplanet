@@ -4,7 +4,7 @@ import { BEACON_CAP } from '../../shared/raids';
 import { rocketLevel } from '../../shared/levels';
 import { LIBI_STAGES } from '../../shared/planets';
 import { isTunable } from '../../shared/learning/tune';
-import { POWER_RANGE, SHIELD_RADIUS, turretRange, buildPrice, CHEAP_BUILDINGS, GROW_PER_BUILDING, MODULES, MODULE_BY_ID, maxHpOf, reinforceable, STAGES, STAGE_CAP, greenhouseGrowth, moduleSolids, placementError, powerAt, snap, type ModuleId, type Placed } from '../../shared/buildings';
+import { POWER_RANGE, SHIELD_RADIUS, turretRange, wattsOf, buildPrice, CHEAP_BUILDINGS, GROW_PER_BUILDING, MODULES, MODULE_BY_ID, maxHpOf, reinforceable, STAGES, STAGE_CAP, greenhouseGrowth, moduleSolids, placementError, powerAt, snap, type ModuleId, type Placed } from '../../shared/buildings';
 import { setDynamicSolids, camps } from '../../shared/world';
 import { heightAt } from '../../shared/terrain';
 import type { ModSnap, RaceRow, ReadyView } from '../../shared/protocol';
@@ -15,6 +15,7 @@ import { nextToLearn } from '../../shared/learning/anywhere';
 import { mkTopicOf } from '../../shared/upgrades';
 import type { Fx } from './fx';
 import type { Env } from './env';
+import type { DishSpot } from './terrarium';
 
 const OWNER_COLORS = [0x38e0ff, 0xff4f6a, 0xffc94a, 0x5cff9d, 0xb48cff, 0xff8a3a, 0xf2f2f2, 0x2f6bff];
 /** A flat ribbon ring that follows the ground (range circles in build mode, tower-defense style). */
@@ -262,6 +263,22 @@ export class BaseView {
     return null;
   }
 
+  /** 🪱 The nearest whole Worm Terrarium next to me (anybody may tap the glass). */
+  terrariumNear(x: number, z: number) {
+    let best: number | null = null, bd = 3.2;
+    for (const [id, e] of this.mods) { if (e.p.type !== 'terrarium' || e.hp <= 0) continue; const d = Math.hypot(e.p.x - x, e.p.z - z); if (d < bd) { bd = d; best = id; } }
+    return best;
+  }
+  private dishSpots: DishSpot[] = []; private dishVersion = -1;
+  /** Finished, unbroken terrariums (the list is rebuilt only when buildings change). */
+  terrariums() {
+    if (this.dishVersion !== this.modsVersion || this.rising.size) {
+      this.dishVersion = this.rising.size ? -1 : this.modsVersion; this.dishSpots = [];
+      for (const [id, e] of this.mods) if (e.p.type === 'terrarium' && e.hp > 0 && !this.rising.has(id)) this.dishSpots.push({ id, x: e.p.x, y: heightAt(e.p.x, e.p.z), z: e.p.z });
+    }
+    return this.dishSpots;
+  }
+
   /** My (or my clan's) damaged building next to me, for E = repair. */
   repairNear(x: number, z: number, mine: (owner: string) => boolean) {
     let best: { id: number; p: Placed; hp: number } | null = null, bd = 5;
@@ -406,13 +423,14 @@ export class BaseView {
     if (el.innerHTML !== html) el.innerHTML = html;
   }
 
-  renderPalette(el: HTMLElement, coins: number, nodes: string[] = []) {
+  /** `engineer`: my clan role is Engineer, so the server sells me buildings 10% cheaper (buildPrice). */
+  renderPalette(el: HTMLElement, coins: number, nodes: string[] = [], engineer = false) {
     const me = this.me.toLowerCase();
     let owned = 0; for (const e of this.mods.values()) if (e.p.owner === me) owned++;
     const extra = Math.max(0, owned + 1 - CHEAP_BUILDINGS);
     const html = `<div class="bp-head">BUILD MODE · click = build · R = rotate · Backspace = remove yours · C = exit</div><div class="bp-row">` +
-      MODULES.map((m, i) => { const ok = canBuild(m.id, nodes); return `<div class="bp ${i === this.sel ? 'on' : ''} ${coins >= buildPrice(m.id, owned) ? '' : 'poor'} ${ok ? '' : 'locked'}" data-i="${i}"><span class="key">${i < 10 ? (i + 1) % 10 : ['-', '=', '[', ']', '\\', ';', "'", ',', '.'][i - 10] ?? ''}</span><span class="ic">${ok ? m.icon : '🔒'}</span><span class="pr">${buildPrice(m.id, owned)}</span></div>`; }).join('') +
-      `</div><div class="bp-desc"><b>${this.selected.name}</b> <small>❤ ${this.selected.hp} HP</small> — ${canBuild(this.selected.id, nodes) ? this.selected.desc : this.lockedLine(nodes)}${this.target.err ? ` <span class="bad">· ${this.target.err}</span>` : ''}${extra ? ` <span class="bad">· 🧮 you own ${owned} buildings: +${Math.round(extra * GROW_PER_BUILDING * 100)}% price</span>` : ''}</div>` +
+      MODULES.map((m, i) => { const ok = canBuild(m.id, nodes); return `<div class="bp ${i === this.sel ? 'on' : ''} ${coins >= buildPrice(m.id, owned, engineer) ? '' : 'poor'} ${ok ? '' : 'locked'}" data-i="${i}"><span class="key">${i < 10 ? (i + 1) % 10 : ['-', '=', '[', ']', '\\', ';', "'", ',', '.', '/'][i - 10] ?? ''}</span><span class="ic">${ok ? m.icon : '🔒'}</span><span class="pr">${buildPrice(m.id, owned, engineer)}</span></div>`; }).join('') +
+      `</div><div class="bp-desc"><b>${this.selected.name}</b> <small>❤ ${this.selected.hp} HP</small> — ${canBuild(this.selected.id, nodes) ? this.selected.desc : this.lockedLine(nodes)}${this.target.err ? ` <span class="bad">· ${this.target.err}</span>` : ''}${extra ? ` <span class="bad">· 🧮 you own ${owned} buildings: +${Math.round(extra * GROW_PER_BUILDING * 100)}% price</span>` : ''}${engineer ? ' <span class="good">· 🔧 Engineer: 10% off</span>' : ''}</div>` +
       this.powerLine() + this.growthLine();
     if (el.innerHTML !== html) el.innerHTML = html;
   }
@@ -440,17 +458,18 @@ export class BaseView {
   /** ⚡ Power planner under the palette: what the spot in front of you has, in real watts. */
   private powerLine() {
     const def = this.selected, p = this.power;
+    const watts = wattsOf({ type: def.id, mk: this.mkOf[mkTopicOf(def.id) ?? ''] ?? 1 }); // a new building gets my Mk II / III, as on the server
     if (!p) return '';
     const W = (n: number) => `${n} W`;
     if (def.needsPower) {
-      const need = def.watts!;
+      const need = watts;
       const dayOk = p.day.spare >= need, nightOk = p.night.spare >= need;
       if (!p.day.n) return `<div class="bp-power bad">⚡ Needs ${W(need)} — no Solar Panel within 14 m here. Build one first!</div>`;
       return `<div class="bp-power"><span class="${dayOk ? 'good' : 'bad'}">☀️ day: ${p.day.n} panel${p.day.n > 1 ? 's' : ''} in range, ${W(p.day.spare)} spare − ${W(need)} = ${W(p.day.spare - need)} ${dayOk ? '✔' : '✘ not enough'}</span>` +
         `<span class="${nightOk ? 'good' : 'dim'}">🌙 night: ${p.night.n ? `${W(p.night.spare)} spare from batteries ${nightOk ? '✔' : '✘ off at night'}` : 'no battery — off at night'}</span></div>`;
     }
     if (def.id === 'solar' || def.id === 'battery') {
-      const ph = def.id === 'solar' ? p.day : p.night, per = def.watts!, what = def.id === 'solar' ? 'panel' : 'battery';
+      const ph = def.id === 'solar' ? p.day : p.night, per = watts, what = def.id === 'solar' ? 'panel' : 'battery';
       const n = Math.ceil(ph.unpowered / per), q = Math.round((ph.unpowered / per) * 100) / 100;
       return `<div class="bp-power">⚡ One ${what} gives ${W(per)}${def.id === 'battery' ? ' at night' : ''}. ` + (ph.unpowered
         ? `Machines here without ${def.id === 'battery' ? 'night ' : ''}power need ${W(ph.unpowered)}: ${ph.unpowered} ÷ ${per} = ${q} → round up → <b>${n} ${what}${n > 1 ? (what === 'battery' ? ' (batteries)' : 's') : ''}</b>.</div>`

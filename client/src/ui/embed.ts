@@ -12,9 +12,13 @@ export const embedded = (() => {
 /** where the way out leads: the game shows the Institute again; a tab of its own goes back to the game tab */
 export const BACK = embedded ? { en: 'Back to the Institute', ru: 'Назад в Институт' } : { en: 'Back to the plaza', ru: 'Назад на площадь' };
 
+/** Tell the game, at once. Not postMessage: that waits in the browser's queue behind the lab's own frames, and on a slow
+ *  computer that draws all the time the house button did nothing for seconds. Same origin, so the event can be sent directly. */
+const tellGame = (t: string) => { window.parent.dispatchEvent(new MessageEvent('message', { data: { t }, origin: location.origin, source: window })); };
+
 /** Leave the lab. In a tab of its own `blocked` runs when the browser refuses to close it. */
 export function leaveLab(blocked: () => void) {
-  if (embedded) { window.parent.postMessage({ t: LAB_CLOSE }, location.origin); return; }
+  if (embedded) { tellGame(LAB_CLOSE); return; }
   try { window.close(); } catch { /* blocked */ }
   setTimeout(() => { if (!window.closed) blocked(); }, 350); // a tab that really closed never runs this
 }
@@ -25,7 +29,7 @@ let busy = () => false;
 /** The lab has started and shows its own house button. `isBusy` = Esc must not leave now (it closes something inside the lab, or work would be lost). */
 export function labReady(isBusy: () => boolean) {
   busy = isBusy;
-  if (embedded) window.parent.postMessage({ t: LAB_READY }, location.origin);
+  if (embedded) tellGame(LAB_READY);
 }
 // Esc leaves an embedded lab like every other panel of the game, also while it still loads or did not load.
 // capture: `busy` is asked before the lab's own Esc handler closes its dialog

@@ -7,7 +7,7 @@ let srv: TestServer;
 beforeAll(async () => { srv = await startServer({ LEO_TEST_REVEAL_ANSWERS: '1' }); });
 afterAll(async () => { await srv.stop(); });
 
-// each player from its own address (5 new players per address per hour is the real limit)
+// each player from its own address (10 new players per address per hour is the real limit)
 let ipN = 1;
 const open = () => Client.open(srv.port, { 'cf-connecting-ip': `10.9.0.${ipN++}` });
 async function atLab(name: string) {
@@ -19,6 +19,37 @@ async function atLab(name: string) {
 }
 
 describe('learning', () => {
+  it('a second research does not wipe the first: it waits with its progress and is never paid twice', async () => {
+    const c = await atLab('Switcher');
+    await srv.admin('teach Switcher power'); await srv.admin('stars Switcher 14');
+    await c.act(() => c.send({ t: 'learnLevel', level: 0 }), m => m.t === 'you' && m.you.learn.level === 0);
+    await c.act(() => c.send({ t: 'research', node: 'heat' }), m => m.t === 'you' && m.you.learn.research?.node === 'heat'); // 6 ⭐
+    expect(c.you.learn.stars).toBe(8);
+    const t = await c.act(() => c.send({ t: 'task', mode: 'research', diff: 1 }), m => m.t === 'task');
+    await c.act(() => c.send({ t: 'answer', tid: t.task.tid, resp: t.task.answer, hint: false }), m => m.t === 'result' && m.ok);
+    await c.wait(m => m.t === 'you' && m.you.learn.research?.done === 1);
+    await srv.admin(`stars Switcher ${8 - c.you.learn.stars}`); // exactly the price of the next one
+    const told = c.wait(m => m.t === 'sys' && /Heat & Melting waits for you \(1\/3\)/.test(m.text), c.mark());
+    await c.act(() => c.send({ t: 'research', node: 'motion' }), m => m.t === 'you' && m.you.learn.research?.node === 'motion'); // 8 ⭐
+    await told;
+    expect(c.you.learn.stars).toBe(0);
+    expect(c.you.learn.research).toMatchObject({ node: 'motion', done: 0 });
+    expect(c.you.learn.paused).toEqual({ heat: 1 });
+    // back to the first one with 0 stars: free, and it goes on at 1/3
+    await c.act(() => c.send({ t: 'research', node: 'heat' }), m => m.t === 'you' && m.you.learn.research?.node === 'heat');
+    expect(c.you.learn.research).toMatchObject({ node: 'heat', done: 1 });
+    expect(c.you.learn.stars).toBe(0);
+    expect(c.you.learn.paused).toEqual({ motion: 0 });
+    c.close();
+    // saved: after a new login the paused research is still there and still free
+    const d = await atLab('Switcher');
+    expect(d.you.learn.paused).toEqual({ motion: 0 });
+    await d.act(() => d.send({ t: 'research', node: 'motion' }), m => m.t === 'you' && m.you.learn.research?.node === 'motion');
+    expect(d.you.learn.stars).toBe(0);
+    expect(d.you.learn.paused).toEqual({ heat: 1 });
+    d.close();
+  }, 40_000);
+
   // 🔬 Learn where you stand: away from the Institute door studying is allowed only when it is calm (it shields you)
   /** Stand somewhere far from the plaza where no monster is near, and open the Institute there. */
   async function studyFarAway(c: Client, name: string) {

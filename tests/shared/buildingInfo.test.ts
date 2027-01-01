@@ -39,3 +39,10 @@ describe('🏗️ building card', () => {
     expect(txt(d)).not.toMatch(/Mk II|tune/); // not mine: no learning hints
   });
 });
+
+it('🪱 the Worm Terrarium card says how to play, that real pets are not tapped, and that the worms are safe when it breaks', () => {
+  const d = P(1, 'terrarium', 0, 0);
+  expect(txt(buildingCard(d, [d], false, true))).toMatch(/tap the glass[\s\S]*real pets: just look[\s\S]*bigger than real/);
+  const broken = txt(buildingCard({ ...d, hp: 0 }, [], false, true));
+  expect(broken).toMatch(/worms are safe/); expect(broken).not.toMatch(/tap the glass/);
+});

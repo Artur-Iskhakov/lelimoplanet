@@ -3,6 +3,7 @@
 // Mix per topic ≈ 70% interactive (slider / tiles), 25% number input, 5% multiple choice.
 import { mulberry32 } from '../rng';
 import { checkDesign } from './design';
+import { cannonHit, cannonRange } from './physics';
 import { THINKING } from './thinking';
 import { NEURO_CALC } from './neuro';
 import { TRIZ_CALC } from './triz';
@@ -38,7 +39,7 @@ const power: Gen[][] = [
       const ans = Math.ceil((need * n) / per);
       return { ...base('power', l, `Each solar panel makes ${per} power units. You have ${n} machines and each needs ${need} units. Slide to the SMALLEST number of panels that runs all machines.`, `First find how much power all machines need together.`, TRIZ.segmentation),
         kind: 'slider', sim: 'circuit', min: 0, max: 12, step: 1, unit: 'panels', params: { perPanel: per, need, machines: n },
-        answer: ans, mistakes: [{ value: Math.floor((need * n) / per), why: 'You rounded DOWN — then a machine stays off. For panels always round UP.' }, { value: need * n, why: 'That is how much power the machines need, not how many panels.' }], steps: [`All machines need ${n} × ${need} = ${need * n} units.`, `Panels make ${per} each: try ${ans} panels → ${ans * per} units${ans * per >= need * n ? ' ✔' : ''}.`, `${ans - 1} panels would make only ${(ans - 1) * per} units — not enough. So the answer is ${ans}.`] };
+        answer: ans, mistakes: [{ value: Math.floor((need * n) / per), why: 'You rounded DOWN — then a machine stays off. For panels always round UP.' }, { value: need * n, why: 'That is how much power the machines need, not how many panels.' }], steps: [`All machines need ${n} × ${need} = ${need * n} units.`, `Panels make ${per} each: try ${ans} panel${ans === 1 ? '' : 's'} → ${ans * per} units${ans * per >= need * n ? ' ✔' : ''}.`, `${ans - 1} panel${ans === 2 ? '' : 's'} would make only ${(ans - 1) * per} units — not enough. So the answer is ${ans}.`] };
     },
     (r, l) => {
       const per = int(r, 2, 9), k = int(r, 2, 9);
@@ -52,7 +53,7 @@ const power: Gen[][] = [
       const ans = Math.ceil((need * n) / per);
       return { ...base('power', l, `Each panel gives ${per} W. Your base has ${n} machines of ${need} W each. Set the smallest number of panels.`, `Total power needed = machines × watts each. Then divide by watts per panel and round UP.`, TRIZ.segmentation),
         kind: 'slider', sim: 'circuit', min: 0, max: 20, step: 1, unit: 'panels', params: { perPanel: per, need, machines: n },
-        answer: ans, mistakes: [{ value: Math.floor((need * n) / per), why: 'Rounded down — the last machine would have no power. Round UP.' }], steps: [`Total: ${n} × ${need} W = ${n * need} W.`, `${n * need} ÷ ${per} = ${round((n * need) / per)}.`, `Round up → ${ans} panels.`] };
+        answer: ans, mistakes: [{ value: Math.floor((need * n) / per), why: 'Rounded down — the last machine would have no power. Round UP.' }], steps: [`Total: ${n} × ${need} W = ${n * need} W.`, `${n * need} ÷ ${per} = ${round((n * need) / per)}.`, `Round up → ${ans} panel${ans === 1 ? '' : 's'}.`] };
     },
     (r, l) => {
       const V = pick(r, [12, 24, 48]), I = int(r, 2, 10);
@@ -93,7 +94,7 @@ const oxygen: Gen[][] = [
     (r, l) => {
       const k = pick(r, [2, 4, 6, 8]);
       return { ...base('oxygen', l, `You split ${k} water molecules. Every 2 water molecules give 1 oxygen molecule (O₂). How many O₂ molecules do you get?`, `Make pairs of water molecules.`, TRIZ.segmentation),
-        kind: 'slider', sim: 'molecules', min: 0, max: 10, step: 1, unit: 'O₂', params: { water: k }, answer: k / 2, mistakes: [{ value: k, why: 'Two water molecules are needed for ONE O₂ — make pairs.' }, { value: 2 * k, why: 'That is the number of H atoms. O₂ comes in pairs of O atoms: one O₂ per two waters.' }], steps: [`${k} water molecules make ${k / 2} pairs.`, `Each pair gives 1 O₂ → ${k / 2} O₂.`] };
+        kind: 'slider', sim: 'molecules', min: 0, max: 10, step: 1, unit: 'O₂', params: { water: k }, answer: k / 2, mistakes: [{ value: k, why: 'Two water molecules are needed for ONE O₂ — make pairs.' }, { value: 2 * k, why: 'That is the number of H atoms. O₂ comes in pairs of O atoms: one O₂ per two waters.' }], steps: [`${k} water molecules make ${k / 2} pair${k === 2 ? '' : 's'}.`, `Each pair gives 1 O₂ → ${k / 2} O₂.`] };
     },
     (r, l) => ({ ...base('oxygen', l, 'Which gas do people and animals need to breathe?', 'It is the gas the Oxygen Generator makes.', TRIZ.takingOut),
       kind: 'choice', choices: ['Hydrogen (H₂)', 'Oxygen (O₂)', 'Carbon dioxide (CO₂)'], answer: 1, steps: ['We breathe in oxygen (O₂) and breathe out carbon dioxide.'] }),
@@ -105,7 +106,7 @@ const oxygen: Gen[][] = [
         { left: ['H₂', 'O₂'], right: ['H₂O'], ans: [2, 1, 2], why: 'Left: 2 H₂ = 4 H, O₂ = 2 O. Right: 2 H₂O = 4 H + 2 O. Balanced.' },
         { left: ['C', 'O₂'], right: ['CO₂'], ans: [1, 1, 1], why: 'One C and two O on each side.' },
       ]);
-      return { ...base('oxygen', l, `Balance the equation: set the number in front of each molecule (smallest whole numbers).`, `Count each kind of atom on the left and on the right. Change only the big numbers in front.`, TRIZ.equipotentiality),
+      return { ...base('oxygen', l, `Balance the equation ${eq.left.join(' + ')} → ${eq.right.join(' + ')}: set the number in front of each molecule (smallest whole numbers).`, `Count each kind of atom on the left and on the right. Change only the big numbers in front.`, TRIZ.equipotentiality),
         kind: 'tiles', labels: [...eq.left, ...eq.right], max: 6, equation: { left: eq.left, right: eq.right }, answer: eq.ans, steps: [eq.why] };
     },
     (r, l) => {
@@ -292,9 +293,10 @@ const motion: Gen[][] = [
   [
     (r, l) => {
       const v = pick(r, [16, 18, 20, 22]), g = 5, th = pick(r, [20, 25, 30, 35, 40]);
-      const R = round((v * v * Math.sin((2 * th * Math.PI) / 180)) / g, 1);
+      const R = round(cannonRange(v, g, th), 1);
+      // judged like the picture: a HIT is a shot that lands on the flag (cannonHit), not "close to the angle we thought of"
       return { ...base('motion', l, `Cannon speed ${v} m/s, gravity ${g} m/s². The target is ${R} m away on flat ground. Set an angle that hits it.`, `R = v² sin(2θ)/g → sin(2θ) = R·g/v². Two angles work!`, TRIZ.feedback),
-        kind: 'slider', sim: 'cannon', min: 5, max: 85, step: 0.5, unit: '°', params: { speed: v, g, target: R }, answer: th, alt: [90 - th], tol: 1.5,
+        kind: 'slider', sim: 'cannon', min: 5, max: 85, step: 0.5, unit: '°', params: { speed: v, g, target: R }, answer: th, alt: [90 - th],
         steps: [`sin(2θ) = ${R} × ${g} / ${v}² = ${round((R * g) / (v * v), 3)}.`, `2θ = ${2 * th}° → θ = ${th}°.`, `Also θ = ${90 - th}° hits (angles adding to 90° have the same range).`] };
     },
     (r, l) => {
@@ -313,19 +315,19 @@ const teams: Gen[][] = [
       const cs = Array.from({ length: n }, () => int(r, 1, 5));
       if ((cs.reduce((a, b) => a + b, 0) * 2) % n) cs[n - 1]++;
       const sum = cs.reduce((a, b) => a + b, 0), ans = (sum * 2) / n;
-      return { ...base('teams', l, `${n} scouts put coins into the Meteor Shield fund: ${cs.join(', ')}. HQ DOUBLES the fund and shares it equally between the ${n} scouts. How many coins does each scout get back?`, 'Add up the fund, double it, then share it equally.', TRIZ.segmentation),
+      return { ...base('teams', l, `Practice fund: ${n} scouts put coins into it: ${cs.join(', ')}. In this practice game HQ DOUBLES the fund and shares it equally between the ${n} scouts. How many coins does each scout get back?`, 'Add up the fund, double it, then share it equally.', TRIZ.segmentation),
         kind: 'number', unit: 'coins', answer: ans, mistakes: [{ value: sum * 2, why: `That is the whole doubled fund — now share it between the ${n} scouts.` }, { value: sum / n, why: 'Don\'t forget: HQ DOUBLES the fund first.' }],
         steps: [`Fund: ${cs.join(' + ')} = ${sum} coins.`, `Doubled: ${sum} × 2 = ${sum * 2}.`, `Shared by ${n}: ${sum * 2} ÷ ${n} = ${ans} coins each.`] };
     },
     (r, l) => {
       const c = pick(r, [2, 4, 6]), ans = 10 + (3 * c * 2) / 4;
-      return { ...base('teams', l, `You have 10 coins and KEEP them all. The 3 other scouts put in ${c} coins each. HQ doubles the fund and shares it between all 4 scouts. How many coins do you have now?`, 'You get a share of the fund even though you gave nothing.', TRIZ.segmentation),
+      return { ...base('teams', l, `Practice fund: you have 10 coins and KEEP them all. The 3 other scouts put in ${c} coins each. In this practice game HQ doubles the fund and shares it between all 4 scouts. How many coins do you have now?`, 'You get a share of the fund even though you gave nothing.', TRIZ.segmentation),
         kind: 'number', unit: 'coins', answer: ans, mistakes: [{ value: (3 * c * 2) / 4, why: 'Don\'t forget the 10 coins you kept!' }, { value: 10, why: 'You still get a share of the fund — that is why keeping is tempting.' }],
         steps: [`Fund: 3 × ${c} = ${3 * c}. Doubled: ${6 * c}.`, `Your share: ${6 * c} ÷ 4 = ${(6 * c) / 4}.`, `You have 10 + ${(6 * c) / 4} = ${ans} coins — the free rider wins this time. If everyone did that, the fund would be empty.`] };
     },
     (r, l) => {
       const k = int(r, 2, 4), x = int(r, 2, 9), T = 3 * k + x;
-      return { ...base('teams', l, `The Meteor Shield needs ${T} coins. The 3 other scouts gave ${k} coins each. Slide to the coins YOU must add so the fund reaches exactly ${T}.`, `First find what the others gave together.`, TRIZ.inversion),
+      return { ...base('teams', l, `The practice shield fund needs ${T} coins. The 3 other scouts gave ${k} coins each. Slide to the coins YOU must add so the fund reaches exactly ${T}.`, `First find what the others gave together.`, TRIZ.inversion),
         kind: 'slider', sim: 'payoff', min: 0, max: 20, step: 1, unit: 'coins', params: { players: 4, mult: 2, budget: 20, others: k, target: T },
         answer: x, mistakes: [{ value: T - k, why: `There are 3 other scouts: they gave 3 × ${k} = ${3 * k}, not ${k}.` }],
         steps: [`Others: 3 × ${k} = ${3 * k} coins.`, `${T} − ${3 * k} = ${x} coins from you.`] };
@@ -469,7 +471,8 @@ export function checkAnswer(task: Task, resp: Answer): { ok: boolean; close: boo
   if (task.kind === 'design') {
     if (!Array.isArray(resp) || resp.length !== task.sliders.length || !resp.every(Number.isFinite)) return { ok: false, close: false };
     const d = checkDesign(task.check, task.params, resp);
-    return { ok: d.ok, close: !d.ok && d.notes.length === 1, why: d.notes.join(' ') || undefined };
+    const untouched = resp.every((v, i) => v === task.sliders[i].min); // nothing set yet is never "so close"
+    return { ok: d.ok, close: !d.ok && d.notes.length === 1 && !untouched, why: d.notes.join(' ') || undefined };
   }
   const known = task.mistakes?.find(m => same(m.value, resp, task.tol));
   const why = known?.why;
@@ -486,7 +489,7 @@ export function checkAnswer(task: Task, resp: Answer): { ok: boolean; close: boo
   }
   if (typeof resp !== 'number' || !Number.isFinite(resp)) return { ok: false, close: false };
   const targets = [task.answer, ...(task.alt ?? [])];
-  const ok = targets.some(t => near(resp, t, task.tol));
+  const ok = task.kind === 'slider' && task.sim === 'cannon' ? cannonHit(task.params as { speed: number; g: number; target: number }, resp) : targets.some(t => near(resp, t, task.tol));
   const discrete = task.kind === 'choice' || task.kind === 'mistake';
   const close = !ok && !discrete && targets.some(t => Math.abs(resp - t) <= Math.max(Math.abs(t) * 0.1, 1));
   let lineWhy: string | undefined;

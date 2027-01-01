@@ -28,6 +28,12 @@ describe('security', () => {
     d.close();
   });
 
+  it('a name in another alphabet: the message says English letters', async () => {
+    const c = await Client.open(srv.port);
+    const r = await c.join('Лев');
+    expect(r.t).toBe('err'); expect(r.msg).toMatch(/English letters/);
+  });
+
   it('answers a broken URL with 400 instead of crashing', async () => {
     const r = await fetch(`http://127.0.0.1:${srv.port}/%FF`);
     expect(r.status).toBe(400);

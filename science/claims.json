@@ -2037,6 +2037,56 @@
     "notes": "J3 Tide Shore, PR 1a (docs/specs/glowside.md). Sources read 2026-12-31 by learning-science-designer; science-gate has not passed yet. Must agree with sky-ringed-planet-fixed: one small moon in the registry, never 'two moons'. Spec label: REAL (Earth tides) + FICTION (our world); the registry takes one label, so FICTION with the real part named in 'simplification'. science-gate 2026-12-31: locking alone gives a fixed bulge; the change needs an oval or tilted orbit. Never say the planet passes overhead, that tides work 'just like on Earth', or how often."
   },
   {
+    "id": "terrarium-tap",
+    "claim": "When the dish of an adult C. elegans is tapped, the worm usually crawls backwards.",
+    "label": "REAL",
+    "source_url": "https://doi.org/10.3389/fphys.2013.00088",
+    "source_title": "Bozorgmehr T., Ardiel E.L., McEwan A.H. & Rankin C.H. (2013) Mechanisms of plasticity in a Caenorhabditis elegans mechanosensory circuit. Front Physiol 4:88 (review; first shown by Rankin C.H., Beck C.D.O. & Chiba C.M. (1990) Behav Brain Res 37:89-92)",
+    "checked_at": "2026-12-30",
+    "simplification": "In the lab the side of the dish is tapped. Young larvae go forwards about as often as backwards; in the game all worms go back.",
+    "fiction_justification": null,
+    "where": [
+      "client/src/terrarium.ts#TAP_TEXT.first",
+      "client/src/terrarium.ts#TAP_TEXT.again"
+    ],
+    "needs_human_review": false,
+    "notes": "J2 Worm Terrarium (docs/specs/worm-lab.md section 8)"
+  },
+  {
+    "id": "terrarium-habituation",
+    "claim": "After many taps the worms answer less and less (habituation). After a rest the answer comes back.",
+    "label": "REAL",
+    "source_url": "https://doi.org/10.3389/fphys.2013.00088",
+    "source_title": "Bozorgmehr T., Ardiel E.L., McEwan A.H. & Rankin C.H. (2013) Mechanisms of plasticity in a Caenorhabditis elegans mechanosensory circuit. Front Physiol 4:88 (review; first shown by Rankin C.H., Beck C.D.O. & Chiba C.M. (1990) Behav Brain Res 37:89-92)",
+    "checked_at": "2026-12-30",
+    "simplification": "The shape is real. The numbers (each tap keeps 72% of the answer, most of it is back after about a minute) are ours, made for play. In the lab 30 to 40 taps are given, 10 or 60 seconds apart, and recovery takes a few minutes.",
+    "fiction_justification": null,
+    "where": [
+      "client/src/terrarium.ts#TAP_TEXT.less",
+      "client/src/terrarium.ts#TAP_TEXT.used",
+      "client/src/terrarium.ts#TAP_TEXT.rested",
+      "shared/buildingInfo.ts#terrarium"
+    ],
+    "needs_human_review": false,
+    "notes": "J2 Worm Terrarium (docs/specs/worm-lab.md section 8)"
+  },
+  {
+    "id": "terrarium-size",
+    "claim": "The worms and their dish are drawn much bigger than real. A real adult C. elegans is about 1 mm long.",
+    "label": "FICTION",
+    "source_url": "https://doi.org/10.1534/genetics.115.176099",
+    "source_title": "Corsi A.K., Wightman B. & Chalfie M. (2015) A transparent window into biology: a primer on Caenorhabditis elegans. Genetics 200:387-407",
+    "checked_at": "2026-12-30",
+    "simplification": "About half a metre long in the game, so that a child can see them from outside the dome.",
+    "fiction_justification": "A size change for seeing only; the building text and the card say it.",
+    "where": [
+      "shared/buildings.ts#terrarium",
+      "shared/buildingInfo.ts#terrarium"
+    ],
+    "needs_human_review": false,
+    "notes": "J2 Worm Terrarium (docs/specs/worm-lab.md section 8)"
+  },
+  {
     "id": "land-native-plants",
     "claim": "The wild plants outside belong to this planet. They are not plants from home. They live without oxygen: they make food from light without giving off oxygen, and they use nitrate instead of oxygen to get energy from that food. So the land can be green while the air still has no oxygen.",
     "label": "FICTION",

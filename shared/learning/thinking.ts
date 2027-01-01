@@ -45,9 +45,10 @@ const power: Gen[][] = [
     (r, l) => { // Bolt-9
       const per = int(r, 3, 6), need = int(r, 3, 5), n = int(r, 3, 4), tot = n * need;
       const k = Math.max(1, Math.floor(tot / per) - (tot % per === 0 ? 1 : 0)); // a number of panels that is NOT enough
-      return { ...base('power', l, `${BOLT}\nProblem: each panel makes ${per} units, ${n} machines need ${need} units each. Are ${k} panels enough?`, `Do the multiplication yourself and compare.`, T.checkEach),
-        kind: 'mistake', work: [`The machines need ${n} × ${need} = ${tot} units.`, `${k} panels make ${k} × ${per} = ${k * per} units.`, `${k * per} is more than ${tot}, so ${k} panels are enough.`], answer: 2,
-        steps: [`${k * per} is LESS than ${tot}.`, `So ${k} panels are NOT enough — you need ${Math.ceil(tot / per)}.`] };
+      const ps = k === 1 ? '1 panel' : `${k} panels`, one = k === 1; // "1 panel is", "2 panels are"
+      return { ...base('power', l, `${BOLT}\nProblem: each panel makes ${per} units, ${n} machines need ${need} units each. ${one ? 'Is' : 'Are'} ${ps} enough?`, `Do the multiplication yourself and compare.`, T.checkEach),
+        kind: 'mistake', work: [`The machines need ${n} × ${need} = ${tot} units.`, `${ps} make${one ? 's' : ''} ${k} × ${per} = ${k * per} units.`, `${k * per} is more than ${tot}, so ${ps} ${one ? 'is' : 'are'} enough.`], answer: 2,
+        steps: [`${k * per} is LESS than ${tot}.`, `So ${ps} ${one ? 'is' : 'are'} NOT enough — you need ${Math.ceil(tot / per)}.`] };
     },
     (r, l) => {
       const { items, answer } = shuffled(r, ['Count the machines', 'Find how much power they need all together', 'Add panels one by one until they make that much', 'Switch on and check that every machine runs']);
@@ -265,7 +266,7 @@ const floor = (r: Rng, l: Level): Task => {
     : `Design a habitat floor: exactly ${A} m², both sides at least ${min} m, and it must fit on a ${max} × ${max} m plot. (Several answers are right!)`;
   return { ...base('area', l, prompt, 'Which pairs of numbers multiply to ' + A + '?', T.many),
     kind: 'design', sim: 'area', sliders: [{ key: 'length', label: 'Length', min: 1, max: 12, step: 1, unit: u }, { key: 'width', label: 'Width', min: 1, max: 12, step: 1, unit: u }],
-    params: { area: A, minSide: min, maxSide: max }, check: 'floorPlan', answer: opts[0], steps: [`Pairs that multiply to ${A}: ${opts.map(o => o.join(' × ')).join(', ')}.`] };
+    params: { area: A, minSide: min, maxSide: max, ...(l === 0 ? { squares: 1 } : {}) }, check: 'floorPlan', answer: opts[0], steps: [`Pairs that multiply to ${A}: ${opts.map(o => o.join(' × ')).join(', ')}.`] };
 };
 const area: Gen[][] = [
   [
@@ -352,18 +353,18 @@ const motion: Gen[][] = [
 // ---------------- 🤝 teams (game theory) ----------------
 const teams: Gen[][] = [
   [
-    (r, l) => ({ ...base('teams', l, '4 scouts have 10 coins each. Three put 4 coins each into the fund; HQ doubles it and shares it between all 4. You put in NOTHING. At the end, who has more coins?', 'Work out the share first. Everyone gets the same share.', T.feedback),
+    (r, l) => ({ ...base('teams', l, 'Practice fund: 4 scouts have 10 coins each. Three put 4 coins each into the fund; in this practice game HQ doubles it and shares it between all 4. You put in NOTHING. At the end, who has more coins?', 'Work out the share first. Everyone gets the same share.', T.feedback),
       kind: 'choice', choices: ['You — because the others paid for you', 'A scout who put in 4', 'Everyone has the same'], sim: 'payoff', params: { players: 4, mult: 2, budget: 10, others: 4 }, simValue: 0, answer: 0,
       steps: ['Fund: 3 × 4 = 12, doubled 24, shared by 4 = 6 each.', 'You: 10 + 6 = 16. The others: 6 + 6 = 12.', 'The free rider has more — but if everybody kept their coins, everybody would have only 10.'] }),
     (r, l) => {
       const n = pick(r, [3, 4]), c = int(r, 2, 4), f = n * c;
-      return { ...base('teams', l, `${BOLT}\nProblem: ${n} scouts put in ${c} coins each. HQ doubles the fund and shares it equally. How much does each get?`, 'What does "doubles" mean?', T.checkEach),
+      return { ...base('teams', l, `${BOLT}\nProblem: ${n} scouts put ${c} coins each into a practice fund. HQ doubles the practice fund and shares it equally. How much does each get?`, 'What does "doubles" mean?', T.checkEach),
         kind: 'mistake', work: [`The fund: ${n} × ${c} = ${f} coins.`, `Doubled: ${f} + 2 = ${f + 2} coins.`, `Each gets ${f + 2} ÷ ${n}.`], answer: 1,
         steps: [`Doubled means × 2: ${f} × 2 = ${2 * f}.`, `Each gets ${2 * f} ÷ ${n} = ${round((2 * f) / n)} coins.`] };
     },
     (r, l) => {
       const { items, answer } = shuffled(r, ['Everyone puts coins into the fund', 'HQ doubles the fund', 'The doubled fund is shared equally', 'Everyone counts their coins']);
-      return { ...base('teams', l, 'Put the steps of the Meteor Shield fund in order.', 'You can only double what is already in the fund.', T.order), kind: 'order', items, answer, steps: ['Give → double → share → count.'] };
+      return { ...base('teams', l, 'Put the steps of the practice fund in order.', 'You can only double what is already in the fund.', T.order), kind: 'order', items, answer, steps: ['Give → double → share → count.'] };
     },
   ],
   [

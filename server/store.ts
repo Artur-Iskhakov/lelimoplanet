@@ -32,6 +32,8 @@ export interface Profile {
     know: Record<string, { solved: number; tries: number; m?: number; at?: string; /** A8: last answers */ h?: import('../shared/learning/adapt').Outcome[]; /** A8: topic level shift −1..1 */ lv?: number }>;
     review?: { day: string; done: number };
     research: { node: string; done: number } | null;
+    /** researches started (and paid) but set aside for another one: node → tasks done. Going back continues there, for free. */
+    paused?: Record<string, number>;
   };
   storyVer?: number;
   /** set when this player attacks another base: the newbie raid shield ends */
@@ -225,6 +227,32 @@ export class Database {
       return file;
     } catch (e) { log.error('[db] backup failed', e); return null; }
   }
+}
+
+/** Login sessions that live through a server restart (a crash or the watchdog must not make every child type the PIN again).
+ *  Only the SHA-256 of a token is kept (in memory and in the `sessions` table), with the name and the end time: a copy of the
+ *  database gives nobody a way in. Used like a Map from that hash: every set / delete is written at once. Never logs a token. */
+export class Sessions extends Map<string, { name: string; exp: number }> {
+  static hash(token: string) { return crypto.createHash('sha256').update(token).digest('hex'); }
+  private d?: Database;
+  constructor(d: Database, store: Store, now = Date.now()) {
+    super();
+    // outside the schema version on purpose: an older server can still open this save (it just ignores the table)
+    d.db.exec('CREATE TABLE IF NOT EXISTS sessions (hash TEXT PRIMARY KEY, name TEXT NOT NULL, exp INTEGER NOT NULL)');
+    for (const r of d.db.prepare('SELECT hash, name, exp FROM sessions').all<{ hash: string; name: string; exp: number }>()) {
+      const p = store.get(r.name);
+      if (r.exp > now && p && !p.banned && !p.pinReset) super.set(r.hash, { name: r.name, exp: r.exp }); // forgotten (also by a restored save), banned, reset or too old: gone
+    }
+    this.d = d;
+    this.write(() => { d.db.exec('DELETE FROM sessions'); for (const [h, s] of this) d.db.prepare('INSERT INTO sessions (hash, name, exp) VALUES (?, ?, ?)').run(h, s.name, s.exp); });
+  }
+  private write(fn: () => void) { try { this.d?.db.tx(fn); } catch (e) { log.error('[db] session not saved', (e as Error)?.message); } }
+  override set(hash: string, s: { name: string; exp: number }) {
+    this.write(() => this.d!.db.prepare('INSERT INTO sessions (hash, name, exp) VALUES (?, ?, ?) ON CONFLICT(hash) DO UPDATE SET name = excluded.name, exp = excluded.exp').run(hash, s.name, s.exp));
+    return super.set(hash, s);
+  }
+  override delete(hash: string) { this.write(() => this.d!.db.prepare('DELETE FROM sessions WHERE hash = ?').run(hash)); return super.delete(hash); }
+  override clear() { this.write(() => this.d!.db.exec('DELETE FROM sessions')); super.clear(); }
 }
 
 export class Store {
