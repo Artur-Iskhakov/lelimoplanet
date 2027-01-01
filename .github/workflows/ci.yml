@@ -55,7 +55,7 @@ jobs:
         run: npx playwright test --shard=${{ matrix.shard }}/4
       - name: Keep the traces and screenshots of failed tests
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: e2e-results-${{ matrix.shard }}
           path: test-results/
@@ -84,7 +84,7 @@ jobs:
         run: npx playwright test tests/e2e/shore.spec.ts
       - name: Keep the traces and screenshots of failed tests
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: e2e-results-new-lands
           path: test-results/
@@ -118,7 +118,7 @@ jobs:
         run: npx playwright test tests/e2e/glowside.spec.ts tests/e2e/glowFinds.spec.ts tests/e2e/glowLens.spec.ts tests/e2e/glowLife.spec.ts --shard=${{ matrix.shard }}/4
       - name: Keep the traces and screenshots of failed tests
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: e2e-results-glowside-${{ matrix.shard }}
           path: test-results/
